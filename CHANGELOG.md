@@ -1,5 +1,35 @@
 # Changelog
 
+## [8.0.0-beta.1] - 2026-11-29
+
+The first beta of **8.0.0** — everything since 7.0.0 (7.1.0 – 7.9.3 below) as one release: floor
+heating on the plan and its controllers, the floor plan as the hub with lenses, cleaning through
+AnyVac's planner, the overview dock's panels, the studio without the tabbed editor and put in
+order. Release notes: [`RELEASE_NOTES_v8.0.0-beta.1.md`](docs/releases/RELEASE_NOTES_v8.0.0-beta.1.md).
+No configuration change.
+
+### Fixed
+
+- **A flash of the photo after a re-render** — a studio edit, a rotation: the photo's filter and
+  the overlays' opacity ran their transition (2 s by default) from the unfiltered, transparent
+  start, so the room lit up and dimmed again. After a render they now take their state at once;
+  the transitions are on again for the next change.
+- **Times in the panels** (when the target is reached, the cleaning's end, a pause's start, the
+  event log) follow Home Assistant's profile — 12 or 24 hours — instead of the language's default.
+- **The cleaning panel** shows no start button while nothing is queued (it read *Clean 0 rooms*,
+  disabled); the hint says to tap rooms.
+- **The studio's outline:** the selected room's ↑ ↓, duplicate, copy, delete moved to a line under
+  its name; beside it they wrapped the name into two lines.
+
+### Changed
+
+- The finished heating plan moved to `docs/archive/HEATING_PLAN.md`; the furniture idea is now
+  `V9_PLAN.md` (v9). The one-off probe scripts of the internal analyses (`tests/probes/`) stay out
+  of the repository, like the analyses themselves.
+- The live demo's cockpit: on a phone its vacuum widget and the five chips are smaller and placed
+  by percent (`portrait:` overrides), so all six fit on the photo — before, the last ones fell off
+  its right edge.
+
 ## [7.9.3] - 2026-11-28
 
 ### Changed

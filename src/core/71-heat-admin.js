@@ -311,7 +311,7 @@ function rocHlSub(lang,ev,now){
 }
 // One step's line: the time, what happened, where it came from
 function rocHlStep(lang,e,ctx,hass){
-  const tm=new Date(e.t).toLocaleTimeString(lang,{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+  const tm=new Date(e.t).toLocaleTimeString(lang,rocTO({hour:'2-digit',minute:'2-digit',second:'2-digit'}));
   if(e.message!=null&&e.state==null)return{t:tm,what:String(e.message),src:String(e.name||e.entity_id||'')};
   const st=hass&&hass.states&&hass.states[e.entity_id];
   const nm=(ctx.rooms&&ctx.rooms[e.entity_id])||e.name||(st&&st.attributes&&st.attributes.friendly_name)||e.entity_id;
@@ -508,7 +508,7 @@ function rocHlHtml(card){
     const d=new Date(e.t),ds=d.toDateString();
     if(ds!==day){day=ds;const lbl=d.toLocaleDateString(lang,{weekday:'short',day:'numeric',month:'numeric'});list+='<div class="hl-day">'+rocHcEsc(ds===today?rocAdT(lang,'today')+' · '+lbl:lbl)+'</div>';}
     const sub=rocHlSub(lang,e,now);
-    list+='<button class="hl-ev'+(e.id===A.sel?' on':'')+'" data-ad="ev" data-v="'+e.id+'"><i style="background:'+ROC_HL_C[e.type]+'"></i><time>'+rocHcEsc(d.toLocaleTimeString(lang,{hour:'2-digit',minute:'2-digit'}))+'</time><div><b>'+rocHcEsc(rocHlTitle(lang,e))+'</b>'+(sub?'<span>'+rocHcEsc(sub)+'</span>':'')+'</div></button>';
+    list+='<button class="hl-ev'+(e.id===A.sel?' on':'')+'" data-ad="ev" data-v="'+e.id+'"><i style="background:'+ROC_HL_C[e.type]+'"></i><time>'+rocHcEsc(d.toLocaleTimeString(lang,rocTO({hour:'2-digit',minute:'2-digit'})))+'</time><div><b>'+rocHcEsc(rocHlTitle(lang,e))+'</b>'+(sub?'<span>'+rocHcEsc(sub)+'</span>':'')+'</div></button>';
   });
   const ev=vis.find(function(e){return e.id===A.sel;});
   const dt=rocHlDetail(card,ev,L,now);
@@ -518,7 +518,7 @@ function rocHlHtml(card){
 function rocHlDetail(card,ev,L,now){
   const A=card._ad,lang=A.lang,hass=card._hass,T=function(k,v){return rocHcEsc(rocAdT(lang,k,v));};
   if(!ev)return'<div class="hl-dt"><div class="ad-msg">'+T('pick')+'</div></div>';
-  const ctx=rocHlCtx(hass,card._config),f=function(t){return new Date(t).toLocaleTimeString(lang,{hour:'2-digit',minute:'2-digit'});};
+  const ctx=rocHlCtx(hass,card._config),f=function(t){return new Date(t).toLocaleTimeString(lang,rocTO({hour:'2-digit',minute:'2-digit'}));};
   const d=new Date(ev.t),when=d.toLocaleDateString(lang,{weekday:'short',day:'numeric',month:'numeric'})+' '+f(ev.t)+(isFinite(ev.end)?' – '+f(ev.end):'');
   let h='<div class="hl-dt"><div class="w">'+rocHcEsc(when)+'</div><h4>'+rocHcEsc(rocHlTitle(lang,ev))+'</h4>';
   const sub=rocHlSub(lang,ev,now);if(sub)h+='<div class="w">'+rocHcEsc(sub)+'</div>';

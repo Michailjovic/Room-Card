@@ -211,7 +211,7 @@ function rocHcUpdate(card){
   [].forEach.call(el.querySelectorAll('[data-hc="d"]'),function(b){b.classList.toggle('on',b.getAttribute('data-v')===H.dur&&!(m.timed&&!H.durSet));});
   const mb=q('[data-hc="more"]'),ml=rocHcT(lang,rocAdAllowed(card._hass,card._config)?'more_ad':'more');if(mb.textContent!==ml)mb.textContent=ml;
   const tm=q('[data-hc-timed]');
-  if(m.timed){const d=new Date(m.timed);tm.innerHTML='<span>'+rocHcEsc(rocHcT(lang,'timed',{t:isNaN(d)?'':d.toLocaleTimeString(lang,{hour:'2-digit',minute:'2-digit'})}))+'</span><button data-hc="cancel">'+rocHcEsc(rocHcT(lang,'cancel'))+'</button>';}
+  if(m.timed){const d=new Date(m.timed);tm.innerHTML='<span>'+rocHcEsc(rocHcT(lang,'timed',{t:isNaN(d)?'':d.toLocaleTimeString(lang,rocTO({hour:'2-digit',minute:'2-digit'}))}))+'</span><button data-hc="cancel">'+rocHcEsc(rocHcT(lang,'cancel'))+'</button>';}
   else tm.innerHTML='';
   q('[data-hc="power"]').textContent=rocHcT(lang,m.on||m.pause?'turn_off':'turn_on');
   if(H.hist&&Date.now()-H.histAt>300000)rocHcHistory(card);

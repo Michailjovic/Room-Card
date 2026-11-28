@@ -223,6 +223,27 @@ const sr=el=>el.shadowRoot;
     el9.remove();
   }
 
+  // ---- 11. 8.0.0: settled after a render, the time format, no "Clean 0 rooms" -------------------
+  {
+    const c=clone(BASE);c.rooms[1].filter_conditions=[{condition:{entity:'light.a',state:'on'},filter:'brightness(1.4)'},{filter:'brightness(0.5)'}];
+    c.rooms.push({id:'plan',name:'Plan',floorplan:{rooms:[{room:'a',polygon:[[0,0],[2,0],[2,2],[0,2]]}],vacuums:['vacuum.x']}});
+    const h=hass();h.states['vacuum.x']={state:'docked',attributes:{friendly_name:'X',supported_features:16384|8192}};
+    h.locale={language:'en',time_format:'24'};h.areas={a:{name:'A'}};
+    const e=w.document.createElement('room-overlay-card');e.setConfig(clone(c));e.hass=h;w.document.body.appendChild(e);await sleep(40);
+    e._switchRoom(1,0,false);await sleep(60);
+    const ct=sr(e).querySelector('.content'),bs=sr(e).querySelector('.layer.base');
+    t('8.0.0: after a render the photo has its filter at once and the layers their transitions back',!!bs&&bs.style.filter==='brightness(1.4)'&&!ct.classList.contains('roc-settle'));
+    t('8.0.0: the stylesheet holds the transitions off while settling',sr(e).querySelector('style').textContent.indexOf('.roc-settle .layer')>=0);
+    t('8.0.0: Home Assistant\'s 24-hour profile → the panels\' times in 24 hours',w.rocTO({hour:'2-digit'}).hourCycle==='h23');
+    h.locale={language:'en',time_format:'12'};e.hass=Object.assign({},h);
+    t('…and its 12-hour profile → 12 hours',w.rocTO({hour:'2-digit'}).hour12===true);
+    e._execAct({action:'cleaning'});await sleep(20);
+    t('8.0.0: the cleaning panel with nothing queued has no start button ("Clean 0 rooms")',!!e._xp&&!e._xp.el.querySelector('[data-xp="go"]'));
+    e._cleanSel=['a'];e._xp.sig='';w.rocXpUpdate(e);
+    t('…and has it with a room queued',!!e._xp.el.querySelector('[data-xp="go"]'));
+    e.remove();
+  }
+
   console.log(fails?('FAILURES: '+fails):'ALL OVERVIEW TESTS PASSED');
   process.exit(fails?1:0);
 })();

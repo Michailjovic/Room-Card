@@ -11,3 +11,7 @@ prototypes/v7-spikes/ha/
 # Working files that never go to GitHub: session scratch, internal reviews, personal configs
 Claude outputs/
 *ANALYSIS*.md
+# one-off probe scripts of the analyses above (8.0.0: kept locally, not in the repo)
+tests/probes/
+# local test state
+state/

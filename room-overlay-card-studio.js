@@ -49,7 +49,7 @@
  */
 (function(){
 'use strict';
-const ROC_STUDIO_VERSION='7.9.3';
+const ROC_STUDIO_VERSION='8.0.0-beta.1';
 // The schema registry (src/schema/roc-schema.js) is bundled here for the validation status. Its
 // UMD footer exports to `module.exports` when `module` exists — this wrapper provides one, so the
 // registry stays private to the studio instead of becoming window globals.
@@ -1063,6 +1063,7 @@ select.room{height:32px;border-radius:8px;border:1px solid var(--rs-line);backgr
 .ol-el .sub{margin-left:auto;font-size:11px;color:var(--rs-txt2);max-width:50%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .ol-empty{font-size:12px;color:var(--rs-txt2);padding:6px 8px;}
 .ol-row{display:flex;align-items:center;gap:2px;}
+.ol-ra{display:flex;gap:2px;padding:0 0 4px 30px;}
 .ol-row>.ol-item{flex:1;min-width:0;}
 .ol-act{flex:none;width:28px;height:28px;display:inline-flex;align-items:center;justify-content:center;border:none;background:none;border-radius:6px;cursor:pointer;color:var(--rs-txt2);}
 .ol-act:hover{background:var(--rs-sub);color:var(--primary-text-color,#e8eaed);}
@@ -3638,14 +3639,17 @@ class RocStudio{
         const rb=mk(String(r.name||r.id||('room '+(i+1))),r.overview?'mdi:view-dashboard-outline':(r.floorplan?'mdi:floor-plan':'mdi:door'),cur,function(){self.sel=null;self.multi=[];self.cardSel=null;self._setRoom(i,false,'outline');self._app.classList.remove('show-outline');});
         rb.setAttribute('data-room',String(i));
         row.appendChild(rb);
+        // 8.0.0: the actions on a line of their own under the name — beside it they wrapped the name
+        const acts=rsEl('div',{class:'ol-ra'});
         if(here){
-          if(i>0)row.appendChild(rsEl('button',{class:'ol-act',type:'button','data-act':'room-up',title:self.t('room_up'),'aria-label':self.t('room_up'),onclick:function(){self.moveRoom(i,-1);}},[rsIcon('mdi:arrow-up')]));
-          if(i<rooms.length-1)row.appendChild(rsEl('button',{class:'ol-act',type:'button','data-act':'room-down',title:self.t('room_down'),'aria-label':self.t('room_down'),onclick:function(){self.moveRoom(i,1);}},[rsIcon('mdi:arrow-down')]));
-          row.appendChild(rsEl('button',{class:'ol-act',type:'button','data-act':'room-dup',title:self.t('room_dup'),'aria-label':self.t('room_dup'),onclick:function(){self.duplicateRoom(i);}},[rsIcon('mdi:content-duplicate')]));
-          row.appendChild(rsEl('button',{class:'ol-act',type:'button','data-act':'room-copy',title:self.t('room_copy'),'aria-label':self.t('room_copy'),onclick:function(){self.copyRoom(i);}},[rsIcon('mdi:content-copy')]));
-          if(rooms.length>1)row.appendChild(rsEl('button',{class:'ol-act danger',type:'button','data-act':'room-del',title:self.t('room_del'),'aria-label':self.t('room_del'),onclick:function(){self._panel(self.t('room_del_title',{r:String(r.name||r.id||'')}),[self.t('room_del_body')],[{label:self.t('room_del'),cls:'danger',id:'room-del-ok',fn:function(){self.deleteRoom(i);}},{label:self.t('cancel'),cls:'primary',id:'cancel'}]);}},[rsIcon('mdi:delete-outline')]));
+          if(i>0)acts.appendChild(rsEl('button',{class:'ol-act',type:'button','data-act':'room-up',title:self.t('room_up'),'aria-label':self.t('room_up'),onclick:function(){self.moveRoom(i,-1);}},[rsIcon('mdi:arrow-up')]));
+          if(i<rooms.length-1)acts.appendChild(rsEl('button',{class:'ol-act',type:'button','data-act':'room-down',title:self.t('room_down'),'aria-label':self.t('room_down'),onclick:function(){self.moveRoom(i,1);}},[rsIcon('mdi:arrow-down')]));
+          acts.appendChild(rsEl('button',{class:'ol-act',type:'button','data-act':'room-dup',title:self.t('room_dup'),'aria-label':self.t('room_dup'),onclick:function(){self.duplicateRoom(i);}},[rsIcon('mdi:content-duplicate')]));
+          acts.appendChild(rsEl('button',{class:'ol-act',type:'button','data-act':'room-copy',title:self.t('room_copy'),'aria-label':self.t('room_copy'),onclick:function(){self.copyRoom(i);}},[rsIcon('mdi:content-copy')]));
+          if(rooms.length>1)acts.appendChild(rsEl('button',{class:'ol-act danger',type:'button','data-act':'room-del',title:self.t('room_del'),'aria-label':self.t('room_del'),onclick:function(){self._panel(self.t('room_del_title',{r:String(r.name||r.id||'')}),[self.t('room_del_body')],[{label:self.t('room_del'),cls:'danger',id:'room-del-ok',fn:function(){self.deleteRoom(i);}},{label:self.t('cancel'),cls:'primary',id:'cancel'}]);}},[rsIcon('mdi:delete-outline')]));
         }
         ol.appendChild(row);
+        if(acts.childNodes.length)ol.appendChild(acts);
       });
       const clip=this._clipboard();
       if(clip&&clip.room)ol.appendChild(rsEl('button',{class:'ol-item ol-paste',type:'button','data-act':'room-paste',onclick:function(){self.pasteRoom();}},[rsIcon('mdi:content-paste'),rsEl('span',{text:self.t('room_paste',{r:String(clip.room.name||clip.room.id||'')})})]));

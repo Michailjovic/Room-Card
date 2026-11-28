@@ -150,7 +150,7 @@ function rocFpDockUpdate(card){
   if(ban){
     if(!sum.pause){ban.hidden=true;return;}
     const ms=house.mode&&hass.states[house.mode],d=sum.since?new Date(sum.since):null;
-    const parts=[ms?rocHpT(lang,'ban_mode',{m:rocHpT(lang,'m_'+ms.state)}):'',d&&!isNaN(d)?rocHpT(lang,'since',{t:d.toLocaleTimeString(lang,{hour:'2-digit',minute:'2-digit'})}):''].filter(Boolean);
+    const parts=[ms?rocHpT(lang,'ban_mode',{m:rocHpT(lang,'m_'+ms.state)}):'',d&&!isNaN(d)?rocHpT(lang,'since',{t:d.toLocaleTimeString(lang,rocTO({hour:'2-digit',minute:'2-digit'}))}):''].filter(Boolean);
     const html='<b>II</b>'+rocHcEsc(rocHpT(lang,'ban_central'))+(parts.length?'<span>· '+rocHcEsc(parts.join(' · '))+'</span>':'');
     if(ban.innerHTML!==html)ban.innerHTML=html;
     ban.hidden=false;

@@ -12,6 +12,7 @@ decisions (and the alternatives rejected) that the code and later plans refer to
 | [COCKPIT_PLAN.md](COCKPIT_PLAN.md) | sections, panels and tiles (the cockpit) | v6.8.0–v6.11.x |
 | [OVERVIEW_PLAN.md](OVERVIEW_PLAN.md) | the overview page | v6.30.0 |
 | [V7_PLAN.md](V7_PLAN.md) | Room Card Studio, the floor plan page, AnyVac, the v7 documentation | v6.40.0–7.0.0 |
+| [HEATING_PLAN.md](HEATING_PLAN.md) | floor heating on the plan, the heating controller, lenses, the house panel, administration | 7.1.0–7.5.1 |
 
-The current plan is in the repository root: [`V8_PLAN.md`](../../V8_PLAN.md) (an idea). See also
+The current plan is in the repository root: [`V9_PLAN.md`](../../V9_PLAN.md) (an idea). See also
 [`ROADMAP.md`](../../ROADMAP.md).

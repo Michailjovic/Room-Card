@@ -326,7 +326,7 @@ function rocAvVacOf(hass,sensorId){
 // the running AnyVac job (job_progress v2), from any of the plan's maps; null when none
 function rocAvJob(S,ids){for(const id of ids){const a=S[id]&&S[id].attributes,j=a&&a.job_progress;if(j&&j.active)return j;}return null;}
 // a clock time `min` minutes from now
-function rocAtTime(lang,min){const d=new Date(Date.now()+min*60000);try{return d.toLocaleTimeString(lang,{hour:'2-digit',minute:'2-digit'});}catch(_){return d.getHours()+':'+String(d.getMinutes()).padStart(2,'0');}}
+function rocAtTime(lang,min){const d=new Date(Date.now()+min*60000);try{return d.toLocaleTimeString(lang,rocTO({hour:'2-digit',minute:'2-digit'}));}catch(_){return d.getHours()+':'+String(d.getMinutes()).padStart(2,'0');}}
 function rocIsoTime(lang,iso){const t=Date.parse(iso);return isFinite(t)?rocAtTime(lang,(t-Date.now())/60000):'';}
 function rocVacName(S,id){return String((S[id]&&S[id].attributes&&S[id].attributes.friendly_name)||id);}
 function rocCleanCall(card,d,s,data,target){
@@ -539,7 +539,7 @@ function rocXpCleanBody(card,P,def,rooms){
     if(!n)h+='<div class="xp-hint">'+T('nothing')+'</div>';
     const goT=job?(n===1?T('add1'):T('add',{n:n})):(n===1?T('start1'):T('start',{n:n}));
     const noVac=kind==='plain'&&!areaVacs.length;
-    h+='<div class="xp-acts"><button class="xp-go" data-xp="go"'+(n&&!noVac?'':' disabled')+'>'+goT+'</button>'+(n?'<button class="xp-sec" data-xp="clear">'+T('clear')+'</button>':'')+'</div>';
+    if(n)h+='<div class="xp-acts"><button class="xp-go" data-xp="go"'+(noVac?' disabled':'')+'>'+goT+'</button><button class="xp-sec" data-xp="clear">'+T('clear')+'</button></div>'; // 8.0.0: nothing queued → the hint only, no "Clean 0 rooms"
   }
   if(P.err)h+='<div class="xp-hint warn" role="alert">'+T('err',{e:P.err})+'</div>';
   return h;

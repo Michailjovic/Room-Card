@@ -1,4 +1,7 @@
-# Room Card v8 — Furniture on the floor plan — Idea
+# Room Card v9 — Furniture on the floor plan — Idea
+
+*(Planned as v8 until 2026-11-29; 8.0.0 became the release of the heating, the lenses and the
+reorganised studio, so the furniture moved to v9.)*
 
 Status: **idea, not decided (2026-11-04).** The author wants to think about it further. Nothing in
 this file is a closed decision. No card code is written before Phase 0 (a visual prototype on the

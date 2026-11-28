@@ -1667,6 +1667,11 @@
      "tap_action": {
       "action": "open-section",
       "section": "appliances"
+     },
+     "portrait": {
+      "size": "20px",
+      "top": "calc(97% - 34px)",
+      "left": "16.5%"
      }
     },
     {
@@ -1681,6 +1686,11 @@
      "tap_action": {
       "action": "open-section",
       "section": "media"
+     },
+     "portrait": {
+      "size": "20px",
+      "top": "calc(97% - 34px)",
+      "left": "33%"
      }
     },
     {
@@ -1695,6 +1705,11 @@
      "tap_action": {
       "action": "open-section",
       "section": "covers"
+     },
+     "portrait": {
+      "size": "20px",
+      "top": "calc(97% - 34px)",
+      "left": "49.5%"
      }
     },
     {
@@ -1709,6 +1724,11 @@
      "tap_action": {
       "action": "open-section",
       "section": "climate"
+     },
+     "portrait": {
+      "size": "20px",
+      "top": "calc(97% - 34px)",
+      "left": "66%"
      }
     },
     {
@@ -1723,6 +1743,11 @@
      "tap_action": {
       "action": "heating",
       "view": "house"
+     },
+     "portrait": {
+      "size": "20px",
+      "top": "calc(97% - 34px)",
+      "left": "82.5%"
      }
     }
    ],
@@ -1750,6 +1775,11 @@
      "hold_action": {
       "action": "open-section",
       "section": "cleaning"
+     },
+     "portrait": {
+      "size": "32px",
+      "top": "calc(97% - 28px)",
+      "left": "1%"
      }
     }
    ],

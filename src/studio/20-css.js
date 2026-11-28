@@ -47,6 +47,7 @@ select.room{height:32px;border-radius:8px;border:1px solid var(--rs-line);backgr
 .ol-el .sub{margin-left:auto;font-size:11px;color:var(--rs-txt2);max-width:50%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .ol-empty{font-size:12px;color:var(--rs-txt2);padding:6px 8px;}
 .ol-row{display:flex;align-items:center;gap:2px;}
+.ol-ra{display:flex;gap:2px;padding:0 0 4px 30px;}
 .ol-row>.ol-item{flex:1;min-width:0;}
 .ol-act{flex:none;width:28px;height:28px;display:inline-flex;align-items:center;justify-content:center;border:none;background:none;border-radius:6px;cursor:pointer;color:var(--rs-txt2);}
 .ol-act:hover{background:var(--rs-sub);color:var(--primary-text-color,#e8eaed);}

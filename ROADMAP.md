@@ -1,6 +1,6 @@
 # Room Overlay Card — Roadmap
 
-Current release: **7.9.3** (2026-11-28). Verified against Home Assistant 2026.11.3, installed from
+Current release: **8.0.0-beta.1** (2026-11-29), under test; the last stable is 7.9.3 (2026-11-28). Verified against Home Assistant 2026.11.3, installed from
 its Marketplace.
 
 The full record of every release is [`CHANGELOG.md`](CHANGELOG.md). Finished plans live in
@@ -26,30 +26,27 @@ Left over from Phase 10:
   by name in the default catalog, all three files installed, the dashboard resource added by
   itself, *⋮ → Install another version* lists every release)
 
-## 🎯 Floor heating and the plan as the hub — 7.1–7.5
+## 🎯 8.0.0 — heating, the plan as the hub, the studio in order
+Everything since 7.0.0 in one release (7.1.0–7.9.3 were the steps; release notes:
+[`RELEASE_NOTES_v8.0.0-beta.1.md`](docs/releases/RELEASE_NOTES_v8.0.0-beta.1.md)). 8.0.0-beta.1 is
+under the author's test; fixes found there go into further betas, the last one becomes 8.0.0.
 
-Plan: [`HEATING_PLAN.md`](HEATING_PLAN.md). ✅ 7.1.0 loops and feeds on the plan · ✅ 7.2.0 the
-heating controller · ✅ 7.3.0 lenses (overview, heating), the house panel, the pause banner ·
-✅ 7.4.0 the lights lens with the light controller, the cleaning lens, the AnyVac fix on the plan ·
-✅ 7.5.0 the quick mode (B), the settings check and the event log (admins). The plan is done.
+- ✅ **Floor heating and the plan as the hub** (7.1–7.5, plan:
+  [`HEATING_PLAN.md`](docs/archive/HEATING_PLAN.md)) — loops and feeds on the plan, the heating
+  controller, lenses (overview, lights, heating, cleaning), the house panel, the quick mode, the
+  settings check and the event log.
+- ✅ **The Classic editor goes** (7.6.0) — the studio covers all of it; the main file ~0.65 MB.
+- ✅ **The studio, put in order** (7.7.0) — one place per thing, colours by what a thing does, Czech.
+- ✅ **Cleaning through AnyVac's planner**, or with any vacuum by Home Assistant area (7.8.0).
+- ✅ **The floor plan's panels in the overview dock** and from any tap action (7.9.0).
+- ✅ **Documentation and the live demo** for 8.0: new screenshots and animations, the studio's map in
+  the README.
 
-## ✅ 7.6.0 — the Classic editor goes (2026-11-28)
+## 🎯 Next — 8.x
+- **A walk through the studio together** — is everything where one looks for it; the map in the
+  README follows what comes out of it.
 
-The 6.x tabbed editor (*Classic editor*, the studio's *All settings*) is removed; the studio
-covers all of it — rooms and the overview page from the outline, Card settings → Layout and
-Dashboard & advanced, this device's presence sensor. The main file drops from ~1.0 MB to ~0.65 MB.
-
-## ✅ 7.7.0 — the studio, put in order (2026-11-28)
-
-One place per thing: the outline in four places (pages, on the image, around it, the whole card),
-colours by what a thing does, the inspector's path and reach, the same groups for every element,
-a click around the image opens its settings, the studio in Czech.
-
-## 🎯 Next — 7.x
-
-- **The studio's map in the README**, once its shape is settled after a walk through it.
-
-## 💡 Candidates for 7.x (not decided)
+## 💡 Candidates for 8.x (not decided)
 
 - **Devices from one source**, steps 1–2: the floor plan resolves a room's lights / climate /
   sensors live from the room instead of copying them at import; a blind tagged into a section
@@ -63,10 +60,11 @@ a click around the image opens its settings, the studio in Czech.
   navigation chip's `template` / `icon` / `active_state` / `tap_action` / `hold_action`, a vacuum
   widget vacuum's `name`.
 
-## 🔭 v8 idea — furniture on the floor plan
+## 🔭 v9 idea — furniture on the floor plan
 
-[`V8_PLAN.md`](V8_PLAN.md). Stylised furniture drawn by each theme, with control through the
-objects. Undecided; a Phase 0 prototype on the author's plan exists (V8_PLAN §2a).
+[`V9_PLAN.md`](V9_PLAN.md). Stylised furniture drawn by each theme, with control through the
+objects. Undecided; a Phase 0 prototype on the author's plan exists (V9_PLAN §2a). Moved from v8 to v9 on
+2026-11-29.
 
 ## 🅿️ Parked · ⛔ not planned
 

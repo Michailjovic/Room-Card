@@ -66,7 +66,7 @@ function rocHsText(lang,st,c,mode,tgt,now){
     const eta=isFinite(m.slope)&&m.slope>0.05&&isFinite(m.cur)&&tgt>m.cur?T('x_warm_eta',{t:rocHcDur(lang,(tgt-m.cur)/m.slope*60)}):T('x_warm_slow');
     o.s=T('s_warm',{eta:eta});
     const d=m.timed?new Date(m.timed):null;
-    o.x=d&&!isNaN(d)?T('x_warm_end',{t:d.toLocaleTimeString(lang,{hour:'2-digit',minute:'2-digit'})}):T('x_warm');
+    o.x=d&&!isNaN(d)?T('x_warm_end',{t:d.toLocaleTimeString(lang,rocTO({hour:'2-digit',minute:'2-digit'}))}):T('x_warm');
   }
   else if(mode==='eco'&&isFinite(m.cur)&&m.cur>tgt+0.15){o.s=T('s_eco',{t:F(tgt)});o.x=T('x_eco');}
   else if(isFinite(m.cur)&&isFinite(tgt)&&m.cur<tgt-0.3){o.s=T('s_up',{t:F(tgt)});o.x=T('x_up',{c:F(m.cur)});}

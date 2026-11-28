@@ -5,7 +5,11 @@
  * GENERATED FILE — assembled from src/ by `npm run assemble` (tools/assemble.js).
  * Edit the parts under src/ and re-assemble; CI fails when this file is out of date.
  */
-const ROC_VERSION='7.9.3';
+const ROC_VERSION='8.0.0-beta.1';
+// 8.0.0: the user's time format from Home Assistant's profile (12 / 24 hours, else the language's);
+// set from every card's hass, read by the panels' clock times (rocTO)
+let ROC_TIME_FMT='';
+function rocTO(o){return ROC_TIME_FMT==='12'?Object.assign({},o,{hour12:true}):(ROC_TIME_FMT==='24'?Object.assign({},o,{hourCycle:'h23'}):o);}
 console.info('%c ROOM-OVERLAY-CARD %c v'+ROC_VERSION+' ','background:#3a7d5a;color:#fff;font-weight:bold;border-radius:4px 0 0 4px;padding:2px 0;','background:#222;color:#aef;border-radius:0 4px 4px 0;padding:2px 0;');
 // Placeholder room sketch (v6.21.0) for the card picker preview and a freshly
 // added card — the old '/local/room.webp' stub doesn't exist on anyone's

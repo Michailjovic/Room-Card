@@ -855,6 +855,7 @@ const layerBtn=(S,act)=>S._sr.querySelector('.layer [data-act="'+act+'"]');
     check('…a room moves up and the studio follows it',S1.work.rooms.map(x=>x.id).join()==='overview,room_1,room_3,room_2'&&S1.roomIdx===2);
     S1._setRoom(2,false,'toolbar');await wait(20);
     check('…the outline row has ↑ and ↓ for it',!!S1._olRooms.querySelector('[data-act="room-up"]')&&!!S1._olRooms.querySelector('[data-act="room-down"]'));
+    check('8.0.0: the room\'s actions sit on a line of their own under its name (the name no longer wraps)',!!S1._olRooms.querySelector('.ol-ra [data-act="room-up"]')&&!S1._olRooms.querySelector('.ol-row [data-act="room-up"]'));
     S1.undo();S1.undo();S1.undo();S1.undo();
     check('…all of it undoes',J(S1.work)===w0,J(S1.work).slice(0,300));
     S1.close();
