@@ -118,7 +118,7 @@ function rsWizBuild(st,base,I,recipes){
 }
 
 // ---- the wizard UI ---------------------------------------------------------------------------
-// recipes offered: the editor's own list (room-overlay-card-editor: _recipeDef); a recipe that
+// recipes offered: the studio's list (rsRecipe); a recipe that
 // auto-fills from a domain is offered only when Home Assistant has entities of that domain
 const RS_WIZ_RECIPES=[['appliances','mdi:washing-machine','Appliances'],['cleaning','mdi:robot-vacuum','Cleaning'],['media','mdi:cast','Media'],['heating','mdi:radiator','Heating'],
   ['covers','mdi:window-shutter','Covers'],['electricity','mdi:flash','Electricity'],['weather','mdi:weather-partly-cloudy','Weather']];
@@ -130,8 +130,8 @@ function rsUploadImage(hass,file){
     .then(function(j){if(!j||!j.id)throw new Error('no id');return'/api/image/serve/'+j.id+'/original';});
 }
 RocStudio.prototype._wizRecipes=function(){
-  const ed=this._ed,out={};
-  RS_WIZ_RECIPES.forEach(function(k){let d=null;if(ed&&typeof ed._recipeDef==='function')try{d=ed._recipeDef(k[0]);}catch(_){d=null;}if(d)out[k[0]]=d;});
+  const out={};
+  RS_WIZ_RECIPES.forEach(function(k){const d=rsRecipe(k[0]);if(d)out[k[0]]=d;});
   return out;
 };
 RocStudio.prototype.openWizard=function(opts){

@@ -148,7 +148,7 @@ The v3.3.0 `control.placement: float | dock` model is lifted to a
 Profiles choose independently — e.g. landscape: dock in a right column,
 portrait: float tap-reveal (or dock in a bottom row). GUI: per-profile select
 `off | float (tap-reveal) | dock`; when `dock`, placement/size are edited in
-the Layout tab like any region.
+the layout like any region (the studio's Card settings → Layout since 7.6.0).
 
 ## Per-profile scalars
 
@@ -186,6 +186,9 @@ is logged; the editor offers a one-click "Save migrated config".
 - No frozen legacy engine is kept — clean cut.
 
 ## GUI editor (Layout tab)
+
+> Since 7.6.0 the layout is edited in the studio (Card settings → Layout, the frames show each
+> profile); the tabbed editor described here was removed. Kept as the design record.
 
 First version: **form + live preview** (no drag & drop).
 

@@ -76,10 +76,6 @@ select.room{height:32px;border-radius:8px;border:1px solid var(--rs-line);backgr
 .frame>room-overlay-card{display:block;height:100%;}
 .cv-err{position:absolute;inset:16px;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;color:var(--rs-txt2);}
 .insp{grid-area:insp;display:flex;flex-direction:column;overflow:hidden;border-left:1px solid var(--rs-line);background:var(--rs-panel);min-width:0;}
-.itabs{flex:none;display:flex;border-bottom:1px solid var(--rs-line);padding:0 8px;}
-.itabs button{border:none;background:none;padding:10px 12px;cursor:pointer;color:var(--rs-txt2);border-bottom:2px solid transparent;margin-bottom:-1px;}
-.itabs button[aria-selected="true"]{color:var(--rs-acc);border-bottom-color:var(--rs-acc);font-weight:600;}
-.itabs button:focus-visible{outline:2px solid var(--rs-acc);outline-offset:-2px;}
 .ipane{flex:1;min-height:0;overflow:auto;}
 .ipane[hidden]{display:none;}
 .props{padding:10px 12px 28px;display:flex;flex-direction:column;gap:8px;}

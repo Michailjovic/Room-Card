@@ -18,7 +18,7 @@ const ROC_HS_STR={
     s_ok:'Warm, as it should be.',x_ok:'Holding {t}.',s_up:'Heating up to {t}.',x_up:'Now {c}.',s_hold:'Holding {t}.',
     s_pause:'The heating waits.',x_pause_central:'The central mode stopped it (high tariff, cooking or overload); it continues by itself.',x_pause_window:'A window is open.',x_pause:'Paused.',
     s_off:'The heating is off here.',x_off:'Pick a temperature to turn it on.',s_na:'The thermostat does not respond.',x_na:'Check it in Home Assistant.',
-    f_full:'Loop open all the time',f_full_x:'The boiler heats the whole cycle.',f_some:'Heating gently',f_some_x:'The loop is open {on} of every {cyc} minutes.',f_shut:'Loop closed',f_shut_x:'It opens again when the room falls to its target.',
+    f_full:'Loop open all the time',f_full_x:'The heater runs the whole cycle.',f_some:'Heating gently',f_some_x:'The loop is open {on} of every {cyc} minutes.',f_shut:'Loop closed',f_shut_x:'It opens again when the room falls to its target.',
     f_safety:'Safety mode',f_safety_x:'The loop runs at {pw} % so the room neither cools down nor overheats.',f_wait:'Loop waits',f_wait_x:'It opens as soon as the central mode lets it.',
     away:'We are leaving — the whole home on frost protection',away_sure:'Tap again to confirm',home:'We are home — heat as usual',away_on:'The whole home is on frost protection.'},
   cs:{how:'Kolik stupňů chceš',warm:'tepleji na 3 hodiny',normal:'běžně',eco:'úspora',guard:'netopit, jen hlídat',more:'Víc možností',close:'Zavřít',

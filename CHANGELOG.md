@@ -1,5 +1,36 @@
 # Changelog
 
+## [7.6.0] - 2026-11-28
+
+### Removed
+
+- **The tabbed editor of 6.x** — the *Classic editor* behind the launcher and the studio's
+  *All settings* tab. The studio covers everything it did (where each part is now:
+  [STUDIO.md → The launcher](docs/STUDIO.md#the-launcher)). The main file drops from about
+  1.0 MB to 0.65 MB, which every wall tablet downloads and parses. Nothing changes in the
+  configuration: a card set up with the tabbed editor opens in the studio as it is.
+- **The untagged-devices scan** of the Sections tab; the wizard offers each area's devices.
+
+### Added
+
+- **+ Room** and **+ Overview page** in the studio's outline, next to *+ Floor plan page*. On a
+  single-room card *+ Room* turns it into a card with rooms (the room's settings move into
+  *Room 1*).
+- **Room order:** ↑ ↓ on a room's row in the outline.
+- **Card settings → Layout** (rows, regions per orientation, aspect, height, image fit) and
+  **Card settings → Dashboard & advanced** (`card_id`, `grid_options`, `view_layout`,
+  `card_mod`; `test_mode` while a card still has it).
+- **This device's presence sensor:** where browser_mod runs, Card settings shows, under *Room
+  entity*, which sensor this browser follows (`room_entity.by_browser`).
+
+### Changed
+
+- **The inspector is the Properties form only** — no tabs; the ↗ button that opened an element
+  in *All settings* is gone. Clicking a kind's header in the outline selects its first element.
+- Home Assistant's card editor is the launcher alone: *Open Studio* (or *Start with the wizard*
+  on an empty card), the summary, *Haptic feedback*, and *Edit mode (legacy)* while a card still
+  has `test_mode: true`.
+
 ## [7.5.1] - 2026-11-28
 
 ### Added
@@ -11,6 +42,9 @@
 
 ### Changed
 
+- **English: the heating boiler is the *heater*.** "Boiler" read as the hot-water tank; the house
+  panel, the administration and the quick mode now say *heater* (*kotel* in Czech, unchanged).
+  The config keys stay `boiler`, `log.boiler_phases`, `log.boiler_amps`.
 - **The heating controller's second button** opens the event log (and the settings check) for
   admins — *Log & check*; everyone else keeps *Details* (Home Assistant's more-info).
 - **No duration is lit while a time-limited target runs** (*Keep* read as if it were kept for

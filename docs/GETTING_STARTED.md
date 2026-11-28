@@ -77,14 +77,15 @@ recipes are in [PRESETS.md](../PRESETS.md#day--night-base-filters).
 ## 5. More rooms, one card
 
 A card can hold every room of the home. The **Wizard** in the toolbar adds rooms for areas the
-card does not have yet; the outline's room menu **duplicates** or **copies** a room. The room strip
+card does not have yet, **+ Room** in the outline adds an empty one (a single-room card then gets
+rooms); the outline's room row **duplicates**, **copies** or moves a room. The room strip
 (`nav:`) is built from the rooms automatically; `room_entity` makes the card follow you from room
 to room. See [Multi-room](CONFIGURATION.md#multi-room-one-card--whole-home).
 
 ## 6. An overview page
 
 An overview is one more room: every room as a live tile, plus a header, side cards and a dock of
-sections. In the studio's *All settings* → **Rooms & menu → + Overview**, or in YAML:
+sections. In the studio's outline **+ Overview page**, or in YAML:
 
 ```yaml
 rooms:

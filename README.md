@@ -204,7 +204,6 @@ Guide: [docs/FLOORPLAN.md](docs/FLOORPLAN.md).
 | **[docs/FLOORPLAN.md](docs/FLOORPLAN.md)** | The floor plan page: AnyVac import, drawing and tracing, themes, bindings, vacuums, the photo background |
 | **[PRESETS.md](PRESETS.md)** | Copy-paste recipes — day / night filters, dimmer zones, door portals, presence multi-room, a cockpit, an overview page, a floor plan |
 | **[docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md)** | Updates that don't show, the studio or floor plan file missing, saving, AnyVac |
-| **[docs/EDITOR.md](docs/EDITOR.md)** | The tabbed form of 6.x (the studio's *All settings*; the Classic editor until 7.1) |
 | **[docs/AI_SPEC.md](docs/AI_SPEC.md)** | A compact spec and recipes for AI assistants writing configs |
 | **[LAYOUT.md](LAYOUT.md)** | The layout engine's design, for the curious or contributing |
 | **[CHANGELOG.md](CHANGELOG.md)** | Every release |
@@ -224,7 +223,7 @@ mangling off) that the Marketplace and HACS install.
 ```
 src/core/      shared helpers: layout, glow, transform, migration, rooms, sections, overview, signals, formatting…
 src/card/      the card element (room-overlay-card)
-src/editor/    HA's card editor element: the launcher and the tabbed form, YAML helpers, the studio loader
+src/editor/    HA's card editor element (the launcher), YAML helpers, the studio loader
 src/studio/    Room Card Studio → room-overlay-card-studio.js (loaded on demand)
 src/floorplan/ the floor plan renderer → room-overlay-card-floorplan.js (loaded on demand)
 src/schema/    the config schema registry — every key, its type and scope

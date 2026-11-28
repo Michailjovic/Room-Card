@@ -61,9 +61,9 @@ Studio** in its editor.
 
 ## Where is the old tabbed editor?
 
-Since 7.0 Home Assistant's card editor shows a launcher. The tabbed editor of 6.x is behind
-**Classic editor** there until 7.1, and stays as the studio's **All settings** tab. See
-[STUDIO.md → The launcher](STUDIO.md#the-launcher).
+Since 7.0 Home Assistant's card editor shows a launcher. The tabbed editor of 6.x (Classic editor,
+the studio's *All settings* tab) was removed in 7.6.0 — the studio covers all of it. Where each of
+its parts is now: [STUDIO.md → The launcher](STUDIO.md#the-launcher).
 
 ## The config check reports a problem
 

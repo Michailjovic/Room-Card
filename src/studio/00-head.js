@@ -28,8 +28,8 @@
  * Phase 4a (v6.44.0) — the Properties form (§5.7): the selected element, the room or the card's
  * shared defaults as a form generated from the schema registry, with the studio's own entity
  * picker, icon picker (Home Assistant's MDI list), colour, length, action builder and YAML for
- * structured keys; validation pinned to fields, outline rows and the canvas. The classic editor
- * stays one tab away (All settings).
+ * structured keys; validation pinned to fields, outline rows and the canvas. (7.6.0: the classic
+ * editor that sat one tab away, All settings, is gone — the Properties form is the inspector.)
  *
  * Phase 4b (v6.45.0) — sub-forms and list editors for every `obj:` / `list:` key the schema
  * describes (section tiles, light controls, nav chips, the overview page, cover controls…); the
@@ -49,4 +49,4 @@
  */
 (function(){
 'use strict';
-const ROC_STUDIO_VERSION='7.5.1';
+const ROC_STUDIO_VERSION='7.6.0';

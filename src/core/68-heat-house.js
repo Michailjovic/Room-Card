@@ -13,7 +13,7 @@
 // `heating:` block (central_mode, boiler, tariff, supply), the VTherm ones found by themselves.
 const ROC_LENSES={overview:{icon:'mdi:floor-plan'},lights:{icon:'mdi:lightbulb-group'},heating:{icon:'mdi:heating-coil'},cleaning:{icon:'mdi:broom'}}; // 7.4.0: lights, cleaning (69-lights-clean.js)
 const ROC_HP_STR={
-  en:{lens_overview:'Overview',lens_heating:'Heating',house:'Heating · house',mode:'House mode',boiler:'Heating boiler',b_on:'running',b_off:'off',
+  en:{lens_overview:'Overview',lens_heating:'Heating',house:'Heating · house',mode:'House mode',boiler:'Heater',b_on:'running',b_off:'off',
     hot_water:'Hot water',hw_heat:'heating',hw_target:'target {t}',
     tariff:'Tariff',high:'high (VT)',low:'low (NT)',supply:'Main supply',rooms:'Rooms',close:'Close',
     ban_central:'Heating paused by the central mode',ban_mode:'mode: {m}',since:'since {t}',

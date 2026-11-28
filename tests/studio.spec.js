@@ -46,11 +46,11 @@ test('Studio button lazy-loads the studio from the card\'s URL and opens a modal
     const S=customElements.get('room-overlay-card')._rocStudio.Studio.current;
     const fb=S._fbox.getBoundingClientRect(),wr=S._card.shadowRoot.querySelector('.wrap').getBoundingClientRect();
     return{modal:d.matches(':modal'),inDlg,fb:{w:fb.width,h:fb.height},wr:{w:wr.width,h:wr.height,l:wr.left-fb.left,t:wr.top-fb.top},kind:S.target.kind,
-      insp:S._ed.querySelectorAll('input').length,vw:innerWidth,vh:innerHeight};
+      insp:S._propsPane.querySelectorAll('input').length,vw:innerWidth,vh:innerHeight};
   });
   expect(r.modal).toBe(true);expect(r.inDlg).toBe(true);
   expect(r.kind).toBe('yaml');                       // no Lovelace around the harness card
-  expect(r.insp).toBeGreaterThan(10);
+  expect(r.insp).toBeGreaterThan(3);              // the Properties form (7.6.0: the only inspector)
   expect(r.wr.w).toBeGreaterThan(200);
   expect(r.wr.w).toBeLessThanOrEqual(r.fb.w+1);expect(r.wr.h).toBeLessThanOrEqual(r.fb.h+1);
 });
@@ -76,11 +76,9 @@ test('a real mouse drag on the scaled canvas moves the zone in the studio config
   await page.mouse.up();await page.waitForTimeout(200);
   const r=await page.evaluate(()=>{const S=customElements.get('room-overlay-card')._rocStudio.Studio.current;
     const p=S._propsPane.querySelector('.pf-field[data-key="left"] input');const pl=p&&p.value;   // the Properties form follows the drag
-    S._setTab('all');                                                                                // the hidden editor catches up when shown
-    return{pl,top:parseFloat(S.work.rooms[0].zones[0].top),left:parseFloat(S.work.rooms[0].zones[0].left),ed:S._ed._config.rooms[0].zones[0].left,w:S.work.rooms[0].zones[0].left,dirty:S._dirty(),studio:S.work._roc_studio,undo:S.undoStack.length};});
+    return{pl,top:parseFloat(S.work.rooms[0].zones[0].top),left:parseFloat(S.work.rooms[0].zones[0].left),w:S.work.rooms[0].zones[0].left,dirty:S._dirty(),studio:S.work._roc_studio,undo:S.undoStack.length};});
   expect(r.left).toBeGreaterThan(36);expect(r.left).toBeLessThan(44);   // +20 % of the width, scale-independent
   expect(r.top).toBeGreaterThan(26);expect(r.top).toBeLessThan(34);
-  expect(r.ed).toBe(r.w);
   expect(r.dirty).toBe(true);expect(r.studio).toBeUndefined();expect(r.undo).toBe(1);
   expect(r.pl).toBe(r.w);
 });
@@ -103,9 +101,8 @@ test('editor path: Apply hands the edit to the HA editor and closes',async({page
   await page.waitForFunction(()=>window.__h.editor&&window.__h.editor.querySelector('#roc-studio'));
   await page.evaluate(()=>{window.__fired=[];window.__h.editor.addEventListener('config-changed',e=>window.__fired.push(e.detail.config));window.__h.editor.querySelector('#roc-studio').click();});
   await studio(page);
-  await page.evaluate(()=>customElements.get('room-overlay-card')._rocStudio.Studio.current._setTab('all'));   // the classic editor (v6.44.0: All settings)
-  await page.click('dialog.roc-studio >> [data-roctab="rooms"]');   // Playwright pierces the studio's shadow root
-  const sel='dialog.roc-studio >> #room-name';
+  // the room's Properties form (nothing selected); Playwright pierces the studio's shadow root
+  const sel='dialog.roc-studio >> .pf-field[data-key="name"] input';
   await page.fill(sel,'Lounge');await page.press(sel,'Tab');
   await page.waitForTimeout(250);
   expect(await page.evaluate(()=>window.__fired.length)).toBe(0);
@@ -141,17 +138,15 @@ const CUR='customElements.get("room-overlay-card")._rocStudio.Studio.current';
 async function centreOf(page,sel){return page.evaluate(([C,sel])=>{const S=eval(C);const r=S._card.shadowRoot.querySelector(sel).getBoundingClientRect();return{x:r.left+r.width/2,y:r.top+r.height/2,w:r.width,h:r.height};},[CUR,sel]);}
 async function contentRect(page){return page.evaluate(C=>{const S=eval(C);const r=S._card.shadowRoot.querySelector('.content').getBoundingClientRect();return{l:r.left,t:r.top,w:r.width,h:r.height};},CUR);}
 
-test('click on the canvas selects the element and opens it in the inspector; inspector → canvas too',async({page})=>{
+test('click on the canvas selects the element and opens it in the inspector; outline → canvas too',async({page})=>{
   await page.goto(base+'/');await ready(page);await openFromCard(page);
-  await page.evaluate(C=>eval(C)._setTab('all'),CUR);
   const ic=await centreOf(page,'[data-ico="i1"]');
   await page.mouse.click(ic.x,ic.y);await page.waitForTimeout(500);
-  const a=await page.evaluate(C=>{const S=eval(C);const d=S._ed.querySelector('details[data-panel="ico-0"]');const r=d.getBoundingClientRect(),ir=S._insp.getBoundingClientRect();
-    return{sel:S.sel,open:d.open,visible:r.top<ir.bottom&&r.bottom>ir.top,outline:[...S._olList.querySelectorAll('[aria-current="true"]')].map(x=>x.dataset.id)};},CUR);
-  expect(a).toEqual({sel:{type:'icon',id:'i1'},open:true,visible:true,outline:['i1']});
-  // a click on another item's header in the inspector moves the selection on the canvas
-  await page.click('dialog.roc-studio >> details[data-panel="gauges"] > summary');   // open the Gauges section first
-  await page.click('dialog.roc-studio >> details[data-panel="g-0"] > summary');await page.waitForTimeout(300);
+  const a=await page.evaluate(C=>{const S=eval(C);const f=S._propsPane.querySelector('.pf-field[data-key="id"] input');const r=f.getBoundingClientRect(),ir=S._insp.getBoundingClientRect();
+    return{sel:S.sel,id:f.value,visible:r.top<ir.bottom&&r.bottom>ir.top,outline:[...S._olList.querySelectorAll('[aria-current="true"]')].map(x=>x.dataset.id)};},CUR);
+  expect(a).toEqual({sel:{type:'icon',id:'i1'},id:'i1',visible:true,outline:['i1']});
+  // a click on another element in the outline moves the selection on the canvas (7.6.0: the outline is the list)
+  await page.click('dialog.roc-studio >> .ol-el[data-id="g1"]');await page.waitForTimeout(300);
   expect(await page.evaluate(C=>{const S=eval(C);return{sel:S.sel,cv:S._card._selectedTM&&S._card._selectedTM.id};},CUR)).toEqual({sel:{type:'gauge',id:'g1'},cv:'g1'});
 });
 
@@ -191,11 +186,10 @@ test('snap guides: a dragged icon snaps its centre to another element\'s edge',a
 
 test('arrow keys typed in an inspector field do not move the selected element; embedded cards move by their grip',async({page})=>{
   await page.goto(base+'/');await ready(page);await openFromCard(page);
-  await page.evaluate(C=>eval(C)._setTab('all'),CUR);
   const ic=await centreOf(page,'[data-ico="i1"]');
   await page.mouse.click(ic.x,ic.y);await page.waitForTimeout(300);
   const before=await page.evaluate(C=>eval(C).work.rooms[0].icons[0].top,CUR);
-  await page.click('dialog.roc-studio >> details[data-panel="ico-0"] input[type="text"] >> nth=0');
+  await page.click('dialog.roc-studio >> .pf-field[data-key="id"] input');
   await page.keyboard.press('ArrowDown');await page.keyboard.press('ArrowDown');await page.waitForTimeout(400);
   expect(await page.evaluate(C=>eval(C).work.rooms[0].icons[0].top,CUR)).toBe(before);
   // the embedded card: select, then drag the grip
@@ -320,8 +314,8 @@ test('Properties: a canvas click shows the element\'s form; a typed value moves 
   await page.goto(base+'/');await ready(page);await openFromCard(page);
   const ic=await centreOf(page,'[data-ico="i1"]');
   await page.mouse.click(ic.x,ic.y);await page.waitForTimeout(200);
-  const a=await page.evaluate(C=>{const S=eval(C);return{tab:S.tab,title:S._propsPane.querySelector('.pf-title').textContent,edHidden:S._edPane.hidden};},CUR);
-  expect(a).toEqual({tab:'props',title:'i1',edHidden:true});
+  const a=await page.evaluate(C=>{const S=eval(C);return{title:S._propsPane.querySelector('.pf-title').textContent,shown:!S._propsPane.hidden};},CUR);
+  expect(a).toEqual({title:'i1',shown:true});
   await page.evaluate(C=>{window.__form=eval(C)._propsPane.firstChild;},CUR);
   await page.fill(PF+' .pf-field[data-key="top"] input','30%');await page.keyboard.press('Tab');await page.waitForTimeout(300);
   const b=await page.evaluate(C=>{const S=eval(C);const ae=S._sr.activeElement;const f=ae&&ae.closest('.pf-field');

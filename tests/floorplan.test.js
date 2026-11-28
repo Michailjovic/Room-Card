@@ -23,7 +23,6 @@ w.innerWidth=1920;w.innerHeight=1080;
 w.requestIdleCallback=f=>setTimeout(f,0);
 w.loadCardHelpers=undefined;
 w.eval(cardCode);
-{const _E=w.customElements.get('room-overlay-card-editor');if(_E)_E.rocDefaultView='classic';} // v7: the classic tabs are tested here; the launcher has its own tests
 let fails=0;const t=(n,c)=>{console.log((c?'PASS ':'FAIL ')+n);if(!c)fails++;};
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const clone=o=>JSON.parse(JSON.stringify(o));
@@ -618,19 +617,6 @@ const ev=(el,type,o)=>el.dispatchEvent(new w.MouseEvent(type,Object.assign({bubb
       t('cleaning layer: …and a clean button',!!sr(e6).querySelector('[data-rfp-cleanbtn]'));
       e6.remove();
     }
-  }
-  // ---- the classic editor keeps the floor plan as it is ------------------------------------------
-  {
-    const ed=w.document.createElement('room-overlay-card-editor');
-    ed.setConfig(clone(BASE));ed.hass=mkHass();w.document.body.appendChild(ed);
-    ed._editRoomIdx=0;ed._editGlobal=false;ed._render();
-    t('editor: the image tab says the room is a floor plan page (edited in the Studio)',/floor plan page/.test(ed.innerHTML)&&/Studio/.test(ed.innerHTML));
-    const out=ed._collectConfig();
-    t('editor: an untouched floor plan room round-trips unchanged',JSON.stringify(out.rooms[0])===JSON.stringify(BASE.rooms[0]));
-    ed._editRoomIdx=2;ed._render();
-    const out2=ed._collectConfig();
-    t('editor: editing another room keeps the floor plan',JSON.stringify(out2.rooms[0].floorplan)===JSON.stringify(BASE.rooms[0].floorplan));
-    ed.remove();
   }
   // ---- 4. the AnyVac import (the studio's pure part) ------------------------------------------
   w.eval(studioCode);

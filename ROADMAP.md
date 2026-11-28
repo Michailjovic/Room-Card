@@ -1,6 +1,6 @@
 # Room Overlay Card — Roadmap
 
-Current release: **7.5.1** (2026-11-28). Verified against Home Assistant 2026.11.3, installed from
+Current release: **7.6.0** (2026-11-28). Verified against Home Assistant 2026.11.3, installed from
 its Marketplace.
 
 The full record of every release is [`CHANGELOG.md`](CHANGELOG.md). Finished plans live in
@@ -33,11 +33,17 @@ heating controller · ✅ 7.3.0 lenses (overview, heating), the house panel, the
 ✅ 7.4.0 the lights lens with the light controller, the cleaning lens, the AnyVac fix on the plan ·
 ✅ 7.5.0 the quick mode (B), the settings check and the event log (admins). The plan is done.
 
+## ✅ 7.6.0 — the Classic editor goes (2026-11-28)
+
+The 6.x tabbed editor (*Classic editor*, the studio's *All settings*) is removed; the studio
+covers all of it — rooms and the overview page from the outline, Card settings → Layout and
+Dashboard & advanced, this device's presence sensor. The main file drops from ~1.0 MB to ~0.65 MB.
+
 ## 🎯 Next — 7.x
 
-- **The Classic editor goes.** The 6.x tabbed editor stays behind *Classic editor* for one minor
-  release after 7.0.0 (V7_PLAN §8), then is removed. `src/editor/` is about half of the main
-  file's sources, which every wall tablet downloads and parses today.
+- **The studio, put in order.** A walkthrough of where everything sits in the studio — the
+  outline, the forms, Card settings — so that what was added release by release reads as one
+  thing again.
 
 ## 💡 Candidates for 7.x (not decided)
 

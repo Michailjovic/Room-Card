@@ -112,7 +112,7 @@ test('a non-admin user can read but not save the dashboard',async({page,request}
   console.log('viewer',JSON.stringify(r));
   expect(r.admin).toBe(false);expect(r.save).not.toBe('save ok');
 });
-test('editor opens in HA\'s dialog (v7: on the launcher); a modal <dialog> on <body> stacks above it and hosts the card + editor',async({page})=>{
+test('editor opens in HA\'s dialog (v7: on the launcher); a modal <dialog> on <body> stacks above it and hosts the card',async({page})=>{
   await login(page,TOK);await page.goto(B+'/roc-test/m');await hass(page);
   await page.waitForTimeout(2000);
   const r=await page.evaluate(async()=>{function d(r,s){const q=[r],o=[];while(q.length){const x=q.shift();if(!x)continue;if(x.matches&&x.matches(s))o.push(x);if(x.shadowRoot)q.push(x.shadowRoot);for(const c of x.children||[])q.push(c);}return o}
@@ -122,19 +122,17 @@ test('editor opens in HA\'s dialog (v7: on the launcher); a modal <dialog> on <b
     const haModal=d(document.body,'dialog').filter(x=>x.open&&x.matches(':modal')).length;
     const ed=d(document.body,'room-overlay-card-editor')[0];
     const s=document.createElement('dialog');s.style.cssText='width:100vw;height:100vh;max-width:none;max-height:none;margin:0;border:0;padding:0';document.body.appendChild(s);s.showModal();
-    const host=document.createElement('room-overlay-card-editor');host._rocHosted=true;host.hass=document.querySelector('home-assistant').hass;host.setConfig(JSON.parse(JSON.stringify(ed._config)));s.appendChild(host);
-    const card=document.createElement('room-overlay-card');card.setConfig(JSON.parse(JSON.stringify(ed._config)));card.hass=host.hass;s.appendChild(card);
+    const card=document.createElement('room-overlay-card');card.setConfig(JSON.parse(JSON.stringify(ed._config)));card.hass=document.querySelector('home-assistant').hass;s.appendChild(card);
     await new Promise(r=>setTimeout(r,1500));
     const cx=innerWidth/2,cy=innerHeight/2;let t=document.elementFromPoint(cx,cy);while(t&&t.shadowRoot){const n=t.shadowRoot.elementFromPoint(cx,cy);if(!n||n===t)break;t=n}
     let onTop=false;for(let n=t;n;n=n.parentNode||n.host)if(n===s){onTop=true;break}
-    return {haModal,editorFound:!!ed,launcher:!!(ed&&ed.querySelector('.roc-launch #roc-studio'))&&!ed.querySelector('[data-roctab]'),studioModal:s.matches(':modal'),onTop,cardRendered:card._rendered,hostedEditorInputs:host.querySelectorAll('input').length};});
+    return {haModal,editorFound:!!ed,launcher:!!(ed&&ed.querySelector('.roc-launch #roc-studio'))&&!ed.querySelector('[data-roctab]'),studioModal:s.matches(':modal'),onTop,cardRendered:card._rendered};});
   console.log('studio',JSON.stringify(r));
   expect(r).toMatchObject({haModal:1,editorFound:true,launcher:true,studioModal:true,onTop:true,cardRendered:true});
-  expect(r.hostedEditorInputs).toBeGreaterThan(10);
 });
 
 const DEEP=`function d(r,s){const q=[r],o=[];while(q.length){const x=q.shift();if(!x)continue;if(x.matches&&x.matches(s))o.push(x);if(x.shadowRoot)q.push(x.shadowRoot);for(const c of x.children||[])q.push(c);}return o}`;
-const STUDIO_UP=()=>{const C=customElements.get('room-overlay-card');const S=C&&C._rocStudio&&C._rocStudio.Studio.current;return !!(S&&S._card&&S._card._rendered&&S._ed);};
+const STUDIO_UP=()=>{const C=customElements.get('room-overlay-card');const S=C&&C._rocStudio&&C._rocStudio.Studio.current;return !!(S&&S._card&&S._card._rendered);};
 const shot=async(page,name)=>{if(process.env.ROC_HA_SHOTS)await page.screenshot({path:require('path').join(process.env.ROC_HA_SHOTS,name+'.png')});};
 test('studio from HA\'s card editor: loads from the resource URL, sits above HA\'s dialog, Apply → HA\'s Save persists',async({page})=>{
   const reqs=[];page.on('request',r=>{if(/room-overlay-card-studio\.js/.test(r.url()))reqs.push(r.url());});
@@ -161,7 +159,7 @@ test('studio from HA\'s card editor: loads from the resource URL, sits above HA\
     const wr=S._card.shadowRoot.querySelector('.wrap').getBoundingClientRect();
     const out={kind:S.target.kind,modal:S._dlg.matches(':modal'),onTop,haDialogOpen:d(document.body,'dialog').filter(x=>x!==S._dlg&&x.open).length,
       iconRendered:!!(icon&&icon.shadowRoot&&icon.shadowRoot.innerHTML.length),canvasW:Math.round(wr.width),previewChip:window.__pvChip};
-    S._ed._fire(Object.assign({},S._ed._config,{aspect_ratio:'2/1'}));   // an edit in the hosted editor
+    S._commit(Object.assign(JSON.parse(JSON.stringify(S.work)),{aspect_ratio:'2/1'}),'test');   // an edit in the studio (7.6.0: no hosted editor)
     const before=d(document.body,'hui-dialog-edit-card')[0]._cardConfig;
     out.haUntouched=before&&before.aspect_ratio==='16/9';
     await S.save();                                                       // Apply & close
@@ -213,9 +211,9 @@ test('v6.44.0: the Properties form with real Home Assistant data — entity pick
   const ent=PF+' .pf-field[data-key="entity"] input';
   await page.click(ent);await page.fill(ent,'sun');await page.waitForTimeout(300);
   const a=await page.evaluate(()=>{const S=customElements.get('room-overlay-card')._rocStudio.Studio.current;const f=S._propsPane.querySelector('.pf-field[data-key="entity"]');
-    return{tab:S.tab,n:Object.keys(S.hass.states).length,rows:[...f.querySelectorAll('.rs-opt')].map(o=>[o.querySelector('.o-main').textContent,o.querySelector('.o-sub').textContent,o.querySelector('.o-st').textContent])};});
+    return{n:Object.keys(S.hass.states).length,rows:[...f.querySelectorAll('.rs-opt')].map(o=>[o.querySelector('.o-main').textContent,o.querySelector('.o-sub').textContent,o.querySelector('.o-st').textContent])};});
   console.log('props/entity',JSON.stringify(a));
-  expect(a.tab).toBe('props');expect(a.n).toBeGreaterThan(3);
+  expect(a.n).toBeGreaterThan(3);
   const sun=a.rows.find(r=>/^sun\.sun/.test(r[1]));
   expect(sun).toBeTruthy();expect(sun[0]).not.toBe('sun.sun');                 // the friendly name, not the id
   await page.keyboard.press('ArrowDown');

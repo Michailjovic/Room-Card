@@ -16,7 +16,6 @@ w.innerWidth=1920;w.innerHeight=1080;
 w.requestIdleCallback=f=>setTimeout(f,0);
 w.loadCardHelpers=undefined;
 w.eval(code);
-{const _E=w.customElements.get('room-overlay-card-editor');if(_E)_E.rocDefaultView='classic';} // v7: the classic tabs are tested here; the launcher has its own tests
 let fails=0;const t=(n,c)=>{console.log((c?'PASS ':'FAIL ')+n);if(!c)fails++;};
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const clone=o=>JSON.parse(JSON.stringify(o));
@@ -161,47 +160,7 @@ const sr=el=>el.shadowRoot;
     el5.remove();
   }
 
-  // ---- 7. editor ------------------------------------------------------------------
-  {
-    const cfg=clone(BASE);
-    cfg.rooms[0].overview.unknown_key=42;
-    cfg.rooms[0].overview.grid={columns:{landscape:3,portrait:2},style:{portrait:'row'},chips_max:{portrait:2}};
-    cfg.rooms[0].overview.dock={sections:['media']};
-    cfg.rooms[2].overview_tile={focus:'30% 70%',chips:[{entity:'light.b',icon:'mdi:lamp'},'media_player.tv'],extra:1};
-    const ed=w.document.createElement('room-overlay-card-editor');
-    ed.setConfig(clone(cfg));ed.hass=hass();w.document.body.appendChild(ed);
-    ed._editRoomIdx=0;ed._editGlobal=false;ed._render();
-    t('editor: overview accordion on the overview room',!!ed.querySelector('details[data-panel="room-overview"]')&&!ed.querySelector('details[data-panel="room-ovtile"]'));
-    t('editor: image tab explains the overview page',/overview page/.test(ed.innerHTML));
-    t('editor: one row per header item',ed.querySelectorAll('[data-ovhd-kind]').length===3);
-    t('editor: dock checklist reflects the config',ed.querySelector('[data-ovd-sec="media"]').checked&&!ed.querySelector('[data-ovd-sec="heat"]').checked);
-    let out=ed._collectConfig();
-    t('editor: untouched overview round-trips unchanged (incl. unknown keys)',JSON.stringify(out.rooms[0])===JSON.stringify(cfg.rooms[0]));
-    ed.querySelector('#ovf-lt-on').checked=false;out=ed._collectConfig();
-    t('editor: switching the left column off removes it',!out.rooms[0].overview.left);
-    ed.querySelector('#ovf-lt-on').checked=true;
-    ed.querySelector('#ovf-g-cols-l').value='4';out=ed._collectConfig();
-    t('editor: columns per profile',JSON.stringify(out.rooms[0].overview.grid.columns)==='{"landscape":4,"portrait":2}');
-    ed.querySelector('#ovf-g-style-p').value='card';out=ed._collectConfig();
-    t('editor: default tile style is not written',out.rooms[0].overview.grid.style===undefined);
-    ed._editRoomIdx=2;ed._render();
-    t('editor: tile accordion on an ordinary room',!!ed.querySelector('details[data-panel="room-ovtile"]'));
-    out=ed._collectConfig();
-    t('editor: untouched tile round-trips unchanged',JSON.stringify(out.rooms[2].overview_tile)===JSON.stringify(cfg.rooms[2].overview_tile));
-    ed.querySelector('#ovt-fx').value='50';ed.querySelector('#ovt-fy').value='50';out=ed._collectConfig();
-    t('editor: centred focus is not written',out.rooms[2].overview_tile.focus===undefined);
-    ed.querySelector('[data-ovtc-ent="0"]').value='light.a';out=ed._collectConfig();
-    t('editor: custom chip entity edit',out.rooms[2].overview_tile.chips[0].entity==='light.a'&&out.rooms[2].overview_tile.chips[0].icon==='mdi:lamp');
-    let fired=null;ed.addEventListener('config-changed',e=>{fired=e.detail.config;});
-    ed.querySelector('#ovt-mode').value='none';ed.querySelector('#ovt-mode').dispatchEvent(new w.Event('change'));
-    t('editor: chips "none"',fired&&fired.rooms[2].overview_tile.chips==='none');
-    ed._editRoomIdx=3;ed._render();fired=null;
-    ed.querySelector('#add-ovpage').dispatchEvent(new w.MouseEvent('click',{bubbles:true}));
-    t('editor: + Overview adds an overview page',!!fired&&fired.rooms.length===5&&!!fired.rooms[4].overview&&fired.rooms[4].id==='overview_2'.replace('_2','')||(!!fired&&fired.rooms[4].id.indexOf('overview')===0));
-    ed.remove();
-  }
-
-  // ---- 8. v6.31.0: room names on/off, grid order in the GUI ----------------------
+  // ---- 8. v6.31.0: room names on/off, the grid order ----------------------
   {
     const c=clone(BASE);c.rooms[0].overview.grid={names:false};c.rooms[2].overview_tile={show_name:true};
     const el6=mk(c);await sleep(40);
@@ -213,25 +172,6 @@ const sr=el=>el.shadowRoot;
     const el7=mk(c2);await sleep(40);
     t('grid.rooms sets the grid order independently of rooms:',[...sr(el7).querySelectorAll('.roc-ovt')].map(x=>x.dataset.ovt).join(',')==='2,1');
     el7.remove();
-    const ed=w.document.createElement('room-overlay-card-editor');
-    ed.setConfig(clone(c2));ed.hass=hass();w.document.body.appendChild(ed);
-    ed._editRoomIdx=0;ed._editGlobal=false;ed._render();
-    const ids=()=>[...ed.querySelectorAll('[data-ovg-room]')].map(x=>x.dataset.ovgRoom+(x.checked?'+':'-')).join(',');
-    t('editor: shown rooms first in grid order, the rest unticked below',ids()==='b+,a+,c-');
-    t('editor: ▲ disabled on the first, ▼ on the last shown room',ed.querySelector('[data-ovg-mv="0:-1"]').disabled&&ed.querySelector('[data-ovg-mv="1:1"]').disabled&&!ed.querySelector('[data-ovg-mv="2:-1"]'));
-    let fired=null;ed.addEventListener('config-changed',e=>{fired=e.detail.config;});
-    ed.querySelector('[data-ovg-mv="0:1"]').dispatchEvent(new w.MouseEvent('click',{bubbles:true}));
-    t('editor: ▼ moves a room later in the grid',!!fired&&JSON.stringify(fired.rooms[0].overview.grid.rooms)==='["a","b"]'&&ids()==='a+,b+,c-');
-    t('editor: the nav order (rooms:) is untouched',fired.rooms.map(r=>r.id).join(',')==='ov,a,b,c');
-    ed.querySelector('#ovf-g-names').checked=false;let out=ed._collectConfig();
-    t('editor: "Show room names" off writes grid.names: false',out.rooms[0].overview.grid.names===false);
-    ed.querySelector('#ovf-g-names').checked=true;out=ed._collectConfig();
-    t('editor: on again removes the key',out.rooms[0].overview.grid.names===undefined);
-    ed._editRoomIdx=1;ed._render();
-    t('editor: tile name select defaults to "as the overview page sets it"',ed.querySelector('#ovt-showname').value==='');
-    ed.querySelector('#ovt-showname').value='hide';out=ed._collectConfig();
-    t('editor: tile "hide" writes show_name: false',out.rooms[1].overview_tile.show_name===false);
-    ed.remove();
   }
 
   console.log(fails?('FAILURES: '+fails):'ALL OVERVIEW TESTS PASSED');

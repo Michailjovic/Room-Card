@@ -33,9 +33,6 @@ class RocStudio{
     this.search='';          // outline filter
     this._placeType=null;    // element type being placed on the canvas (Add)
     this._layers=[];this._timers=[];
-    // inspector tab (v6.44.0): 'props' = the studio's own Properties form, 'all' = the classic editor
-    let tab='props';try{tab=localStorage.getItem('roc-studio-tab')==='all'?'all':'props';}catch(_){}
-    this.tab=tab;
     this._propsOpen=new Set(['main','position']); // Properties sections kept open across selections
     this._propsSig='';this._propsKey='';this._propsSkip=false;
     this.cardSel=null;          // v6.45.0: Card settings / Navigation / a section, shown in Properties
@@ -152,23 +149,13 @@ class RocStudio{
     cv.appendChild(this._cvInfo);cv.appendChild(this._stage);
     app.appendChild(cv);
 
-    // inspector: the Properties form (v6.44.0, §5.7) and today's editor, hosted unchanged (§5.5)
+    // inspector: the Properties form (v6.44.0, §5.7) — since 7.6.0 the only one
     this._insp=rsEl('aside',{class:'insp','aria-label':this.t('inspector')});
-    const tabs=rsEl('div',{class:'itabs',role:'tablist'});
-    this._tabBtns={};
-    [['props','tab_props','tab_props_hint'],['all','tab_all','tab_all_hint']].forEach(function(x){
-      const b=rsEl('button',{type:'button',role:'tab','data-tab':x[0],title:self.t(x[2]),'aria-selected':String(self.tab===x[0]),onclick:function(){self._setTab(x[0]);}},[self.t(x[1])]);
-      self._tabBtns[x[0]]=b;tabs.appendChild(b);
-    });
-    this._insp.appendChild(tabs);
-    this._propsPane=rsEl('div',{class:'ipane props-pane',role:'tabpanel'});
+    this._propsPane=rsEl('div',{class:'ipane props-pane'});
     // a field with typed, not yet committed text keeps the browser's own undo (see _onKey)
     this._propsPane.addEventListener('input',function(e){const t=e.composedPath?e.composedPath()[0]:e.target;if(t)t._rsDirty=true;},true);
     this._propsPane.addEventListener('change',function(e){const t=e.composedPath?e.composedPath()[0]:e.target;if(t)t._rsDirty=false;},true);
-    this._edPane=rsEl('div',{class:'ipane ed-pane',role:'tabpanel'});
-    if(this.tab!=='props')this._propsPane.hidden=true;
-    if(this.tab!=='all')this._edPane.hidden=true;
-    this._insp.appendChild(this._propsPane);this._insp.appendChild(this._edPane);
+    this._insp.appendChild(this._propsPane);
     app.appendChild(this._insp);
 
     // status bar
@@ -181,7 +168,6 @@ class RocStudio{
     app.appendChild(stb);
     if(this.I.version!==ROC_STUDIO_VERSION)this._verEl.textContent=this.t('ver_mismatch',{s:ROC_STUDIO_VERSION,c:this.I.version});
 
-    this._mountEditor();
     this._mountCanvas();
 
     // keyboard: Escape is guarded on keydown in the CAPTURE phase (spike S1 — preventing the
@@ -202,39 +188,6 @@ class RocStudio{
     // v6.46.0: a fresh card (the picker's placeholder) starts in the wizard; so does "Start with the
     // wizard" in the editor (on a card that has content it adds rooms)
     if(this.opts.wizard||(this.I.isStubCfg&&this.I.isStubCfg(this.work)))try{this.openWizard();}catch(e){console.warn('[room-overlay-card] wizard:',e);}
-  }
-
-  _mountEditor(){
-    const self=this,I=this.I;
-    const ed=document.createElement('room-overlay-card-editor');
-    ed._rocHosted=true;ed._rocHost=this;
-    ed._roomIdxInit=true;ed._editRoomIdx=this.roomIdx;ed._editGlobal=this.global;
-    if(this.hass)ed.hass=this.hass;
-    ed.addEventListener('config-changed',function(e){
-      e.stopPropagation(); // never reaches HA's dialog: the studio owns this config until Apply/Save
-      const c=e.detail&&e.detail.config;
-      if(c)self._commit(c,'editor');
-    });
-    ed.addEventListener('change',function(e){
-      const tgt=e.composedPath?e.composedPath()[0]:e.target;
-      if(tgt&&tgt.id==='room-select')self._setRoom(ed._editRoomIdx||0,!!ed._editGlobal,'editor');
-    });
-    ed.addEventListener('click',function(e){
-      const sm=e.target&&e.target.closest?e.target.closest('summary'):null;
-      const d=sm&&sm.parentElement;
-      if(!d||d.tagName!=='DETAILS'||!d.dataset.panel)return;
-      setTimeout(function(){
-        if(!d.open)return;
-        const m=/^([a-z]+)-(\d+)$/.exec(d.dataset.panel);
-        const type=m&&RS_PRE2TYPE[m[1]];
-        if(!type)return;
-        const item=((ed._roomView()||{})[RS_TYPES[type].key]||[])[parseInt(m[2],10)];
-        if(item&&item.id!=null)self._select(type,String(item.id),'inspector');
-      },0);
-    },true);
-    ed.setConfig(I.clone(this.work));
-    this._ed=ed;
-    this._edPane.appendChild(ed);
   }
 
   _mountCanvas(){
@@ -479,46 +432,13 @@ class RocStudio{
     if(this._card&&typeof this._card._rocSelect==='function'&&this.mode==='arrange')try{this._card._rocSelect(null);}catch(_){}
     this._renderOutlineList();this._renderSelBar();
   }
-  // show the selection in the inspector: the Properties form follows the selection by itself
-  // (_syncProps); in All settings the element's own editor panel is opened and flashed
+  // show the selection in the inspector: the Properties form follows the selection by itself (_syncProps)
   _revealItem(type,id){
-    if(this.tab==='all')this._revealInEditor(type,id);
     if(this._narrow(700))this._app.classList.add('show-insp');this._app.classList.remove('show-outline');
-  }
-  _revealInEditor(type,id){
-    const ed=this._ed,T=RS_TYPES[type];if(!ed||!T)return;
-    const list=(ed._roomView()||{})[T.key]||[];
-    const i=list.findIndex(function(x){return x&&String(x.id)===String(id);});
-    const tab=ed.querySelector('[data-roctab="elements"]');if(tab)tab.click();
-    const sec=ed.querySelector('details[data-panel="'+T.panel+'"]');if(sec)sec.open=true;
-    const d=i>=0?ed.querySelector('details[data-panel="'+T.pre+'-'+i+'"]'):null;
-    const target=d||sec;
-    if(!target)return;
-    if(d)d.open=true;
-    try{target.scrollIntoView({block:'start',behavior:'smooth'});}catch(_){try{target.scrollIntoView();}catch(__){}}
-    const sm=target.querySelector('summary');
-    if(sm){sm.style.outline='2px solid var(--primary-color,#03a9f4)';sm.style.outlineOffset='1px';clearTimeout(sm._rsT);sm._rsT=setTimeout(function(){sm.style.outline='';sm.style.outlineOffset='';},1400);}
-  }
-  _syncEditor(){
-    const ed=this._ed;if(!ed)return;
-    this._edStale=false;
-    ed._editRoomIdx=this.roomIdx;ed._editGlobal=this.global;
-    ed._rocStudioLoad(this.I.clone(this.work));
   }
   // the same breakpoints as the studio CSS: ≤1100 px the outline slides over, ≤700 px the inspector
   _narrow(px){try{return!!(window.matchMedia&&window.matchMedia('(max-width:'+px+'px)').matches);}catch(_){return false;}}
-  _setTab(k){
-    if(k!=='props'&&k!=='all')return;
-    this.tab=k;
-    try{localStorage.setItem('roc-studio-tab',k);}catch(_){}
-    for(const x in this._tabBtns)this._tabBtns[x].setAttribute('aria-selected',String(x===k));
-    this._propsPane.hidden=k!=='props';this._edPane.hidden=k!=='all';
-    if(k==='props')this._syncProps(true);
-    else{
-      if(this._edStale)this._syncEditor();
-      if(this.sel)this._revealInEditor(this.sel.type,this.sel.id);
-    }
-  }
+
   deleteSel(){
     const set=this._selSet();if(!set.length)return;
     const c=JSON.parse(rsJ(this.work));
@@ -678,6 +598,38 @@ class RocStudio{
     c.rooms.push(r);
     this._commit(c,'studio');
     this._setRoom(c.rooms.length-1,false,'outline');
+  }
+  // 7.6.0 (from the classic editor): an empty room — a single-room card first becomes a card with
+  // rooms, its settings moving into the first one; an overview page; rooms in another order
+  addRoom(){
+    const c=JSON.parse(rsJ(this.work)),RK=this.I.ROOM_KEYS||[];
+    if(!Array.isArray(c.rooms)||!c.rooms.length){
+      const first={id:'room_1',name:this.t('room_n',{n:1})};
+      RK.forEach(function(k){if(c[k]!==undefined){first[k]=c[k];delete c[k];}});
+      c.rooms=[first];
+    }
+    let n=c.rooms.length+1,id='room_'+n;
+    while(c.rooms.some(function(r){return r&&r.id===id;})){n++;id='room_'+n;}
+    c.rooms.push({id:id,name:this.t('room_n',{n:n})});
+    this.sel=null;this.multi=[];this.cardSel=null;
+    this._commit(c,'studio');
+    this._setRoom(c.rooms.length-1,false,'outline');
+  }
+  addOverview(){
+    const c=JSON.parse(rsJ(this.work));
+    if(!Array.isArray(c.rooms)||!c.rooms.length||c.rooms.some(function(r){return r&&r.overview;}))return;
+    let id='overview',n=1;while(c.rooms.some(function(r){return r&&r.id===id;})){n++;id='overview_'+n;}
+    c.rooms.unshift({id:id,name:this.t('ov_name'),icon:'mdi:view-dashboard',overview:Array.isArray(c.sections)&&c.sections.length?{dock:{}}:true});
+    this.sel=null;this.multi=[];this.cardSel=null;
+    this._commit(c,'studio');
+    this._setRoom(0,false,'outline');
+  }
+  moveRoom(idx,d){
+    const c=JSON.parse(rsJ(this.work));
+    if(!Array.isArray(c.rooms)||!c.rooms[idx]||!c.rooms[idx+d])return;
+    const r=c.rooms.splice(idx,1)[0];c.rooms.splice(idx+d,0,r);
+    this._commit(c,'studio');
+    this._setRoom(idx+d,false,'outline');
   }
   deleteRoom(idx){
     const rooms=this._rooms();if(rooms.length<2||!rooms[idx])return;
@@ -878,7 +830,6 @@ class RocStudio{
   // rebuild the form when what it shows changed — but not after its own commit (the cursor is in it)
   _syncProps(force){
     const pane=this._propsPane;if(!pane)return;
-    if(this.tab!=='props'){this._propsSig='';return;}
     const tg=this._propsTarget();
     const key=tg.kind+(tg.settings?'*':'')+':'+(tg.type||'')+':'+(tg.id||'')+'@'+(this.global?'g':this.roomIdx);
     let data;
@@ -968,11 +919,6 @@ class RocStudio{
       rename:function(nid){self._propsRename(tg,nid);},
       rerender:function(){self._syncProps(true);},
       focusNest:function(k){self._focusNest=k;},
-      openAll:function(){
-        self._setTab('all');
-        if(tg.kind==='element'||!self._ed)return;
-        const tab=self._ed.querySelector('[data-roctab="'+({room:'rooms',nav:'rooms',section:'sections'}[tg.kind]||'image')+'"]');if(tab)tab.click();
-      },
     };
   }
   // one change from the form: a copy of the config, the target's own object changed in place
@@ -1064,7 +1010,6 @@ class RocStudio{
     if(this._card&&typeof this._card._rocMark==='function')try{this._card._rocMark([]);}catch(_){}
     if(this._card&&typeof this._card._rocSelect==='function'&&this.mode==='arrange')try{this._card._rocSelect(null);}catch(_){}
     this.cardSel={kind:kind,id:id==null?null:String(id)};
-    if(this.tab==='all'&&this._ed){const tab=this._ed.querySelector('[data-roctab="'+({nav:'rooms',section:'sections'}[kind]||'image')+'"]');if(tab)tab.click();}
     if(this._narrow(700))this._app.classList.add('show-insp');
     this._app.classList.remove('show-outline');
     this._renderChrome();
@@ -1073,7 +1018,7 @@ class RocStudio{
     const c=JSON.parse(rsJ(this.work));
     if(!Array.isArray(c.sections))c.sections=[];
     let def=null;
-    if(kind&&this._ed&&typeof this._ed._recipeDef==='function')try{def=this._ed._recipeDef(kind);}catch(_){def=null;}  // the editor's own recipes
+    if(kind)def=rsRecipe(kind); // 7.6.0: the recipes live in the studio
     const id=rsUniqueId(c.sections,'section_',kind&&def?kind:null);
     c.sections.push(Object.assign({id:id},def||{title:this.t('t_section')}));
     this._commit(c,'studio');
@@ -1120,12 +1065,12 @@ class RocStudio{
     const self=this;
     const grid=rsEl('div',{class:'addgrid'});
     let close=null;
-    // the editor's own recipe list (room-overlay-card-editor: _recipeDef)
+    // the section recipes (rsRecipe)
     const kinds=[['','mdi:plus',this.t('sec_blank')],['appliances','mdi:washing-machine','Appliances'],['cleaning','mdi:robot-vacuum','Cleaning'],['media','mdi:cast','Media'],
       ['heating','mdi:radiator','Heating'],['covers','mdi:window-shutter','Covers'],['electricity','mdi:flash','Electricity'],['weather','mdi:weather-partly-cloudy','Weather']];
     kinds.forEach(function(k){
       let ok=!k[0];
-      if(k[0]&&self._ed&&typeof self._ed._recipeDef==='function')try{ok=!!self._ed._recipeDef(k[0]);}catch(_){ok=false;}
+      if(k[0])ok=!!rsRecipe(k[0]);
       grid.appendChild(rsEl('button',{class:'btn addbtn',type:'button','data-recipe':k[0]||'blank',disabled:ok?null:true,title:ok?null:self.t('sec_needs'),onclick:function(){if(close)close();self.addSection(k[0]||null);}},[rsIcon(k[1]),rsEl('span',{text:k[2]})]));
     });
     close=this._panel(this.t('sec_add'),[this.t('sec_add_body'),grid],[{label:this.t('cancel'),id:'cancel'}]);
@@ -1167,11 +1112,6 @@ class RocStudio{
     const n=this._rooms().length;
     if(n&&this.roomIdx>=n)this.roomIdx=n-1;
     if(!n)this.global=false;
-    if(src!=='editor'&&this._ed){
-      // the hosted editor is rebuilt only while it is shown (All settings) — otherwise once, when
-      // its tab is opened (a large card's editor takes a while to build)
-      if(this.tab==='all')this._syncEditor();else this._edStale=true;
-    }
     if(src==='canvas'){if(this._card)this._card._cfgJson=null;} // card already shows it; never skip its next setConfig
     else this._pushCanvas(src!=='editor');
     this._propsSkip=src==='props'; // the form already shows its own change — do not rebuild it under the cursor
@@ -1183,7 +1123,6 @@ class RocStudio{
     idx=Math.max(0,Math.min(idx|0,n-1));
     const gChanged=!!global!==this.global;
     this.roomIdx=idx;this.global=!!global;
-    if(from!=='editor'&&this._ed){if(this.tab==='all'){this._ed._editRoomIdx=idx;this._ed._editGlobal=this.global;this._ed._render();}else this._edStale=true;}
     if(from!=='canvas'){
       if(gChanged)this._pushCanvas(true);
       this._canvasRoom();
@@ -1199,7 +1138,6 @@ class RocStudio{
   setHass(h){
     this.hass=h;
     if(this._card)this._card.hass=h;
-    if(this._ed)this._ed.hass=h;
   }
 
   // ---------------------------------------------------------------- chrome
@@ -1227,6 +1165,8 @@ class RocStudio{
         rb.setAttribute('data-room',String(i));
         row.appendChild(rb);
         if(cur){
+          if(i>0)row.appendChild(rsEl('button',{class:'ol-act',type:'button','data-act':'room-up',title:self.t('room_up'),'aria-label':self.t('room_up'),onclick:function(){self.moveRoom(i,-1);}},[rsIcon('mdi:arrow-up')]));
+          if(i<rooms.length-1)row.appendChild(rsEl('button',{class:'ol-act',type:'button','data-act':'room-down',title:self.t('room_down'),'aria-label':self.t('room_down'),onclick:function(){self.moveRoom(i,1);}},[rsIcon('mdi:arrow-down')]));
           row.appendChild(rsEl('button',{class:'ol-act',type:'button','data-act':'room-dup',title:self.t('room_dup'),'aria-label':self.t('room_dup'),onclick:function(){self.duplicateRoom(i);}},[rsIcon('mdi:content-duplicate')]));
           row.appendChild(rsEl('button',{class:'ol-act',type:'button','data-act':'room-copy',title:self.t('room_copy'),'aria-label':self.t('room_copy'),onclick:function(){self.copyRoom(i);}},[rsIcon('mdi:content-copy')]));
           if(rooms.length>1)row.appendChild(rsEl('button',{class:'ol-act danger',type:'button','data-act':'room-del',title:self.t('room_del'),'aria-label':self.t('room_del'),onclick:function(){self._panel(self.t('room_del_title',{r:String(r.name||r.id||'')}),[self.t('room_del_body')],[{label:self.t('room_del'),cls:'danger',id:'room-del-ok',fn:function(){self.deleteRoom(i);}},{label:self.t('cancel'),cls:'primary',id:'cancel'}]);}},[rsIcon('mdi:delete-outline')]));
@@ -1235,7 +1175,13 @@ class RocStudio{
       });
       const clip=this._clipboard();
       if(clip&&clip.room)ol.appendChild(rsEl('button',{class:'ol-item ol-paste',type:'button','data-act':'room-paste',onclick:function(){self.pasteRoom();}},[rsIcon('mdi:content-paste'),rsEl('span',{text:self.t('room_paste',{r:String(clip.room.name||clip.room.id||'')})})]));
+      ol.appendChild(rsEl('button',{class:'ol-item ol-paste',type:'button','data-act':'add-room',title:self.t('room_add'),onclick:function(){self.addRoom();}},[rsIcon('mdi:plus'),rsEl('span',{text:self.t('room_add_btn')})]));
+      if(!rooms.some(function(r){return r&&r.overview;}))ol.appendChild(rsEl('button',{class:'ol-item ol-paste',type:'button','data-act':'add-ov',title:self.t('ov_add'),onclick:function(){self.addOverview();}},[rsIcon('mdi:plus'),rsEl('span',{text:self.t('ov_add_btn')})]));
       ol.appendChild(rsEl('button',{class:'ol-item ol-paste',type:'button','data-act':'add-fp',title:self.t('fp_add'),onclick:function(){self.addFloorplan();}},[rsIcon('mdi:plus'),rsEl('span',{text:self.t('fp_add_btn')})]));
+    }else{
+      // a single-room card: rooms start here (7.6.0)
+      ol.appendChild(rsEl('div',{class:'ol-h',text:this.t('rooms')}));
+      ol.appendChild(rsEl('button',{class:'ol-item ol-paste',type:'button','data-act':'add-room',title:self.t('room_add_single'),onclick:function(){self.addRoom();}},[rsIcon('mdi:plus'),rsEl('span',{text:self.t('room_add_btn')})]));
     }
     this._renderOutlineList();
     this._renderSelBar();
@@ -1274,7 +1220,7 @@ class RocStudio{
       shown+=items.length;
       const hid=self.hidden.has(type),lck=self.locked.has(type);
       const head=rsEl('div',{class:'ol-row ol-kindrow'+(hid?' hid':'')});
-      head.appendChild(rsEl('button',{class:'ol-item ol-kind',type:'button',onclick:function(){self._reveal(T.panel);}},
+      head.appendChild(rsEl('button',{class:'ol-item ol-kind',type:'button',onclick:function(){self._select(type,String(items[0].id),'outline');}}, // 7.6.0: the first of its kind
         [rsIcon(T.icon),rsEl('span',{text:self.t('k_'+T.key)}),o.inherited?rsEl('span',{class:'tag',text:self.t('inherited')}):null,rsEl('span',{class:'n',text:String(items.length)})]));
       if(T.canvas||type==='overlay'||type==='badge'){
         head.appendChild(rsEl('button',{class:'ol-act'+(hid?' on':''),type:'button','data-act':'hide-'+type,'aria-pressed':String(hid),title:self.t(hid?'layer_show':'layer_hide'),'aria-label':self.t(hid?'layer_show':'layer_hide'),onclick:function(){self.toggleLayer(type,'hide');}},[rsIcon(hid?'mdi:eye-off-outline':'mdi:eye-outline')]));
@@ -1294,7 +1240,6 @@ class RocStudio{
       shown+=1;
       // v6.45.0: light controls are part of the room (or Global) form in Properties
       box.appendChild(rsEl('button',{class:'ol-item ol-kind',type:'button','data-act':'lights',onclick:function(){
-        if(self.tab!=='props'){self._reveal('lights');return;}
         self.sel=null;self.multi=[];self.cardSel=null;self._propsOpen.add('lights');
         if(!(rsRoom(self.work,self.roomIdx,self.global)||{}).light_controls&&self._rooms().length&&!self.global&&self.work.light_controls)self._setRoom(self.roomIdx,true,'outline');
         self._reselectCanvas();self._renderChrome();self._syncProps(true);
@@ -1324,15 +1269,7 @@ class RocStudio{
     this._findings=f;
     this._applyMarks();
   }
-  // open the editor section that holds this kind of element
-  _reveal(panel){
-    const ed=this._ed;if(!ed)return;
-    if(this.tab!=='all')this._setTab('all');
-    const tab=ed.querySelector('[data-roctab="elements"]');if(tab)tab.click();
-    const d=ed.querySelector('details[data-panel="'+panel+'"]');
-    if(d){d.open=true;try{d.scrollIntoView({block:'start',behavior:'smooth'});}catch(_){d.scrollIntoView();}}
-    if(this._narrow(700))this._app.classList.add('show-insp');this._app.classList.remove('show-outline');
-  }
+
 
   // ---------------------------------------------------------------- keyboard
   _onKey(e){
@@ -1527,6 +1464,6 @@ class RocStudio{
     const d=this._dlg;
     if(d){try{if(d.open&&typeof d.close==='function')d.close();}catch(_){}d.remove();}
     if(this._card){this._card._rocSink=null;this._card._rocRoomSink=null;this._card._rocSelSink=null;}
-    this._card=null;this._ed=null;
+    this._card=null;
   }
 }

@@ -35,7 +35,6 @@ function load(code){
   const dom=new JSDOM('<html><body></body></html>',{pretendToBeVisual:true,runScripts:'outside-only'});
   const w=dom.window;w.innerWidth=1920;w.innerHeight=1080;w.requestIdleCallback=f=>setTimeout(f,0);w.loadCardHelpers=undefined;
   w.eval(code+'\n;window.__rocYaml=rocJsYaml;');
-  {const _E=w.customElements.get('room-overlay-card-editor');if(_E)_E.rocDefaultView='classic';} // v7: the classic tabs are tested here; the launcher has its own tests
   return w;
 }
 
@@ -72,11 +71,9 @@ async function snapshot(code,cfgs){
         el._switchRoom(1,1,true);await wait(700);out.push(name+' '+iw+' switched :: '+el.shadowRoot.innerHTML);
         el._switchRoom(0,-1,true);await wait(700);out.push(name+' '+iw+' back :: '+el.shadowRoot.innerHTML);
       }
-      const ed=w.document.createElement('room-overlay-card-editor');
-      try{ed.setConfig(JSON.parse(JSON.stringify(cfg)));ed.hass=hass;w.document.body.appendChild(ed);await wait(20);
-        out.push(name+' editor :: '+ed.innerHTML);out.push(name+' collect :: '+JSON.stringify(ed._collectConfig()));}
-      catch(e){out.push(name+' editor ERR '+e.message);}
-      el.remove();ed.remove();
+      // 7.6.0: the card's own render only — the editor HA shows is now a launcher (the classic
+      // editor's markup and its collect round-trip are gone)
+      el.remove();
     }
   }
   const strips=process.argv.map((a,i)=>a==='--strip'?new RegExp(process.argv[i+1],'g'):null).filter(Boolean);

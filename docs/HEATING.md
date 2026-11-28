@@ -65,7 +65,9 @@ the house panel at the bottom:
 - **House mode** — Versatile Thermostat's central mode (*Auto*, *Stopped*, *Heat only*,
   *Frost protection*; *Cool only* only when a thermostat can cool). A tap sets it. An automation
   that drives the central mode (by the tariff, say) keeps doing so — the panel shows what it set.
-- **Heating boiler** (*Kotel*) — running / off, from VTherm's central boiler: what heats the floor.
+- **Heater** (*kotel*) — running / off, from VTherm's central boiler: what heats the floor. The
+  English labels call it the heater so it is not mistaken for the hot-water boiler (*bojler*); the
+  config key stays `boiler`.
 - **Hot water** *(7.4.0)* — the water heater (*bojler*): its temperature and target. The only
   `water_heater` there is, or `water_heater:`.
 - **Tariff** — high (VT) / low (NT), with `tariff`.
@@ -144,7 +146,7 @@ only reads; nothing is changed from it.
 What Versatile Thermostat reports about every room, in cards — regulation (auto-TPI coefficients
 and cycles, or *learning since …*; the cycle), sensors (how old each room's last temperature is;
 outside), safety (safety delay → power, heating failure detection, window), the house (central
-mode, boiler, tariff, the cooking / overload sensors) — and the findings worked out from them,
+mode, heater, tariff, the cooking / overload sensors) — and the findings worked out from them,
 warnings first:
 
 - the heating failure, the safety mode running (alerts);
@@ -162,7 +164,7 @@ warnings first:
 ### Event log
 
 The Home Assistant logbook of the last days (one read when the tab opens, ↻ reads again) of the
-central mode, the boiler, the tariff, the rooms and `log`'s entities. Every time the central mode
+central mode, the heater, the tariff, the rooms and `log`'s entities. Every time the central mode
 went to *Stopped* is one event, until it left *Stopped*:
 
 - **what caused it** — the entity whose change started the automation that stopped it (the
@@ -173,16 +175,16 @@ went to *Stopped* is one event, until it left *Stopped*:
 - the message an automation wrote with `logbook.log` on the central mode is its summary; `… kW` and
   `L1 4,3 A · L2 …` in it are read out;
 - the **highest current of each phase** during the pause (history of `log.phases`), with what the
-  boiler would add (`log.boiler_amps`, dashed) and the main breaker (`log.breaker`).
+  heater would add (`log.boiler_amps`, dashed) and the main breaker (`log.breaker`).
 
 A room's thermostat unavailable for 5 minutes or more (one event, with how long), a thermostat or
 the house mode switched by hand, are events of their own; a thermostat gone for a second (a
 restart, a reload of Versatile Thermostat) is not.
 
-*(7.5.1)* **Meters** on top, live: the main supply per phase (`log.phases`) with the boiler's share
-in orange, the rest in blue and the breaker (`log.breaker`) as a dashed line; beside it the heating
-boiler's own meter (`log.boiler_phases`) per phase. KPIs (pauses, stopped in total, the longest) and filters by cause sit on
-top; on a wide card the list and the detail side by side.
+*(7.5.1)* **Meters** on top, live: the main supply per phase (`log.phases`) with the heater's share
+in orange, the rest in blue and the breaker (`log.breaker`) as a dashed line; beside it the
+heater's own meter (`log.boiler_phases`) per phase. Under them KPIs (pauses, stopped in total, the
+longest) and filters by cause; on a wide card the list and the detail side by side.
 
 ```yaml
 heating:
@@ -192,10 +194,10 @@ heating:
     cooking: [binary_sensor.kitchen_cooking, sensor.oven_operation_state]
     overload: [binary_sensor.main_supply_overload]
     phases: [sensor.l1_current, sensor.l2_current, sensor.l3_current]
-    boiler_phases: [sensor.boiler_l1_current, sensor.boiler_l2_current, sensor.boiler_l3_current]   # 7.5.1
+    boiler_phases: [sensor.heater_l1_current, sensor.heater_l2_current, sensor.heater_l3_current]   # 7.5.1, the heater's meter
     breaker: 25                       # A
-    boiler_amps: 12.8                 # A per phase the boiler adds
-    entities: [switch.boiler_relay]   # more entities whose changes are steps
+    boiler_amps: 12.8                 # A per phase the heater adds
+    entities: [switch.heater_relay]   # more entities whose changes are steps
 ```
 
 An automation that drives the central mode can write the reason into the logbook — the summary of

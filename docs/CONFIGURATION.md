@@ -125,8 +125,8 @@ Rules and notes:
   photo sits inside it (v6.14.0).
 - The **[Studio](STUDIO.md)** shows region outlines with names (Arrange) and
   previews either profile in its Tablet / Tablet portrait / Phone frames.
-- Everything is editable in the GUI **Layout tab**: height source, orientation/threshold,
-  per-device pin, both profile grids and all region placements — see [the tabbed form](EDITOR.md#the-five-tabs).
+- Everything is editable in the studio, **Card settings → Layout**: height source,
+  orientation/threshold, per-device pin, both profile grids and all region placements.
 
 ### Per-element profile overrides
 
@@ -148,8 +148,8 @@ labels:
 Old configs (tiers, `breakpoints`, `max_height`, `media: mobile|desktop`, per-element
 `mobile:`/`tablet:`/`desktop:`/`ultrawide:` blocks) are **auto-migrated in memory** when loaded:
 `mobile` → `portrait`, `desktop` → `landscape`, `tablet`/`ultrawide` dropped, and a starter
-`layout:` block is generated mirroring the old stacked look. Open the editor and press **Save
-migrated config** to persist it, then tune the percentages. Full spec, terminology and
+`layout:` block is generated mirroring the old stacked look. Open the studio and **Save** to
+persist it, then tune the percentages in Card settings → Layout. Full spec, terminology and
 implementation notes: [`LAYOUT.md`](../LAYOUT.md).
 
 ---
@@ -484,7 +484,7 @@ The card reproduces that with two gradient layers and sweeps their offset as the
 **How to measure it.** Run the blind from fully closed to fully open and count how many times it
 goes dark → light → dark; that count is `shift_turns`. Then park it at fully open and adjust
 `shift_start` until the leftover reserve on screen matches what you see on the window. Both
-fields are in the GUI editor's blind panel, so you can dial them in against the live preview.
+fields are in the blind's form in the studio, so you can dial them in against the live canvas.
 
 > **Before 6.1.0** the phase was computed from the position *after* `top_offset` was applied, so
 > an un-retracted reserve slid the whole phase curve sideways — with 17 band pairs and
@@ -522,7 +522,7 @@ blinds:
 
 - **`placement`** — `float` (place freely with `top` / `left`; the controller is sized to the
   window height) or `dock` (a rail that fills the `cover` layout region — put that region
-  wherever you want the rail, per profile, in the Layout tab).
+  wherever you want the rail, per profile, in Card settings → Layout).
 - **`float`** (default): tap the blind to reveal / hide the controller next to it (horizontal
   bottom bar on portrait). The tap belongs to the controller, so the blind's own `tap_action` /
   `hold_action` / `double_tap_action` are not used (the config check notes them); with `dock` or
@@ -815,36 +815,21 @@ This widget is intentionally left out of `nav.live: full`/`custom` mini thumbnai
 *multiple* vacuums at once, which doesn't reduce to thumbnail scale the way a single-entity badge
 does.
 
-**GUI editor.** `vacuum_widgets` has its own panel (Elements tab → "Vacuum status widgets"), same
-as `icons`/`badges`/`gauges`. It gives you dedicated fields for id/icon/size/z-index/top/left/group,
-and in the [Studio](STUDIO.md) you can drag the widget directly on the room
-image to put it in any corner, exactly like icons and labels; the Top/Left fields update
-automatically. Below Top/Left there's also a **Quick position** grid of nine buttons
-(the four corners, the four edge midpoints, and centre) — click one to snap the widget straight to
-that spot based on its current Size, with no dragging involved. It writes plain `top`/`left` values
-just like typing into those fields by hand, so it's a safe fallback for placing the widget on setups
-where the live drag preview misbehaves. `vacuums` is its own repeatable list — an entity row (with
-the usual entity autocomplete) per vacuum, with a "+ Entity" button to add more, same pattern as a
-label's colour-gradient stops. `tap_action`, `hold_action`, `double_tap_action`, `visible`,
-`fade`/`slide` and the per-profile `portrait:`/`landscape:` overrides live in a single YAML box
-inside the panel rather than as individual fields — that combination is more naturally expressed as
-YAML than as a form.
+**In the studio.** A vacuum widget is an element like an icon: drag it on the room image, or set
+id / icon / size / z-index / top / left / group in its form; `vacuums` is a list of entity rows,
+and the actions, `visible`, `fade` / `slide` and the profile overrides are in the form too
+(*Advanced (YAML)* for the rest).
 
-**Global vs. per-room, in the GUI.** The "global default" behaviour described above (define once,
-every room uses it unless it overrides) only exists when this *one card* manages multiple rooms via
-its own `rooms:` list (see the multi-room section). When it does, the editor's Room picker in the
-header has a **🌐 Global (all rooms)** entry above the room list — select it and every panel
-(vacuum widgets included) switches to editing the top-level, shared arrays instead of one room's
-override. Every field, the Interactive preview, and drag-to-position all work the same way there as
-they do for a single room; the preview temporarily shows the currently-selected room's own photo but
-with that room's own overrides hidden, so what you see and drag is genuinely the shared default, not
-whatever that one room happens to override it with. Switching the header back to a named room returns
-to editing that room's own override, untouched by whatever you just changed globally.
+**Global vs. per-room.** The "global default" behaviour described above (define once, every room
+uses it unless it overrides) only exists when this *one card* manages multiple rooms via its own
+`rooms:` list (see the multi-room section). Then the studio's room picker has **Global** above the
+rooms — there the outline, the forms and dragging edit the top-level, shared lists instead of one
+room's override; an element a room only inherits is opened in Global when you select it.
 
 If a room already has its *own* `vacuum_widgets` (or any other ROOM_KEYS) entry, that entry wins for
 that room regardless of what the global default says — the two don't merge item-by-item, a room's own
 array fully replaces the shared one for that room. If you added a widget through the panel while a
-specific room was selected in an earlier version of the editor (before this Global option existed),
+specific room was selected in an older version of the editor (before the Global option existed),
 check that room for a stray override that's now shadowing the real global one, and delete it there if
 you meant it to use the shared default instead.
 
@@ -893,8 +878,8 @@ cards_below:
     media: portrait        # all | portrait | landscape (legacy mobile/desktop still map)
 ```
 
-In the GUI these live in the **Image** tab as *Cards above image* / *Cards below image* — paste
-a card config you built elsewhere.
+In the studio they are in the room's form (*Cards above / below the image*) — paste a card config
+you built elsewhere.
 
 ---
 
@@ -935,7 +920,7 @@ brightness, so `bg_off` is only visible when the light is off. Non-light entitie
 a toggle pill sharing the same lux ring instead of a brightness slider.
 
 Requires the `material-slider-card` resource to be installed — unless you use the built-in pills
-below. In the GUI these live in the **Elements** tab under *Light controls*.
+below. In the studio: the *Light controls* row in the outline, or the room's form.
 
 ### Built-in pills (`style: native`, v6.17.0)
 
@@ -1039,10 +1024,6 @@ the compositing combination that caused the v6.5.1 repaint bug on tablet WebView
 
 In `nav.live` mini-rooms a glow always renders, like overlays and the filter engine — it is part
 of how the room looks, not page furniture, so it is not one of the per-element `nav_mini` opt-ins.
-
-In the GUI these live in the **Elements** tab under *Light glow*: a live falloff preview, a native
-colour picker with an **Auto** button (hands the colour back to the light), an intensity slider, and
-fields for everything above except the per-profile overrides.
 
 In the [Studio](STUDIO.md) (Arrange) each glow gets a dashed box labelled with its id: drag it onto the lamp,
 click it once and pull a round handle to resize (a circle stays round; an ellipse or wash gets
@@ -1280,13 +1261,9 @@ resolution order is **declared → room-tagged collected → auto → embedded `
 first because it is the most deliberate authoring — content the section owns outright, not
 something happened to be tagged elsewhere.
 
-**GUI editor (v6.11.3).** Declared tiles are fully editable from the card editor, not just
-YAML — open a section in the **Sections** tab and its own *Declared tiles* list sits right there,
-with *+ Tile* to add one, and per-tile ID / a YAML box for the scalar fields (name/entity/icon/
-value/quick/tap_action/hold_action/hold_delay/double_tap_action/…) / a dedicated Image field with
-its own [Aspect ratio](#image-tiles) override / an Overlays editor identical to a tagged element's
-— plus ▲▼ reorder, Duplicate and Remove. No manual `id:`/`image:`/`overlays:` YAML needed unless
-you want it.
+**In the studio.** Select the section in the outline: its form holds the *Declared tiles* list
+— add, reorder, duplicate and remove tiles, each with its fields, image, [aspect ratio](#image-tiles)
+and overlays.
 
 ### Per-element `section:` and `tile:`
 
@@ -1405,26 +1382,15 @@ tile:
 Leave it unset for anything that already looks right at `4/3` (a washer's front panel, for
 example) — this only changes tiles that opt in.
 
-### Onboarding (editor only)
+### Onboarding (studio)
 
-Three GUI helpers do the typing for you (D11 — none of this is reachable only through YAML):
-
-- **Recipes.** A "Recipe…" select next to *+ Add section* pre-fills a whole section — Appliances,
-  Cleaning (`source: auto` / `vacuum`), Media (`source: auto` / `media_player`), Heating
-  (`climate`), Covers (`cover`), Electricity (`card: { type: custom:electricity-panel-card }`,
-  with the missing-card notice from [Degradation rules](#degradation-rules) if it isn't installed),
-  or Weather (id/title/icon only — no source is settled for it yet, see the plan's open questions).
-- **Find untagged devices.** The Sections tab lists `vacuum`/`climate`/`cover`/`media_player`
-  entities Home Assistant knows about that aren't reachable from any section yet — neither tagged
-  individually nor already swept in by an existing `source: auto` section for that domain — grouped
-  by domain, each with a one-click *+ Add a section for these* button (the matching recipe above).
-- **Bootstrap rooms from HA areas.** While the card is still single-room, and only when the
-  connected Home Assistant exposes the modern area registry (`hass.areas`/`devices`/`entities` —
-  older HA simply never shows this button), the Rooms & menu tab offers *"I found N areas in Home
-  Assistant — create a room for each?"*. One click converts to multi-room and adds one room per
-  area, named after it, with that area's entities pre-assigned as `icons:` in a simple placeholder
-  grid (no photo exists yet to position them against) — reposition them in the Elements tab once
-  you add a room photo.
+- **Recipes.** **+ Add section** in the studio offers whole sections — Appliances, Cleaning
+  (`source: auto` / `vacuum`), Media (`source: auto` / `media_player`), Heating (`climate`), Covers
+  (`cover`), Electricity (`card: { type: custom:electricity-panel-card }`, offered only when that
+  card is installed), or Weather (id/title/icon only).
+- **Rooms from HA areas.** The studio's **Wizard** builds a card — or adds rooms to one — from Home
+  Assistant's areas, with each area's devices and the sections that fit them. See
+  [STUDIO.md → The wizard](STUDIO.md#the-wizard).
 
 ### Degradation rules
 
@@ -1505,8 +1471,8 @@ the room — gauges, labels, icons, badges, blinds, embedded cards, everything, 
 layers. Each mini renders at a fixed reference width (`nav.mini.width_ref`) and is scaled down as
 a whole, so fonts/icons/gauge strokes keep the exact same proportions as the full-size card, just
 smaller. It shows everything unconditionally — there's no per-element filtering (that's what
-`custom` is for, below). Configurable in the editor (*Rooms & menu* tab → *Live thumbnails* →
-*full*, reveals a *Mini-room settings* panel) or directly in YAML:
+`custom` is for, below). Configurable in the studio (the **Navigation** row under *Card* in the
+outline → *live*, *mini*) or directly in YAML:
 
 ```yaml
 nav:
@@ -1535,9 +1501,8 @@ icons:
     nav_mini: false   # keep this launcher icon out of the (already-full) mini thumbnail
 ```
 
-The editor's per-element "Show in mini" checkbox becomes "Hide from mini" once `live: full` is
-selected — unchecked (the default) keeps `full`'s normal everything-shows behaviour; checking it
-writes `nav_mini: false`. This is the mirror image of `custom`'s checkbox below: `full` starts
+Each element's form has `nav_mini`; with `live: full` setting it to false hides that element from
+the mini — leaving it unset keeps `full`'s normal everything-shows behaviour. This is the mirror image of `custom`'s checkbox below: `full` starts
 from everything and opts individual elements *out*, `custom` starts from nothing and opts them
 *in* — same field, same checkbox, opposite default and opposite meaning depending on the active
 tier.
@@ -1558,8 +1523,7 @@ gauges:
 weather_nav_mini: true
 ```
 
-The editor has a matching "Show in mini" checkbox on every element's panel (and a weather toggle
-in the Basic tab) once `live: custom` is selected. Useful when a room is too busy to look good
+Each element's form has `nav_mini` (and the room's form `weather_nav_mini`) for `live: custom`. Useful when a room is too busy to look good
 shrunk down in full, or one specific embedded card doesn't belong at thumbnail scale. Note that
 the same `nav_mini` field means the opposite thing depending on the active tier (see `full` above,
 v6.15.0): opt-in under `custom`, opt-out under `full`.
@@ -1594,8 +1558,7 @@ nav:
 - A profile left out of the `{portrait, landscape}` form gets the default — `rows: {portrait: 2}`
   leaves the landscape strip exactly as it was.
 - Only `style: thumbnails` in a horizontal strip; a `left`/`right` side rail ignores both keys.
-- In the GUI: *Rooms & menu → Navigation menu → Thumbnail rows — portrait / landscape* and
-  *Strip cards*.
+- In the studio: the **Navigation** row under *Card* in the outline → *rows*, *cards position*.
 
 **Live minis fill narrow thumbnails (v6.25.0).** A `full`/`custom` mini is scaled to the
 thumbnail's width; when the thumbnail is taller than that (narrow columns of a `rows` grid, the
@@ -1620,8 +1583,8 @@ active room is written to the page URL as `#room=<id>` (set `url_sync: <key>` fo
 key), so rooms become **bookmarkable and shareable** — opening a `#room=bedroom` link jumps
 straight there, and browser back/forward navigates rooms. Updates, templates and camera refresh
 run only for the active room. Top-level room-scoped keys act as defaults for every room. Without
-`rooms:` the card behaves as a single room; the editor has a one-click **Convert to multi-room**
-button, and you can **reorder rooms** with the ▲▼ buttons in the *Rooms & menu* tab.
+`rooms:` the card behaves as a single room; **+ Room** in the studio's outline turns it into a
+card with rooms, and ↑ ↓ on a room's row **reorder rooms**.
 
 ---
 

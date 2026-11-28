@@ -35,25 +35,23 @@ editor. It shows:
   `test_mode: true`, so it can be switched off.
 - **YAML:** Home Assistant's own *Show code editor* at the bottom of the dialog, or **YAML** in the
   studio's toolbar.
-- **Classic editor** — the tabbed editor of 6.x, unchanged, for one more release. The choice is
-  remembered in this browser; the banner on top of it (**Back to the Studio launcher**) switches back.
-  **It is removed in 7.1**: everything it does is in the studio (its *All settings* tab hosts the
-  same form today).
 
-Nothing changes in the card's configuration — 6.x YAML is 7.0 YAML. Only where things are in the
-UI moved:
+The tabbed editor of 6.x ("Classic editor", the studio's *All settings* tab) was removed in
+**7.6.0**: everything it offered is in the studio. Where the things it had are now:
 
-| In 6.x (HA's editor) | In 7.0 |
+| In the tabbed editor | In the studio |
 |---|---|
-| The five tabs | The studio: Properties forms per element, the card / nav / section forms; the same tabs under *All settings* |
-| The **Studio** button in the header | **Open Studio** in the launcher; **✎ Studio** on the dashboard is unchanged |
-| The wizard on the first screen | **Start with the wizard** (launcher), **Wizard** (studio toolbar) |
-| Haptics in the header | The launcher's *Haptic feedback*; also the card form in the studio |
-| Rooms & menu, + Overview | The same tab under *All settings*; rooms from HA areas with **Wizard**; **Add a floor plan page** in the studio |
-| YAML of one element | Select it in the studio → *Advanced (YAML)* in its form, or *Edit as YAML* on a field |
-
-The Classic editor and the studio's *All settings* tab are described in
-[EDITOR.md](EDITOR.md).
+| The element tabs | Select the element (canvas or outline) → its Properties form |
+| Layout tab (rows, regions per orientation, aspect, height) | **Card settings → Layout** |
+| Rooms & menu: rooms, ▲▼, **+ Overview** | The outline: **+ Room**, **+ Overview page**, ↑ ↓ on the room row; **Wizard** for rooms from HA areas; **+ Floor plan page** |
+| Convert to multi-room | **+ Room** on a single-room card |
+| Navigation menu | The **Navigation** row under *Card* in the outline |
+| "Map this device" (browser_mod) | **Card settings**, under *Room entity* — shown where browser_mod runs |
+| Sections tab, recipes | The *Sections* rows in the outline, **+ Add section** |
+| `card_id`, `grid_options`, `view_layout`, `card_mod` | **Card settings → Dashboard & advanced** |
+| Haptics | The launcher's *Haptic feedback*, or Card settings |
+| YAML of one element | Its form → *Advanced (YAML)*, or *Edit as YAML* on a field |
+| Untagged devices scan | Not carried over — the wizard's contents step offers the devices of each area |
 
 ## The wizard
 
@@ -86,14 +84,12 @@ room 1 first. One Undo takes it back.
 
 ```
 ┌ toolbar: room · frame (Fit / Tablet / Tablet portrait / Phone) · Arrange / Live · Add · undo / redo · YAML · History · Save ┐
-│ outline (rooms, every element, search) │ canvas — the real card, live states │ inspector: Properties | All settings (the tabbed form) │
+│ outline (rooms, every element, search) │ canvas — the real card, live states │ inspector: the Properties form │
 └ status bar: config check · unsaved changes · where Save goes ┘
 ```
 
 **Selecting.** Click an element on the canvas or its row in the outline (or drag it) — the
-canvas, the outline and the inspector follow. On the *Properties* tab the inspector shows the
-element's form; on *All settings* it opens exactly that element's panel in the [tabbed form](EDITOR.md) (a click
-on a panel header there selects it too).
+canvas, the outline and the inspector follow; the inspector shows the element's form.
 The canvas bar shows the selection with **Duplicate**, **Copy** and **Delete** (and **Paste**
 once something is copied), so all of it works on a touch screen too. An element the room only
 *inherits* from the shared defaults is opened in **Global**, where it lives.
@@ -148,7 +144,7 @@ A field changes only its own key when you leave it (Tab / Enter / click elsewher
 config check finds are shown under the field they are about, as a dot in the outline and as a red
 ring on the canvas; a collapsed part of the form with a problem inside gets a dot. The **ID** field
 renames the element (the selection follows); renaming a section or a group also updates what
-refers to it. The **↗** button in the form's header opens the same thing in *All settings*.
+refers to it.
 
 ## Several at once
 
@@ -203,8 +199,7 @@ selection, then closes. In a Properties field: **Esc** closes an open list, then
 
 ## Other parts of the screen
 
-- **Inspector.** *Properties* (above) and *All settings* — the [tabbed form](EDITOR.md) of 6.x,
-  every tab and field working the same. The studio remembers the tab you used last.
+- **Inspector.** The Properties form (above) — the only one since 7.6.0.
 - **Canvas frames.**
   - *Tablet* (1280 × 800), *Tablet portrait* (800 × 1280) and *Phone* (390 × 844) are scaled to
     fit; *Fit* is the real size of the canvas.

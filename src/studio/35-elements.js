@@ -18,6 +18,21 @@ const RS_TYPES={
   overlay:{key:'overlays',pre:'ov',panel:'overlays',icon:'mdi:layers-outline',canvas:false,idp:'overlay_',def:{image:'',transition:'2s ease'}},
   group:{key:'groups',pre:'grp',panel:'groups',icon:'mdi:dock-window',canvas:false,idp:'group_',def:{visible:false}},
 };
+// Section recipes (v6.10.0, moved from the classic editor in 7.6.0): "+ Add section" and the
+// wizard start from these. Electricity embeds a third-party card — offered only when it is there.
+const RS_RECIPES={
+  appliances:{title:'Appliances',icon:'mdi:washing-machine',placement:'sheet-right'},
+  cleaning:{title:'Cleaning',icon:'mdi:robot-vacuum',placement:'sheet-right',source:'auto',domain:'vacuum'},
+  media:{title:'Media',icon:'mdi:cast',placement:'sheet-right',source:'auto',domain:'media_player'},
+  heating:{title:'Heating',icon:'mdi:radiator',placement:'sheet-right',source:'auto',domain:'climate'},
+  covers:{title:'Covers',icon:'mdi:window-shutter',placement:'sheet-right',source:'auto',domain:'cover'},
+  electricity:{title:'Electricity',icon:'mdi:flash',placement:'full',card:{type:'custom:electricity-panel-card'}},
+  weather:{title:'Weather',icon:'mdi:weather-partly-cloudy',placement:'sheet-right'}
+};
+function rsRecipe(kind){
+  if(kind==='electricity'&&!customElements.get('electricity-panel-card'))return null;
+  const r=RS_RECIPES[kind];return r?JSON.parse(JSON.stringify(r)):null;
+}
 const RS_TYPE_ORDER=['zone','icon','label','gauge','glow','blind','element','vacuum_widget','badge','overlay','group'];
 const RS_PRE2TYPE={};Object.keys(RS_TYPES).forEach(function(t){RS_PRE2TYPE[RS_TYPES[t].pre]=t;});
 

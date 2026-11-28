@@ -13,18 +13,20 @@
 //     pause (history of heating.log.phases), with the boiler's share (heating.log.boiler_amps) and
 //     the main breaker (heating.log.breaker).
 // Everything here only reads; nothing is changed from the sheet.
+// In English the heating boiler (kotel) is the "heater": "boiler" reads as the hot-water tank
+// (bojler, the water_heater). The config keys keep `boiler` (heating.boiler, log.boiler_*).
 const ROC_AD_STR={
   en:{title:'Heating · administration',t_check:'Settings check',t_log:'Event log',close:'Close',back:'Back',reload:'Reload',
     c_reg:'Regulation',c_sens:'Sensors (temperature)',c_safe:'Safety',c_house:'House',findings:'Findings',
     cyc:'Cycle',cyc_v:'{n} min',out:'Outside',tpi_v:'{i} / {e} · {n} cycles',tpi_learn:'learning since {d} · {n} cycles',tpi_fix:'TPI {i} / {e}',no_vt:'not a Versatile Thermostat',
     ago_m:'{n} min ago',ago_h:'{n} h ago',ago_d:'{n} d ago',never:'—',
     sf_v:'{d} min → {p} %',sf_on:'SAFETY MODE',sf_none:'no safety',hf_v:'failure {d}',hf_none:'no failure detection',hf_on:'HEATING FAILURE',win:'window',win_open:'window open',
-    h_mode:'Central mode',h_boiler:'Boiler',h_tariff:'Tariff',h_cook:'Cooking',h_over:'Overload',on:'on',off:'off',
+    h_mode:'Central mode',h_boiler:'Heater',h_tariff:'Tariff',h_cook:'Cooking',h_over:'Overload',on:'on',off:'off',
     w_presets:'{r}: all presets at {t} °C',w_presets_x:'The time-limited temperature runs through the boost preset and Frost protection holds the frost preset — now {f} °C. Set the presets in the thermostat\'s options.',
     w_learn:'{r}: auto-TPI learning stands still',w_learn_x:'The loop runs at full power ({s}); such cycles do not count. It moves on once the room gets close to its target.',
     w_learn0:'{r}: auto-TPI learning stands still',w_learn0_x:'The loop stays closed (target {t} °C, the room {c} °C); cycles without heating do not count. It moves on once the room needs heat.',
-    w_hf:'{r}: heating failure detection is off',w_hf_x:'For floor heating turn it on with a delay of 2–3 h — it also catches a boiler that dropped out.',
-    a_hf:'{r}: heating failure',a_hf_x:'The room did not warm up although it heated. Check the boiler, the pump and the loop\'s valve.',
+    w_hf:'{r}: heating failure detection is off',w_hf_x:'For floor heating turn it on with a delay of 2–3 h — it also catches a heater that dropped out.',
+    a_hf:'{r}: heating failure',a_hf_x:'The room did not warm up although it heated. Check the heater, the pump and the loop\'s valve.',
     w_sf:'{r}: no safety mode',w_sf_x:'Without it a silent sensor leaves the loop as it was.',
     a_sf:'{r}: running in safety mode',a_sf_x:'The thermometer is silent; the loop runs at {p} % until it reports again.',
     w_old:'{r}: the thermometer is silent',w_old_x:'Last value {a}. Replace the battery or restart it.',
@@ -40,11 +42,11 @@ const ROC_AD_STR={
     o_sens:'Every thermometer reports',o_sens_x:'The newest value of each is younger than its safety delay.',
     k_n:'Pauses',k_sum:'Stopped in total',k_max:'Longest',f_all:'All',f_cooking:'Cooking',f_overload:'Overload',f_tariff:'High tariff',f_sensor:'Sensors',f_manual:'By hand',f_other:'Other',
     today:'Today',loading:'Loading…',err:'The logbook could not be read: {e}',empty:'Nothing in the last {n} days.',pick:'Pick an event.',
-    e_cooking:'Cooking → boiler paused',e_overload:'Supply overload → boiler off',e_tariff:'High tariff → heating stopped',e_manual:'Stopped by hand',e_other:'Heating paused',
+    e_cooking:'Cooking → heater paused',e_overload:'Supply overload → heater off',e_tariff:'High tariff → heating stopped',e_manual:'Stopped by hand',e_other:'Heating paused',
     e_mode:'House mode → {m}',e_by_hand:'by hand',e_na:'{r}: thermostat unavailable',e_back:'{r}: thermostat back',e_off_hand:'{r}: turned off by hand',e_on_hand:'{r}: turned on by hand',
     pause:'pause {d}',lasts:'lasts {d}',out_for:'for {d}',react:'reaction {s} s',kw:'kitchen {v} kW',
-    m_main:'Main supply',m_boiler:'Heating boiler',m_of:'highest {v} of {b}',m_boiler_part:'boiler',m_rest:'everything else',m_load:'current',m_sum:'{v} A over the three phases',
-    steps:'Steps',phases:'Highest phase current during the pause',ph_msg:'Phase currents when it was written',ph_load:'Reading the currents…',with_b:'With the boiler running the highest phase would be ~{v} A.',breaker:'breaker {v} A',
+    m_main:'Main supply',m_boiler:'Heater',m_of:'highest {v} of {b}',m_boiler_part:'heater',m_rest:'everything else',m_load:'current',m_sum:'{v} A over the three phases',
+    steps:'Steps',phases:'Highest phase current during the pause',ph_msg:'Phase currents when it was written',ph_load:'Reading the currents…',with_b:'With the heater running the highest phase would be ~{v} A.',breaker:'breaker {v} A',
     s_on:'on',s_off:'off',s_unavailable:'unavailable',s_heat:'heats',s_idle:'idle'},
   cs:{title:'Topení · správa',t_check:'Kontrola nastavení',t_log:'Záznam událostí',close:'Zavřít',back:'Zpět',reload:'Načíst znovu',
     c_reg:'Regulace',c_sens:'Čidla (teplota)',c_safe:'Bezpečnost',c_house:'Dům',findings:'Kontrola nastavení',

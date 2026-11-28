@@ -39,7 +39,6 @@ if(!DP.showModal)DP.showModal=function(){this.setAttribute('open','');};
 if(!DP.close)DP.close=function(){this.removeAttribute('open');};
 w.eval(fs.readFileSync(cardFile,'utf8')+'\n;window.__rocY=rocJsYaml;');
 w.eval(fs.readFileSync(studioFile,'utf8'));
-{const _E=w.customElements.get('room-overlay-card-editor');if(_E)_E.rocDefaultView='classic';} // v7: the classic tabs are tested here; the launcher has its own tests
 const d=w.document;
 const C=w.customElements.get('room-overlay-card');
 const J=o=>JSON.stringify(o);
@@ -61,52 +60,49 @@ const layerBtn=(S,act)=>S._sr.querySelector('.layer [data-act="'+act+'"]');
     C._rocInternals.studioUrl()==='https://ha.local/hacsfiles/Room-Card/room-overlay-card-studio.js?hacstag=12345&v='+VERSION,C._rocInternals.studioUrl());
   sc.remove();
 
-  // ---- 2. editor-hosted path (a) ----------------------------------------------------------
+  // ---- 2. editor path (a): HA's card editor (7.6.0: a launcher) opens the studio ----------
   const E=d.createElement('room-overlay-card-editor');
   E.setConfig(multi());E.hass=hass;d.body.appendChild(E);await wait(20);
   const eFired=[];E.addEventListener('config-changed',e=>eFired.push(e.detail.config));
   check('HA editor shows the Studio button',!!E.querySelector('#roc-studio'));
   const before=J(E._config);
   const S=await C._rocStudio.open({from:'editor',editor:E,hass});
-  S._setTab('all'); // these checks are about the hosted editor (v6.44.0: the All settings tab)
   await wait(80);
+  const chg=(el,v)=>{el.value=v;el.dispatchEvent(new w.Event('change',{bubbles:true}));};
+  const roomName=()=>{S.deselect();S._syncProps(true);return S._propsPane.querySelector('.pf-field[data-key="name"] input');};
   check('studio is a <dialog> on <body>, open',dialogs().length===1&&dialogs()[0].parentNode===d.body&&dialogs()[0].hasAttribute('open'));
   check('studio marks itself open on the card class',C._rocStudioOpen===true);
-  const ed=S._ed;
-  check('inspector hosts today\'s editor (many inputs)',!!ed&&ed.tagName==='ROOM-OVERLAY-CARD-EDITOR'&&ed.querySelectorAll('input,select,textarea').length>10,ed&&ed.querySelectorAll('input').length);
-  check('hosted editor has no Studio / undo / redo buttons and no own preview',!ed.querySelector('#roc-studio')&&!ed.querySelector('#roc-undo')&&!ed.querySelector('#roc-prev-host'));
+  check('the inspector is the Properties form alone (7.6.0: no All settings tab, no hosted editor)',!S._ed&&!!S._propsPane&&!S._insp.querySelector('[role="tablist"]')&&!S._insp.querySelector('room-overlay-card-editor'));
   check('a second open returns the same studio',(await C._rocStudio.open({from:'editor',editor:E,hass}))===S&&dialogs().length===1);
   const cv=S._card;
   check('canvas renders the real card',!!cv&&cv._rendered===true&&!!cv.shadowRoot.querySelector('.wrap'));
   check('canvas config carries the render-only overrides',cv._config._roc_studio===true&&cv._config.test_mode===true&&cv._config.url_sync===undefined&&cv._config.follow_mode==='manual');
   check('canvas has no Save / profile-flip / Studio buttons',!cv.shadowRoot.querySelector('.tm-save')&&!cv.shadowRoot.querySelector('.tm-prof')&&!cv.shadowRoot.querySelector('.tm-studio'));
-  // an edit through a real editor field
-  const nm=ed.querySelector('#room-name');
-  nm.value='Kitchen';nm.dispatchEvent(new w.Event('change',{bubbles:true}));
+  // an edit through a Properties field
+  chg(roomName(),'Kitchen');
   await wait(80);
-  check('editor field edit lands in the studio copy',S.work.rooms[0].name==='Kitchen'&&S._dirty());
+  check('a Properties field edit lands in the studio copy',S.work.rooms[0].name==='Kitchen'&&S._dirty());
   check('HA editor underneath is untouched, nothing fired to HA',J(E._config)===before&&eFired.length===0);
   check('canvas follows the edit',cv._config.rooms[0].name==='Kitchen');
   check('status shows unsaved changes',S._dirtyEl.textContent===S.t('dirty'));
   S.undo();await wait(60);
-  check('undo restores the config and the editor field',S.work.rooms[0].name==='A'&&ed.querySelector('#room-name').value==='A'&&!S._dirty());
+  check('undo restores the config and the field',S.work.rooms[0].name==='A'&&roomName().value==='A'&&!S._dirty());
   S.redo();await wait(60);
-  check('redo re-applies',S.work.rooms[0].name==='Kitchen'&&ed.querySelector('#room-name').value==='Kitchen');
+  check('redo re-applies',S.work.rooms[0].name==='Kitchen'&&roomName().value==='Kitchen');
   // a drag on the canvas comes back through the sink, overrides stripped
   const nc=clone(cv._config);nc.rooms[0].zones[0].top='42%';
   cv._posOut(Object.assign({type:'custom:room-overlay-card'},nc));await wait(60);
   check('canvas drag lands in the studio copy',S.work.rooms[0].zones[0].top==='42%');
-  check('render-only overrides never reach the config',S.work._roc_studio===undefined&&S.work.url_sync==='room'&&S.work.follow_mode===undefined&&S.work.test_mode===true&&S.work.layout&&S.work.layout.height===undefined,J({s:S.work._roc_studio,u:S.work.url_sync,f:S.work.follow_mode,h:S.work.layout&&S.work.layout.height}));
-  check('hosted editor shows the dragged position',ed._config.rooms[0].zones[0].top==='42%');
+  check('render-only overrides never reach the config',S.work._roc_studio===undefined&&S.work.url_sync==='room'&&S.work.follow_mode===undefined&&S.work.test_mode===true&&S.work.layout&&S.work.layout.height!=='container',J({s:S.work._roc_studio,u:S.work.url_sync,f:S.work.follow_mode,h:S.work.layout&&S.work.layout.height}));
   check('one undo step per canvas drag',(S.undo(),S.work.rooms[0].zones[0].top==='10%')&&(S.redo(),S.work.rooms[0].zones[0].top==='42%'));
   // an editor underneath must ignore canvas relays while the studio is open
   w.dispatchEvent(new w.CustomEvent('roc-pos-update',{detail:{config:Object.assign(clone(E._config),{aspect_ratio:'1/1'})}}));
   check('editors underneath ignore roc-pos-update while the studio is open',J(E._config)===before&&eFired.length===0);
   // room sync: canvas nav → outline + inspector
   cv._rocRoomSink(1);
-  check('canvas room switch moves the inspector and outline',S.roomIdx===1&&ed._editRoomIdx===1&&S._roomSel.value==='1');
+  check('canvas room switch moves the inspector and outline',S.roomIdx===1&&roomName().value==='B'&&S._roomSel.value==='1');
   S._setRoom(0,false,'toolbar');
-  check('toolbar room switch moves inspector and canvas',ed._editRoomIdx===0&&cv._roomIdx===0);
+  check('toolbar room switch moves inspector and canvas',roomName().value==='Kitchen'&&cv._roomIdx===0);
   // validation status
   S._commit(Object.assign(clone(S.work),{fooo:1}),'test');await wait(160);
   check('status bar reports schema findings',/warning/.test(S._vBtn.textContent),S._vBtn.textContent);
@@ -127,7 +123,7 @@ const layerBtn=(S,act)=>S._sr.querySelector('.layer [data-act="'+act+'"]');
   const want=J(S.work);
   await S.save();
   check('Apply hands the config back through ONE config-changed',eFired.length===1&&J(Object.assign({},eFired[0]))===J(Object.assign({type:'custom:room-overlay-card'},JSON.parse(want))),eFired.length);
-  check('HA editor shows the applied config',E._config.rooms[0].name==='Kitchen'&&E.querySelector('#room-name').value==='Kitchen');
+  check('HA editor holds the applied config',E._config.rooms[0].name==='Kitchen');
   check('studio closed and cleaned up',dialogs().length===0&&C._rocStudioOpen===false);
   // Escape without changes closes straight away; guard → Discard drops the edit
   const S2=await C._rocStudio.open({from:'editor',editor:E,hass});
@@ -149,13 +145,11 @@ const layerBtn=(S,act)=>S._sr.querySelector('.layer [data-act="'+act+'"]');
   for(const [f,cfg] of cards){
     const e=d.createElement('room-overlay-card-editor');e.setConfig(clone(cfg));e.hass=hass;d.body.appendChild(e);
     const fired=[];e.addEventListener('config-changed',x=>fired.push(x));
-    const b=J(e._config),collected=J(e._collectConfig());
+    const b=J(e._config);
     let s;try{s=await C._rocStudio.open({from:'editor',editor:e,hass});}catch(err){rtBad.push(f+': open '+err.message);e.remove();continue;}
     await wait(30);
-    if(J(s._ed._collectConfig())!==collected)rtBad.push(f+': hosted editor collects differently');
     if(s._dirty())rtBad.push(f+': dirty right after open');
     // v6.44.0: the Properties form builds for every room and every element, and never writes on its own
-    s._setTab('props');
     const nr=s._rooms().length;
     for(let ri=nr?-1:0;ri<Math.max(1,nr);ri++){
       if(nr)s._setRoom(Math.max(0,ri),ri<0,'toolbar');
@@ -172,13 +166,12 @@ const layerBtn=(S,act)=>S._sr.querySelector('.layer [data-act="'+act+'"]');
     }
     s.deselect();
     if(s._dirty())rtBad.push(f+': browsing the Properties forms changed the config');
-    s._setTab('all');
     await s.save();
     if(fired.length||J(e._config)!==b)rtBad.push(f+': apply without edits changed the config');
     if(dialogs().length)rtBad.push(f+': studio left open');
     e.remove();
   }
-  check('round-trip: '+cards.length+' reference configs open → Apply unchanged; hosted editor collects identically; '+propsForms+' Properties forms build without writing',cards.length>=4&&propsForms>20&&!rtBad.length,rtBad.join('\n     '));
+  check('round-trip: '+cards.length+' reference configs open → Apply unchanged; '+propsForms+' Properties forms build without writing',cards.length>=4&&propsForms>20&&!rtBad.length,rtBad.join('\n     '));
 
   // ---- 4. dashboard path (b) on a fake Lovelace DOM ----------------------------------------
   const CARD=extra=>Object.assign({type:'custom:room-overlay-card',card_id:'dup',base_image:IMG,test_mode:true},extra||{});
@@ -282,26 +275,23 @@ const layerBtn=(S,act)=>S._sr.querySelector('.layer [data-act="'+act+'"]');
            {id:'b',name:'B',base_image:IMG+'b'}]});
   const E6=d.createElement('room-overlay-card-editor');E6.setConfig(P3());E6.hass=hass;d.body.appendChild(E6);
   const S6=await C._rocStudio.open({from:'editor',editor:E6,hass});await wait(40);
-  const cv6=S6._card,ed6=S6._ed;
-  S6._setTab('all'); // the Phase 3 checks below follow the selection into the classic editor (All settings)
+  const cv6=S6._card;
+  const pTitle=()=>{S6._syncProps(true);const t=S6._propsPane.querySelector('.pf-head');return t?t.textContent:'';};
+  const pId=()=>{S6._syncProps(true);const f=S6._propsPane.querySelector('.pf-field[data-key="id"] input');return f?f.value:'';};
   check('canvas card exposes programmatic selection',typeof cv6._rocSelect==='function');
   // canvas → studio → inspector
   const icoEl=cv6.shadowRoot.querySelector('[data-ico="i1"]');
   icoEl.dispatchEvent(new w.MouseEvent('click',{bubbles:true,cancelable:true,composed:true}));
   check('a click on an element selects it in the studio',S6.sel&&S6.sel.type==='icon'&&S6.sel.id==='i1',J(S6.sel));
-  check('…and opens exactly its panel in the inspector',ed6.querySelector('[data-roctab="elements"]')&&!!ed6.querySelector('details[data-panel="icons"]').open&&!!ed6.querySelector('details[data-panel="ico-0"]').open);
+  check('…and opens its form in the inspector',pId()==='i1');
   check('…and marks it in the outline',[...S6._olList.querySelectorAll('[aria-current="true"]')].map(x=>x.dataset.id).join()==='i1');
   check('selection bar offers duplicate / copy / delete',!!S6._selBar.querySelector('[data-act="dup"]')&&!!S6._selBar.querySelector('[data-act="del"]'));
   // outline → canvas
   S6._olList.querySelector('[data-id="b1"]').click();
-  check('outline click selects on the canvas (blinds included)',cv6._selectedTM&&cv6._selectedTM.type==='blind'&&cv6._selectedTM.id==='b1'&&!!ed6.querySelector('details[data-panel="bl-0"]').open);
-  // inspector → canvas (a click on an item header)
-  const zsum=ed6.querySelector('details[data-panel="z-0"] > summary');
-  zsum.click();await wait(10);
-  check('opening an item in the inspector selects it on the canvas',S6.sel.type==='zone'&&cv6._selectedTM&&cv6._selectedTM.id==='z1');
+  check('outline click selects on the canvas (blinds included)',cv6._selectedTM&&cv6._selectedTM.type==='blind'&&cv6._selectedTM.id==='b1'&&pId()==='b1');
   // an element the room inherits is edited in Global
   cv6.shadowRoot.querySelector('[data-lbl="l_shared"]').dispatchEvent(new w.MouseEvent('click',{bubbles:true,cancelable:true,composed:true}));
-  check('an inherited element switches the studio to Global and opens it there',S6.global===true&&S6.sel.id==='l_shared'&&!!ed6.querySelector('details[data-panel="lbl-0"]').open);
+  check('an inherited element switches the studio to Global and opens it there',S6.global===true&&S6.sel.id==='l_shared'&&pId()==='l_shared');
   S6._setRoom(0,false,'toolbar');S6.deselect();
   // search
   S6._olSearch.value='cover';S6._olSearch.dispatchEvent(new w.Event('input'));
@@ -333,7 +323,7 @@ const layerBtn=(S,act)=>S._sr.querySelector('.layer [data-act="'+act+'"]');
   S6._create('gauge',{top:'40.0%',left:'40.0%'});
   const gN=S6.work.rooms[0].gauges;
   check('a new gauge gets the editor\'s defaults, a unique id and the clicked position',gN&&gN.length===1&&gN[0].id==='gauge_1'&&gN[0].top==='40.0%'&&gN[0].width==='2%'&&gN[0].max===100,J(gN));
-  check('…and is selected and opened in the inspector',S6.sel.type==='gauge'&&!!ed6.querySelector('details[data-panel="g-0"]').open);
+  check('…and is selected and opened in the inspector',S6.sel.type==='gauge'&&pId()==='gauge_1');
   S6._create('zone',{top:'5.0%',left:'5.0%',width:'30.0%',height:'15.0%'});
   check('a drawn box keeps its size',S6.work.rooms[0].zones.slice(-1)[0].width==='30.0%');
   S6.add('overlay');
@@ -369,11 +359,10 @@ const layerBtn=(S,act)=>S._sr.querySelector('.layer [data-act="'+act+'"]');
   cd.remove();dashRoot.remove();
   const eNew=d.createElement('room-overlay-card-editor');eNew.setConfig({type:'custom:room-overlay-card',base_image:IMG});eNew.hass=hass;d.body.appendChild(eNew);
   const eOld=d.createElement('room-overlay-card-editor');eOld.setConfig({type:'custom:room-overlay-card',base_image:IMG,test_mode:true});eOld.hass=hass;d.body.appendChild(eOld);
-  check('Edit mode toggle is gone for cards without it',!eNew.querySelector('#test_mode'));
-  check('…but stays on a card that has it on, so it can be switched off',!!eOld.querySelector('#test_mode')&&eOld.querySelector('#test_mode').checked);
+  check('Edit mode toggle is gone for cards without it',!eNew.querySelector('#roc-l-tm'));
+  check('…but stays on a card that has it on, so it can be switched off',!!eOld.querySelector('#roc-l-tm')&&eOld.querySelector('#roc-l-tm').checked);
   eNew.remove();eOld.remove();
 
-  w.localStorage.removeItem('roc-studio-tab'); // back to the default (Properties)
   // ---- 7. Phase 3b (v6.43.0): multi-select, group move, layers, rooms; room-switch ghost --------
   const E7=d.createElement('room-overlay-card-editor');E7.setConfig(P3());E7.hass=hass;d.body.appendChild(E7);
   const S7=await C._rocStudio.open({from:'editor',editor:E7,hass});await wait(40);
@@ -432,7 +421,7 @@ const layerBtn=(S,act)=>S._sr.querySelector('.layer [data-act="'+act+'"]');
   check('the room-switch ghost does not construct embedded cards again',constructed===before7&&!gh.querySelector('probe-card')&&gh.querySelector('.elcont > div.x').getAttribute('style')==='top:1px'&&!!gh.querySelector('ha-icon'));
 
   // ---- 8. Phase 4a (v6.44.0): the Properties form --------------------------------------------
-  w.localStorage.removeItem('roc-studio-tab');
+
   const hass8=Object.assign({},hass,{
     states:{'light.x':{state:'on',attributes:{friendly_name:'Lamp X'}},'cover.blind':{state:'open',attributes:{friendly_name:'Blind'}},'sensor.t':{state:'21.5',attributes:{friendly_name:'Temp',unit_of_measurement:'°C'}}},
     entities:{'sensor.t':{area_id:'kitchen'}},areas:{kitchen:{name:'Kitchen'}},devices:{},services:{script:{turn_on:{}},light:{toggle:{}}}});
@@ -446,7 +435,7 @@ const layerBtn=(S,act)=>S._sr.querySelector('.layer [data-act="'+act+'"]');
   const pane=S8._propsPane,fld=k=>pane.querySelector('.pf-field[data-key="'+k+'"]');
   const inp=k=>fld(k)&&fld(k).querySelector('input,select,textarea');
   const change=(el,v)=>{el.value=v;el.dispatchEvent(new w.Event('change',{bubbles:true}));};
-  check('Properties is the default inspector tab, the editor sits under All settings',S8.tab==='props'&&!pane.hidden&&S8._edPane.hidden&&S8._edPane.contains(S8._ed)&&!!S8._tabBtns.all);
+  check('the inspector is the Properties form (7.6.0: no tabs)',!pane.hidden&&!S8._ed&&!S8._tabBtns);
   check('nothing selected in a room → the room form',/^A/.test(pane.querySelector('.pf-title').textContent)&&!!fld('name')&&!!fld('base_image')&&!!fld('area_match'));
   check('…the room\'s unknown keys are offered as YAML, its element lists are not',!!fld('_rest')&&/zr_custom/.test(fld('_rest').querySelector('textarea').value)&&!/zones/.test(fld('_rest').querySelector('textarea').value));
   change(inp('name'),'Alpha');
@@ -462,7 +451,7 @@ const layerBtn=(S,act)=>S._sr.querySelector('.layer [data-act="'+act+'"]');
   check('…the form is not rebuilt under the cursor',pane.firstChild===form1);
   check('…the canvas shows it',cv8w()==='25%');
   function cv8w(){const el=S8._card.shadowRoot.querySelector('[data-z="z1"]');return el&&el.style.width;}
-  S8.lastCommit=Date.now(); // jsdom re-renders the hosted editor slowly — pretend the second change came at once
+  S8.lastCommit=Date.now(); // pretend the second change came at once
   change(inp('width'),'26%');
   check('two quick changes of the same key are one undo step',S8.undoStack.length===u0+1);
   S8.lastCommit=Date.now();change(inp('left'),'11%');
@@ -554,17 +543,11 @@ const layerBtn=(S,act)=>S._sr.querySelector('.layer [data-act="'+act+'"]');
   const nIcons=S8.work.rooms[0].icons.length;
   tin.dispatchEvent(new w.KeyboardEvent('keydown',{key:'Backspace',bubbles:true,cancelable:true,composed:true}));
   check('Backspace in a field does not delete the element',S8.work.rooms[0].icons.length===nIcons);
-  // Global → the card form (shared defaults); All settings reveals the element
+  // Global → the card form (shared defaults)
   S8.deselect();S8._setRoom(0,true,'toolbar');
   check('Global → the card form with the shared defaults',/Global/.test(pane.querySelector('.pf-title').textContent)&&inp('base_image').value===IMG&&!fld('name'));
   S8._setRoom(0,false,'toolbar');S8._select('icon','i1','outline');
-  check('while Properties is shown the hidden editor is not rebuilt',S8._edStale===true&&S8._ed._config.rooms[0].icons[0].icon!==S8.work.rooms[0].icons[0].icon);
-  pane.querySelector('[data-act="open-all"]').click();
-  check('…opening All settings brings it up to date',!S8._edStale&&S8._ed._config.rooms[0].icons[0].icon===S8.work.rooms[0].icons[0].icon);
-  check('Open in All settings switches the tab and opens the element there',S8.tab==='all'&&S8._propsPane.hidden&&!!S8._ed.querySelector('details[data-panel="ico-0"]').open);
-  check('the tab choice is remembered',w.localStorage.getItem('roc-studio-tab')==='all');
-  S8._setTab('props');
-  check('back on Properties the form shows the selection again',pane.querySelector('.pf-title').textContent==='i1');
+  check('the element form has no "Open in All settings" link any more',!pane.querySelector('[data-act="open-all"]')&&pane.querySelector('.pf-title').textContent==='i1');
   // multi-selection: the form edits the primary element and says so
   S8._toggleSel('zone','zbad','test');
   check('multi-selection: the form edits the primary one and says so',/2 selected/.test(pane.textContent)&&pane.querySelector('.pf-title').textContent==='zbad');
@@ -582,7 +565,7 @@ const layerBtn=(S,act)=>S._sr.querySelector('.layer [data-act="'+act+'"]');
   check('card internals expose the action types for the builder',Array.isArray(C._rocInternals.actTypes)&&C._rocInternals.actTypes.some(x=>x[0]==='perform-action'));
 
   // ---- 9. Phase 4b (v6.45.0): sub-forms, lists, card-level forms -------------------------------
-  w.localStorage.removeItem('roc-studio-tab');
+
   const P10=()=>({type:'custom:room-overlay-card',card_id:'p10',base_image:IMG,
     light_controls:{entities:['light.x'],columns:2},
     sections:[{id:'media',title:'Media',tiles:[{name:'TV',entity:'light.x'}]},{id:'heat',title:'Heat'}],
@@ -765,13 +748,11 @@ const layerBtn=(S,act)=>S._sr.querySelector('.layer [data-act="'+act+'"]');
   const upUrl=await SW.wizUpload(upHass,new w.File(['x'],'room.png',{type:'image/png'}));
   check('upload posts the file to /api/image/upload and returns its served URL',upUrl==='/api/image/serve/abc123/original'&&upCall.u==='/api/image/upload'&&upCall.method==='POST'&&upCall.file&&upCall.file.name==='room.png');
 
-  // ---- v7.0 — the launcher: HA's card editor opens on Studio + basics, the tabs move behind "Classic editor" ----
+  // ---- the launcher (v7.0; 7.6.0: the only editor HA shows — the classic tabs are gone) ----
   {
-    const EC=w.customElements.get('room-overlay-card-editor');const prevDV=EC.rocDefaultView;delete EC.rocDefaultView;
-    try{w.localStorage.removeItem('roc-editor-classic');}catch(_){}
     const L1=d.createElement('room-overlay-card-editor');L1.setConfig(Object.assign(multi(),{sections:[{entity:'light.lr'}]}));L1.hass=hass;d.body.appendChild(L1);await wait(20);
     const lf=[];L1.addEventListener('config-changed',x=>lf.push(x.detail.config));
-    check('v7 launcher: the HA editor opens on the launcher, not the tabs',!!L1.querySelector('.roc-launch')&&!L1.querySelector('[data-roctab]'));
+    check('launcher: the HA editor is the launcher, no tabs and no Classic editor button',!!L1.querySelector('.roc-launch')&&!L1.querySelector('[data-roctab]')&&!L1.querySelector('#roc-classic'));
     check('…Open Studio is the primary button on a configured card, the wizard is secondary',!!L1.querySelector('#roc-studio')&&!!L1.querySelector('#roc-wizard')&&L1.querySelector('.roc-launch button').id==='roc-studio');
     const sum1=(L1.querySelector('[data-roc-summary]')||{}).textContent||'';
     check('…the summary counts rooms and sections',sum1==='2 rooms · 1 section',sum1);
@@ -784,27 +765,15 @@ const layerBtn=(S,act)=>S._sr.querySelector('.layer [data-act="'+act+'"]');
     check('…switching edit mode off drops test_mode and the switch goes away',lf.length===3&&!('test_mode' in lf[2])&&!L1.querySelector('#roc-l-tm'));
     L1.querySelector('#roc-studio').click();await wait(120);
     check('…Open Studio opens the studio for this editor',dialogs().length===1&&dialogs()[0].hasAttribute('open'));
-    const SLi=await C._rocStudio.open({from:'editor',editor:L1,hass});SLi._setTab('all');await wait(60);
-    check('…inside the studio the hosted editor stays the classic form (no launcher there)',!!SLi._ed&&!SLi._ed.querySelector('.roc-launch')&&SLi._ed.querySelectorAll('input,select,textarea').length>10);
+    const SLi=await C._rocStudio.open({from:'editor',editor:L1,hass});await wait(60);
     SLi.requestClose();if(layerBtn(SLi,'discard'))layerBtn(SLi,'discard').click();await wait(40);
     check('…closing the studio leaves the launcher in place',!!L1.querySelector('.roc-launch')&&dialogs().length===0);
-    L1.querySelector('#roc-classic').click();await wait(20);
-    check('Classic editor: the tabs come back with a banner pointing back to the launcher',!!L1.querySelector('[data-roctab]')&&!!L1.querySelector('#roc-launcher')&&!L1.querySelector('.roc-launch'));
-    check('…the choice is remembered per browser',w.localStorage.getItem('roc-editor-classic')==='1');
-    const L2=d.createElement('room-overlay-card-editor');L2.setConfig(multi());L2.hass=hass;d.body.appendChild(L2);await wait(20);
-    check('…a new editor in the same browser opens classic',!!L2.querySelector('[data-roctab]')&&!L2.querySelector('.roc-launch'));
-    L1.querySelector('#roc-launcher').click();await wait(20);
-    check('…"Back to the launcher" switches back and forgets the choice',!!L1.querySelector('.roc-launch')&&w.localStorage.getItem('roc-editor-classic')==='0');
-    L2.remove();
     const L3=d.createElement('room-overlay-card-editor');L3.setConfig({type:'custom:room-overlay-card',base_image:'/local/room.webp'});L3.hass=hass;d.body.appendChild(L3);await wait(20);
-    check('a new, empty card: the wizard is the primary button and the summary says so',L3.querySelector('.roc-launch button').id==='roc-wizard'&&/nothing configured yet/.test(L3.querySelector('[data-roc-summary]').textContent)&&!L3.querySelector('#roc-l-tm'));
-    const L4=d.createElement('room-overlay-card-editor');L4._rocHosted=true;L4.setConfig(multi());L4.hass=hass;d.body.appendChild(L4);await wait(20);
-    check('a hosted editor is always classic',!L4.querySelector('.roc-launch')&&!!L4.querySelector('[data-roctab]'));
+    check('a new, empty card: the wizard is the primary button and the summary says so',L3.querySelector('.roc-launch button').id==='roc-wizard'&&/nothing configured yet/.test(L3.querySelector('[data-roc-summary]').textContent));
     const L5=d.createElement('room-overlay-card-editor');L5.setConfig(Object.assign(multi(),{rooms:[{id:'o',overview:true},{id:'f',floorplan:{rooms:[]}},{id:'a',name:'A',base_image:IMG}]}));L5.hass=hass;d.body.appendChild(L5);await wait(20);
     const sum5=L5.querySelector('[data-roc-summary]').textContent;
     check('…the summary counts the overview and floor plan pages apart from the rooms',sum5==='1 room · overview page · 1 floor plan page',sum5);
-    [L1,L3,L4,L5].forEach(x=>x.remove());
-    EC.rocDefaultView=prevDV;try{w.localStorage.removeItem('roc-editor-classic');}catch(_){}
+    [L1,L3,L5].forEach(x=>x.remove());
   }
 
   // ---- 7.0.1: a room's id changed in the Room form — what points at the room follows ----------
@@ -814,7 +783,6 @@ const layerBtn=(S,act)=>S._sr.querySelector('.layer [data-act="'+act+'"]');
       {id:'kitchen',name:'Kitchen',base_image:IMG+'k',elements:[{id:'e',top:'1%',left:'1%',width:'9%',height:'9%',card:{type:'custom:x-card',tap_action:{action:'switch-room',room:'kitchen'}}}]},
       {id:'hall',name:'Hall',base_image:IMG+'h',icons:[{id:'i',icon:'mdi:x',top:'1%',left:'1%',tap_action:{action:'switch-room',room:'Kitchen'},hold_action:{action:'switch-room',room:'hall'}}]}]};
     const S7=await C._rocStudio.open({config:clone(cfg),hass});
-    S7._setTab('props'); // an earlier block may have left the inspector on All settings (the tab is remembered)
     S7._setRoom(2,false,'x');S7.sel=null;S7.cardSel=null;S7._renderChrome();await wait(60);
     const idInp=[...S7._propsPane.querySelectorAll('input')].find(i=>i.value==='kitchen');
     check('7.0.1: the Room form has the id field',!!idInp);
@@ -838,7 +806,7 @@ const layerBtn=(S,act)=>S._sr.querySelector('.layer [data-act="'+act+'"]');
       {id:'a',name:'A',base_image:IMG+'a',groups:[{id:'panel'}],icons:[{id:'i',icon:'mdi:x',top:'1%',left:'1%',group:'panel',tap_action:{action:'toggle-group',group:'panel'},hold_action:{action:'open-section',section:'s1'}}]},
       {id:'b',name:'B',base_image:IMG+'b',groups:[{id:'panel'}],icons:[{id:'j',icon:'mdi:y',top:'1%',left:'1%',group:'panel',tap_action:{action:'toggle-group',group:'panel'}}]}]};
     const S8=await C._rocStudio.open({config:clone(cfg),hass});
-    S8._setTab('props');S8._setRoom(2,false,'x');await wait(40);
+    S8._setRoom(2,false,'x');await wait(40);
     check('7.0.2: a clean config has no lint findings',S8._validate().length===0,J(S8._validate()));
     S8._propsRename({kind:'element',type:'group',id:'panel'},'panel_a');
     let W8=S8.work;
@@ -865,6 +833,48 @@ const layerBtn=(S,act)=>S._sr.querySelector('.layer [data-act="'+act+'"]');
     check('7.0.2: the config check reports dangling room / section references and things without a layout region',
       ['rooms[1].icons[0].tap_action.room','rooms[1].icons[0].section','rooms[0].overview.grid.rooms[1]','rooms[0].overview.dock.sections[0]','layout'].every(p=>F9.includes(p))&&F9.filter(p=>p==='layout').length===2&&!F9.includes('rooms[1].icons[0].hold_action.section')&&!F9.includes('rooms[0].overview.grid.rooms[0]'),J(F9));
     S9.close();
+  }
+
+  // ---- 7.6.0: what only the classic editor had — rooms, the overview page, room order, the
+  // layout and dashboard keys, this device's presence sensor, the section recipes ----------------
+  {
+    const one={type:'custom:room-overlay-card',base_image:IMG,aspect_ratio:'16/9',icons:[{id:'i1',icon:'mdi:x',top:'1%',left:'1%'}]};
+    const S1=await C._rocStudio.open({config:clone(one),hass});await wait(40);
+    const w0=J(S1.work); // as opened (the old layout keys already migrated in memory)
+    const addBtn=S1._olRooms.querySelector('[data-act="add-room"]');
+    check('7.6.0: a single-room card offers "+ Room" in the outline',!!addBtn&&!S1._olRooms.querySelector('[data-act="add-ov"]'));
+    addBtn.click();await wait(40);
+    const r=S1.work.rooms;
+    check('…which turns it into a card with rooms: what it showed is room 1, the new one room 2',Array.isArray(r)&&r.length===2&&r[0].base_image===IMG&&Array.isArray(r[0].icons)&&r[0].icons[0].id==='i1'&&!S1.work.icons&&S1.work.aspect_ratio==='16/9'&&r[1].id==='room_2'&&S1.roomIdx===1,J(S1.work));
+    S1._olRooms.querySelector('[data-act="add-room"]').click();await wait(20);
+    check('…another "+ Room" adds room 3',S1.work.rooms.length===3&&S1.work.rooms[2].id==='room_3');
+    S1._olRooms.querySelector('[data-act="add-ov"]').click();await wait(20);
+    check('…"+ Overview page" puts one first, and is offered only once',S1.work.rooms[0].overview===true&&S1.roomIdx===0&&!S1._olRooms.querySelector('[data-act="add-ov"]'));
+    S1.moveRoom(3,-1);await wait(20);
+    check('…a room moves up and the studio follows it',S1.work.rooms.map(x=>x.id).join()==='overview,room_1,room_3,room_2'&&S1.roomIdx===2);
+    S1._setRoom(2,false,'toolbar');await wait(20);
+    check('…the outline row has ↑ and ↓ for it',!!S1._olRooms.querySelector('[data-act="room-up"]')&&!!S1._olRooms.querySelector('[data-act="room-down"]'));
+    S1.undo();S1.undo();S1.undo();S1.undo();
+    check('…all of it undoes',J(S1.work)===w0,J(S1.work).slice(0,300));
+    S1.close();
+    // Card settings: the layout group and the dashboard keys
+    const S2=await C._rocStudio.open({config:Object.assign(multi(),{layout:{landscape:{rows:[100],place:{image:{row:1}}}},card_mod:{style:'x'}}),hass});await wait(40);
+    S2.selectCard('card');S2._syncProps(true);
+    const P=S2._propsPane,grp=k=>P.querySelector('.pf-field[data-key="'+k+'"]');
+    check('7.6.0: Card settings has the layout (rows, regions per orientation) and the dashboard keys',!!grp('layout')&&!!grp('lock_aspect')&&!!grp('card_mod')&&!!grp('card_id')&&!!grp('grid_options')&&!!grp('view_layout'));
+    check('…the legacy Edit mode only while the card has it',!!grp('test_mode'));
+    S2.close();
+    // this device's presence sensor (browser_mod)
+    w.browser_mod={browserID:'tablet-hall'};
+    const S3=await C._rocStudio.open({config:Object.assign(multi(),{room_entity:'sensor.bermuda_a'}),hass});await wait(40);
+    S3.selectCard('card');S3._syncProps(true);
+    const bm=S3._propsPane.querySelector('.pf-field[data-key="_bm"]');
+    check('7.6.0: with browser_mod the card form says which presence sensor this device follows',!!bm&&/tablet-hall/.test(bm.textContent));
+    const bmIn=bm&&bm.querySelector('input');
+    if(bmIn){bmIn.value='sensor.bermuda_hall';bmIn.dispatchEvent(new w.Event('change',{bubbles:true}));}
+    await wait(20);
+    check('…mapping it writes room_entity.by_browser and keeps the default',J(S3.work.room_entity)===J({default:'sensor.bermuda_a',by_browser:{'tablet-hall':'sensor.bermuda_hall'}}),J(S3.work.room_entity));
+    S3.close();delete w.browser_mod;
   }
 
   console.log(fails?('\n'+fails+' STUDIO TEST(S) FAILED'):'\nALL STUDIO TESTS PASSED');

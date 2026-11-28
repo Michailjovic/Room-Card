@@ -521,7 +521,7 @@ function rsKeyField(ctx,key,def,value,onChange,o){
 // target.kind: element | room | card (single-room card, Global, or "Card settings") | section | nav
 // ctx: {t, I, hass, work, scope, item, path, findings, domains, labels, open:Set, yamlKeys:Set,
 //       inherited, multi, shared (the top level a room falls back to), set(k,v), setRest(keys,obj),
-//       rename(id), rerender(), openAll(), goGlobal(), choices(key), select(type,id,roomIdx),
+//       rename(id), rerender(), goGlobal(), choices(key), select(type,id,roomIdx),
 //       sectionAct(act)}
 // root._rsRefresh(findings) re-pins the validation messages without rebuilding the form.
 // Entity pickers that suggest only the domains a key can use (schema.key)
@@ -535,6 +535,7 @@ function rsAutoPh(ctx,k){
   const id=Object.keys(E).find(function(x){return E[x]&&S[x]&&f(x,S[x],E[x]);});
   return id?ctx.t('auto_ph',{v:id}):ctx.t('auto_none');
 }
+const RS_LAYOUT_KEYS=['layout','aspect_ratio','lock_aspect','border_radius','image_fit','image_align']; // 7.6.0
 const RS_CARD_ONLY=['aspect_ratio','border_radius','image_fit','image_align','filter_transition','room_entity','room_state_entity','follow_mode','follow_hold','url_sync','zoom','parallax','haptic','hold_feedback','hold_color','weather_nav_mini'];
 function rsFormSpec(ctx,target){
   const S=RocSchema.ROC_SCHEMA;
@@ -583,9 +584,12 @@ function rsFormSpec(ctx,target){
   if(target.kind==='card'){
     const keys=Object.assign({},S.room.keys,S.card.keys);
     const multi=Array.isArray(ctx.work.rooms)&&ctx.work.rooms.length>0;
-    const cardKeys=RS_CARD_ONLY.filter(function(k){return multi||['room_entity','room_state_entity','follow_mode','follow_hold','url_sync','weather_nav_mini'].indexOf(k)<0;});
+    const cardKeys=RS_CARD_ONLY.filter(function(k){return RS_LAYOUT_KEYS.indexOf(k)<0&&(multi||['room_entity','room_state_entity','follow_mode','follow_hold','url_sync','weather_nav_mini'].indexOf(k)<0);});
+    // 7.6.0: the layout (rows, columns, regions per orientation) and the dashboard keys, which only
+    // the classic editor offered; Edit mode (legacy test_mode) only while a card still has it
+    const ha=['card_id','grid_options','view_layout','card_mod'].concat(item.test_mode!==undefined?['test_mode']:[]);
     return{keys:keys,title:ctx.t(target.settings?'card_settings':(ctx.global?'global':'card_form')),icon:target.settings?'mdi:cog-outline':(ctx.global?'mdi:earth':'mdi:image-outline'),type:'',rest:null,
-      groups:[[multi?'defaults':'main',RS_CARD_KEYS]].concat(roomGroups).concat([['card',cardKeys],['heating',['heating']]])};
+      groups:[[multi?'defaults':'main',RS_CARD_KEYS]].concat(roomGroups).concat([['layout',RS_LAYOUT_KEYS],['card',cardKeys],['heating',['heating']],['ha',ha]])};
   }
   if(target.kind==='section'){
     return{keys:S.section.keys,title:String(item.title||item.id),icon:item.icon&&/^mdi:/.test(item.icon)?item.icon:'mdi:view-dashboard-outline',type:ctx.t('t_section'),idRow:true,rest:'object',groups:[
@@ -598,6 +602,23 @@ function rsFormSpec(ctx,target){
       ['nav_chips',['chips']],['nav_cards',['cards']],['nav_mini',['mini']]]};
   }
   return null;
+}
+// 7.6.0 (from the classic editor): which presence sensor THIS device follows — room_entity's
+// by_browser entry for its browser_mod ID. Shown only where browser_mod runs.
+function rsBrowserMap(ctx,item){
+  const bm=typeof window!=='undefined'&&window.browser_mod,id=bm&&(bm.browserID||bm.browser_id);
+  if(!id)return null;
+  const re=item.room_entity,obj=re&&typeof re==='object'?re:null,cur=obj&&obj.by_browser&&typeof obj.by_browser==='object'?obj.by_browser[id]||'':'';
+  const box=rsFieldBox(ctx.t('bm_this',{id:id}),'_bm',true);
+  box.appendChild(rsEntityInput(ctx,cur,['sensor','input_select','device_tracker','person'],function(v){
+    const n=obj?JSON.parse(JSON.stringify(obj)):(re?{default:re}:{});
+    n.by_browser=Object.assign({},n.by_browser&&typeof n.by_browser==='object'?n.by_browser:{});
+    if(v)n.by_browser[id]=v;else delete n.by_browser[id];
+    if(!Object.keys(n.by_browser).length)delete n.by_browser;
+    ctx.set('room_entity',Object.keys(n).length?(Object.keys(n).length===1&&n.default?n.default:n):undefined);
+  }));
+  box.appendChild(rsEl('div',{class:'pf-sub',text:ctx.t('bm_hint')}));
+  return box;
 }
 function rsBuildProps(ctx,target){
   const root=rsEl('div',{class:'props'});
@@ -622,7 +643,6 @@ function rsBuildProps(ctx,target){
     hbtn('mdi:arrow-down','sec-down',ctx.t('move_down'),function(){ctx.sectionAct('down');},target.idx>=((ctx.work.sections||[]).length-1));
     hbtn('mdi:delete-outline','sec-del',ctx.t('sec_del'),function(){ctx.sectionAct('delete');});
   }
-  hbtn('mdi:open-in-new','open-all',ctx.t('open_all'),function(){ctx.openAll();});
   head.appendChild(hb);
   root.appendChild(head);
   if(ctx.multi>1)root.appendChild(rsEl('div',{class:'pf-note',text:ctx.t('props_multi',{n:ctx.multi,id:spec.title})}));
@@ -657,6 +677,7 @@ function rsBuildProps(ctx,target){
       shown.add(k);
       const inh=ctx.shared&&schemaKeys[k].room?ctx.shared[k]:undefined;
       grid.appendChild(rsKeyField(ctx,k,schemaKeys[k],item[k],function(v){ctx.set(k,v);},{depth:0,rel:k,item:item,inherit:item[k]===undefined?inh:undefined,schema:spec.schema}));
+      if(k==='room_entity'&&target.kind==='card'){const bm=rsBrowserMap(ctx,item);if(bm)grid.appendChild(bm);}
     });
     sec.appendChild(grid);
     root.appendChild(sec);
