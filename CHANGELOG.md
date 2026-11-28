@@ -1,5 +1,14 @@
 # Changelog
 
+## [7.9.1] - 2026-11-28
+
+### Fixed
+
+- **A room tile's automatic chips took action names for media players.** A popup with a remote in
+  a room (`perform_action: media_player.volume_up`, `service: media_player.select_source`…) gave the
+  tile an extra, always-unavailable media chip; `service`, `perform_action` and `action` values are
+  no longer read as entities.
+
 ## [7.9.0] - 2026-11-28
 
 ### Added

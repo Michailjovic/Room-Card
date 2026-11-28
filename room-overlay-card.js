@@ -5,7 +5,7 @@
  * GENERATED FILE — assembled from src/ by `npm run assemble` (tools/assemble.js).
  * Edit the parts under src/ and re-assemble; CI fails when this file is out of date.
  */
-const ROC_VERSION='7.9.0';
+const ROC_VERSION='7.9.1';
 console.info('%c ROOM-OVERLAY-CARD %c v'+ROC_VERSION+' ','background:#3a7d5a;color:#fff;font-weight:bold;border-radius:4px 0 0 4px;padding:2px 0;','background:#222;color:#aef;border-radius:0 4px 4px 0;padding:2px 0;');
 // Placeholder room sketch (v6.21.0) for the card picker preview and a freshly
 // added card — the old '/local/room.webp' stub doesn't exist on anyone's
@@ -930,12 +930,14 @@ function rocOvChipActive(ch,states){
   }
   return false;
 }
-// Every media_player.* id mentioned anywhere in a room's config.
+// Every media_player.* id mentioned anywhere in a room's config — not an action's name
+// (7.9.1: a popup remote's `perform_action: media_player.<service>` became a chip).
+const ROC_OV_SVC_KEYS=['service','perform_action','action'];
 function rocOvMediaIds(o,out){
   out=out||[];
   if(typeof o==='string'){if(/^media_player\.[a-z0-9_]+$/.test(o)&&out.indexOf(o)<0)out.push(o);}
   else if(Array.isArray(o))o.forEach(function(x){rocOvMediaIds(x,out);});
-  else if(o&&typeof o==='object')for(const k in o)rocOvMediaIds(o[k],out);
+  else if(o&&typeof o==='object')for(const k in o){if(ROC_OV_SVC_KEYS.indexOf(k)<0)rocOvMediaIds(o[k],out);}
   return out;
 }
 function rocOvChipDefaultTap(id){

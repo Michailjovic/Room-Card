@@ -199,6 +199,18 @@ const sr=el=>el.shadowRoot;
     el8.remove();
   }
 
+  // ---- 10. 7.9.1: action names are not media chips --------------------------------
+  {
+    const c=clone(BASE);
+    c.rooms[2].zones=[{id:'rc',top:'1%',left:'1%',width:'5%',height:'5%',tap_action:{action:'browser-mod-popup',content:{type:'vertical-stack',cards:[
+      {type:'custom:universal-remote-card',media_player_id:'media_player.tv',custom_actions:[{name:'up',tap_action:{action:'perform-action',perform_action:'media_player.volume_up',target:{entity_id:'media_player.tv'}}},
+        {name:'src',tap_action:{action:'call-service',service:'media_player.select_source'}}]}]}}}];
+    const el9=mk(c);await sleep(40);
+    const chips=[...sr(el9).querySelectorAll('.roc-ovt[data-ovt="2"] [data-ovchip]')].map(b=>b.getAttribute('aria-label'));
+    t('auto chips: the remote\'s media player is a chip, its action names are not',chips.includes('media_player.tv')&&!chips.some(x=>/volume_up|select_source/.test(x)));
+    el9.remove();
+  }
+
   console.log(fails?('FAILURES: '+fails):'ALL OVERVIEW TESTS PASSED');
   process.exit(fails?1:0);
 })();
