@@ -217,7 +217,7 @@ function rocXpOpen(card,kind){
   const el=document.createElement('div');el.className='roc-xp';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');
   const ttl=kind==='lights'?T('house_l'):T('house_c');el.setAttribute('aria-label',kind==='lights'?rocLcT(lang,'house_l'):rocLcT(lang,'house_c'));
   // 7.8.0: the cleaning panel links to the vacuums' own dashboard (floorplan.clean_dashboard)
-  const def0=rocFpCfg(card._config,card._roomIdx)||{},dash=kind==='cleaning'&&typeof def0.clean_dashboard==='string'&&def0.clean_dashboard.trim()?def0.clean_dashboard.trim():'';
+  const def0=rocFpCfgAny(card._config,card._roomIdx)||{},dash=kind==='cleaning'&&typeof def0.clean_dashboard==='string'&&def0.clean_dashboard.trim()?def0.clean_dashboard.trim():'';
   const openT=dash?T(rocCleanKind(card,def0)==='anyvac'?'open_av':'open_dash'):'';
   el.innerHTML='<style>'+ROC_XP_CSS+'</style><div class="xp-hd"><h3>'+ttl+'</h3>'+(dash?'<button class="xp-open" data-xp="open" title="'+openT+'"><ha-icon icon="mdi:open-in-new"></ha-icon><span>'+openT+'</span></button>':'')
     +'<button class="xp-x" data-xp="close" aria-label="'+T('close')+'">×</button></div><div data-xp-body style="display:flex;flex-direction:column;gap:14px"></div>';
@@ -232,7 +232,7 @@ function rocXpOpen(card,kind){
     else if(k==='mode'){P.mode=b.getAttribute('data-v');P.sig='';rocXpUpdate(card);}
     else{
       // the cleaning panel (7.8.0: plain vacuums, AnyVac's job, the link)
-      const dv=rocFpCfg(card._config,card._roomIdx)||{},plainK=rocCleanKind(card,dv)==='plain',e=b.getAttribute('data-e');
+      const dv=rocFpCfgAny(card._config,card._roomIdx)||{},plainK=rocCleanKind(card,dv)==='plain',e=b.getAttribute('data-e');
       P.err='';
       if(k==='q')rocCleanCall(card,'anyvac','select_rooms',{rooms:[b.getAttribute('data-v')],mode:'toggle'});
       else if(k==='pq')rocCleanToggle(card,b.getAttribute('data-v'));
@@ -247,7 +247,7 @@ function rocXpOpen(card,kind){
     }
   });
   wrap.appendChild(bd);wrap.appendChild(el);
-  const def=rocFpCfg(card._config,card._roomIdx)||{};
+  const def=rocFpCfgAny(card._config,card._roomIdx)||{};
   card._xp={kind:kind,el:el,bd:bd,lang:lang,sig:'',mode:['dry','wet','both'].indexOf(def.clean_mode)>=0?def.clean_mode:'dry'};
   if(!card._xpKey){card._xpKey=function(e){if(e.key==='Escape'&&card._xp)rocXpClose(card);};document.addEventListener('keydown',card._xpKey);}
   rocXpUpdate(card);
@@ -339,7 +339,7 @@ function rocCleanCall(card,d,s,data,target){
 // "clean these rooms": AnyVac's planner (into the running job, if one runs), else vacuum.clean_area
 // on the plan's vacuum that can (the one chosen in the panel first)
 function rocCleanStart(card,o){
-  const def=rocFpCfg(card._config,card._roomIdx)||{},S=card._hass.states;
+  const def=rocFpCfgAny(card._config,card._roomIdx)||{},S=card._hass.states;
   if(rocCleanKind(card,def)==='anyvac'){
     const rooms=(o.rooms||[]).map(String).filter(Boolean);if(!rooms.length)return;
     const md=['dry','wet','both'].indexOf(o.mode)>=0?o.mode:(['dry','wet','both'].indexOf(def.clean_mode)>=0?def.clean_mode:'dry');
@@ -369,6 +369,7 @@ function rocCleanRefresh(card){
   if(card._fpInst&&card._fpInst.setHass)try{card._fpInst.setHass(card._hass);}catch(_){}
   if(card._xp){card._xp.sig='';rocXpUpdate(card);}
   try{rocFpDockUpdate(card);}catch(_){}
+  try{if(card._ovActive)rocOvLensUpdate(card);}catch(_){} // 7.9.0
 }
 // {action: clean-now | clean-queue} from the floor plan (7.8.0)
 function rocCleanExec(card,a){
@@ -378,7 +379,7 @@ function rocCleanExec(card,a){
 // What the floor plan asks the card about cleaning (passed to the view as `clean`)
 function rocCleanHooks(card,def){
   return{
-    plain:function(){return rocCleanKind(card,rocFpCfg(card._config,card._roomIdx)||def||{})==='plain';},
+    plain:function(){return rocCleanKind(card,rocFpCfgAny(card._config,card._roomIdx)||def||{})==='plain';},
     area:function(cfg,name){return rocCleanArea(card._hass,cfg,name,card._config);},
     sel:function(){return(card._cleanSel||[]).slice();}
   };
@@ -408,7 +409,7 @@ function rocXpUpdate(card){
   const P=card._xp;if(!P)return;
   if(!P.el.isConnected){rocXpClose(card);return;}
   const S=card._hass.states,lang=P.lang,T=function(k,v){return rocHcEsc(rocLcT(lang,k,v));};
-  const def=rocFpCfg(card._config,card._roomIdx)||{};
+  const def=rocFpCfgAny(card._config,card._roomIdx)||{};
   const rooms=P.rooms=rocFpPlanRooms(card._config,def);
   let h='';
   if(P.kind==='lights'){

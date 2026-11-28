@@ -85,8 +85,9 @@ function rocHsText(lang,st,c,mode,tgt,now){
 // The `heating` action: B, A or the administration, by view and heating.simple.
 function rocHeatOpen(card,entity,view){
   if(!card||!card._hass)return;
+  if(view==='house'){rocHpOpen(card);return;} // 7.9.0: the house panel, from anywhere (the overview dock)
   if(view==='check'||view==='log'){if(rocAdAllowed(card._hass,card._config))rocAdOpen(card,view);else console.warn('[room-overlay-card] heating '+view+': for admins only');return;}
-  const rooms=rocHpRooms(card._config,rocFpCfg(card._config,card._roomIdx));
+  const rooms=rocHpRooms(card._config,rocFpCfgAny(card._config,card._roomIdx));
   if(!entity&&rooms.length)entity=rooms[0].entity;
   if(!entity)return;
   if(view==='controller'){rocHcOpen(card,entity);return;}
@@ -171,7 +172,7 @@ function rocHsUpdate(card){
   const B=card._hs;if(!B)return;
   if(!B.el.isConnected){rocHsClose(card);return;}
   const hass=card._hass,S=hass.states,lang=B.lang,T=function(k,v){return rocHcEsc(rocHsT(lang,k,v));};
-  const rooms=rocHpRooms(card._config,rocFpCfg(card._config,card._roomIdx));
+  const rooms=rocHpRooms(card._config,rocFpCfgAny(card._config,card._roomIdx));
   if(!rooms.some(function(r){return r.entity===B.entity;}))rooms.unshift({entity:B.entity,name:rocHcCfg(card._config,B.entity).name});
   const st=S[B.entity],m=rocHcModel(st),c=rocHsCfg(card._config,B.entity);
   let mode=rocHsMode(m.target,c,!!m.timed);

@@ -1270,6 +1270,16 @@ class RoomOverlayCard extends HTMLElement{
       const all=this._getSections(cAll).map(function(sx){return sx.def;});
       const list=Array.isArray(dk.sections)?dk.sections.map(function(id){return all.find(function(d){return d.id===id;});}).filter(Boolean):all;
       const isz=dk.size||'24px';
+      // 7.9.0: the floor plan's panels (house heating, cleaning, lights), opened straight from the dock
+      const _ovL=rocOvLenses(cAll,dk),_lang=rocHcLang(this._hass);
+      _ovL.forEach(function(l){
+        const id='__ovlens_'+l,ic=ROC_LENSES[l].icon,ttl=rocOvLensName(_lang,l);
+        meta.dockIcons.push({id:id,icon:ic,size:isz,chip:true,tap_action:rocOvLensAction(l),_ovDock:true,_ovLens:l});
+        dockHtml+='<div class="ico ico-chip" data-ico="'+escA(id)+'" tabindex="0" role="button" aria-label="'+escA(ttl)+'" title="'+escA(ttl)+'" style="position:relative;cursor:pointer;-webkit-tap-highlight-color:transparent;display:flex;align-items:center;justify-content:center;border-radius:50%;padding:9px;box-sizing:content-box;">'
+          +'<ha-icon data-icoicon="'+escA(id)+'" icon="'+escA(ic)+'" style="'+escA('--mdc-icon-size:'+(isz)+';width:'+(isz)+';height:'+(isz)+';display:flex;color:var(--roc-icon-color,#fff);pointer-events:none;position:relative;z-index:2;')+'"></ha-icon>'
+          +'<span class="ico-ring" data-ico-ring></span><span class="ico-badge" data-ico-badge></span></div>';
+      });
+      if(dockHtml&&list.length)dockHtml+='<span class="roc-ov-sep" aria-hidden="true"></span>';
       list.forEach(function(d){
         const id='__ovdock_'+d.id,ic=d.icon||'mdi:view-dashboard',ttl=d.title||d.id;
         meta.dockIcons.push({id:id,icon:ic,size:isz,chip:true,tap_action:{action:'open-section',section:d.id},_ovDock:true});
@@ -4561,6 +4571,7 @@ navSelf._navChipInto(chipCont,chCfg,r);
       }
     }
     if(this._fpActive)rocFpDockUpdate(this); // 7.3.0: lens badges, the active lens, the pause banner
+    if(this._ovActive)rocOvLensUpdate(this); // 7.9.0: the lens panels in the overview dock
     for(const vw of(c.vacuum_widgets||[])){
       const el=this._vwEls[vw.id];if(!el)continue;
       const gShow=!vw.group||(this._groupState[vw.group]??true);
@@ -4910,7 +4921,8 @@ navSelf._navChipInto(chipCont,chCfg,r);
       case'open-section':if(a.section)this._openSection(a.section);break;
       case'heating':rocHeatOpen(this,a.entity||a.entity_id,a.view);break; // 7.2.0: the heating controller; 7.5.0: view simple | controller | check | log
       case'fp-lens':rocFpLensTap(this,a.lens);break; // 7.3.0: a lens button in the floor plan's dock
-      case'lights':rocLcOpen(this,a);break; // 7.4.0: the light controller
+      case'lights':if(a.view==='house')rocXpOpen(this,'lights');else rocLcOpen(this,a);break; // 7.4.0: the light controller; 7.9.0: view house → every room's lights
+      case'cleaning':rocXpOpen(this,'cleaning');break; // 7.9.0: the cleaning panel (vacuums, mode, queue, AnyVac's plan) from anywhere
       case'clean-now':case'clean-queue':rocCleanExec(this,a);break; // 7.8.0: the floor plan's cleaning (AnyVac or HA areas)
       // Standard Lovelace hook (browser_mod 2 popups, custom actions): HA's own
       // cards dispatch the whole action config as an `ll-custom` event.

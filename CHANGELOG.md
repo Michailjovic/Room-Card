@@ -1,5 +1,24 @@
 # Changelog
 
+## [7.9.0] - 2026-11-28
+
+### Added
+
+- **The floor plan's panels in the overview dock.** `overview.dock.lenses: [heating, cleaning,
+  lights]` puts a button per panel before the section launchers: *heating* opens the house panel
+  (house mode, heater, hot water, tariff, the rooms → their controllers), *cleaning* the cleaning
+  panel (vacuums, mode, queue, AnyVac's plan and the running job), *lights* every room's lights.
+  They carry the same badges and ring as the plan's lens buttons. A button shows only when its
+  panel has something to list; the panels work with the card's first floor plan page.
+- **The same panels from any tap action:** `{action: heating, view: house}`, `{action: cleaning}`,
+  `{action: lights, view: house}` — from a tile, an icon, a zone, a vacuum widget.
+- **Studio:** the overview's *Dock and signals* offers the three panels for `lenses`.
+
+### Changed
+
+- The cleaning and lights panels, and the house panel's rooms, use the card's first floor plan page
+  when they open off the plan (before, the cleaning and lights panels needed the plan page).
+
 ## [7.8.0] - 2026-11-28
 
 ### Added

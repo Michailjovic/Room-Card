@@ -155,7 +155,7 @@ ROC_STUDIO_STR.cs={
   d_p_strip:'Tato místnost v pruhu místností: skrytá, vlastní miniatura, její čipy.',d_p_layout:'Řádky, sloupce a oblasti pro každou orientaci; rámeček obrázku.',
   d_p_behaviour:'Sledování přítomnosti, místnost v adrese, vibrace a efekty obrázku.',d_p_ha:'Klíče pro dashboard (mřížka, rozvržení pohledu, card_mod) a id karty.',
   d_ov_grid:'Které místnosti mají dlaždici, kolik sloupců a co dlaždice ukazuje.',d_ov_header:'Řada nahoře: pilulky (počasí, kotel…) a karty.',
-  d_ov_sides:'Karty vedle dlaždic, vlevo a vpravo.',d_ov_dock:'Tlačítka panelů sekcí dole a signály na dlaždicích (přítomnost, pozornost, vysavač).',
+  d_ov_sides:'Karty vedle dlaždic, vlevo a vpravo.',d_ov_dock:'Tlačítka dole — panely z půdorysu (topení, úklid, světla) a panely sekcí — a signály na dlaždicích (přítomnost, pozornost, vysavač).',
   d_ov_look:'Pozadí stránky, mezery a přechod do místnosti.',
   g_shows:'Čím se řídí',g_look:'Vzhled',g_control:'Ovladač vedle obrázku',g_links:'Propojení',g_calib:'Kalibrace (den / noc)',g_photo:'Fotka',
   g_strip:'V pruhu místností',g_frame:'Rámeček obrázku',g_presence:'Sledování přítomnosti',g_feedback:'Odezva',g_image_fx:'Efekty obrázku',

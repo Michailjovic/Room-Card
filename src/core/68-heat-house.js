@@ -144,24 +144,7 @@ function rocFpDockUpdate(card){
   lenses.forEach(function(l){
     const el=sr.querySelector('[data-ico="__fplens_'+l+'"]');if(!el)return;
     el.classList.toggle('roc-lens-on',l===cur);el.setAttribute('aria-pressed',String(l===cur));
-    // 7.4.0: lights — how many rooms are lit; cleaning — ! / how many vacuums clean (ring: the room's progress) / how many rooms queued
-    const o=other[l];
-    if(o){
-      const b=el.querySelector('[data-ico-badge]'),ring=el.querySelector('[data-ico-ring]'),ic=el.querySelector('ha-icon'),bt=o.badge?o.badge.t:'';
-      if(b){if(b.textContent!==bt)b.textContent=bt;b.style.background=o.badge&&o.badge.c?o.badge.c:'';b.style.color=o.badge&&o.badge.c&&o.badge.t!=='!'?'#fff':'';}
-      if(ring){const on=o.ring>=0;ring.style.display=on?'block':'none';if(on)ring.style.setProperty('--p',Math.round(o.ring)+'%');}
-      if(ic)ic.style.color=o.active?'var(--roc-active-c)':'';
-      el.setAttribute('title',o.title);el.setAttribute('aria-label',o.title);
-      return;
-    }
-    if(l!=='heating')return;
-    const b=el.querySelector('[data-ico-badge]'),ring=el.querySelector('[data-ico-ring]'),ic=el.querySelector('ha-icon');
-    const bt=sum.badge?sum.badge.t:'';
-    if(b){if(b.textContent!==bt)b.textContent=bt;b.style.background=sum.badge&&sum.badge.c?sum.badge.c:'';b.style.color=sum.badge&&sum.badge.c&&sum.badge.t!=='!'?'#1a1206':'';}
-    if(ring){ring.style.display=sum.heat?'block':'none';ring.style.setProperty('--p',Math.round(sum.pw||0)+'%');}
-    if(ic)ic.style.color=sum.heat?'var(--roc-active-c)':'';
-    const ttl=rocHpT(lang,'lens_heating')+' · '+(sum.heat?rocHpT(lang,'heat_n',{n:sum.heat}):rocHpT(lang,'none_heat'))+(sum.warn.length?' · '+rocHpT(lang,'warn',{r:sum.warn.join(', ')}):'');
-    el.setAttribute('title',ttl);el.setAttribute('aria-label',ttl);
+    rocLensPaint(el,l,other[l],sum,lang); // 7.4.0 lights / cleaning, 7.3.0 heating (7.9.0: shared with the overview dock)
   });
   const ban=sr.querySelector('[data-fp-ban]');
   if(ban){
@@ -172,6 +155,54 @@ function rocFpDockUpdate(card){
     if(ban.innerHTML!==html)ban.innerHTML=html;
     ban.hidden=false;
   }
+}
+// ---- 7.9.0: the lens panels in the overview dock (overview.dock.lenses) ----
+// A button per lens panel — heating (the house panel), cleaning, lights — before the section
+// launchers. A tap opens the panel straight away (the overview has no plan to switch); the badge
+// and ring are the same as on the plan's lens buttons. Each needs what its panel lists: heating a
+// thermostat (a plan room's climate or heating.rooms), lights and cleaning a floor plan page.
+const ROC_OV_LENSES=['heating','cleaning','lights'];
+function rocOvLenses(cAll,dk){
+  if(!dk||typeof dk!=='object'||!Array.isArray(dk.lenses))return[];
+  const def=rocFpCfgAny(cAll,-1);
+  const has=def?rocFpLenses(Object.assign({},def,{lenses:null})):[];
+  return dk.lenses.map(String).filter(function(l,i,a){
+    if(ROC_OV_LENSES.indexOf(l)<0||a.indexOf(l)!==i)return false;
+    return l==='heating'?rocHpRooms(cAll,def).length>0:has.indexOf(l)>=0;
+  });
+}
+function rocOvLensAction(l){return l==='heating'?{action:'heating',view:'house'}:(l==='lights'?{action:'lights',view:'house'}:{action:'cleaning'});}
+function rocOvLensName(lang,l){return l==='heating'?rocHpT(lang,'lens_heating'):rocLcT(lang,'lens_'+l);}
+// badge, ring, colour and title of one lens button (the plan's dock and the overview's)
+function rocLensPaint(el,l,o,sum,lang){
+  const b=el.querySelector('[data-ico-badge]'),ring=el.querySelector('[data-ico-ring]'),ic=el.querySelector('ha-icon');
+  if(o){
+    const bt=o.badge?o.badge.t:'';
+    if(b){if(b.textContent!==bt)b.textContent=bt;b.style.background=o.badge&&o.badge.c?o.badge.c:'';b.style.color=o.badge&&o.badge.c&&o.badge.t!=='!'?'#fff':'';}
+    if(ring){const on=o.ring>=0;ring.style.display=on?'block':'none';if(on)ring.style.setProperty('--p',Math.round(o.ring)+'%');}
+    if(ic)ic.style.color=o.active?'var(--roc-active-c)':'';
+    el.setAttribute('title',o.title);el.setAttribute('aria-label',o.title);
+    return;
+  }
+  if(l!=='heating'||!sum)return;
+  const bt=sum.badge?sum.badge.t:'';
+  if(b){if(b.textContent!==bt)b.textContent=bt;b.style.background=sum.badge&&sum.badge.c?sum.badge.c:'';b.style.color=sum.badge&&sum.badge.c&&sum.badge.t!=='!'?'#1a1206':'';}
+  if(ring){ring.style.display=sum.heat?'block':'none';ring.style.setProperty('--p',Math.round(sum.pw||0)+'%');}
+  if(ic)ic.style.color=sum.heat?'var(--roc-active-c)':'';
+  const ttl=rocHpT(lang,'lens_heating')+' · '+(sum.heat?rocHpT(lang,'heat_n',{n:sum.heat}):rocHpT(lang,'none_heat'))+(sum.warn.length?' · '+rocHpT(lang,'warn',{r:sum.warn.join(', ')}):'');
+  el.setAttribute('title',ttl);el.setAttribute('aria-label',ttl);
+}
+// every state update while the overview page shows
+function rocOvLensUpdate(card){
+  const sr=card.shadowRoot,cAll=card._config,hass=card._hass;if(!sr||!hass)return;
+  const els=sr.querySelectorAll('[data-ico^="__ovlens_"]');if(!els.length)return;
+  const lang=rocHcLang(hass),def=rocFpCfgAny(cAll,-1);
+  let sum=null,other=null;
+  els.forEach(function(el){
+    const l=el.getAttribute('data-ico').slice(9);
+    if(l==='heating'){if(!sum){const rooms=rocHpRooms(cAll,def);sum=rocHeatSum(hass,rooms,rocHpHouse(hass,cAll));}rocLensPaint(el,l,null,sum,lang);}
+    else{if(!other)other=def?rocFpLensBadges(card,def,lang):{};rocLensPaint(el,l,other[l],null,lang);}
+  });
 }
 // A lens button: another lens → switch to it; the active one → open its panel.
 function rocFpLensTap(card,lens){
@@ -235,7 +266,7 @@ function rocHpUpdate(card){
   const P=card._hp;if(!P)return;
   if(!P.el.isConnected){rocHpClose(card);return;} // the card re-rendered: the panel goes with the old DOM
   const hass=card._hass,S=hass.states,lang=P.lang,cAll=card._config;
-  const rooms=rocHpRooms(cAll,rocFpCfg(cAll,card._roomIdx)),house=rocHpHouse(hass,cAll);P.house=house;
+  const rooms=rocHpRooms(cAll,rocFpCfgAny(cAll,card._roomIdx)),house=rocHpHouse(hass,cAll);P.house=house;
   const q=function(s){return P.el.querySelector(s);};
   // house mode
   const ms=house.mode&&S[house.mode],opts=ms&&Array.isArray(ms.attributes&&ms.attributes.options)?ms.attributes.options:[];

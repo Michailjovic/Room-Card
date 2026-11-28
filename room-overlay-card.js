@@ -5,7 +5,7 @@
  * GENERATED FILE — assembled from src/ by `npm run assemble` (tools/assemble.js).
  * Edit the parts under src/ and re-assemble; CI fails when this file is out of date.
  */
-const ROC_VERSION='7.8.0';
+const ROC_VERSION='7.9.0';
 console.info('%c ROOM-OVERLAY-CARD %c v'+ROC_VERSION+' ','background:#3a7d5a;color:#fff;font-weight:bold;border-radius:4px 0 0 4px;padding:2px 0;','background:#222;color:#aef;border-radius:0 4px 4px 0;padding:2px 0;');
 // Placeholder room sketch (v6.21.0) for the card picker preview and a freshly
 // added card — the old '/local/room.webp' stub doesn't exist on anyone's
@@ -1021,7 +1021,7 @@ function rocOvDecode(url,ms){
 }
 // Overview CSS — injected only when the config has an overview room, so a
 // config without one renders byte-for-byte as before (OVERVIEW_PLAN.md 1a.1).
-const ROC_OV_CSS='.roc-ov{position:absolute;inset:0;display:grid;gap:var(--roc-ov-gap,12px);padding:var(--roc-ov-pad,12px);box-sizing:border-box;color:var(--roc-text-c);z-index:1;min-height:0;}.roc-ov-hd{grid-area:hd;display:flex;align-items:center;gap:8px;min-width:0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;}.roc-ov-hd::-webkit-scrollbar,.roc-ov-side::-webkit-scrollbar,.roc-ov-grid::-webkit-scrollbar{display:none;}.roc-ov-hdi{flex:0 0 auto;min-width:0;overflow:hidden;border-radius:10px;}.roc-ov-hdi.roc-ov-grow{flex:1 1 0;}.roc-ov-side{display:flex;flex-direction:column;gap:var(--roc-ov-gap,12px);min-height:0;min-width:0;overflow-y:auto;overflow-x:hidden;scrollbar-width:none;}.roc-ov-side>div{flex:none;border-radius:12px;overflow:hidden;}.roc-ov-grid{grid-area:gr;display:grid;grid-template-columns:repeat(var(--roc-ov-cols,3),minmax(0,1fr));gap:var(--roc-ov-gap,12px);min-height:0;min-width:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:none;align-content:start;}.roc-ov-grid:not(.roc-ov-fill){grid-auto-rows:max-content;}.roc-ov-grid.roc-ov-fill{grid-auto-rows:minmax(var(--roc-ov-minh,110px),1fr);align-content:stretch;}.roc-ov-empty{grid-column:1/-1;padding:24px;text-align:center;color:var(--roc-text-2-c);font-size:13px;}.roc-ovt{position:relative;border-radius:14px;overflow:hidden;cursor:pointer;background:var(--roc-surface-c);border:1px solid var(--roc-border-c);box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent;outline:none;}.roc-ovt:focus-visible{box-shadow:0 0 0 2px var(--primary-color,#03a9f4);}.roc-ov-grid:not(.roc-ov-fill) .roc-ovt-card{aspect-ratio:var(--roc-ov-aspect,4/3);}.roc-ovt-ph{position:absolute;inset:0;background-size:cover;background-position:var(--roc-ov-focus,50% 50%);overflow:hidden;border-radius:inherit;}.roc-ovt-mini{position:absolute;inset:0;overflow:hidden;pointer-events:none;}.roc-ovt-top{position:absolute;top:8px;left:8px;right:8px;z-index:2;display:flex;align-items:flex-start;justify-content:space-between;gap:6px;pointer-events:none;min-width:0;}.roc-ovt-name{font-size:13px;font-weight:600;line-height:1.35;padding:2px 8px;border-radius:6px;background:var(--roc-chip-bg-c);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;}.roc-ovt-info{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:4px;font-size:11px;font-weight:600;line-height:1.35;font-variant-numeric:tabular-nums;flex:none;}.roc-ovt-info:empty{display:none;}.roc-ovt-chips{position:absolute;left:8px;bottom:8px;z-index:2;display:flex;gap:6px;}.roc-ovc{position:relative;width:var(--roc-ovc,40px);height:var(--roc-ovc,40px);flex:none;border-radius:50%;border:1px solid rgba(255,255,255,.16);background:rgba(25,25,28,.62);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);color:var(--roc-text-c);display:flex;align-items:center;justify-content:center;padding:0;margin:0;cursor:pointer;--mdc-icon-size:20px;-webkit-tap-highlight-color:transparent;box-sizing:border-box;transition:background .2s ease,color .2s ease;}.roc-ovc>ha-icon{pointer-events:none;}.roc-ovc.on{background:var(--roc-active-c);color:#1a1206;border-color:transparent;}.roc-ovc.na{opacity:.45;}.roc-ov-pm .roc-ovc{--roc-ovc:44px;}.roc-ov-pm .roc-ov-hd{flex-wrap:wrap;overflow:visible;}.roc-ov-pm .roc-ov-hdi.roc-ov-grow{flex:1 1 100%;}.roc-ovt-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px;padding:8px;}.roc-ovt-row .roc-ovt-ph{position:relative;inset:auto;width:var(--roc-ov-thumbw,88px);aspect-ratio:16/9;border-radius:8px;}.roc-ovt-row .roc-ovt-top{position:static;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;}.roc-ovt-row .roc-ovt-name{background:none;padding:0;font-size:14px;max-width:100%;}.roc-ovt-row .roc-ovt-info{justify-content:flex-start;}.roc-ovt-row .roc-ovt-chips{position:static;}.roc-ov-dock{grid-area:dk;display:flex;justify-content:center;align-items:center;gap:var(--roc-ov-dgap,14px);flex-wrap:wrap;padding:2px 0;}.roc-ov-dock .ico{position:relative!important;}.roc-ovp{display:inline-flex;align-items:center;gap:6px;height:var(--roc-ovp-h,32px);padding:0 12px;border-radius:16px;background:var(--roc-chip-bg-c);border:1px solid var(--roc-border-c);color:var(--roc-text-c);font-size:13px;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums;--mdc-icon-size:18px;box-sizing:border-box;}.roc-ovp[data-tap]{cursor:pointer;}.roc-ov-ph{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--roc-text-2-c);--mdc-icon-size:64px;}.roc-thumb-ov{display:flex;align-items:center;justify-content:center;color:var(--roc-text-c);--mdc-icon-size:22px;background-color:var(--roc-surface-c);}';
+const ROC_OV_CSS='.roc-ov{position:absolute;inset:0;display:grid;gap:var(--roc-ov-gap,12px);padding:var(--roc-ov-pad,12px);box-sizing:border-box;color:var(--roc-text-c);z-index:1;min-height:0;}.roc-ov-hd{grid-area:hd;display:flex;align-items:center;gap:8px;min-width:0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;}.roc-ov-hd::-webkit-scrollbar,.roc-ov-side::-webkit-scrollbar,.roc-ov-grid::-webkit-scrollbar{display:none;}.roc-ov-hdi{flex:0 0 auto;min-width:0;overflow:hidden;border-radius:10px;}.roc-ov-hdi.roc-ov-grow{flex:1 1 0;}.roc-ov-side{display:flex;flex-direction:column;gap:var(--roc-ov-gap,12px);min-height:0;min-width:0;overflow-y:auto;overflow-x:hidden;scrollbar-width:none;}.roc-ov-side>div{flex:none;border-radius:12px;overflow:hidden;}.roc-ov-grid{grid-area:gr;display:grid;grid-template-columns:repeat(var(--roc-ov-cols,3),minmax(0,1fr));gap:var(--roc-ov-gap,12px);min-height:0;min-width:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:none;align-content:start;}.roc-ov-grid:not(.roc-ov-fill){grid-auto-rows:max-content;}.roc-ov-grid.roc-ov-fill{grid-auto-rows:minmax(var(--roc-ov-minh,110px),1fr);align-content:stretch;}.roc-ov-empty{grid-column:1/-1;padding:24px;text-align:center;color:var(--roc-text-2-c);font-size:13px;}.roc-ovt{position:relative;border-radius:14px;overflow:hidden;cursor:pointer;background:var(--roc-surface-c);border:1px solid var(--roc-border-c);box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent;outline:none;}.roc-ovt:focus-visible{box-shadow:0 0 0 2px var(--primary-color,#03a9f4);}.roc-ov-grid:not(.roc-ov-fill) .roc-ovt-card{aspect-ratio:var(--roc-ov-aspect,4/3);}.roc-ovt-ph{position:absolute;inset:0;background-size:cover;background-position:var(--roc-ov-focus,50% 50%);overflow:hidden;border-radius:inherit;}.roc-ovt-mini{position:absolute;inset:0;overflow:hidden;pointer-events:none;}.roc-ovt-top{position:absolute;top:8px;left:8px;right:8px;z-index:2;display:flex;align-items:flex-start;justify-content:space-between;gap:6px;pointer-events:none;min-width:0;}.roc-ovt-name{font-size:13px;font-weight:600;line-height:1.35;padding:2px 8px;border-radius:6px;background:var(--roc-chip-bg-c);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;}.roc-ovt-info{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:4px;font-size:11px;font-weight:600;line-height:1.35;font-variant-numeric:tabular-nums;flex:none;}.roc-ovt-info:empty{display:none;}.roc-ovt-chips{position:absolute;left:8px;bottom:8px;z-index:2;display:flex;gap:6px;}.roc-ovc{position:relative;width:var(--roc-ovc,40px);height:var(--roc-ovc,40px);flex:none;border-radius:50%;border:1px solid rgba(255,255,255,.16);background:rgba(25,25,28,.62);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);color:var(--roc-text-c);display:flex;align-items:center;justify-content:center;padding:0;margin:0;cursor:pointer;--mdc-icon-size:20px;-webkit-tap-highlight-color:transparent;box-sizing:border-box;transition:background .2s ease,color .2s ease;}.roc-ovc>ha-icon{pointer-events:none;}.roc-ovc.on{background:var(--roc-active-c);color:#1a1206;border-color:transparent;}.roc-ovc.na{opacity:.45;}.roc-ov-pm .roc-ovc{--roc-ovc:44px;}.roc-ov-pm .roc-ov-hd{flex-wrap:wrap;overflow:visible;}.roc-ov-pm .roc-ov-hdi.roc-ov-grow{flex:1 1 100%;}.roc-ovt-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px;padding:8px;}.roc-ovt-row .roc-ovt-ph{position:relative;inset:auto;width:var(--roc-ov-thumbw,88px);aspect-ratio:16/9;border-radius:8px;}.roc-ovt-row .roc-ovt-top{position:static;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;}.roc-ovt-row .roc-ovt-name{background:none;padding:0;font-size:14px;max-width:100%;}.roc-ovt-row .roc-ovt-info{justify-content:flex-start;}.roc-ovt-row .roc-ovt-chips{position:static;}.roc-ov-dock{grid-area:dk;display:flex;justify-content:center;align-items:center;gap:var(--roc-ov-dgap,14px);flex-wrap:wrap;padding:2px 0;}.roc-ov-dock .ico{position:relative!important;}.roc-ov-sep{width:1px;height:26px;background:rgba(255,255,255,.18);}.roc-ovp{display:inline-flex;align-items:center;gap:6px;height:var(--roc-ovp-h,32px);padding:0 12px;border-radius:16px;background:var(--roc-chip-bg-c);border:1px solid var(--roc-border-c);color:var(--roc-text-c);font-size:13px;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums;--mdc-icon-size:18px;box-sizing:border-box;}.roc-ovp[data-tap]{cursor:pointer;}.roc-ov-ph{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--roc-text-2-c);--mdc-icon-size:64px;}.roc-thumb-ov{display:flex;align-items:center;justify-content:center;color:var(--roc-text-c);--mdc-icon-size:22px;background-color:var(--roc-surface-c);}';
 
 // Auto tiles (v6.10.0, COCKPIT_PLAN.md kap.3.1/4) -- a section's `source: auto`
 // + `domain:` derives extra tiles straight from `hass.states` instead of a
@@ -1163,6 +1163,13 @@ function rocFpCfg(cAll,idx){
   const r=cAll&&Array.isArray(cAll.rooms)?cAll.rooms[idx]:null;
   if(!r||!r.floorplan||r.overview)return null; // a room that is both: the overview wins
   return typeof r.floorplan==='object'?r.floorplan:{};
+}
+// 7.9.0: the plan a panel works with — this floor plan page, else the card's first one, so the
+// cleaning and lights panels (and the house panel's rooms) also open from the overview dock.
+function rocFpCfgAny(cAll,idx){
+  const d=rocFpCfg(cAll,idx);if(d)return d;
+  const r=cAll&&Array.isArray(cAll.rooms)?cAll.rooms.find(function(x){return x&&x.floorplan&&!x.overview;}):null;
+  return r?(typeof r.floorplan==='object'?r.floorplan:{}):null;
 }
 function rocFpAny(cAll){
   return!!(cAll&&Array.isArray(cAll.rooms)&&cAll.rooms.some(function(r){return r&&r.floorplan&&!r.overview;}));
@@ -1617,24 +1624,7 @@ function rocFpDockUpdate(card){
   lenses.forEach(function(l){
     const el=sr.querySelector('[data-ico="__fplens_'+l+'"]');if(!el)return;
     el.classList.toggle('roc-lens-on',l===cur);el.setAttribute('aria-pressed',String(l===cur));
-    // 7.4.0: lights — how many rooms are lit; cleaning — ! / how many vacuums clean (ring: the room's progress) / how many rooms queued
-    const o=other[l];
-    if(o){
-      const b=el.querySelector('[data-ico-badge]'),ring=el.querySelector('[data-ico-ring]'),ic=el.querySelector('ha-icon'),bt=o.badge?o.badge.t:'';
-      if(b){if(b.textContent!==bt)b.textContent=bt;b.style.background=o.badge&&o.badge.c?o.badge.c:'';b.style.color=o.badge&&o.badge.c&&o.badge.t!=='!'?'#fff':'';}
-      if(ring){const on=o.ring>=0;ring.style.display=on?'block':'none';if(on)ring.style.setProperty('--p',Math.round(o.ring)+'%');}
-      if(ic)ic.style.color=o.active?'var(--roc-active-c)':'';
-      el.setAttribute('title',o.title);el.setAttribute('aria-label',o.title);
-      return;
-    }
-    if(l!=='heating')return;
-    const b=el.querySelector('[data-ico-badge]'),ring=el.querySelector('[data-ico-ring]'),ic=el.querySelector('ha-icon');
-    const bt=sum.badge?sum.badge.t:'';
-    if(b){if(b.textContent!==bt)b.textContent=bt;b.style.background=sum.badge&&sum.badge.c?sum.badge.c:'';b.style.color=sum.badge&&sum.badge.c&&sum.badge.t!=='!'?'#1a1206':'';}
-    if(ring){ring.style.display=sum.heat?'block':'none';ring.style.setProperty('--p',Math.round(sum.pw||0)+'%');}
-    if(ic)ic.style.color=sum.heat?'var(--roc-active-c)':'';
-    const ttl=rocHpT(lang,'lens_heating')+' · '+(sum.heat?rocHpT(lang,'heat_n',{n:sum.heat}):rocHpT(lang,'none_heat'))+(sum.warn.length?' · '+rocHpT(lang,'warn',{r:sum.warn.join(', ')}):'');
-    el.setAttribute('title',ttl);el.setAttribute('aria-label',ttl);
+    rocLensPaint(el,l,other[l],sum,lang); // 7.4.0 lights / cleaning, 7.3.0 heating (7.9.0: shared with the overview dock)
   });
   const ban=sr.querySelector('[data-fp-ban]');
   if(ban){
@@ -1645,6 +1635,54 @@ function rocFpDockUpdate(card){
     if(ban.innerHTML!==html)ban.innerHTML=html;
     ban.hidden=false;
   }
+}
+// ---- 7.9.0: the lens panels in the overview dock (overview.dock.lenses) ----
+// A button per lens panel — heating (the house panel), cleaning, lights — before the section
+// launchers. A tap opens the panel straight away (the overview has no plan to switch); the badge
+// and ring are the same as on the plan's lens buttons. Each needs what its panel lists: heating a
+// thermostat (a plan room's climate or heating.rooms), lights and cleaning a floor plan page.
+const ROC_OV_LENSES=['heating','cleaning','lights'];
+function rocOvLenses(cAll,dk){
+  if(!dk||typeof dk!=='object'||!Array.isArray(dk.lenses))return[];
+  const def=rocFpCfgAny(cAll,-1);
+  const has=def?rocFpLenses(Object.assign({},def,{lenses:null})):[];
+  return dk.lenses.map(String).filter(function(l,i,a){
+    if(ROC_OV_LENSES.indexOf(l)<0||a.indexOf(l)!==i)return false;
+    return l==='heating'?rocHpRooms(cAll,def).length>0:has.indexOf(l)>=0;
+  });
+}
+function rocOvLensAction(l){return l==='heating'?{action:'heating',view:'house'}:(l==='lights'?{action:'lights',view:'house'}:{action:'cleaning'});}
+function rocOvLensName(lang,l){return l==='heating'?rocHpT(lang,'lens_heating'):rocLcT(lang,'lens_'+l);}
+// badge, ring, colour and title of one lens button (the plan's dock and the overview's)
+function rocLensPaint(el,l,o,sum,lang){
+  const b=el.querySelector('[data-ico-badge]'),ring=el.querySelector('[data-ico-ring]'),ic=el.querySelector('ha-icon');
+  if(o){
+    const bt=o.badge?o.badge.t:'';
+    if(b){if(b.textContent!==bt)b.textContent=bt;b.style.background=o.badge&&o.badge.c?o.badge.c:'';b.style.color=o.badge&&o.badge.c&&o.badge.t!=='!'?'#fff':'';}
+    if(ring){const on=o.ring>=0;ring.style.display=on?'block':'none';if(on)ring.style.setProperty('--p',Math.round(o.ring)+'%');}
+    if(ic)ic.style.color=o.active?'var(--roc-active-c)':'';
+    el.setAttribute('title',o.title);el.setAttribute('aria-label',o.title);
+    return;
+  }
+  if(l!=='heating'||!sum)return;
+  const bt=sum.badge?sum.badge.t:'';
+  if(b){if(b.textContent!==bt)b.textContent=bt;b.style.background=sum.badge&&sum.badge.c?sum.badge.c:'';b.style.color=sum.badge&&sum.badge.c&&sum.badge.t!=='!'?'#1a1206':'';}
+  if(ring){ring.style.display=sum.heat?'block':'none';ring.style.setProperty('--p',Math.round(sum.pw||0)+'%');}
+  if(ic)ic.style.color=sum.heat?'var(--roc-active-c)':'';
+  const ttl=rocHpT(lang,'lens_heating')+' · '+(sum.heat?rocHpT(lang,'heat_n',{n:sum.heat}):rocHpT(lang,'none_heat'))+(sum.warn.length?' · '+rocHpT(lang,'warn',{r:sum.warn.join(', ')}):'');
+  el.setAttribute('title',ttl);el.setAttribute('aria-label',ttl);
+}
+// every state update while the overview page shows
+function rocOvLensUpdate(card){
+  const sr=card.shadowRoot,cAll=card._config,hass=card._hass;if(!sr||!hass)return;
+  const els=sr.querySelectorAll('[data-ico^="__ovlens_"]');if(!els.length)return;
+  const lang=rocHcLang(hass),def=rocFpCfgAny(cAll,-1);
+  let sum=null,other=null;
+  els.forEach(function(el){
+    const l=el.getAttribute('data-ico').slice(9);
+    if(l==='heating'){if(!sum){const rooms=rocHpRooms(cAll,def);sum=rocHeatSum(hass,rooms,rocHpHouse(hass,cAll));}rocLensPaint(el,l,null,sum,lang);}
+    else{if(!other)other=def?rocFpLensBadges(card,def,lang):{};rocLensPaint(el,l,other[l],null,lang);}
+  });
 }
 // A lens button: another lens → switch to it; the active one → open its panel.
 function rocFpLensTap(card,lens){
@@ -1708,7 +1746,7 @@ function rocHpUpdate(card){
   const P=card._hp;if(!P)return;
   if(!P.el.isConnected){rocHpClose(card);return;} // the card re-rendered: the panel goes with the old DOM
   const hass=card._hass,S=hass.states,lang=P.lang,cAll=card._config;
-  const rooms=rocHpRooms(cAll,rocFpCfg(cAll,card._roomIdx)),house=rocHpHouse(hass,cAll);P.house=house;
+  const rooms=rocHpRooms(cAll,rocFpCfgAny(cAll,card._roomIdx)),house=rocHpHouse(hass,cAll);P.house=house;
   const q=function(s){return P.el.querySelector(s);};
   // house mode
   const ms=house.mode&&S[house.mode],opts=ms&&Array.isArray(ms.attributes&&ms.attributes.options)?ms.attributes.options:[];
@@ -1963,7 +2001,7 @@ function rocXpOpen(card,kind){
   const el=document.createElement('div');el.className='roc-xp';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');
   const ttl=kind==='lights'?T('house_l'):T('house_c');el.setAttribute('aria-label',kind==='lights'?rocLcT(lang,'house_l'):rocLcT(lang,'house_c'));
   // 7.8.0: the cleaning panel links to the vacuums' own dashboard (floorplan.clean_dashboard)
-  const def0=rocFpCfg(card._config,card._roomIdx)||{},dash=kind==='cleaning'&&typeof def0.clean_dashboard==='string'&&def0.clean_dashboard.trim()?def0.clean_dashboard.trim():'';
+  const def0=rocFpCfgAny(card._config,card._roomIdx)||{},dash=kind==='cleaning'&&typeof def0.clean_dashboard==='string'&&def0.clean_dashboard.trim()?def0.clean_dashboard.trim():'';
   const openT=dash?T(rocCleanKind(card,def0)==='anyvac'?'open_av':'open_dash'):'';
   el.innerHTML='<style>'+ROC_XP_CSS+'</style><div class="xp-hd"><h3>'+ttl+'</h3>'+(dash?'<button class="xp-open" data-xp="open" title="'+openT+'"><ha-icon icon="mdi:open-in-new"></ha-icon><span>'+openT+'</span></button>':'')
     +'<button class="xp-x" data-xp="close" aria-label="'+T('close')+'">×</button></div><div data-xp-body style="display:flex;flex-direction:column;gap:14px"></div>';
@@ -1978,7 +2016,7 @@ function rocXpOpen(card,kind){
     else if(k==='mode'){P.mode=b.getAttribute('data-v');P.sig='';rocXpUpdate(card);}
     else{
       // the cleaning panel (7.8.0: plain vacuums, AnyVac's job, the link)
-      const dv=rocFpCfg(card._config,card._roomIdx)||{},plainK=rocCleanKind(card,dv)==='plain',e=b.getAttribute('data-e');
+      const dv=rocFpCfgAny(card._config,card._roomIdx)||{},plainK=rocCleanKind(card,dv)==='plain',e=b.getAttribute('data-e');
       P.err='';
       if(k==='q')rocCleanCall(card,'anyvac','select_rooms',{rooms:[b.getAttribute('data-v')],mode:'toggle'});
       else if(k==='pq')rocCleanToggle(card,b.getAttribute('data-v'));
@@ -1993,7 +2031,7 @@ function rocXpOpen(card,kind){
     }
   });
   wrap.appendChild(bd);wrap.appendChild(el);
-  const def=rocFpCfg(card._config,card._roomIdx)||{};
+  const def=rocFpCfgAny(card._config,card._roomIdx)||{};
   card._xp={kind:kind,el:el,bd:bd,lang:lang,sig:'',mode:['dry','wet','both'].indexOf(def.clean_mode)>=0?def.clean_mode:'dry'};
   if(!card._xpKey){card._xpKey=function(e){if(e.key==='Escape'&&card._xp)rocXpClose(card);};document.addEventListener('keydown',card._xpKey);}
   rocXpUpdate(card);
@@ -2085,7 +2123,7 @@ function rocCleanCall(card,d,s,data,target){
 // "clean these rooms": AnyVac's planner (into the running job, if one runs), else vacuum.clean_area
 // on the plan's vacuum that can (the one chosen in the panel first)
 function rocCleanStart(card,o){
-  const def=rocFpCfg(card._config,card._roomIdx)||{},S=card._hass.states;
+  const def=rocFpCfgAny(card._config,card._roomIdx)||{},S=card._hass.states;
   if(rocCleanKind(card,def)==='anyvac'){
     const rooms=(o.rooms||[]).map(String).filter(Boolean);if(!rooms.length)return;
     const md=['dry','wet','both'].indexOf(o.mode)>=0?o.mode:(['dry','wet','both'].indexOf(def.clean_mode)>=0?def.clean_mode:'dry');
@@ -2115,6 +2153,7 @@ function rocCleanRefresh(card){
   if(card._fpInst&&card._fpInst.setHass)try{card._fpInst.setHass(card._hass);}catch(_){}
   if(card._xp){card._xp.sig='';rocXpUpdate(card);}
   try{rocFpDockUpdate(card);}catch(_){}
+  try{if(card._ovActive)rocOvLensUpdate(card);}catch(_){} // 7.9.0
 }
 // {action: clean-now | clean-queue} from the floor plan (7.8.0)
 function rocCleanExec(card,a){
@@ -2124,7 +2163,7 @@ function rocCleanExec(card,a){
 // What the floor plan asks the card about cleaning (passed to the view as `clean`)
 function rocCleanHooks(card,def){
   return{
-    plain:function(){return rocCleanKind(card,rocFpCfg(card._config,card._roomIdx)||def||{})==='plain';},
+    plain:function(){return rocCleanKind(card,rocFpCfgAny(card._config,card._roomIdx)||def||{})==='plain';},
     area:function(cfg,name){return rocCleanArea(card._hass,cfg,name,card._config);},
     sel:function(){return(card._cleanSel||[]).slice();}
   };
@@ -2154,7 +2193,7 @@ function rocXpUpdate(card){
   const P=card._xp;if(!P)return;
   if(!P.el.isConnected){rocXpClose(card);return;}
   const S=card._hass.states,lang=P.lang,T=function(k,v){return rocHcEsc(rocLcT(lang,k,v));};
-  const def=rocFpCfg(card._config,card._roomIdx)||{};
+  const def=rocFpCfgAny(card._config,card._roomIdx)||{};
   const rooms=P.rooms=rocFpPlanRooms(card._config,def);
   let h='';
   if(P.kind==='lights'){
@@ -2935,8 +2974,9 @@ function rocHsText(lang,st,c,mode,tgt,now){
 // The `heating` action: B, A or the administration, by view and heating.simple.
 function rocHeatOpen(card,entity,view){
   if(!card||!card._hass)return;
+  if(view==='house'){rocHpOpen(card);return;} // 7.9.0: the house panel, from anywhere (the overview dock)
   if(view==='check'||view==='log'){if(rocAdAllowed(card._hass,card._config))rocAdOpen(card,view);else console.warn('[room-overlay-card] heating '+view+': for admins only');return;}
-  const rooms=rocHpRooms(card._config,rocFpCfg(card._config,card._roomIdx));
+  const rooms=rocHpRooms(card._config,rocFpCfgAny(card._config,card._roomIdx));
   if(!entity&&rooms.length)entity=rooms[0].entity;
   if(!entity)return;
   if(view==='controller'){rocHcOpen(card,entity);return;}
@@ -3021,7 +3061,7 @@ function rocHsUpdate(card){
   const B=card._hs;if(!B)return;
   if(!B.el.isConnected){rocHsClose(card);return;}
   const hass=card._hass,S=hass.states,lang=B.lang,T=function(k,v){return rocHcEsc(rocHsT(lang,k,v));};
-  const rooms=rocHpRooms(card._config,rocFpCfg(card._config,card._roomIdx));
+  const rooms=rocHpRooms(card._config,rocFpCfgAny(card._config,card._roomIdx));
   if(!rooms.some(function(r){return r.entity===B.entity;}))rooms.unshift({entity:B.entity,name:rocHcCfg(card._config,B.entity).name});
   const st=S[B.entity],m=rocHcModel(st),c=rocHsCfg(card._config,B.entity);
   let mode=rocHsMode(m.target,c,!!m.timed);
@@ -4897,6 +4937,16 @@ class RoomOverlayCard extends HTMLElement{
       const all=this._getSections(cAll).map(function(sx){return sx.def;});
       const list=Array.isArray(dk.sections)?dk.sections.map(function(id){return all.find(function(d){return d.id===id;});}).filter(Boolean):all;
       const isz=dk.size||'24px';
+      // 7.9.0: the floor plan's panels (house heating, cleaning, lights), opened straight from the dock
+      const _ovL=rocOvLenses(cAll,dk),_lang=rocHcLang(this._hass);
+      _ovL.forEach(function(l){
+        const id='__ovlens_'+l,ic=ROC_LENSES[l].icon,ttl=rocOvLensName(_lang,l);
+        meta.dockIcons.push({id:id,icon:ic,size:isz,chip:true,tap_action:rocOvLensAction(l),_ovDock:true,_ovLens:l});
+        dockHtml+='<div class="ico ico-chip" data-ico="'+escA(id)+'" tabindex="0" role="button" aria-label="'+escA(ttl)+'" title="'+escA(ttl)+'" style="position:relative;cursor:pointer;-webkit-tap-highlight-color:transparent;display:flex;align-items:center;justify-content:center;border-radius:50%;padding:9px;box-sizing:content-box;">'
+          +'<ha-icon data-icoicon="'+escA(id)+'" icon="'+escA(ic)+'" style="'+escA('--mdc-icon-size:'+(isz)+';width:'+(isz)+';height:'+(isz)+';display:flex;color:var(--roc-icon-color,#fff);pointer-events:none;position:relative;z-index:2;')+'"></ha-icon>'
+          +'<span class="ico-ring" data-ico-ring></span><span class="ico-badge" data-ico-badge></span></div>';
+      });
+      if(dockHtml&&list.length)dockHtml+='<span class="roc-ov-sep" aria-hidden="true"></span>';
       list.forEach(function(d){
         const id='__ovdock_'+d.id,ic=d.icon||'mdi:view-dashboard',ttl=d.title||d.id;
         meta.dockIcons.push({id:id,icon:ic,size:isz,chip:true,tap_action:{action:'open-section',section:d.id},_ovDock:true});
@@ -8188,6 +8238,7 @@ navSelf._navChipInto(chipCont,chCfg,r);
       }
     }
     if(this._fpActive)rocFpDockUpdate(this); // 7.3.0: lens badges, the active lens, the pause banner
+    if(this._ovActive)rocOvLensUpdate(this); // 7.9.0: the lens panels in the overview dock
     for(const vw of(c.vacuum_widgets||[])){
       const el=this._vwEls[vw.id];if(!el)continue;
       const gShow=!vw.group||(this._groupState[vw.group]??true);
@@ -8537,7 +8588,8 @@ navSelf._navChipInto(chipCont,chCfg,r);
       case'open-section':if(a.section)this._openSection(a.section);break;
       case'heating':rocHeatOpen(this,a.entity||a.entity_id,a.view);break; // 7.2.0: the heating controller; 7.5.0: view simple | controller | check | log
       case'fp-lens':rocFpLensTap(this,a.lens);break; // 7.3.0: a lens button in the floor plan's dock
-      case'lights':rocLcOpen(this,a);break; // 7.4.0: the light controller
+      case'lights':if(a.view==='house')rocXpOpen(this,'lights');else rocLcOpen(this,a);break; // 7.4.0: the light controller; 7.9.0: view house → every room's lights
+      case'cleaning':rocXpOpen(this,'cleaning');break; // 7.9.0: the cleaning panel (vacuums, mode, queue, AnyVac's plan) from anywhere
       case'clean-now':case'clean-queue':rocCleanExec(this,a);break; // 7.8.0: the floor plan's cleaning (AnyVac or HA areas)
       // Standard Lovelace hook (browser_mod 2 popups, custom actions): HA's own
       // cards dispatch the whole action config as an `ll-custom` event.

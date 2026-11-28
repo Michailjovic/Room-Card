@@ -10,6 +10,13 @@ function rocFpCfg(cAll,idx){
   if(!r||!r.floorplan||r.overview)return null; // a room that is both: the overview wins
   return typeof r.floorplan==='object'?r.floorplan:{};
 }
+// 7.9.0: the plan a panel works with — this floor plan page, else the card's first one, so the
+// cleaning and lights panels (and the house panel's rooms) also open from the overview dock.
+function rocFpCfgAny(cAll,idx){
+  const d=rocFpCfg(cAll,idx);if(d)return d;
+  const r=cAll&&Array.isArray(cAll.rooms)?cAll.rooms.find(function(x){return x&&x.floorplan&&!x.overview;}):null;
+  return r?(typeof r.floorplan==='object'?r.floorplan:{}):null;
+}
 function rocFpAny(cAll){
   return!!(cAll&&Array.isArray(cAll.rooms)&&cAll.rooms.some(function(r){return r&&r.floorplan&&!r.overview;}));
 }

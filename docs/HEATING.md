@@ -60,7 +60,9 @@ decides between A and B when `view` is not set.
 ## The house panel
 
 *(7.3.0)* The heating lens's dock button, tapped while the lens is on (or the pause banner), opens
-the house panel at the bottom:
+the house panel at the bottom. *(7.9.0)* It also opens from the overview's dock
+(`overview.dock.lenses: [heating]`, see [Overview](OVERVIEW.md)) and from any tap action:
+`{action: heating, view: house}`.
 
 - **House mode** — Versatile Thermostat's central mode (*Auto*, *Stopped*, *Heat only*,
   *Frost protection*; *Cool only* only when a thermostat can cool). A tap sets it. An automation

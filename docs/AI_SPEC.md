@@ -380,7 +380,7 @@ condVal {
   value: any;
 }
 action {
-  action: "none"|"navigate"|"url"|"more-info"|"toggle"|"call-service"|"perform-action"|"browser-mod-popup"|"toggle-group"|"show-group"|"hide-group"|"switch-room"|"next-room"|"prev-room"|"follow-room"|"open-section"|"close-section"|"fire-dom-event"|"heating"|"lights";
+  action: "none"|"navigate"|"url"|"more-info"|"toggle"|"call-service"|"perform-action"|"browser-mod-popup"|"toggle-group"|"show-group"|"hide-group"|"switch-room"|"next-room"|"prev-room"|"follow-room"|"open-section"|"close-section"|"fire-dom-event"|"heating"|"lights"|"cleaning";
   entity: entity;
   entity_id: entity;
   navigation_path: str;
@@ -400,7 +400,7 @@ action {
   room: str | num;
   entities: str[] @7.4.0;
   name: str @7.4.0;
-  view: "controller"|"simple"|"check"|"log" @7.5.0;
+  view: "controller"|"simple"|"check"|"log"|"house" @7.5.0;
   section: str;
   group: str;
   confirmation: bool | map;
@@ -987,6 +987,7 @@ ovGrid {
   aspect_ratio: str;
 }
 ovDock {
+  lenses: str[] @7.9.0;
   sections: str[];
   size: len;
 }

@@ -970,6 +970,7 @@ class RocStudio{
         const pair=function(l){return l.map(function(x){return[x,x];});};
         if(key==='section'||(key==='sections'&&schema==='ovDock'))return pair(ids(w.sections));
         if(key==='group')return pair(ids([].concat((room&&room.groups)||[],w.groups||[])));
+        if(key==='lenses'&&schema==='ovDock')return[['Heating','heating'],['Cleaning','cleaning'],['Lights','lights']]; // 7.9.0: the floor plan's panels in the overview dock
         if(key==='lenses'&&(schema==='fpPage'||schema==='floorplan'))return[['Overview','overview'],['Lights','lights'],['Heating','heating'],['Cleaning','cleaning']]; // 7.3.0, 7.4.0
         if(key==='room'&&schema==='fpRoom')return rsFpPageRooms(w).map(function(x){return[String((x.r.overview_tile&&x.r.overview_tile.name)||x.r.name||x.r.id)+' ('+x.r.id+')',String(x.r.id)];});
         if(key==='rooms'||key==='focus')return pair(ids(self._rooms()));

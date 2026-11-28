@@ -196,6 +196,11 @@ floorplan:
   pause_banner: true
 ```
 
+*(7.9.0)* The lens panels also open from the overview page's dock (`overview.dock.lenses: [heating,
+cleaning, lights]`, see [Overview](OVERVIEW.md)) and from any tap action — `{action: heating,
+view: house}`, `{action: cleaning}`, `{action: lights, view: house}` — working with the card's first
+floor plan page.
+
 `lenses: [overview]` turns the lenses off (the plan as before 7.3.0). A tablet that should show
 only the heating — a hall thermostat panel — is another floor plan page with `lens: heating`; the
 geometry is the same block, copied or shared through YAML anchors.

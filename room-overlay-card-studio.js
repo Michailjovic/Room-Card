@@ -49,7 +49,7 @@
  */
 (function(){
 'use strict';
-const ROC_STUDIO_VERSION='7.8.0';
+const ROC_STUDIO_VERSION='7.9.0';
 // The schema registry (src/schema/roc-schema.js) is bundled here for the validation status. Its
 // UMD footer exports to `module.exports` when `module` exists — this wrapper provides one, so the
 // registry stays private to the studio instead of becoming window globals.
@@ -178,10 +178,10 @@ const S={
     operator:{t:'enum:<|>|<=|>=|==|!='},value:{t:'any'},above:{t:'num',since:'7.0.0'},below:{t:'num',since:'7.0.0'},and:{t:'cond'},or:{t:'cond'}}},
   condVal:{keys:COND_VAL},
   gradStop:{keys:{value:{t:'num'},color:{t:'color'}}},
-  action:{keys:{action:{t:'enum:none|navigate|url|more-info|toggle|call-service|perform-action|browser-mod-popup|toggle-group|show-group|hide-group|switch-room|next-room|prev-room|follow-room|open-section|close-section|fire-dom-event|heating|lights'},
+  action:{keys:{action:{t:'enum:none|navigate|url|more-info|toggle|call-service|perform-action|browser-mod-popup|toggle-group|show-group|hide-group|switch-room|next-room|prev-room|follow-room|open-section|close-section|fire-dom-event|heating|lights|cleaning'},
     entity:{t:'entity'},entity_id:{t:'entity'},navigation_path:{t:'str'},navigation_replace:{t:'bool',since:'7.0.0'},path:{t:'str'},url:{t:'str'},url_path:{t:'str'},new_tab:{t:'bool'},
     service:{t:'str'},perform_action:{t:'str'},data:{t:'map'},service_data:{t:'map'},target:{t:'map'},
-    title:{t:'str'},size:{t:'str'},content:{t:'card'},room:{t:'str|num'},entities:{t:'list:str',since:'7.4.0'},name:{t:'str',since:'7.4.0'},view:{t:'enum:controller|simple|check|log',since:'7.5.0'},section:{t:'str'},group:{t:'str'},
+    title:{t:'str'},size:{t:'str'},content:{t:'card'},room:{t:'str|num'},entities:{t:'list:str',since:'7.4.0'},name:{t:'str',since:'7.4.0'},view:{t:'enum:controller|simple|check|log|house',since:'7.5.0'},section:{t:'str'},group:{t:'str'},
     confirmation:{t:'bool|map'},haptic:{t:'str'},condition:{t:'cond'},then:{t:'action'},else:{t:'action'}},open:'fire-dom-event'},
   transform:{keys:{entity:{t:'entity'},attribute:{t:'str'},origin:{t:'str'},transition:{t:'str'},perspective:{t:'len'},map:{t:'map'},from:{t:'map'},to:{t:'map'},spin:{t:'obj:spin'}}},
   spin:{keys:{min_duration:{t:'num|str'},max_duration:{t:'num|str'},axis:{t:'enum:x|y|z'},reverse:{t:'bool'},min_value:{t:'num'},max_value:{t:'num'}}},
@@ -257,7 +257,7 @@ const S={
   ovGrid:{keys:{rooms:{t:'list:str'},columns:{t:'prof:num'},style:{t:'prof:enum:card|row'},live:{t:'enum:inherit|full|custom|composite|off'},
     width_ref:{t:'num|enum:auto'},chips_max:{t:'prof:num'},info:{t:'bool'},names:{t:'bool',since:'6.31.0'},gap:{t:'len'},fill:{t:'bool'},
     min_height:{t:'len'},aspect_ratio:{t:'str'}}},
-  ovDock:{keys:{sections:{t:'list:str'},size:{t:'len'}}},
+  ovDock:{keys:{lenses:{t:'list:str',since:'7.9.0'},sections:{t:'list:str'},size:{t:'len'}}},
   overviewTile:{keys:{name:{t:'str'},hidden:{t:'bool'},focus:{t:'str'},chips:{t:'enum:auto|none|list:ovChip'},show_name:{t:'bool',since:'6.31.0'},
     tap_action:{t:'action'},hold_action:{t:'action'},double_tap_action:{t:'action'},hold_delay:{t:'num'}}},
   ovChip:{keys:{entity:{t:'entity'},icon:{t:'str'},active_state:{t:'any'},tap_action:{t:'action'},hold_action:{t:'action'}},scalar:'entity'},
@@ -629,7 +629,7 @@ const ROC_STUDIO_STR={en:{
   g_ov_grid:'Room tiles',g_ov_header:'Header',g_ov_sides:'Side cards',g_ov_dock:'Dock and signals',g_ov_look:'Look',
   d_ovpage:'The overview page: the room tiles, the header, the side cards and the dock.',d_ov_grid:'Which rooms have a tile, how many columns and what a tile shows.',
   d_ov_header:'The row at the top: pills (weather, the heater…) and cards.',d_ov_sides:'Cards beside the tiles, left and right.',
-  d_ov_dock:'The buttons of the section panels at the bottom, and the signals on the tiles (presence, attention, the vacuum).',
+  d_ov_dock:'The buttons at the bottom — the floor plan\'s panels (heating, cleaning, lights) and the section panels — and the signals on the tiles (presence, attention, the vacuum).',
   d_ov_look:'The page\'s background, the gaps and the transition into a room.',
   cv_strip:'Room strip',cv_lights:'Light pills',cv_cards:'Cards above / below',cv_blind:'Blind control',
 }};
@@ -843,7 +843,7 @@ ROC_STUDIO_STR.cs={
   d_p_strip:'Tato místnost v pruhu místností: skrytá, vlastní miniatura, její čipy.',d_p_layout:'Řádky, sloupce a oblasti pro každou orientaci; rámeček obrázku.',
   d_p_behaviour:'Sledování přítomnosti, místnost v adrese, vibrace a efekty obrázku.',d_p_ha:'Klíče pro dashboard (mřížka, rozvržení pohledu, card_mod) a id karty.',
   d_ov_grid:'Které místnosti mají dlaždici, kolik sloupců a co dlaždice ukazuje.',d_ov_header:'Řada nahoře: pilulky (počasí, kotel…) a karty.',
-  d_ov_sides:'Karty vedle dlaždic, vlevo a vpravo.',d_ov_dock:'Tlačítka panelů sekcí dole a signály na dlaždicích (přítomnost, pozornost, vysavač).',
+  d_ov_sides:'Karty vedle dlaždic, vlevo a vpravo.',d_ov_dock:'Tlačítka dole — panely z půdorysu (topení, úklid, světla) a panely sekcí — a signály na dlaždicích (přítomnost, pozornost, vysavač).',
   d_ov_look:'Pozadí stránky, mezery a přechod do místnosti.',
   g_shows:'Čím se řídí',g_look:'Vzhled',g_control:'Ovladač vedle obrázku',g_links:'Propojení',g_calib:'Kalibrace (den / noc)',g_photo:'Fotka',
   g_strip:'V pruhu místností',g_frame:'Rámeček obrázku',g_presence:'Sledování přítomnosti',g_feedback:'Odezva',g_image_fx:'Efekty obrázku',
@@ -3316,6 +3316,7 @@ class RocStudio{
         const pair=function(l){return l.map(function(x){return[x,x];});};
         if(key==='section'||(key==='sections'&&schema==='ovDock'))return pair(ids(w.sections));
         if(key==='group')return pair(ids([].concat((room&&room.groups)||[],w.groups||[])));
+        if(key==='lenses'&&schema==='ovDock')return[['Heating','heating'],['Cleaning','cleaning'],['Lights','lights']]; // 7.9.0: the floor plan's panels in the overview dock
         if(key==='lenses'&&(schema==='fpPage'||schema==='floorplan'))return[['Overview','overview'],['Lights','lights'],['Heating','heating'],['Cleaning','cleaning']]; // 7.3.0, 7.4.0
         if(key==='room'&&schema==='fpRoom')return rsFpPageRooms(w).map(function(x){return[String((x.r.overview_tile&&x.r.overview_tile.name)||x.r.name||x.r.id)+' ('+x.r.id+')',String(x.r.id)];});
         if(key==='rooms'||key==='focus')return pair(ids(self._rooms()));

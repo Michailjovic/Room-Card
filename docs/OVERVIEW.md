@@ -100,6 +100,7 @@ rooms:
         # aspect_ratio: 4/3           # photo tile shape where tiles don't fill (portrait)
 
       dock:                           # section launchers
+        lenses: [heating, cleaning]   # 7.9.0: the floor plan's panels, before the sections
         sections: [heating, media]    # default: every section, in order
         size: 24px                    # icon size
 ```
@@ -123,8 +124,21 @@ rooms:
 | `grid.chips_max` | 4 / 3 | state chips per tile, per profile (3 keeps a 44 px touch target on a phone) |
 | `grid.info` | `true` | show `nav.chips` / the room's `chips:` on its tile |
 | `grid.names` | `true` | `false` hides the room names on the tiles (v6.31.0) |
+| `dock.lenses` | — | *(7.9.0)* the floor plan's panels as dock buttons, before the sections: `heating` (the [house panel](HEATING.md#the-house-panel)), `cleaning`, `lights` |
 | `dock.sections` | all | section ids, in order |
 | `dock.size` | `24px` | launcher icon size |
+
+**The floor plan's panels in the dock** *(7.9.0)*. `dock.lenses` puts the panels that the floor
+plan's lens buttons open into the overview's dock, so they are one tap away without going to the
+plan: **heating** opens the [house panel](HEATING.md#the-house-panel) (house mode, heater, hot water,
+tariff, every room → its controller), **cleaning** the [cleaning panel](FLOORPLAN.md#lenses)
+(vacuums, mode, the rooms to queue, AnyVac's plan, the running job), **lights** every room's lights.
+The buttons carry the same badges as on the plan (heating rooms, `!`, `II`, `VT`; vacuums cleaning or
+rooms queued; rooms lit). A button shows only when its panel has something: heating a thermostat (a
+plan room's `climate` or `heating.rooms`), cleaning and lights a floor plan page with vacuums /
+lights. The panels work with the card's first floor plan page. The floor plan's own dock ignores
+`lenses` — it has its lens buttons. The same panels open from any tap action:
+`{action: heating, view: house}`, `{action: cleaning}`, `{action: lights, view: house}`.
 
 **Pill keys.** `entity` (+ `attribute`), or `template:` (Jinja, live); `icon`, `prefix`, `suffix`,
 `decimals`, `format` — the same value formatter as labels and nav chips, so `47.4` with a `°C`

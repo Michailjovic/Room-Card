@@ -174,7 +174,7 @@ const ROC_STUDIO_STR={en:{
   g_ov_grid:'Room tiles',g_ov_header:'Header',g_ov_sides:'Side cards',g_ov_dock:'Dock and signals',g_ov_look:'Look',
   d_ovpage:'The overview page: the room tiles, the header, the side cards and the dock.',d_ov_grid:'Which rooms have a tile, how many columns and what a tile shows.',
   d_ov_header:'The row at the top: pills (weather, the heater…) and cards.',d_ov_sides:'Cards beside the tiles, left and right.',
-  d_ov_dock:'The buttons of the section panels at the bottom, and the signals on the tiles (presence, attention, the vacuum).',
+  d_ov_dock:'The buttons at the bottom — the floor plan\'s panels (heating, cleaning, lights) and the section panels — and the signals on the tiles (presence, attention, the vacuum).',
   d_ov_look:'The page\'s background, the gaps and the transition into a room.',
   cv_strip:'Room strip',cv_lights:'Light pills',cv_cards:'Cards above / below',cv_blind:'Blind control',
 }};

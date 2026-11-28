@@ -243,7 +243,7 @@ With `action: fire-dom-event` the other keys are passed through unchecked. Guide
 
 | Key | Type | Default | Notes |
 |---|---|---|---|
-| `action` | `none` · `navigate` · `url` · `more-info` · `toggle` · `call-service` · `perform-action` · `browser-mod-popup` · `toggle-group` · `show-group` · `hide-group` · `switch-room` · `next-room` · `prev-room` · `follow-room` · `open-section` · `close-section` · `fire-dom-event` · `heating` · `lights` |  |  |
+| `action` | `none` · `navigate` · `url` · `more-info` · `toggle` · `call-service` · `perform-action` · `browser-mod-popup` · `toggle-group` · `show-group` · `hide-group` · `switch-room` · `next-room` · `prev-room` · `follow-room` · `open-section` · `close-section` · `fire-dom-event` · `heating` · `lights` · `cleaning` |  |  |
 | `entity` | entity id |  |  |
 | `entity_id` | entity id |  |  |
 | `navigation_path` | string |  |  |
@@ -263,7 +263,7 @@ With `action: fire-dom-event` the other keys are passed through unchecked. Guide
 | `room` | string **or** number |  |  |
 | `entities` | list of string |  | since 7.4.0 |
 | `name` | string |  | since 7.4.0 |
-| `view` | `controller` · `simple` · `check` · `log` |  | since 7.5.0 |
+| `view` | `controller` · `simple` · `check` · `log` · `house` |  | since 7.5.0 |
 | `section` | string |  |  |
 | `group` | string |  |  |
 | `confirmation` | boolean **or** object |  |  |
@@ -1189,6 +1189,7 @@ Guide: [OVERVIEW.md](OVERVIEW.md).
 
 | Key | Type | Default | Notes |
 |---|---|---|---|
+| `lenses` | list of string |  | since 7.9.0 |
 | `sections` | list of string |  |  |
 | `size` | length |  |  |
 

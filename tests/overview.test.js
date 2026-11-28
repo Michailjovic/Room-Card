@@ -174,6 +174,31 @@ const sr=el=>el.shadowRoot;
     el7.remove();
   }
 
+  // ---- 9. 7.9.0: the floor plan's panels in the overview dock ------------------
+  {
+    const c=clone(BASE);
+    c.rooms[0].overview.dock={lenses:['heating','cleaning','lights','lights','bogus'],sections:['media']};
+    c.rooms.push({id:'plan',name:'Plan',icon:'mdi:floor-plan',floorplan:{rooms:[{room:'a',polygon:[[0,0],[2,0],[2,2],[0,2]],lights:['light.a'],climate:'climate.a'}]}});
+    const h=hass();h.states['climate.a']={state:'heat',attributes:{hvac_action:'heating',current_temperature:20.5,temperature:22}};
+    const el8=w.document.createElement('room-overlay-card');el8.setConfig(clone(c));el8.hass=h;w.document.body.appendChild(el8);await sleep(60);
+    const S8=sr(el8);
+    const ids=[...S8.querySelectorAll('.roc-ov-dock [data-ico]')].map(x=>x.getAttribute('data-ico'));
+    t('dock.lenses: heating and lights before the sections; cleaning without vacuums and unknown names left out',ids.join(',')==='__ovlens_heating,__ovlens_lights,__ovdock_media');
+    t('dock.lenses: a separator between the panels and the sections',!!S8.querySelector('.roc-ov-dock .roc-ov-sep'));
+    el8.hass=Object.assign({},h); await sleep(20);
+    t('dock.lenses: the lights button counts the lit rooms',S8.querySelector('[data-ico="__ovlens_lights"] [data-ico-badge]').textContent==='1');
+    t('dock.lenses: the heating button counts the heating rooms',S8.querySelector('[data-ico="__ovlens_heating"] [data-ico-badge]').textContent==='1');
+    S8.querySelector('[data-ico="__ovlens_heating"]').dispatchEvent(new w.MouseEvent('click',{bubbles:true}));await sleep(20);
+    t('dock.lenses: heating opens the house panel on the overview',!!el8._hp&&!!S8.querySelector('.roc-hp'));
+    S8.querySelector('[data-ico="__ovlens_lights"]').dispatchEvent(new w.MouseEvent('click',{bubbles:true}));await sleep(20);
+    t('dock.lenses: lights opens every room\'s lights (the house panel gives way)',!!el8._xp&&el8._xp.kind==='lights'&&!el8._hp&&!!S8.querySelector('.roc-xp [data-xp="lroom"]'));
+    el8._execAct({action:'cleaning'});await sleep(10);
+    t('{action: cleaning} opens the cleaning panel',!!el8._xp&&el8._xp.kind==='cleaning');
+    el8._execAct({action:'heating',view:'house'});await sleep(10);
+    t('{action: heating, view: house} opens the house panel',!!el8._hp&&!el8._xp);
+    el8.remove();
+  }
+
   console.log(fails?('FAILURES: '+fails):'ALL OVERVIEW TESTS PASSED');
   process.exit(fails?1:0);
 })();
