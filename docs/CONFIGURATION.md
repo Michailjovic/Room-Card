@@ -540,11 +540,11 @@ blinds:
   `indigo` / `amber` / `blue-grey`, or any CSS colour) and `name` (shown as a tooltip). Presets
   render as **icons only**.
 
-![Editor — Cover control (roleta) panel](../screenshots/editor-cover-control.png)
+![Room Card Studio — a blind's Control beside the image](../screenshots/studio-cover.webp)
 
-*The same `control:` block from the GUI, on a `dock — edge rail` blind with four presets
-(Otevřeno / Den / Skulina / Zavřeno — Open / Day / Gap / Closed). The live preview highlights the
-selected blind so you can see exactly which window you're editing.*
+*The same `control:` block in Room Card Studio (the blind → *Control beside the image*): placement
+`dock`, the slider and four presets (Open / Day / Slit / Closed). The canvas outlines the selected
+blind so you can see which window you are editing.*
 
 ---
 
@@ -946,11 +946,10 @@ Space toggle, ← / → change the brightness by 10 %. When a pill gets narrower
 is hidden and only the icon and value remain. No external card needed — the
 `material-slider-card` dependency disappears with this style.
 
-![Editor — Light & switch controls panel](../screenshots/editor-light-controls.png)
+![Room Card Studio — the room's light pills](../screenshots/studio-lights.webp)
 
-*Three lights with per-slider names, a lux sensor driving the gradient, and the live gradient
-preview — the same blue→amber ramp `color_low`/`color_high` produce, rendered so you can check it
-before saving instead of guessing at hex values.*
+*The light pills in Room Card Studio (*Around the image → Light pills*): three lights with their
+names; *Look* holds the colours, *By the light in the room* the lux sensor that drives the border.*
 
 ---
 

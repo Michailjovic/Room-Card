@@ -62,6 +62,25 @@ function demoPhases(m){
   const r={};(m.entity_ids||[]).forEach((id,i)=>{const v=ph[i]||3;r[id]=[{s:String(Math.round(v*0.6*10)/10),lu:t0},{s:String(v),lu:(t0+t1)/2},{s:String(Math.round(v*0.7*10)/10),lu:t1}];});
   return r;
 }
+// 7.9.1 demo: a thermostat's last 24 hours for the heating controller's chart — the floor warming
+// towards the target, the heating power, and the pauses of the logbook (the heating off, the target kept)
+function demoClimate(m){
+  const N=Date.now()/1000,t0=Date.parse(m.start_time)/1000,lb=demoLogbook(),r={};
+  (m.entity_ids||[]).forEach(id=>{const a=(states[id]||{}).attributes||{},tg=+a.temperature||22,rows=[];
+    const offs=lb.filter(e=>e.entity_id===id&&e.when>=t0-86400).map(e=>[e.when,e.state]);
+    let c=tg-0.9;
+    for(let t=t0;t<=N;t+=900){
+      const st=(offs.filter(o=>o[0]<=t).pop()||[0,'heat'])[1],off=st==='off';
+      const pw=off?0:Math.max(0,Math.min(100,Math.round((tg-c)*55+18)));
+      c+=off?-0.06:(pw/100)*0.16-0.05;c=Math.round(c*100)/100;
+      rows.push({s:off?'off':'heat',lu:t,a:{current_temperature:c,temperature:off?10:tg,power_percent:pw,hvac_action:off?'off':(pw>0?'heating':'idle'),
+        preset_mode:'none',requested_state:{hvac_mode:'heat',target_temperature:tg}}});
+    }
+    const k=(+a.current_temperature||c)-c;rows.forEach(x=>{x.a.current_temperature=Math.round((x.a.current_temperature+k)*100)/100;}); // ends where the thermostat is now
+    rows.push({s:states[id].state,lu:N,a:Object.assign({},a)});
+    r[id]=rows;});
+  return r;
+}
 const $=id=>document.getElementById(id);
 let toastT=0;
 function toast(t){const el=$('toast');el.textContent=t;el.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{el.hidden=true;},2200);}
@@ -93,8 +112,15 @@ function callService(domain,service,data,target){data=data||{};const L=ids(data,
         put(id,service==='toggle'?(ON.includes(o.state)?'off':'on'):(service==='turn_off'?'off':'on'));});break;
     case'cover':L.forEach(id=>{if(!states[id])return;if(service==='stop_cover'){clearInterval(moving[id]);put(id,+states[id].attributes.current_position>0?'open':'closed');return;}
       moveCover(id,service==='open_cover'?100:service==='close_cover'?0:service==='toggle'?(+states[id].attributes.current_position>0?0:100):Math.round(+data.position||0));});break;
-    case'media_player':L.forEach(id=>{const o=states[id];if(!o)return;
+    case'media_player':L.forEach(id=>{const o=states[id];if(!o)return;const a=o.attributes,v=+(a.volume_level||0);
+      // 7.9.1 demo: the remotes in the TV popups — source, volume, mute
+      if(service==='select_source'){put(id,ON.includes(o.state)?null:'on',{source:data.source,app_name:data.source});
+        const sn=id.replace('media_player.','sensor.')+'_tv_source_bedroom';if(states[sn])put(sn,data.source);return;}
+      if(service==='volume_up'||service==='volume_down'){put(id,null,{volume_level:Math.round(Math.min(1,Math.max(0,v+(service==='volume_up'?0.02:-0.02)))*100)/100,is_volume_muted:false});return;}
+      if(service==='volume_mute'){put(id,null,{is_volume_muted:typeof data.is_volume_muted==='boolean'?data.is_volume_muted:!a.is_volume_muted});return;}
       const s={turn_on:'on',turn_off:'off',media_play:'playing',media_pause:'paused',media_play_pause:o.state==='playing'?'paused':'playing',toggle:ON.includes(o.state)?'off':'playing'}[service];if(s)put(id,s);});break;
+    // 7.9.1 demo: browser_mod's popup — a window with the popup's title; a universal-remote-card in it is drawn as a small remote
+    case'browser_mod':if(service==='popup')openPopup(data);else toast('browser_mod.'+service+' — not available in the demo');break;
     case'climate':L.forEach(id=>{if(service==='set_hvac_mode')put(id,data.hvac_mode,{hvac_action:data.hvac_mode==='off'?'off':'heating'});if(service==='set_temperature')put(id,null,{temperature:data.temperature});
       if(service==='turn_off')put(id,'off',{hvac_action:'off'});if(service==='turn_on')put(id,'heat',{hvac_action:'heating'});});break;
     case'number':L.forEach(id=>{if(service==='set_value')put(id,data.value);});break;
@@ -107,6 +133,11 @@ function callService(domain,service,data,target){data=data||{};const L=ids(data,
       if(service==='cancel_timed_preset')put(id,null,{timed_preset_manager:{is_active:false}});});break;
     // AnyVac (7.4.0 demo): the shared room selection and a short pretend clean
     case'anyvac':{const av=Object.keys(states).filter(k=>k.endsWith('_anyvac_map'));
+      // 7.9.1 demo: AnyVac's plan (a response only) — the S8 vacuums and mops, the S7 vacuums, ~14 min a room
+      if(service==='plan'){const rs=(data.rooms||[]).map(String),md=data.mode||'dry',half=Math.ceil(rs.length/2),pl={eta_min:rs.length*14};
+        if(md!=='wet')pl.dry=rs.length>1?{'vacuum.s8_maxv_ultra':rs.slice(0,half),'vacuum.s7_maxv':rs.slice(half)}:{'vacuum.s8_maxv_ultra':rs};
+        if(md!=='dry')pl.wet={'vacuum.s8_maxv_ultra':rs};
+        return Promise.resolve({response:{plan:pl}});}
       if(service==='select_rooms'){const cur=(states[av[0]].attributes.selected_rooms||[]).slice();const rs=data.rooms||[];
         const nx=data.mode==='clear'?[]:data.mode==='set'?rs.slice():data.mode==='toggle'?cur.filter(r=>!rs.includes(r)).concat(rs.filter(r=>!cur.includes(r))):cur;
         av.forEach(id=>put(id,null,{selected_rooms:nx}));}
@@ -130,6 +161,7 @@ async function callWS(m){
   if(m.type==='call_service'){await callService(m.domain,m.service,m.service_data,m.target);return{response:{}};}
   if(m.type==='logbook/get_events')return demoLogbook();
   if(m.type==='history/history_during_period'&&(m.entity_ids||[]).every(id=>id.startsWith('sensor.main_phase_')))return demoPhases(m);
+  if(m.type==='history/history_during_period'&&(m.entity_ids||[]).every(id=>id.startsWith('climate.')))return demoClimate(m);
   throw new Error(m.type+' is not available in the demo');
 }
 const connection={sendMessagePromise:callWS,subscribeMessage:(cb,m)=>{if(m&&m.type==='render_template')cb({result:''});return Promise.resolve(()=>{});},
@@ -147,6 +179,36 @@ card.setConfig(cfg);card.hass=hass();host.appendChild(card);
 function push(){const h=hass();card.hass=h;const S=C._rocStudio&&C._rocStudio.Studio&&C._rocStudio.Studio.current;if(S&&typeof S.setHass==='function')S.setHass(h);}
 window.__demo={card,hass,callService,get states(){return states;}};
 
+// browser_mod.popup: the popup's title and, for a universal-remote-card in its content, a small remote
+// (the real card is not part of the demo). Its buttons run the remote's own actions against the mock.
+let pop=null;
+function remotes(c,out){out=out||[];if(!c||typeof c!=='object')return out;if(c.type==='custom:universal-remote-card')out.push(c);
+  (Array.isArray(c.cards)?c.cards:[]).forEach(x=>remotes(x,out));if(c.card)remotes(c.card,out);return out;}
+function runAct(t,ent){if(!t)return;
+  if(t.action==='perform-action'||t.action==='call-service'){const[d,s]=String(t.perform_action||t.service||'').split('.');
+    if(d==='script')callService('script',s,{},{entity_id:'script.'+s});else callService(d,s,Object.assign({},t.data||t.service_data||{}),t.target||{entity_id:ent});}
+  else if(t.action==='more-info')document.dispatchEvent(new CustomEvent('hass-more-info',{detail:{entityId:t.entity||ent}}));}
+function drawPopup(){if(!pop)return;const m=$('more');const rc=pop.rc,ent=rc&&rc.media_player_id,o=ent&&states[ent];
+  const act=n=>((rc&&rc.custom_actions)||[]).find(a=>a.name===n);
+  const ic=(i,l,k,extra)=>'<button class="rk'+(extra||'')+'" data-k="'+k+'" title="'+l+'" aria-label="'+l+'"><ha-icon icon="'+i+'"></ha-icon></button>';
+  let h='<div class="box rc" role="dialog" aria-modal="true"><div class="rh"><h3></h3><button class="rx" data-k="close" aria-label="Close">×</button></div>';
+  if(rc){
+    const a=o?o.attributes:{},on=o&&ON.concat(['idle','paused']).includes(o.state);
+    h+='<div class="rs">'+(o?(on?'On':'Off')+(a.source?' · '+a.source:'')+(a.volume_level!=null?' · volume '+Math.round(a.volume_level*100)+(a.is_volume_muted?' (muted)':''):''):'')+'</div>'
+      +'<div class="rr">'+ic('mdi:arrow-left','Back','key')+ic('mdi:home','Home','key')+ic('mdi:menu','Menu','key')+ic('mdi:power','Power','power',on?' on':' off')+'</div>'
+      +'<div class="rp"><span></span>'+ic('mdi:chevron-up','Up','key')+'<span></span>'+ic('mdi:chevron-left','Left','key')+ic('mdi:circle-small','OK','key',' ok')+ic('mdi:chevron-right','Right','key')+'<span></span>'+ic('mdi:chevron-down','Down','key')+'<span></span></div>'
+      +'<div class="rr">'+ic('mdi:volume-medium','Volume −','volume_down')+ic('mdi:volume-mute','Mute','mute',a.is_volume_muted?' on':'')+ic('mdi:volume-high','Volume +','volume_up')+'</div>'
+      +'<div class="rr src">'+((rc.custom_actions||[]).filter(x=>x.tap_action&&/select_source$/.test(x.tap_action.perform_action||'')).map(x=>{const cur=a.source===(x.tap_action.data||{}).source;
+        return'<button class="rsrc'+(cur?' cur':'')+'" data-k="'+x.name+'"><ha-icon icon="'+(x.icon||'mdi:play-circle')+'"></ha-icon><span>'+(x.label||x.name)+'</span></button>';}).join(''))+'</div>'
+      +'<div class="rn">Universal Remote Card in a browser_mod popup — drawn by the demo.</div>';
+  }else h+='<div class="rn">A browser_mod popup with a card — not drawn in the demo.</div>';
+  h+='</div>';m.innerHTML=h;m.querySelector('h3').textContent=pop.title||'';m.hidden=false;
+  m.onclick=ev=>{const b=ev.target.closest&&ev.target.closest('[data-k]'),k=b&&b.dataset.k;
+    if(ev.target===m||k==='close'){m.hidden=true;pop=null;return;}if(!k)return;
+    if(k==='key'){toast(b.title+' — the remote\'s keys go to the TV, not in the demo');return;}
+    const ca=act(k);if(ca)runAct(ca.tap_action,ent);else if(k==='power')callService('media_player','toggle',{},{entity_id:ent});else callService('media_player',k==='mute'?'volume_mute':k,{},{entity_id:ent});
+    drawPopup();};}
+function openPopup(d){const rc=remotes(d.content)[0]||null;pop={title:d.title||'',rc};drawPopup();}
 // more-info: a small dialog instead of HA's
 const TOG=['light','switch','input_boolean','fan','humidifier','media_player','cover','climate','vacuum'];
 document.addEventListener('hass-more-info',e=>{const id=e.detail&&e.detail.entityId,o=id&&states[id];if(!o)return;const d=id.split('.')[0];
@@ -156,7 +218,7 @@ document.addEventListener('hass-more-info',e=>{const id=e.detail&&e.detail.entit
   m.onclick=ev=>{const a=ev.target.dataset&&ev.target.dataset.a;if(ev.target===m||a==='c')m.hidden=true;if(a==='t'){
     const svc=d==='cover'?'toggle':d==='vacuum'?(o.state==='cleaning'?'return_to_base':'start'):d==='climate'?(o.state==='off'?'turn_on':'turn_off'):'toggle';
     callService(d==='climate'||d==='vacuum'||d==='cover'?d:d,svc,{},{entity_id:id});m.hidden=true;}};});
-document.addEventListener('keydown',e=>{if(e.key==='Escape')$('more').hidden=true;});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){$('more').hidden=true;pop=null;}});
 $('dev').onclick=()=>{const p=document.body.classList.toggle('phone');$('dev').textContent=p?'Tablet':'Phone';};
 $('studio').onclick=async()=>{const b=$('studio');b.disabled=true;
   try{if(!C._rocStudio)await import(BASE+'room-overlay-card-studio.js');await C._rocStudio.open({from:'dashboard',card,hass:hass()});}

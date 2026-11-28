@@ -99,6 +99,13 @@ once something is copied), so all of it works on a touch screen too. An element 
 
 ## Where is what
 
+![A map of Room Card Studio, its parts numbered](../screenshots/studio-map.webp)
+
+*The numbers: 1 page · 2 device frames · 3 Arrange / Live · 4 Add, Wizard, Undo / Redo ·
+5 YAML, History, Save · 6–9 the outline: pages, ‹room› on the image, around the image, whole card ·
+10 canvas · 11 the selection · 12 where you are · 13 its form · 14 status. The same map with a line
+per part is in the [README](../README.md#room-card-studio).*
+
 *(7.7.0)* The outline is the table of contents, in four places from top to bottom as on the
 screen. Each row opens a small form about one thing. **The colour of a row says what the thing
 does** — the same colour marks its form in the inspector:

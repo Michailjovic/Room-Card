@@ -365,18 +365,20 @@
 "brightness": null
 }
 },
-"media_player.43_smart_monitor_m7_2": {
-"state": "off",
-"attributes": {
-"friendly_name": "43 smart monitor m7 2"
-}
-},
 "media_player.lg_webos_tv_oled83g58lw_beuyljp": {
 "state": "playing",
 "attributes": {
 "friendly_name": "Bedroom TV",
 "app_name": "Nuvio TV",
-"source": "Nuvio TV"
+"source": "Nuvio TV",
+"source_list": [
+"Nuvio TV",
+"YouTube AdFree",
+"Stremio",
+"Kodi"
+],
+"volume_level": 0.2,
+"is_volume_muted": false
 }
 },
 "media_player.marantz_cinema_60": {
@@ -385,10 +387,21 @@
 "friendly_name": "Marantz cinema 60"
 }
 },
-"media_player.televize_v_obyvaku_2": {
-"state": "off",
+"media_player.monitor_living_room": {
+"state": "on",
 "attributes": {
-"friendly_name": "Living room TV"
+"friendly_name": "Living room TV",
+"device_class": "tv",
+"source": "Stremio",
+"source_list": [
+"TV",
+"HDMI",
+"Nuvio",
+"Stremio",
+"TizenTube"
+],
+"volume_level": 0.16,
+"is_volume_muted": false
 }
 },
 "media_player.vision_master_pro2_3": {
@@ -397,10 +410,56 @@
 "friendly_name": "Vision master pro2 3"
 }
 },
+"number.versatile_bedroom_preset_boost_temp": {
+"state": "22",
+"attributes": {
+"friendly_name": "Boost",
+"min": 7,
+"max": 35,
+"step": 0.1
+}
+},
+"number.versatile_kitchen_preset_boost_temp": {
+"state": "22",
+"attributes": {
+"friendly_name": "Boost",
+"min": 7,
+"max": 35,
+"step": 0.1
+}
+},
+"number.versatile_living_room_preset_boost_temp": {
+"state": "22",
+"attributes": {
+"friendly_name": "Boost",
+"min": 7,
+"max": 35,
+"step": 0.1
+}
+},
+"remote.monitor_living_room": {
+"state": "on",
+"attributes": {
+"friendly_name": "Living room TV"
+}
+},
 "script.tv_power_toggle_s_wol": {
 "state": "off",
 "attributes": {
 "friendly_name": "Tv power toggle s wol"
+}
+},
+"select.central_mode": {
+"state": "Auto",
+"attributes": {
+"friendly_name": "Central Mode",
+"options": [
+"Auto",
+"Stopped",
+"Heat only",
+"Cool only",
+"Frost protection"
+]
 }
 },
 "sensor.bathroom_bojler_animace": {
@@ -736,6 +795,14 @@
 "state_class": "measurement"
 }
 },
+"sensor.main_supply_power": {
+"state": "2480",
+"attributes": {
+"friendly_name": "Main supply",
+"unit_of_measurement": "W",
+"device_class": "power"
+}
+},
 "sensor.meter_kotel_total_power": {
 "state": "1240",
 "attributes": {
@@ -916,6 +983,12 @@
 "friendly_name": "Dual blaze 6 8qt 6 4 litre smart air fryer"
 }
 },
+"switch.hdo": {
+"state": "on",
+"attributes": {
+"friendly_name": "HDO (low tariff)"
+}
+},
 "switch.shelly_plug_s_gen3_bedroom_charger": {
 "state": "off",
 "attributes": {
@@ -970,60 +1043,6 @@
 "temperature": 9.4,
 "humidity": 81,
 "temperature_unit": "°C"
-}
-},
-"number.versatile_bedroom_preset_boost_temp": {
-"state": "22",
-"attributes": {
-"friendly_name": "Boost",
-"min": 7,
-"max": 35,
-"step": 0.1
-}
-},
-"number.versatile_kitchen_preset_boost_temp": {
-"state": "22",
-"attributes": {
-"friendly_name": "Boost",
-"min": 7,
-"max": 35,
-"step": 0.1
-}
-},
-"number.versatile_living_room_preset_boost_temp": {
-"state": "22",
-"attributes": {
-"friendly_name": "Boost",
-"min": 7,
-"max": 35,
-"step": 0.1
-}
-},
-"select.central_mode": {
-"state": "Auto",
-"attributes": {
-"friendly_name": "Central Mode",
-"options": [
-"Auto",
-"Stopped",
-"Heat only",
-"Cool only",
-"Frost protection"
-]
-}
-},
-"switch.hdo": {
-"state": "on",
-"attributes": {
-"friendly_name": "HDO (low tariff)"
-}
-},
-"sensor.main_supply_power": {
-"state": "2480",
-"attributes": {
-"friendly_name": "Main supply",
-"unit_of_measurement": "W",
-"device_class": "power"
 }
 }
 },

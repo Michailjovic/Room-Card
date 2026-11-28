@@ -3129,6 +3129,21 @@ navSelf._navChipInto(chipCont,chCfg,r);
     // Overview chips/pills are the overview page's own state — full updates.
     for(const _t of(this._ovTiles||[]))for(const _ch of _t.chips)for(const _id of(_ch.def.entities||[]))_ex.ids.add(_id);
     for(const _p of(this._ovPills||[]))if(_p.def.entity&&!_p.def.template)_ex.ids.add(_p.def.entity);
+    // 7.9.2: the overview dock's lens panels (overview.dock.lenses) — what their badges read, as on
+    // the plan's lens buttons; without these a thermostat or a vacuum changed and the badge did not
+    if(this._ovActive&&this._hass){
+      const _ovd=rocOvCfg(cAll,this._roomIdx),_ovl=rocOvLenses(cAll,_ovd&&_ovd.dock),_pd=rocFpCfgAny(cAll,-1);
+      if(_ovl.indexOf('heating')>=0){
+        const _hh=rocHpHouse(this._hass,cAll);
+        [_hh.mode,_hh.boiler,_hh.tariff&&_hh.tariff.entity].concat(_hh.supply.map(function(x){return x.entity;})).forEach(function(id){if(id)_ex.ids.add(id);});
+        rocHpRooms(cAll,_pd).forEach(function(r){_ex.ids.add(r.entity);['hvac_action','power_percent','specific_states','preset_mode'].forEach(function(a){_ex.attrs.add(r.entity+' '+a);});});
+      }
+      if(_pd&&_ovl.indexOf('lights')>=0)rocFpPlanRooms(cAll,_pd).forEach(function(r){r.lights.forEach(function(id){_ex.ids.add(id);});});
+      if(_pd&&_ovl.indexOf('cleaning')>=0){
+        rocAvSensors(this,_pd).forEach(function(id){_ex.ids.add(id);['in_cleaning','vacuum_error','dock_status','vacuum_room_name','rooms','selected_rooms'].forEach(function(a){_ex.attrs.add(id+' '+a);});});
+        rocPlainVacs(_pd).forEach(function(id){_ex.ids.add(id);});
+      }
+    }
     // Floor plan page (v6.47.0): its rooms' lights (state, brightness, colour), thermostats
     // (state, hvac_action, readings) and sensors drive full updates.
     if(_fpOn&&_fpDef&&Array.isArray(_fpDef.rooms))for(const _fr of _fpDef.rooms){

@@ -285,6 +285,8 @@ The overview page can show the same signals on its tiles — opt-in with `overvi
 
 ### Cleaning through AnyVac
 
+![The cleaning panel: the vacuums, the mode, the queued rooms and AnyVac's plan](../screenshots/cleaning.webp)
+
 *Since 7.8.0.* Room Card only says **what** to clean — the rooms and the mode — and AnyVac decides
 **who** and **in what order**. Room Card never sends vacuums, settings or segments of its own:
 

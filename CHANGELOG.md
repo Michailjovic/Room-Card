@@ -1,5 +1,22 @@
 # Changelog
 
+## [7.9.2] - 2026-11-28
+
+### Fixed
+
+- **The overview dock's heating, cleaning and lights buttons (7.9.0) kept an old badge** when only a
+  thermostat, a vacuum or a light of the plan changed (the house panel itself was right): the card
+  did not watch what the badges read on the overview page. It does now, as on the floor plan.
+
+### Documentation and demo
+
+- **Screenshots and animations from 7.9**, a **map of Room Card Studio** in the README (and in the
+  Studio guide), the heating controller and the cleaning panel among the screenshots; the old
+  tabbed-editor pictures are gone.
+- **The live demo** follows the author's card: the overview dock opens the house heating and the
+  cleaning panel, a TV chip on the room tiles opens its remote (the demo draws browser_mod's popup
+  with a small remote), the heating controller's 24 hours and AnyVac's plan have data.
+
 ## [7.9.1] - 2026-11-28
 
 ### Fixed

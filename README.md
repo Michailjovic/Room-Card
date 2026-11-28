@@ -96,7 +96,7 @@ aspect_ratio: "16/9"
 | **Light controls** | A slider strip per light or switch, its border tracking a lux sensor |
 | **Cockpit sections** | Pop-up panels of status and control tiles (device photos with moving parts, quick buttons), opened from launcher icons that show what's running inside |
 | **Multi-room** | One card for the whole home — rooms, swipe, presence follow, an automatic room strip with live thumbnails |
-| **Overview page** | Every room on one screen as a live tile with state chips, plus your header, side cards and a dock of section launchers; tap a tile and the room zooms open ([guide](docs/OVERVIEW.md)) |
+| **Overview page** | Every room on one screen as a live tile with state chips, plus your header, side cards and a dock — section launchers and the floor plan's heating, cleaning and lights panels; tap a tile and the room zooms open ([guide](docs/OVERVIEW.md)) |
 | **Floor plan page** | Your home as a live vector plan, imported from the vacuum's map (AnyVac) or drawn in the studio: lit rooms glow, floor heating flows, windows, blinds and doors, who is where, what plays, the vacuums live with their trails, any entity as a marker; lenses — lights, heating and cleaning, with a controller per room and a panel per lens; seven themes ([guide](docs/FLOORPLAN.md)) |
 
 ---
@@ -109,11 +109,42 @@ aspect_ratio: "16/9"
 | | |
 |---|---|
 | ![Overview page](screenshots/overview.webp) | ![A section panel](screenshots/sections.webp) |
-| *Overview — every room as a live tile, section launchers at the bottom* | *A section — running appliances, each shown as itself* |
+| *Overview — every room as a live tile; in the dock the heating and cleaning panels, then the section launchers* | *A section — running appliances, each shown as itself* |
+| ![The heating controller beside the floor plan](screenshots/heating.webp) | ![The cleaning panel over the floor plan](screenshots/cleaning.webp) |
+| *Heating — the floor plan's heating lens and a room's controller: the target in degrees, how long, 24 hours* | *Cleaning — the vacuums, the mode, the rooms to clean and AnyVac's plan* |
 | ![Room Card Studio](screenshots/studio.webp) | ![The same card on a phone](screenshots/phone.webp) |
 | *Room Card Studio — the live card on a canvas, the form beside it* | *The same card in the phone layout* |
 
 All of these come from the [live demo](https://michailjovic.github.io/Room-Card/) — the author's own flat.
+
+---
+
+## Room Card Studio
+
+The card's full-screen editor (*Edit card → Open Studio*): the outline is the table of contents,
+the canvas is the live card, the inspector is a form about the one thing selected. The guide is
+[docs/STUDIO.md](docs/STUDIO.md); try it in the [live demo](https://michailjovic.github.io/Room-Card/).
+
+![A map of Room Card Studio, its parts numbered](screenshots/studio-map.webp)
+
+1. **Page** — the room or page on the canvas.
+2. **Device frames** — *Fit*, *Tablet*, *Tablet portrait*, *Phone*: the card in that size and layout profile.
+3. **Arrange / Live** — *Arrange* selects and drags on the canvas; *Live* works like the dashboard (taps run their actions).
+4. **Add** an element, the **Wizard** (rooms from your Home Assistant areas), **Undo / Redo**.
+5. **YAML**, **History** (every saved version), **Save** to the dashboard, **Close**.
+6. **Outline · Pages** — the rooms, the overview and floor plan pages; *+ Room*, *+ Floor plan*; the selected room's ↑ ↓, duplicate, copy, delete.
+7. **Outline · ‹Room› on the image** — *Weather & filters*, then every element on the photo by kind (search, hide, lock).
+8. **Outline · Around the image** — the light pills, cards above / below, the room in the strip, its tile on the overview.
+9. **Outline · Whole card** — the room strip, section panels, heating, layout, behaviour, all rooms (defaults), dashboard & advanced.
+10. **Canvas** — the live card: select, drag, resize, draw a new element.
+11. **Selection** — the selected element with *Duplicate*, *Copy*, *Delete* (and *Paste*).
+12. **Where you are** — the path (*Living room › On the image › Control*), what the thing is, how far a change reaches (*this room only*, *all rooms*, *whole card*).
+13. **Its form** — the same groups for every element: *What drives it*, *Look*, *Control beside the image*, *Position & size*, *Actions*, *Visibility*, *Links*, *Calibration*, *Advanced*.
+14. **Status** — problems the check found, unsaved changes, where it saves.
+
+The colour of a row says what the thing does: **blue** navigation, **amber** control (you tap it),
+**teal** information (you read it), **violet** atmosphere, **coral** heating, **grey** the card's
+technical settings. Where each setting lives: [Studio → Where is what](docs/STUDIO.md#where-is-what).
 
 ---
 
@@ -123,7 +154,8 @@ One more "room" that is an **overview**: every room on one screen as a live tile
 temperature and chips for its lights, blinds and media — with an optional header, a column of
 cards (clock, weather, calendar) and a dock of section launchers. Tap a tile and the room zooms
 open. Since v6.48.0 the tiles can also show who is where, what needs attention and which room the
-vacuum is cleaning.
+vacuum is cleaning. Since 7.9.0 the dock can also open the floor plan's panels — the house
+heating, the cleaning, every room's lights — without going to the plan.
 
 ```yaml
 rooms:
@@ -134,7 +166,7 @@ rooms:
       header: { items: [ { nav_cards: true } ] }
       left: { cards: [ { type: weather-forecast, entity: weather.home } ] }
       grid: { columns: { landscape: 3, portrait: 2 } }
-      dock: {}
+      dock: { lenses: [heating, cleaning] }   # the floor plan's panels, then every section
   - id: bedroom
     name: Bedroom
     base_image: /local/bedroom.webp
@@ -204,7 +236,9 @@ Guide: [docs/FLOORPLAN.md](docs/FLOORPLAN.md).
 | **[docs/CONFIGURATION.md](docs/CONFIGURATION.md)** | The YAML guide with examples: layout, filters, overlays, gauges, blinds and cover control, zones, badges, icons and labels, embedded cards, light controls, sections, multi-room, theming |
 | **[docs/REFERENCE.md](docs/REFERENCE.md)** | Every key, its type, default and since which version — generated from the config schema |
 | **[docs/OVERVIEW.md](docs/OVERVIEW.md)** | The overview page |
-| **[docs/FLOORPLAN.md](docs/FLOORPLAN.md)** | The floor plan page: AnyVac import, drawing and tracing, themes, bindings, vacuums, the photo background |
+| **[docs/FLOORPLAN.md](docs/FLOORPLAN.md)** | The floor plan page: AnyVac import, drawing and tracing, themes, lenses, bindings, vacuums and cleaning, the photo background |
+| **[docs/HEATING.md](docs/HEATING.md)** | The heating controller, the quick mode, the house panel, the settings check and the event log |
+| **[docs/LIGHTS.md](docs/LIGHTS.md)** | The light controller and the lights lens |
 | **[PRESETS.md](PRESETS.md)** | Copy-paste recipes — day / night filters, dimmer zones, door portals, presence multi-room, a cockpit, an overview page, a floor plan |
 | **[docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md)** | Updates that don't show, the studio or floor plan file missing, saving, AnyVac |
 | **[docs/AI_SPEC.md](docs/AI_SPEC.md)** | A compact spec and recipes for AI assistants writing configs |

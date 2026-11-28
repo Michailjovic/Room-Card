@@ -5,6 +5,8 @@ the card from anything with a tap action — a temperature label on the room pho
 a section tile — and, since 7.3.0, from a tap on a room in the floor plan's
 [heating lens](FLOORPLAN.md#lenses), beside the plan with the room outlined:
 
+![The living room's heating controller beside the floor plan's heating lens](../screenshots/heating.webp)
+
 ```yaml
 tap_action:
   action: heating
