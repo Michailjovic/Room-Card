@@ -1,5 +1,41 @@
 # Changelog
 
+## [7.8.0] - 2026-11-28
+
+### Added
+
+- **Cleaning goes through AnyVac's planner, and the panel shows its plan.** The floor plan's
+  cleaning lens and panel send AnyVac only the rooms and the mode; AnyVac picks the vacuums by their
+  roles (AnyVac 1.66). With rooms queued, the panel asks AnyVac for its plan (`anyvac.plan`, a
+  response only, nothing starts) and shows who vacuums and who mops which room, about how long it
+  takes and when it is done; a room no vacuum can take for a pass is named. Each vacuum shows its
+  role (*vacuums*, *mops*, *vacuums and mops*, from AnyVac's `role_effective`).
+- **The running job in the panel.** While AnyVac runs a job: passes done of all, when it ends, each
+  vacuum's room (vacuum / mop, %), what is next or whom it waits for, blocked rooms and AnyVac's
+  warnings. **Stop the cleaning** cancels it (`anyvac.cancel`, after a question).
+- **New rooms join a running job.** The start button becomes *Add n rooms* and a hold on a room on
+  the plan adds it to the job (`anyvac.edit_job`); before, a second `anyvac.clean` replaced the
+  job that was running.
+- **A link to the vacuums' dashboard:** `floorplan.clean_dashboard` (a dashboard path or an
+  `https://` address) puts *Open AnyVac* (or *Open the vacuums*) in the cleaning panel's header.
+- **Cleaning without AnyVac.** `floorplan.vacuums` may list plain `vacuum.*` entities: the plan
+  cleans a room by its Home Assistant area with Home Assistant's `vacuum.clean_area`. A room's area
+  is its new `area` key, else the area of its name or of its card room (`area_match`, name, id;
+  diacritics and case do not matter). The cleaning lens queues rooms in the card, a hold cleans one
+  now; the panel lists each vacuum with its state, battery (its own or its device's battery sensor)
+  and *Start* / *Pause*, *Dock*, and with more vacuums that clean by area, which one cleans the
+  queue. The cleaning button counts the plain vacuums that clean.
+- **Studio:** a room on the plan has a *Cleaning* group (*Home Assistant area*, with the areas to
+  pick from, and *AnyVac room*); the page has *Vacuums dashboard*; the **Vacuums** panel also lists
+  the `vacuum.*` entities without an AnyVac map and says whether each can clean by area.
+
+### Changed
+
+- The plan's "clean this room" (hold in the cleaning lens, the cleaning layer's button) is run by
+  the card (`clean-now`), so it can join a running job; a plan view without the card still calls
+  `anyvac.clean` as before.
+- `vacuum.*` entries in `floorplan.vacuums` are no longer taken for AnyVac maps.
+
 ## [7.7.0] - 2026-11-28
 
 ### Changed

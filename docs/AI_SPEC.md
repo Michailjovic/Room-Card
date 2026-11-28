@@ -52,6 +52,10 @@ card's schema. If a key is not in the grammar, the card does not know it.
 8. A floor plan from a vacuum map needs the **AnyVac** integration
    (`sensor.<vacuum>_anyvac_map`); geometry is in metres and is best made by the studio's import,
    not by hand. Without AnyVac, rooms are drawn as polygons.
+   Cleaning (7.8.0): with AnyVac, send only rooms and mode — AnyVac picks the vacuums by their roles
+   (set in AnyVac), so never add a `vacuums` restriction to clean calls. Without AnyVac, list
+   `vacuum.*` entities in `floorplan.vacuums`; a plan room cleans by its Home Assistant `area`
+   (`vacuum.clean_area`). `floorplan.clean_dashboard` links the cleaning panel to the vacuums' dashboard.
 9. Prefer telling the user to build or adjust it in **Room Card Studio** (Edit card → Open
    Studio) when the task is about positions on the photo: they can drag elements there.
 10. Check the result against the grammar below; the studio's status bar runs the same check.
@@ -1081,6 +1085,7 @@ floorplan {
   vacuums: fpVacuum[] @6.50.0;
   attention_sections: str[] @6.50.0;
   clean_mode: "dry"|"wet"|"both" = "dry" @6.50.0;
+  clean_dashboard: str @7.8.0;
   trail_mode: "always"|"cleaning" = "always" @6.50.0;
   background: fpBackground @6.50.0;
   heating: fpHeating @7.1.0;
@@ -1097,6 +1102,7 @@ fpRoom {
   floor_color: color @6.49.0;
   label_at: num[] @6.50.0;
   anyvac_room: str;
+  area: str @7.8.0;
   lights: entity | fpLight[];
   climate: entity;
   temperature: entity;

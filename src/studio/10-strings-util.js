@@ -116,7 +116,7 @@ const ROC_STUDIO_STR={en:{
   fp_flip_none:'Mirror: none',fp_flip_horizontal:'Mirror: horizontal',fp_flip_vertical:'Mirror: vertical',fp_flip_both:'Mirror: both',
   fp_vacs:'Vacuums on this plan',fp_vacs_l:'Vacuums',fp_vacs_auto:'Automatic',fp_vac_color:'Colour of the vacuum (robot, dry line, badge)',fp_vac_mop:'Colour of its mop trail',
   fp_vacs_body:'Which AnyVac vacuums this plan shows (the robot, its trail, the badge). A vacuum mapped in another home frame is aligned to this plan by the rooms both maps share (same names in the Roborock app); the fit can be tuned in YAML (floorplan.vacuums[].transform). Automatic = every vacuum in the frame the plan was imported from.',
-  fp_vac_same:'the plan\'s own frame',fp_vac_fit:'aligned by {n} rooms, ± {e} m',fp_vac_few:'cannot be aligned — fewer than 2 of its rooms are on the plan',fp_vac_nosrc:'cannot be aligned — the plan was not imported from AnyVac',
+  fp_vac_same:'the plan\'s own frame',fp_vacs_plain:'Without AnyVac (7.8.0): a vacuum entity cleans a room by its Home Assistant area (vacuum.clean_area). Give the plan rooms an area and map the vacuum\'s segments to areas in Home Assistant.',fp_vac_area:'cleans by area',fp_vac_noarea:'cannot clean by area — start, pause and dock only',fp_vac_fit:'aligned by {n} rooms, ± {e} m',fp_vac_few:'cannot be aligned — fewer than 2 of its rooms are on the plan',fp_vac_nosrc:'cannot be aligned — the plan was not imported from AnyVac',
   fp_bg:'Photo background',fp_bg_l:'Background',fp_bg_body:'An image under the plan (e.g. your render of the home). AnyVac snapshot: a picture of the vacuum map exactly in place — edit it outside (keep the canvas, or keep the PNG transparency for the markers) and use the edited file here. Fit by markers places an edited, cropped or resized snapshot by AnyVac\'s invisible markers.',
   fp_bg_snap:'AnyVac snapshot',fp_bg_fit:'Fit by markers',fp_bg_floors:'Draw the floors over it',fp_bg_working:'Working…',fp_bg_snapped:'Snapshot placed. Edit the file, then use it here.',
   fp_bg_fitted:'Placed by {n} markers.',fp_bg_bad:'AnyVac gave nothing to place the image by.',fp_bg_err:'Could not do that: {m}',t_fpwindow:'Window',fp_openings_h:'Doors and windows',
@@ -139,7 +139,7 @@ const ROC_STUDIO_STR={en:{
   fp_trace_upload:'Upload',fp_trace_uploading:'Uploading…',fp_trace_go:'Use this image',fp_trace_err:'The image could not be loaded.',
   fp_trace_calib:'Now click two points on the image whose distance you know.',fp_trace_calib_btn:'Set the scale',fp_trace_remove:'Remove the image',
   fp_trace_calib_t:'Scale of the image',fp_trace_calib_q:'The two points are {d} m apart on the plan now. How far apart are they really (m)?',
-  g_floorplan:'Floor plan',g_fp_states:'Shows',g_fp_geom:'Geometry',g_fp_actions:'Actions',t_fproom:'Room on the plan',t_fpdoor:'Door',
+  g_floorplan:'Floor plan',g_fp_states:'Shows',g_fp_geom:'Geometry',g_fp_actions:'Actions',g_fp_clean:'Cleaning',t_fproom:'Room on the plan',t_fpdoor:'Door',
   // 7.7.0: the outline in four places, the inspector's path, description and reach
   all_rooms:'All rooms (defaults)',all_rooms_hint:'What every room gets unless it has its own: elements on the image, photo, weather, light pills, cards',
   ol_pages:'Pages',ol_onimg:'{r} · on the image',ol_onimg_s:'On the image',ol_onplan:'On the plan',ol_around:'{r} · around the image',ol_around_s:'Around the image',ol_card:'Whole card',

@@ -49,7 +49,7 @@
  */
 (function(){
 'use strict';
-const ROC_STUDIO_VERSION='7.7.0';
+const ROC_STUDIO_VERSION='7.8.0';
 // The schema registry (src/schema/roc-schema.js) is bundled here for the validation status. Its
 // UMD footer exports to `module.exports` when `module` exists — this wrapper provides one, so the
 // registry stays private to the studio instead of becoming window globals.
@@ -267,14 +267,14 @@ const S={
     transition:{t:'enum:zoom|fade|none'},transition_duration:{t:'num|str'},
     source:{t:'obj:fpSource'},trace:{t:'obj:fpTrace'},rooms:{t:'list:fpRoom'},openings:{t:'list:fpOpening'},
     presence:{t:'bool|entity|list:fpEntity',since:'6.48.0'},layers:{t:'obj:fpLayers',since:'6.48.0'},items:{t:'list:fpItem',since:'6.48.0'},
-    vacuums:{t:'list:fpVacuum',since:'6.50.0'},attention_sections:{t:'list:str',since:'6.50.0'},clean_mode:{t:'enum:dry|wet|both',d:'dry',since:'6.50.0'},trail_mode:{t:'enum:always|cleaning',d:'always',since:'6.50.0'},
+    vacuums:{t:'list:fpVacuum',since:'6.50.0'},attention_sections:{t:'list:str',since:'6.50.0'},clean_mode:{t:'enum:dry|wet|both',d:'dry',since:'6.50.0'},clean_dashboard:{t:'str',since:'7.8.0'},trail_mode:{t:'enum:always|cleaning',d:'always',since:'6.50.0'},
     background:{t:'obj:fpBackground',since:'6.50.0'},heating:{t:'obj:fpHeating',since:'7.1.0'},
     lenses:{t:'list:str',since:'7.3.0'},lens:{t:'enum:overview|lights|heating|cleaning',d:'overview',since:'7.3.0'},dock:{t:'bool|obj:ovDock',since:'7.3.0'},pause_banner:{t:'bool',d:true,since:'7.3.0'}}},
   // the floor plan page's own settings as the studio's form shows them (rooms / doors are edited on the canvas)
   fpPage:{keys:{theme:{t:'enum:night|clay|neon|blueprint|thermal|tiles|sketch',d:'night'},theme_by:{t:'obj:fpThemeBy'},projection:{t:'enum:auto|top|oblique|iso',d:'auto'},
     rotate:{t:'prof:num|enum:auto',d:'auto'},mirror:{t:'enum:none|horizontal|vertical|both',d:'none'},quality:{t:'enum:auto|high|low',d:'auto'},wall:{t:'obj:fpWall'},temperature_range:{t:'list:num'},overrides:{t:'map'},
     transition:{t:'enum:zoom|fade|none'},transition_duration:{t:'num|str'},trace:{t:'obj:fpTrace'},
-    presence:{t:'bool|entity|list:fpEntity'},layers:{t:'obj:fpLayers'},attention_sections:{t:'list:str'},clean_mode:{t:'enum:dry|wet|both',d:'dry'},trail_mode:{t:'enum:always|cleaning',d:'always'},
+    presence:{t:'bool|entity|list:fpEntity'},layers:{t:'obj:fpLayers'},attention_sections:{t:'list:str'},clean_mode:{t:'enum:dry|wet|both',d:'dry'},clean_dashboard:{t:'str'},trail_mode:{t:'enum:always|cleaning',d:'always'},
     background:{t:'obj:fpBackground'},heating:{t:'obj:fpHeatPage'},lenses:{t:'list:str'},lens:{t:'enum:overview|lights|heating|cleaning',d:'overview'},dock:{t:'bool|obj:ovDock'},pause_banner:{t:'bool',d:true}},hide:['rooms','openings','source','items','vacuums']},
   // floor heating loops and feeds (7.1.0): pitch = pipe to pipe, margin = loop to wall (m); with a
   // manifold every loop gets its feed, which crosses a wall only at a pass
@@ -282,7 +282,8 @@ const S={
   // the same in the studio's form: the manifold and the passes are placed on the canvas
   fpHeatPage:{keys:{pitch:{t:'num',d:0.2},margin:{t:'num',d:0.25},flow:{t:'bool',d:true}},hide:['manifold','passes']},
   fpPass:{keys:{at:{t:'list:num'}}},
-  // an AnyVac map on the plan; transform = its home frame → plan metres (another frame, set by the studio)
+  // an AnyVac map on the plan; transform = its home frame → plan metres (another frame, set by the studio).
+  // 7.8.0: a vacuum.* entity instead — a plain vacuum that cleans by Home Assistant area (no AnyVac)
   fpVacuum:{keys:{entity:{t:'entity'},transform:{t:'obj:fpTransform'},color:{t:'color',since:'6.51.0'},mop_color:{t:'color',since:'6.51.0'},mop_opacity:{t:'num',since:'6.51.0'}},scalar:'entity'},
   fpTransform:{keys:{rotation:{t:'num'},x:{t:'num'},y:{t:'num'},rooms:{t:'num'},rms:{t:'num'},frame:{t:'str',since:'7.4.0'}}},
   // the photo background (D11): an image in plan metres
@@ -299,7 +300,7 @@ const S={
   fpWall:{keys:{height:{t:'num'}}},
   fpSource:{keys:{anyvac:{t:'entity'},frame:{t:'str'},imported:{t:'str'},origin_px:{t:'list:num'},mm_per_px:{t:'num'}}},
   fpTrace:{keys:{image:{t:'url'},x:{t:'num'},y:{t:'num'},scale:{t:'num'},width_px:{t:'num'},height_px:{t:'num'},opacity:{t:'num'}}},
-  fpRoom:{keys:{room:{t:'str'},name:{t:'str'},polygon:{t:'list:any'},floor:{t:'enum:wood|vinyl|tile|carpet|concrete|none',d:'wood'},floor_color:{t:'color',since:'6.49.0'},label_at:{t:'list:num',since:'6.50.0'},anyvac_room:{t:'str'},
+  fpRoom:{keys:{room:{t:'str'},name:{t:'str'},polygon:{t:'list:any'},floor:{t:'enum:wood|vinyl|tile|carpet|concrete|none',d:'wood'},floor_color:{t:'color',since:'6.49.0'},label_at:{t:'list:num',since:'6.50.0'},anyvac_room:{t:'str'},area:{t:'str',since:'7.8.0'},
     lights:{t:'entity|list:fpLight'},climate:{t:'entity'},temperature:{t:'entity'},humidity:{t:'entity'},media:{t:'entity|list:fpEntity',since:'6.48.0'},
     loop:{t:'bool',d:true,since:'7.1.0'},tap_action:{t:'action'},hold_action:{t:'action'}}},
   fpLight:{keys:{entity:{t:'entity'}},scalar:'entity'},
@@ -570,7 +571,7 @@ const ROC_STUDIO_STR={en:{
   fp_flip_none:'Mirror: none',fp_flip_horizontal:'Mirror: horizontal',fp_flip_vertical:'Mirror: vertical',fp_flip_both:'Mirror: both',
   fp_vacs:'Vacuums on this plan',fp_vacs_l:'Vacuums',fp_vacs_auto:'Automatic',fp_vac_color:'Colour of the vacuum (robot, dry line, badge)',fp_vac_mop:'Colour of its mop trail',
   fp_vacs_body:'Which AnyVac vacuums this plan shows (the robot, its trail, the badge). A vacuum mapped in another home frame is aligned to this plan by the rooms both maps share (same names in the Roborock app); the fit can be tuned in YAML (floorplan.vacuums[].transform). Automatic = every vacuum in the frame the plan was imported from.',
-  fp_vac_same:'the plan\'s own frame',fp_vac_fit:'aligned by {n} rooms, ± {e} m',fp_vac_few:'cannot be aligned — fewer than 2 of its rooms are on the plan',fp_vac_nosrc:'cannot be aligned — the plan was not imported from AnyVac',
+  fp_vac_same:'the plan\'s own frame',fp_vacs_plain:'Without AnyVac (7.8.0): a vacuum entity cleans a room by its Home Assistant area (vacuum.clean_area). Give the plan rooms an area and map the vacuum\'s segments to areas in Home Assistant.',fp_vac_area:'cleans by area',fp_vac_noarea:'cannot clean by area — start, pause and dock only',fp_vac_fit:'aligned by {n} rooms, ± {e} m',fp_vac_few:'cannot be aligned — fewer than 2 of its rooms are on the plan',fp_vac_nosrc:'cannot be aligned — the plan was not imported from AnyVac',
   fp_bg:'Photo background',fp_bg_l:'Background',fp_bg_body:'An image under the plan (e.g. your render of the home). AnyVac snapshot: a picture of the vacuum map exactly in place — edit it outside (keep the canvas, or keep the PNG transparency for the markers) and use the edited file here. Fit by markers places an edited, cropped or resized snapshot by AnyVac\'s invisible markers.',
   fp_bg_snap:'AnyVac snapshot',fp_bg_fit:'Fit by markers',fp_bg_floors:'Draw the floors over it',fp_bg_working:'Working…',fp_bg_snapped:'Snapshot placed. Edit the file, then use it here.',
   fp_bg_fitted:'Placed by {n} markers.',fp_bg_bad:'AnyVac gave nothing to place the image by.',fp_bg_err:'Could not do that: {m}',t_fpwindow:'Window',fp_openings_h:'Doors and windows',
@@ -593,7 +594,7 @@ const ROC_STUDIO_STR={en:{
   fp_trace_upload:'Upload',fp_trace_uploading:'Uploading…',fp_trace_go:'Use this image',fp_trace_err:'The image could not be loaded.',
   fp_trace_calib:'Now click two points on the image whose distance you know.',fp_trace_calib_btn:'Set the scale',fp_trace_remove:'Remove the image',
   fp_trace_calib_t:'Scale of the image',fp_trace_calib_q:'The two points are {d} m apart on the plan now. How far apart are they really (m)?',
-  g_floorplan:'Floor plan',g_fp_states:'Shows',g_fp_geom:'Geometry',g_fp_actions:'Actions',t_fproom:'Room on the plan',t_fpdoor:'Door',
+  g_floorplan:'Floor plan',g_fp_states:'Shows',g_fp_geom:'Geometry',g_fp_actions:'Actions',g_fp_clean:'Cleaning',t_fproom:'Room on the plan',t_fpdoor:'Door',
   // 7.7.0: the outline in four places, the inspector's path, description and reach
   all_rooms:'All rooms (defaults)',all_rooms_hint:'What every room gets unless it has its own: elements on the image, photo, weather, light pills, cards',
   ol_pages:'Pages',ol_onimg:'{r} · on the image',ol_onimg_s:'On the image',ol_onplan:'On the plan',ol_around:'{r} · around the image',ol_around_s:'Around the image',ol_card:'Whole card',
@@ -792,7 +793,7 @@ ROC_STUDIO_STR.cs={
   fp_flip_vertical:'Zrcadlení: svisle',fp_flip_both:'Zrcadlení: obojí',fp_vacs:'Vysavače na tomto plánu',fp_vacs_l:'Vysavače',fp_vacs_auto:'Automaticky',
   fp_vac_color:'Barva vysavače (robot, suchá stopa, odznak)',fp_vac_mop:'Barva stopy mopu',
   fp_vacs_body:'Které vysavače AnyVac tento plán ukazuje (robot, jeho stopa, odznak). Vysavač zmapovaný v jiném rámci domu se k plánu zarovná podle místností, které mají obě mapy společné (stejná jména v aplikaci Roborock); doladit jde v YAML (floorplan.vacuums[].transform). Automaticky = každý vysavač z rámce, ze kterého byl plán načten.',
-  fp_vac_same:'vlastní rámec plánu',fp_vac_fit:'zarovnáno podle {n} místností, ± {e} m',fp_vac_few:'nejde zarovnat — na plánu jsou méně než 2 jeho místnosti',
+  fp_vac_same:'vlastní rámec plánu',fp_vacs_plain:'Bez AnyVac (7.8.0): vysavač uklidí místnost podle její oblasti Home Assistantu (vacuum.clean_area). Dej místnostem na plánu oblast a vysavači v Home Assistantu přiřaď segmenty k oblastem.',fp_vac_area:'uklízí po oblastech',fp_vac_noarea:'neumí uklízet po oblastech — jen spustit, pauza a do doku',fp_vac_fit:'zarovnáno podle {n} místností, ± {e} m',fp_vac_few:'nejde zarovnat — na plánu jsou méně než 2 jeho místnosti',
   fp_vac_nosrc:'nejde zarovnat — plán nebyl načten z AnyVac',fp_bg:'Fotka pod plánem',fp_bg_l:'Pozadí',
   fp_bg_body:'Obrázek pod plánem (např. tvoje vizualizace bytu). Snímek AnyVac: obrázek mapy vysavače přesně na místě — uprav ho jinde (zachovej plátno nebo průhlednost PNG kvůli značkám) a upravený soubor použij tady. Umístit podle značek umístí upravený, oříznutý nebo zmenšený snímek podle neviditelných značek AnyVac.',
   fp_bg_snap:'Snímek AnyVac',fp_bg_fit:'Umístit podle značek',fp_bg_floors:'Kreslit podlahy přes něj',fp_bg_working:'Pracuji…',
@@ -815,7 +816,7 @@ ROC_STUDIO_STR.cs={
   fp_trace_upload:'Nahrát',fp_trace_uploading:'Nahrávám…',fp_trace_go:'Použít tento obrázek',fp_trace_err:'Obrázek se nepodařilo načíst.',
   fp_trace_calib:'Teď klikni na dva body obrázku, jejichž vzdálenost znáš.',fp_trace_calib_btn:'Nastavit měřítko',fp_trace_remove:'Odebrat obrázek',
   fp_trace_calib_t:'Měřítko obrázku',fp_trace_calib_q:'Ty dva body jsou teď na plánu {d} m od sebe. Jak daleko jsou ve skutečnosti (m)?',
-  g_floorplan:'Půdorys',g_fp_states:'Ukazuje',g_fp_geom:'Tvar',g_fp_actions:'Akce',t_fproom:'Místnost na plánu',t_fpdoor:'Dveře',
+  g_floorplan:'Půdorys',g_fp_states:'Ukazuje',g_fp_geom:'Tvar',g_fp_actions:'Akce',g_fp_clean:'Úklid',t_fproom:'Místnost na plánu',t_fpdoor:'Dveře',
   all_rooms:'Všechny místnosti (výchozí)',all_rooms_s:'Všechny místnosti',
   all_rooms_hint:'Co dostane každá místnost, která nemá vlastní: prvky na obrázku, fotku, počasí, pilulky světel, karty',
   ol_pages:'Stránky',ol_onimg:'{r} · na obrázku',ol_onimg_s:'Na obrázku',ol_onplan:'Na plánu',ol_around:'{r} · kolem obrázku',ol_around_s:'Kolem obrázku',
@@ -901,6 +902,10 @@ en:{
   'overviewTile.focus':'Focus|Which part of the photo the tile shows','overviewTile.hidden':'Hide the tile',
   'nav.live':'Live thumbnails|off · composite · full · custom','nav.wheel':'Mouse wheel switches rooms','nav.follow_button':'Follow button',
   'nav.dim_inactive':'Dim the other rooms','nav.cards_position':'Cards position|side or below','nav.mobile_height':'Height on a phone',
+  // 7.8.0: cleaning
+  'fpRoom.area':'Home Assistant area|Cleans this room without AnyVac (vacuum.clean_area); empty = the area of the same name',
+  'fpRoom.anyvac_room':'AnyVac room|Set by the import from AnyVac',clean_mode:'Cleaning mode|What a hold on a room starts: vacuum, mop or both',
+  clean_dashboard:'Vacuums dashboard|A button in the cleaning panel opens it, e.g. /dashboard-various/vacuum (AnyVac\'s card)',
 },
 cs:{
   // general
@@ -996,14 +1001,17 @@ cs:{
   days:'Dní',cooking:'Vaření|Senzory, že se vaří (vysvětlí špičku)',overload:'Přetížení|Senzory přetížení přívodu',phases:'Fáze hlavního přívodu|Proudy tří fází',
   boiler_phases:'Fáze kotle|Proudy tří fází kotle',breaker:'Hlavní jistič (A)',boiler_amps:'Proud kotle (A)|Jeho plný výkon na fázi',
   // floor plan
-  floor:'Podlaha',floor_color:'Barva podlahy',floors:'Podlahy',polygon:'Obrys',label_at:'Popisek v',anyvac_room:'Místnost AnyVac',anyvac:'AnyVac',
+  floor:'Podlaha',floor_color:'Barva podlahy',floors:'Podlahy',polygon:'Obrys',label_at:'Popisek v',anyvac:'AnyVac',
   temperature:'Teplota',humidity:'Vlhkost',temperature_range:'Rozsah teplot',show_state:'Ukázat stav',mirror:'Zrcadlit',outward:'Otevírá se ven',
   openings:'Dveře a okna',room:'Místnost',lens:'Čočka',lenses:'Čočky',pause_banner:'Pruh pauzy',vacuums_list:'Vysavače',trail:'Stopa',trail_mode:'Stopa',
-  mop_color:'Barva mopu',mop_opacity:'Průhlednost mopu',clean_mode:'Režim úklidu',cleaning:'Úklid',passes:'Průchody',manifold:'Rozdělovač',
+  mop_color:'Barva mopu',mop_opacity:'Průhlednost mopu',cleaning:'Úklid',passes:'Průchody',manifold:'Rozdělovač',
   layers:'Vrstvy',origin:'Počátek',origin_px:'Počátek (px)',mm_per_px:'mm na pixel',fiducials:'Značky',projection:'Projekce',imported:'Načteno',
   frame:'Rámec',wall:'Zeď',quality:'Kvalita',strength:'Síla',flow:'Tok',loop:'Smyčka',trace:'Obkreslení',rms:'Odchylka',pitch:'Rozteč',
   attention_sections:'Sekce pro pozornost',view:'Pohled',map:'Mapa',from:'Od',to:'Do',spin:'Točení',axis:'Osa',reverse:'Opačně',
   min_duration:'Nejkratší otáčka',max_duration:'Nejdelší otáčka',perspective:'Perspektiva',effect:'Efekt',
+  'fpRoom.area':'Oblast Home Assistantu|Uklidí místnost i bez AnyVac (vacuum.clean_area); prázdné = oblast stejného jména',
+  'fpRoom.anyvac_room':'Místnost AnyVac|Nastaví import z AnyVac','clean_mode':'Režim úklidu|Co spustí podržení místnosti: vysát, vytřít nebo obojí',
+  clean_dashboard:'Přehled vysavačů|Tlačítko v panelu úklidu ho otevře, např. /dashboard-various/vacuum (karta AnyVac)',
 },
 };
 // ---- Styles (inside the studio's own shadow root; HA's theme variables inherit from <html>) ---
@@ -2019,7 +2027,7 @@ function rsKeyField(ctx,key,def,value,onChange,o){
 //       sectionAct(act)}
 // root._rsRefresh(findings) re-pins the validation messages without rebuilding the form.
 // Entity pickers that suggest only the domains a key can use (schema.key)
-const RS_KEY_DOMAINS={'hcRoom.climate':['climate'],'heating.central_mode':['select'],'heating.water_heater':['water_heater'],'heating.boiler':['binary_sensor','switch'],'hcTariff.entity':['binary_sensor','switch','input_boolean','sensor'],'hcSupply.entity':['sensor'],'fpRoom.lights':['light','switch'],'fpLight.entity':['light','switch'],'fpRoom.climate':['climate'],'fpRoom.temperature':['sensor'],'fpRoom.humidity':['sensor'],'fpSource.anyvac':['sensor'],'fpRoom.media':['media_player'],'fpPage.presence':['sensor','person','device_tracker','input_select'],'floorplan.presence':['sensor','person','device_tracker','input_select'],'ovSignals.presence':['sensor','person','device_tracker','input_select'],'fpOpening.entity':['binary_sensor'],'fpOpening.cover':['cover'],'fpVacuum.entity':['sensor']};
+const RS_KEY_DOMAINS={'hcRoom.climate':['climate'],'heating.central_mode':['select'],'heating.water_heater':['water_heater'],'heating.boiler':['binary_sensor','switch'],'hcTariff.entity':['binary_sensor','switch','input_boolean','sensor'],'hcSupply.entity':['sensor'],'fpRoom.lights':['light','switch'],'fpLight.entity':['light','switch'],'fpRoom.climate':['climate'],'fpRoom.temperature':['sensor'],'fpRoom.humidity':['sensor'],'fpSource.anyvac':['sensor'],'fpRoom.media':['media_player'],'fpPage.presence':['sensor','person','device_tracker','input_select'],'floorplan.presence':['sensor','person','device_tracker','input_select'],'ovSignals.presence':['sensor','person','device_tracker','input_select'],'fpOpening.entity':['binary_sensor'],'fpOpening.cover':['cover'],'fpVacuum.entity':['sensor','vacuum']};
 // Keys the card fills by itself when left empty (7.3.0): the placeholder names what it found
 const RS_AUTO_ENT={
   'heating.central_mode':function(id,st,e){const o=st.attributes&&st.attributes.options;return e.platform==='versatile_thermostat'&&id.indexOf('select.')===0&&Array.isArray(o)&&o.indexOf('Auto')>=0&&o.indexOf('Stopped')>=0;},
@@ -2090,7 +2098,7 @@ const RS_GROUP_ICON={main:'mdi:information-outline',shows:'mdi:link-variant',loo
   ov_grid:'mdi:view-grid-outline',ov_header:'mdi:page-layout-header',ov_sides:'mdi:page-layout-sidebar-left',ov_dock:'mdi:dock-bottom',ov_look:'mdi:palette-outline',
   hc_rooms:'mdi:door',hc_quick:'mdi:thermometer',hc_simple:'mdi:gesture-tap-button',hc_house:'mdi:home-thermometer-outline',hc_admin:'mdi:shield-account-outline',
   lc_lights:'mdi:lightbulb-outline',lc_lux:'mdi:brightness-6',panel:'mdi:dock-window',content:'mdi:view-grid-outline',floorplan:'mdi:floor-plan',room_nav:'mdi:view-carousel-outline',
-  fp_states:'mdi:link-variant',fp_shows:'mdi:palette-outline',fp_actions:'mdi:gesture-tap',fp_geom:'mdi:vector-square'};
+  fp_states:'mdi:link-variant',fp_shows:'mdi:palette-outline',fp_actions:'mdi:gesture-tap',fp_geom:'mdi:vector-square',fp_clean:'mdi:robot-vacuum'};
 function rsElementGroups(order){
   const isIn=function(l){return function(k){return l.indexOf(k)>=0;};};
   const known=[].concat(RS_POS_KEYS,RS_ACT_KEYS,RS_VIS_KEYS,RS_PROF_KEYS,RS_EL_SRC,RS_EL_CTRL,RS_EL_CAL,['id']);
@@ -2133,7 +2141,7 @@ function rsFormSpec(ctx,target){
   if(target.kind==='fproom'){
     const lk=(ctx.work.rooms||[]).find(function(r){return r&&item.room!=null&&String(r.id)===String(item.room);});
     return{keys:S.fpRoom.keys,schema:'fpRoom',title:String(item.name||(lk&&((lk.overview_tile&&lk.overview_tile.name)||lk.name))||item.room||('#'+(target.idx+1))),icon:'mdi:vector-square',type:ctx.t('t_fproom'),rest:'object',fn:'nav',crumb:[place,ctx.t('ol_onplan')],
-      groups:[['main',['name','room','floor','floor_color']],['fp_states',['lights','climate','temperature','humidity','media']],['fp_actions',['tap_action','hold_action']],['fp_geom',['label_at','polygon','anyvac_room']]]};
+      groups:[['main',['name','room','floor','floor_color']],['fp_states',['lights','climate','temperature','humidity','media']],['fp_clean',['area','anyvac_room']],['fp_actions',['tap_action','hold_action']],['fp_geom',['label_at','polygon']]]};
   }
   if(target.kind==='fpitem'){
     const lab=item.type==='label';
@@ -3311,6 +3319,7 @@ class RocStudio{
         if(key==='lenses'&&(schema==='fpPage'||schema==='floorplan'))return[['Overview','overview'],['Lights','lights'],['Heating','heating'],['Cleaning','cleaning']]; // 7.3.0, 7.4.0
         if(key==='room'&&schema==='fpRoom')return rsFpPageRooms(w).map(function(x){return[String((x.r.overview_tile&&x.r.overview_tile.name)||x.r.name||x.r.id)+' ('+x.r.id+')',String(x.r.id)];});
         if(key==='rooms'||key==='focus')return pair(ids(self._rooms()));
+        if(key==='area'&&schema==='fpRoom'){const a=(self.hass&&self.hass.areas)||{};return Object.keys(a).map(function(k){return[k,String(a[k].name||k)];});} // 7.8.0: the room's area for vacuum.clean_area
         if(key==='area_match'){const a=(self.hass&&self.hass.areas)||{};return Object.keys(a).map(function(k){return[String(a[k].name||k),k];});}
         if(key==='domain'){const d=[];Object.keys((self.hass&&self.hass.states)||{}).forEach(function(e){const x=e.split('.')[0];if(d.indexOf(x)<0)d.push(x);});return pair(d.sort());}
         return null;
@@ -5171,6 +5180,24 @@ RocStudio.prototype._fpVacuums=function(){
       body.appendChild(rsEl('div',{class:'fpimp-row'},[rsEl('label',{class:'fpimp-opt'},[cb,rsEl('span',{text:nm}),rsEl('span',{class:'pf-sub',text:' — '+st})]),cc,mc]));
       rows.push({id:id,cb:cb,f:f,old:old,cc:cc,mc:mc});
     });
+    // 7.8.0: vacuums without AnyVac — a vacuum entity cleans a room by its Home Assistant area
+    // (vacuum.clean_area); one that has an AnyVac map is listed above as that map
+    const E=(self.hass&&self.hass.entities)||{},D=(self.hass&&self.hass.devices)||{},duids={};
+    ids.forEach(function(id){const a=S[id]&&S[id].attributes;if(a&&a.duid)duids[String(a.duid)]=1;});
+    const hasAv=function(v){const d=E[v]&&D[E[v].device_id];return!!(d&&Array.isArray(d.identifiers)&&d.identifiers.some(function(p){return Array.isArray(p)&&duids[String(p[1])];}));};
+    const plain=Object.keys(S).filter(function(v){return v.indexOf('vacuum.')===0&&(!hasAv(v)||(cur&&cur.indexOf(v)>=0));}).sort();
+    if(plain.length)body.appendChild(rsEl('p',{class:'pf-sub',text:self.t('fp_vacs_plain')}));
+    plain.forEach(function(id){
+      const old=Array.isArray(fp.vacuums)?fp.vacuums.find(function(x){return x&&typeof x==='object'&&x.entity===id;}):null;
+      const cb=rsEl('input',{type:'checkbox','data-fpvac':id});cb.checked=!!(cur&&cur.indexOf(id)>=0);
+      const area=((Number(S[id]&&S[id].attributes&&S[id].attributes.supported_features)||0)&16384)!==0;
+      const nm=String(((S[id]||{}).attributes||{}).friendly_name||id);
+      const cc=rsEl('input',{type:'color','data-fpvaccol':id+':color',title:self.t('fp_vac_color'),'aria-label':self.t('fp_vac_color')+' — '+nm});
+      const v=old&&typeof old.color==='string'&&/^#[0-9a-f]{6}$/i.test(old.color)?old.color:'';
+      cc.value=v||'#03a9f4';cc._set=!!v;cc.addEventListener('input',function(){cc._set=true;});
+      body.appendChild(rsEl('div',{class:'fpimp-row'},[rsEl('label',{class:'fpimp-opt'},[cb,rsEl('span',{text:nm}),rsEl('span',{class:'pf-sub',text:' — '+self.t(area?'fp_vac_area':'fp_vac_noarea')})]),cc]));
+      rows.push({id:id,cb:cb,f:{same:true},old:old,cc:cc,mc:{_set:false},plain:true});
+    });
     self._panel(self.t('fp_vacs'),[body],[
       {label:self.t('ok'),cls:'primary',id:'fp-vacs-ok',fn:function(){
         const list=rows.filter(function(r){return r.cb.checked;}).map(function(r){
@@ -5179,7 +5206,7 @@ RocStudio.prototype._fpVacuums=function(){
           if(!r.f.same)e.transform=r.old&&r.old.transform?r.old.transform:r.f.transform;
           if(r.cc._set)e.color=r.cc.value;
           if(r.mc._set)e.mop_color=r.mc.value;
-          if(r.old&&r.old.mop_opacity!=null)e.mop_opacity=r.old.mop_opacity;
+          if(!r.plain&&r.old&&r.old.mop_opacity!=null)e.mop_opacity=r.old.mop_opacity;
           return Object.keys(e).length===1?r.id:e;
         });
         self._fpEdit(function(f){f.vacuums=list;});

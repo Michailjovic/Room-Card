@@ -110,6 +110,17 @@ in [LAYOUT.md](../LAYOUT.md).
 - **The trail stays after cleaning** — by design, as in AnyVac's own card: the last run stays until
   the next one. `trail_mode: cleaning` shows it only while a vacuum is cleaning; layer `trail: false`
   hides it.
+- **A dry and wet clean went to one vacuum, which did both** *(7.8.0)* — Room Card sends AnyVac only
+  the rooms and the mode; AnyVac picks the vacuums by their roles. Set the roles in AnyVac (1.66:
+  the integration's options → *Vacuum roles*, or `anyvac.set_vacuum_role`); with every vacuum on
+  `auto` a vacuum that can mop may get both passes. The cleaning panel shows each vacuum's role and
+  AnyVac's plan before you start.
+- **Starting a room during a clean cancelled the running one** — not since 7.8.0: while AnyVac runs
+  a job, the panel and a hold on a room add the room to it (`anyvac.edit_job`).
+- **Without AnyVac nothing can be queued** *(7.8.0)* — the plan rooms need a Home Assistant area
+  (the room on the plan → *Cleaning* → *Home Assistant area*, or an area of the same name), the
+  vacuum must support `vacuum.clean_area`, and its segments must be mapped to areas in Home
+  Assistant (the vacuum's settings → *Map vacuum segments to areas*).
 
 ## Still stuck
 

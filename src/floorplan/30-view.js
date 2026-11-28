@@ -758,7 +758,14 @@ class RfpView{
     return s+'</g>';
   }
   // does room r have what the current lens is about (a thermostat, lights, an AnyVac room)
-  _lensHas(r){const ln=this.o.lens;return ln==='heating'?!!r.climate:(ln==='lights'?r.lights.length>0:(ln==='cleaning'?!!r.cfg.anyvac_room:true));}
+  _lensHas(r){const ln=this.o.lens;return ln==='heating'?!!r.climate:(ln==='lights'?r.lights.length>0:(ln==='cleaning'?this._cleanable(r):true));}
+  // 7.8.0: cleaning without AnyVac — the card's hooks (o.clean): plain() when the plan cleans with
+  // plain vacuum entities, area(cfg, name) a room's Home Assistant area, sel() the queued areas.
+  // With AnyVac a room is cleanable when it was imported from the map (anyvac_room).
+  _cleanPlain(){const c=this.o.clean;return!!(c&&typeof c.plain==='function'&&c.plain());}
+  _cleanArea(r){const c=this.o.clean;return c&&typeof c.area==='function'?String(c.area(r.cfg,r.name)||''):'';}
+  _cleanable(r){return this._cleanPlain()?!!this._cleanArea(r):!!r.cfg.anyvac_room;}
+  _cleanSelAreas(){const c=this.o.clean,l=c&&typeof c.sel==='function'?c.sel():[];return Array.isArray(l)?l:[];}
   // the room whose controller is open outlined ('' for none): its climate or one of its lights
   setFocus(entity){this._focus=entity||'';this._applyFocus();}
   _applyFocus(){
@@ -864,7 +871,7 @@ class RfpView{
   // ---- markers and labels (HTML) ----
   _itemsHtml(T,M,F){
     const box=this.items;
-    const cleanRooms=this.L.cleaning&&T.mode==='plan'?M.rooms.filter(function(r){return r.cfg.anyvac_room;}):[];
+    const cv=this,cleanRooms=this.L.cleaning&&T.mode==='plan'?M.rooms.filter(function(r){return cv._cleanable(r);}):[];
     if((!this.L.items||!M.items.length)&&!cleanRooms.length){box.innerHTML='';return;}
     const inter=!!this.o.interactive,self=this,lang=this._lang();
     const chip=T.label.chip&&T.label.chip!=='none'?T.label.chip:(T.dark?'rgba(10,12,15,.72)':'rgba(255,255,255,.9)');
@@ -1045,7 +1052,8 @@ class RfpView{
     const ts=r.temp&&S[r.temp];if(ts&&isFinite(rfpNum(ts.state)))st.t=rfpNum(ts.state);
     const hs=r.hum&&S[r.hum];if(hs&&isFinite(rfpNum(hs.state)))st.h=rfpNum(hs.state);
     st.clean='';st.sel=false;
-    if(this.L&&this.L.cleaning&&r.cfg.anyvac_room){
+    if(this.L&&this.L.cleaning&&this.o.lens==='cleaning'&&this._cleanPlain()){const ar=this._cleanArea(r);if(ar)st.sel=this._cleanSelAreas().indexOf(ar)>=0;} // 7.8.0: the card's own queue
+    else if(this.L&&this.L.cleaning&&r.cfg.anyvac_room){
       const x=this._avRoom(r);
       if(x&&this.o.lens==='cleaning')st.sel=this._avSelected().indexOf(String(x.name))>=0; // 7.4.0: queued in AnyVac's shared selection
       if(x){
@@ -1116,7 +1124,7 @@ class RfpView{
       // 7.4.0: the lights lens — on (and how bright) / off; the cleaning lens — the clean row says it, the value is the selection
       const ll=self.o.lens==='lights',cln=self.o.lens==='cleaning';
       if(ll)val=r.lights.length?(st.on?rfpT(lang,'on')+(st.bri<0.995?' '+Math.round(st.bri*100)+' %':''):rfpT(lang,'off')):(isFinite(st.t)?self._fmt(st.t,1)+'°':'');
-      else if(cln)val=r.cfg.anyvac_room?(st.sel?'✓ '+rfpT(lang,'queued'):''):'';
+      else if(cln)val=self._cleanable(r)?(st.sel?'✓ '+rfpT(lang,'queued'):''):'';
       // lights
       const str=st.on?(0.35+0.65*st.bri):0;
       set(N.light[k],function(el){el.setAttribute('opacity',rfpN(str));});
@@ -1142,7 +1150,7 @@ class RfpView{
         if(cb&&r.lp){cb.style.left=rfpN(r.lp[0]+w/2+18)+'px';cb.style.top=rfpN(r.lp[1]+y0+h/2)+'px';}
         set(N.chip[k],function(el){el.setAttribute('x',rfpN(-w/2));el.setAttribute('y',rfpN(y0));el.setAttribute('width',rfpN(w));el.setAttribute('height',rfpN(h));
           const sc=hl&&r.climate?({heat:(T.pipe&&T.pipe.c0)||'#ff7a5c',pause:'#f5b041',idle:'rgba(255,255,255,.4)'}[st.heat]||'')
-            :(ll&&r.lights.length&&st.on?st.color:(cln&&r.cfg.anyvac_room?(st.vac?(st.vacC||'#03a9f4'):(st.sel?'#03a9f4':'')):''));
+            :(ll&&r.lights.length&&st.on?st.color:(cln&&self._cleanable(r)?(st.vac?(st.vacC||'#03a9f4'):(st.sel?'#03a9f4':'')):''));
           if(sc){el.setAttribute('stroke',sc);el.setAttribute('stroke-width','2');}else{el.removeAttribute('stroke');el.removeAttribute('stroke-width');}});
         g.setAttribute('opacity',self.o.lens&&self.o.lens!=='overview'&&!self._lensHas(r)?'0.6':'1');
         set(N.att[k],function(el){if(!el.hasAttribute('data-rfp-fixed'))el.setAttribute('transform','translate('+rfpN(w/2)+','+rfpN(y0)+')');});
@@ -1253,7 +1261,11 @@ class RfpView{
     // 7.4.0: the lights lens opens the room's light controller (hold toggles them, as always); the
     // cleaning lens queues / unqueues the room in AnyVac's shared selection (hold: clean it now)
     if(this.o.lens==='lights'&&r.lights.length&&kind==='tap'){const cr=r.link>=0?(this.o.cAll.rooms||[])[r.link]:null;return{action:'lights',entities:r.lights.slice(),name:r.name,room:cr&&cr.id!=null?String(cr.id):undefined};}
-    if(this.o.lens==='cleaning'&&r.cfg.anyvac_room){const x=this._avRoom(r);if(x&&x.name)return kind==='tap'?{action:'perform-action',perform_action:'anyvac.select_rooms',data:{rooms:[String(x.name)],mode:'toggle'}}:this._cleanAct(r,x);}
+    if(this.o.lens==='cleaning'){
+      // 7.8.0: plain vacuums — the card's own queue of Home Assistant areas; hold cleans the area now
+      if(this._cleanPlain()){const ar=this._cleanArea(r);if(ar)return kind==='tap'?{action:'clean-queue',area:ar}:this._cleanAreaAct(r,ar);}
+      else if(r.cfg.anyvac_room){const x=this._avRoom(r);if(x&&x.name)return kind==='tap'?{action:'perform-action',perform_action:'anyvac.select_rooms',data:{rooms:[String(x.name)],mode:'toggle'}}:this._cleanAct(r,x);}
+    }
     if(kind==='tap'&&c.tap_action)return c.tap_action;
     if(kind==='hold'&&c.hold_action)return c.hold_action;
     if(kind==='tap'){
@@ -1265,12 +1277,16 @@ class RfpView{
     if(r.lights.length)return{action:'perform-action',perform_action:'homeassistant.toggle',target:{entity_id:r.lights.length===1?r.lights[0]:r.lights.slice()}};
     return null;
   }
-  // "clean this room": AnyVac's planner with the room's name on the map, confirmed first
+  // "clean this room": AnyVac's planner with the room's name on the map, confirmed first. 7.8.0:
+  // the card runs it (clean-now) — into the running job when one runs, a new job otherwise; a card
+  // without the action (an embedding that is not this card) gets anyvac.clean as before.
   _cleanAct(r,x){
-    const md=this.o.cfg&&this.o.cfg.clean_mode;
-    return{action:'perform-action',perform_action:'anyvac.clean',data:{rooms:[String(x.name)],mode:['dry','wet','both'].indexOf(md)>=0?md:'dry'},
-      confirmation:{text:rfpT(this._lang(),'clean_q').replace('{room}',r.name)}};
+    const md=this.o.cfg&&this.o.cfg.clean_mode,mode=['dry','wet','both'].indexOf(md)>=0?md:'dry',cf={text:rfpT(this._lang(),'clean_q').replace('{room}',r.name)};
+    if(!this.o.clean)return{action:'perform-action',perform_action:'anyvac.clean',data:{rooms:[String(x.name)],mode:mode},confirmation:cf};
+    return{action:'clean-now',rooms:[String(x.name)],mode:mode,confirmation:cf};
   }
+  // …and without AnyVac: vacuum.clean_area for the room's Home Assistant area (7.8.0)
+  _cleanAreaAct(r,ar){return{action:'clean-now',areas:[ar],confirmation:{text:rfpT(this._lang(),'clean_q').replace('{room}',r.name)}};}
   _act(t,kind,e){
     const M=this.M;if(!M)return;
     let a=null;
@@ -1284,8 +1300,9 @@ class RfpView{
     }else if(t.clean!=null){
       // "clean this room": AnyVac's planner with the room's name on the map (confirmed first)
       if(kind!=='tap')return;
-      const r=M.rooms.find(function(x){return x.i===t.clean;});const x=r&&this._avRoom(r);if(!x||!x.name)return;
-      a=this._cleanAct(r,x);
+      const r=M.rooms.find(function(x){return x.i===t.clean;});if(!r)return;
+      if(this._cleanPlain()){const ar=this._cleanArea(r);if(!ar)return;a=this._cleanAreaAct(r,ar);}
+      else{const x=this._avRoom(r);if(!x||!x.name)return;a=this._cleanAct(r,x);}
     }else if(t.open!=null){
       const o=M.openings.find(function(x){return x.k===t.open;});if(!o)return;
       const c=o.cfg,mi=function(e){return e?{action:'more-info',entity:e}:null;};

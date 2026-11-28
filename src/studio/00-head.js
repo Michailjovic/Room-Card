@@ -49,4 +49,4 @@
  */
 (function(){
 'use strict';
-const ROC_STUDIO_VERSION='7.7.0';
+const ROC_STUDIO_VERSION='7.8.0';

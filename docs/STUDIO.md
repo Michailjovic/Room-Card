@@ -340,7 +340,8 @@ edits the plan instead of elements, with a toolbar above it:
 
 The outline lists the plan's rooms, doors and windows, and markers. Properties shows the selected room (name,
 the card room it opens, floor material and colour, lights, thermostat, temperature and humidity sensors,
-media players, tap / hold, the polygon as YAML), the selected door or marker, or with nothing
+media players, *7.8.0* its Home Assistant area for cleaning without AnyVac and its AnyVac room, tap / hold, the polygon as YAML), the selected door or marker, or with nothing
 selected the page's settings (theme, `theme_by`, projection, rotation, mirror, quality, wall height,
-overrides, the traced image, presence entities, layers). The AnyVac import also fills in each
+overrides, the traced image, presence entities, layers, *7.8.0* the vacuums' dashboard link `clean_dashboard`). The **Vacuums** panel *(7.8.0)* also lists
+plain `vacuum.*` entities without an AnyVac map — they clean a room by its Home Assistant area. The AnyVac import also fills in each
 room's media players (the ones the room already uses, else the area's).

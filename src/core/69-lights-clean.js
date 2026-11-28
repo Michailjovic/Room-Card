@@ -6,6 +6,9 @@
 //   cleaning — vacuums, trails and when each room was cleaned; a tap queues / unqueues the room in
 //              AnyVac's shared selection (the same one its own card's dock uses), hold cleans it now;
 //              the lens's panel: the vacuums, the mode, the queued rooms, start.
+//              7.8.0: with AnyVac the panel shows AnyVac's plan before the start, the running job
+//              (stop it; new rooms join it) and the vacuums' roles; without AnyVac it cleans with
+//              plain vacuum entities by Home Assistant area (rocCleanStart, below).
 // The light controller also opens on its own: {action: lights, entities: [light.a, …] | entity,
 // name, room} — the lights of a card room's light_controls when only `room` is given.
 const ROC_LC_STR={
@@ -14,13 +17,28 @@ const ROC_LC_STR={
     house_c:'Cleaning',vacuums:'Vacuums',mode:'Mode',dry:'Vacuum',wet:'Mop',both:'Both',queue:'Rooms to clean',start:'Clean {n} rooms',start1:'Clean 1 room',clear:'Clear',
     nothing:'Tap rooms on the plan or here to queue them',bat:'{n} %',cleaning_in:'cleaning {r}',
     st_charging:'charging',st_cleaning:'cleaning',st_returning:'returning',st_idle:'idle',st_paused:'paused',st_error:'error',st_docked:'docked',st_charging_complete:'charged',
-    l_lit:'{n} lit',l_none:'No light on',c_run:'{n} cleaning',c_q:'{n} queued',c_err:'Vacuum error'},
+    l_lit:'{n} lit',l_none:'No light on',c_run:'{n} cleaning',c_q:'{n} queued',c_err:'Vacuum error',
+    // 7.8.0: AnyVac's plan, the running job, its link; plain vacuums (vacuum.clean_area)
+    open_av:'Open AnyVac',open_dash:'Open the vacuums',plan:'Plan',plan_wait:'Planning…',plan_err:'The plan failed: {e}',plan_none:'No vacuum can take: {r}',plan_eta:'about {n} min · done around {t}',
+    role_dry:'vacuums',role_wet:'mops',role_both:'vacuums and mops',
+    job:'Cleaning now',job_sum:'{d} of {n} done · done around {t}',job_cancel:'Stop the cleaning',job_cancel_q:'Stop the cleaning? The vacuums go back to their docks.',
+    add:'Add {n} rooms',add1:'Add 1 room',q_next:'then {r}',q_blocked:'blocked: {r}',q_waits:'waits for {v}',q_idle:'waits',
+    v_start:'Start',v_pause:'Pause',v_resume:'Resume',v_dock:'Dock',v_target:'Cleans the queued rooms',
+    area_hint:'Give the plan rooms a Home Assistant area (Studio → the room on the plan → Area) and map the vacuum\'s segments to areas in Home Assistant (the vacuum\'s settings → Map vacuum segments to areas).',
+    no_area_vac:'None of these vacuums can clean by area (vacuum.clean_area).',err:'Failed: {e}'},
   cs:{lens_lights:'Světla',lens_cleaning:'Úklid',on_s:'zap.',off_s:'vyp.',n_on:'Svítí {n} z {m}',none_on:'Vše zhasnuto',all_on:'Rozsvítit vše',all_off:'Zhasnout vše',bright:'Jas',
     warm:'Teplá',neutral:'Neutrální',cold:'Studená',close:'Zavřít',house_l:'Světla · dům',off_q:'Zhasnout všechna světla na půdorysu?',rooms:'Místnosti',
     house_c:'Úklid',vacuums:'Vysavače',mode:'Režim',dry:'Vysát',wet:'Vytřít',both:'Obojí',queue:'Místnosti k úklidu',start:'Uklidit {n} místnosti',start1:'Uklidit 1 místnost',clear:'Zrušit výběr',
     nothing:'Klepni na místnosti na plánu nebo tady a zařadí se',bat:'{n} %',cleaning_in:'uklízí {r}',
     st_charging:'nabíjí',st_cleaning:'uklízí',st_returning:'vrací se',st_idle:'stojí',st_paused:'pozastaven',st_error:'chyba',st_docked:'v doku',st_charging_complete:'nabito',
-    l_lit:'Svítí {n}',l_none:'Nic nesvítí',c_run:'Uklízí {n}',c_q:'Ve frontě {n}',c_err:'Chyba vysavače'},
+    l_lit:'Svítí {n}',l_none:'Nic nesvítí',c_run:'Uklízí {n}',c_q:'Ve frontě {n}',c_err:'Chyba vysavače',
+    open_av:'Otevřít AnyVac',open_dash:'Otevřít vysavače',plan:'Plán',plan_wait:'Plánuji…',plan_err:'Plán se nepodařil: {e}',plan_none:'Žádný vysavač nevezme: {r}',plan_eta:'asi {n} min · hotovo kolem {t}',
+    role_dry:'vysává',role_wet:'vytírá',role_both:'vysává i vytírá',
+    job:'Právě se uklízí',job_sum:'Hotovo {d} z {n} · kolem {t}',job_cancel:'Ukončit úklid',job_cancel_q:'Ukončit úklid? Vysavače se vrátí do doků.',
+    add:'Přidat {n} místnosti',add1:'Přidat 1 místnost',q_next:'pak {r}',q_blocked:'blokováno: {r}',q_waits:'čeká na {v}',q_idle:'čeká',
+    v_start:'Spustit',v_pause:'Pauza',v_resume:'Pokračovat',v_dock:'Do doku',v_target:'Uklidí místnosti ve frontě',
+    area_hint:'Dej místnostem na plánu oblast Home Assistantu (Studio → místnost na plánu → Oblast) a vysavači v Home Assistantu přiřaď segmenty k oblastem (nastavení vysavače → Přiřadit segmenty k oblastem).',
+    no_area_vac:'Žádný z vysavačů neumí úklid po oblastech (vacuum.clean_area).',err:'Nepodařilo se: {e}'},
 };
 function rocLcT(lang,k,v){const t=ROC_LC_STR[lang]||ROC_LC_STR.en;let s=t[k]!=null?t[k]:(ROC_LC_STR.en[k]!=null?ROC_LC_STR.en[k]:k);if(v)for(const x in v)s=s.split('{'+x+'}').join(v[x]);return s;}
 // What a light can do, from its supported_color_modes (a switch: on / off only).
@@ -181,7 +199,14 @@ const ROC_XP_CSS=ROC_HP_CSS.replace(/roc-hp/g,'roc-xp').replace(/hp-/g,'xp-')
   +'.xp-go{min-height:44px;border-radius:12px;border:0;background:var(--primary-color,#03a9f4);color:#fff;font:inherit;font-weight:600;cursor:pointer;flex:1}.xp-go:disabled{opacity:.4;cursor:default}'
   +'.xp-sec{min-height:44px;border-radius:12px;border:1px solid rgba(255,255,255,.16);background:none;color:inherit;font:inherit;cursor:pointer;padding:0 16px}'
   +'.xp-acts{display:flex;gap:8px}.xp-vac{display:flex;align-items:center;gap:10px;font-size:13px}.xp-vac i{width:10px;height:10px;border-radius:50%;flex:none;background:#7d8590}.xp-vac b{font-weight:600}.xp-vac span{color:var(--secondary-text-color,#9aa3ad)}.xp-vac.err span{color:var(--roc-alert-c,#ff7a6e)}'
-  +'.xp-hint{font-size:12px;color:var(--secondary-text-color,#9aa3ad)}';
+  +'.xp-hint{font-size:12px;color:var(--secondary-text-color,#9aa3ad)}'
+  // 7.8.0: the AnyVac link, the vacuums' role and buttons, the job, warnings
+  +'.xp-open{display:inline-flex;align-items:center;gap:6px;min-height:36px;margin-left:auto;margin-right:4px;padding:0 12px;border-radius:18px;border:1px solid rgba(255,255,255,.16);background:none;color:inherit;font:inherit;font-size:13px;cursor:pointer}.xp-open ha-icon{--mdc-icon-size:18px}'
+  +'.xp-vac{min-height:28px}.xp-vac span{flex:1;min-width:0}.xp-role{font-style:normal;font-size:11px;padding:2px 8px;border-radius:10px;background:rgba(255,255,255,.08);color:var(--secondary-text-color,#9aa3ad);white-space:nowrap}'
+  +'.xp-vbs{display:flex;gap:6px;flex:none!important}.xp-vb{width:36px;height:36px;border-radius:50%;border:1px solid rgba(255,255,255,.16);background:none;color:inherit;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}.xp-vb:disabled{opacity:.35;cursor:default}.xp-vb ha-icon{--mdc-icon-size:20px}'
+  +'.xp-vac.pick{cursor:pointer;border-radius:10px;padding:2px 6px;margin:0 -6px;border:1px solid transparent}.xp-vac.pick.on{border-color:#03a9f4;background:rgba(3,169,244,.08)}'
+  +'.xp-job{font-size:13px}.xp-hint.warn{color:var(--roc-alert-c,#ff7a6e)}.xp-stop{flex:1;border-color:rgba(255,122,110,.5)}'
+  +'.roc-xp button:focus-visible,.roc-xp .xp-vac.pick:focus-visible{outline:2px solid var(--primary-color,#03a9f4);outline-offset:2px}';
 // one bottom panel at a time for the lights and cleaning lenses (the house panel has its own)
 function rocXpOpen(card,kind){
   if(!card||!card._hass)return;
@@ -191,7 +216,13 @@ function rocXpOpen(card,kind){
   const bd=document.createElement('div');bd.className='roc-xp-bd';bd.addEventListener('click',function(){rocXpClose(card);});
   const el=document.createElement('div');el.className='roc-xp';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');
   const ttl=kind==='lights'?T('house_l'):T('house_c');el.setAttribute('aria-label',kind==='lights'?rocLcT(lang,'house_l'):rocLcT(lang,'house_c'));
-  el.innerHTML='<style>'+ROC_XP_CSS+'</style><div class="xp-hd"><h3>'+ttl+'</h3><button class="xp-x" data-xp="close" aria-label="'+T('close')+'">×</button></div><div data-xp-body style="display:flex;flex-direction:column;gap:14px"></div>';
+  // 7.8.0: the cleaning panel links to the vacuums' own dashboard (floorplan.clean_dashboard)
+  const def0=rocFpCfg(card._config,card._roomIdx)||{},dash=kind==='cleaning'&&typeof def0.clean_dashboard==='string'&&def0.clean_dashboard.trim()?def0.clean_dashboard.trim():'';
+  const openT=dash?T(rocCleanKind(card,def0)==='anyvac'?'open_av':'open_dash'):'';
+  el.innerHTML='<style>'+ROC_XP_CSS+'</style><div class="xp-hd"><h3>'+ttl+'</h3>'+(dash?'<button class="xp-open" data-xp="open" title="'+openT+'"><ha-icon icon="mdi:open-in-new"></ha-icon><span>'+openT+'</span></button>':'')
+    +'<button class="xp-x" data-xp="close" aria-label="'+T('close')+'">×</button></div><div data-xp-body style="display:flex;flex-direction:column;gap:14px"></div>';
+  // a vacuum row that picks who cleans the queue is a radio: Enter / Space choose it
+  el.addEventListener('keydown',function(e){const t=e.target;if((e.key==='Enter'||e.key===' ')&&t&&t.getAttribute&&t.getAttribute('data-xp')==='vtarget'){e.preventDefault();t.click();}});
   el.addEventListener('click',function(e){
     const b=e.target.closest&&e.target.closest('[data-xp]');if(!b)return;
     const k=b.getAttribute('data-xp'),P=card._xp;if(!P)return;
@@ -199,9 +230,21 @@ function rocXpOpen(card,kind){
     else if(k==='alloff'){const ids=P.lit||[];card._confirm(rocLcT(lang,'off_q')).then(function(ok){if(ok)rocLcOff(card,ids);});}
     else if(k==='lroom'){const i=+b.getAttribute('data-v'),r=P.rooms[i];rocXpClose(card);if(r)rocLcOpen(card,{entities:r.lights,name:r.name,room:r.card&&r.card.id});}
     else if(k==='mode'){P.mode=b.getAttribute('data-v');P.sig='';rocXpUpdate(card);}
-    else if(k==='q')card._hass.callService('anyvac','select_rooms',{rooms:[b.getAttribute('data-v')],mode:'toggle'});
-    else if(k==='clear')card._hass.callService('anyvac','select_rooms',{rooms:[],mode:'clear'});
-    else if(k==='go'&&P.sel&&P.sel.length)card._hass.callService('anyvac','clean',{rooms:P.sel.slice(),mode:P.mode});
+    else{
+      // the cleaning panel (7.8.0: plain vacuums, AnyVac's job, the link)
+      const dv=rocFpCfg(card._config,card._roomIdx)||{},plainK=rocCleanKind(card,dv)==='plain',e=b.getAttribute('data-e');
+      P.err='';
+      if(k==='q')rocCleanCall(card,'anyvac','select_rooms',{rooms:[b.getAttribute('data-v')],mode:'toggle'});
+      else if(k==='pq')rocCleanToggle(card,b.getAttribute('data-v'));
+      else if(k==='clear'){if(plainK){card._cleanSel=[];rocCleanRefresh(card);}else rocCleanCall(card,'anyvac','select_rooms',{rooms:[],mode:'clear'});}
+      else if(k==='go'&&P.sel&&P.sel.length)rocCleanStart(card,plainK?{areas:P.sel.slice()}:{rooms:P.sel.slice(),mode:P.mode});
+      else if(k==='cancel')card._confirm(rocLcT(lang,'job_cancel_q')).then(function(ok){if(ok)rocCleanCall(card,'anyvac','cancel',{});});
+      else if(k==='open'){const u=String(dv.clean_dashboard||'');rocXpClose(card);if(u)card._execAct(/^https?:/i.test(u)?{action:'url',url_path:u}:{action:'navigate',navigation_path:u});}
+      else if(k==='vtarget'&&e){card._cleanVac=e;P.sig='';rocXpUpdate(card);}
+      else if(k==='vstart'&&e)rocCleanCall(card,'vacuum','start',{},{entity_id:e});
+      else if(k==='vpause'&&e)rocCleanCall(card,'vacuum','pause',{},{entity_id:e});
+      else if(k==='vdock'&&e)rocCleanCall(card,'vacuum','return_to_base',{},{entity_id:e});
+    }
   });
   wrap.appendChild(bd);wrap.appendChild(el);
   const def=rocFpCfg(card._config,card._roomIdx)||{};
@@ -214,8 +257,147 @@ function rocXpClose(card){
   const P=card&&card._xp;if(!P)return;
   if(P.el&&P.el.parentNode)P.el.parentNode.removeChild(P.el);
   if(P.bd&&P.bd.parentNode)P.bd.parentNode.removeChild(P.bd);
+  clearTimeout(P.planT);
   card._xp=null;
   if(card._xpKey){document.removeEventListener('keydown',card._xpKey);card._xpKey=null;}
+}
+// ---- 7.8.0: cleaning with AnyVac, or with plain vacuum entities -------------------------------
+// With AnyVac (its map sensors) every clean goes through AnyVac's planner: the card sends the
+// rooms and the mode, AnyVac picks the vacuums by their roles (AnyVac 1.66), shows its plan and
+// runs the job. While a job runs, new rooms join it (anyvac.edit_job) — a second anyvac.clean
+// would replace the job. Without AnyVac, `floorplan.vacuums` may list plain `vacuum.*` entities:
+// a room cleans by its Home Assistant area (vacuum.clean_area, the segment-to-area mapping lives
+// in the vacuum's settings in HA), and each vacuum has start / pause / dock.
+const ROC_VAC_F={pause:4,home:16,start:8192,area:16384};
+function rocVacHas(st,f){return!!st&&((Number(st.attributes&&st.attributes.supported_features)||0)&ROC_VAC_F[f])!==0;}
+// the plain vacuum entities of a plan (floorplan.vacuums entries in the vacuum domain)
+function rocPlainVacs(def){
+  const l=def&&Array.isArray(def.vacuums)?def.vacuums:[];
+  return l.map(function(x){return x&&typeof x==='object'?x.entity:x;}).filter(function(x,i,a){return typeof x==='string'&&x.indexOf('vacuum.')===0&&a.indexOf(x)===i;});
+}
+// how this plan cleans: 'anyvac' (its AnyVac maps), 'plain' (vacuum entities only) or ''
+function rocCleanKind(card,def){return rocAvSensors(card,def).length?'anyvac':(rocPlainVacs(def).length?'plain':'');}
+// The Home Assistant area of a plan room: its own `area`; else the area of its name, or of its card
+// room (that room's area_match, name, id) — an area's name, alias or id, diacritics and case do not
+// matter ("Ložnice" = "loznice"). '' when none fits.
+function rocNorm(s){return String(s==null?'':s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();}
+function rocCleanArea(hass,cfg,name,cAll){
+  if(cfg&&typeof cfg.area==='string'&&cfg.area.trim())return cfg.area.trim();
+  const rooms=cAll&&Array.isArray(cAll.rooms)?cAll.rooms:[];
+  const cr=cfg&&cfg.room!=null&&cfg.room!==''?rooms.find(function(r){return r&&String(r.id)===String(cfg.room);}):null;
+  const A=(hass&&hass.areas)||{},want=[cfg&&cfg.name,name].concat(cr?rocAsArr(cr.area_match).concat([cr.name,cr.id]):[]).filter(function(x){return x!=null&&x!=='';}).map(rocNorm).filter(Boolean);
+  if(!want.length)return'';
+  for(const id in A){
+    const a=A[id]||{},names=[a.name,id.replace(/_/g,' ')].concat(Array.isArray(a.aliases)?a.aliases:[]).map(rocNorm);
+    if(names.some(function(n){return n&&want.indexOf(n)>=0;}))return id;
+  }
+  return'';
+}
+function rocAreaName(hass,id){const a=hass&&hass.areas&&hass.areas[id];return(a&&a.name)||id;}
+// a vacuum's battery: its own attribute, else the battery sensor of its device
+const ROC_BAT_CACHE=new WeakMap();
+function rocVacBattery(hass,id){
+  const S=(hass&&hass.states)||{},st=S[id],a=st&&st.attributes;
+  if(a&&isFinite(rocHcNum(a.battery_level)))return rocHcNum(a.battery_level);
+  const E=hass&&hass.entities;if(!E||typeof E!=='object')return NaN;
+  let m=ROC_BAT_CACHE.get(E);if(!m){m={};ROC_BAT_CACHE.set(E,m);}
+  if(!(id in m)){
+    const dev=E[id]&&E[id].device_id;m[id]='';
+    if(dev)for(const x in E){if(x.indexOf('sensor.')===0&&E[x]&&E[x].device_id===dev&&S[x]&&S[x].attributes&&S[x].attributes.device_class==='battery'){m[id]=x;break;}}
+  }
+  const b=m[id]&&S[m[id]];return b?rocHcNum(b.state):NaN;
+}
+// The vacuum entity of an AnyVac map sensor: the device whose identifiers carry the map's duid
+const ROC_DUID_CACHE=new WeakMap();
+function rocAvVacOf(hass,sensorId){
+  const S=(hass&&hass.states)||{},a=S[sensorId]&&S[sensorId].attributes,duid=a&&a.duid?String(a.duid):'';
+  const E=hass&&hass.entities,D=hass&&hass.devices;if(!duid||!E||!D)return'';
+  let m=ROC_DUID_CACHE.get(E);
+  if(!m){
+    m={};ROC_DUID_CACHE.set(E,m);
+    for(const x in E){
+      if(x.indexOf('vacuum.')!==0||!E[x]||!E[x].device_id)continue;
+      const d=D[E[x].device_id],ids=d&&Array.isArray(d.identifiers)?d.identifiers:[];
+      ids.forEach(function(p){if(Array.isArray(p)&&p[1]!=null&&!(String(p[1]) in m))m[String(p[1])]=x;});
+    }
+  }
+  return m[duid]||'';
+}
+// the running AnyVac job (job_progress v2), from any of the plan's maps; null when none
+function rocAvJob(S,ids){for(const id of ids){const a=S[id]&&S[id].attributes,j=a&&a.job_progress;if(j&&j.active)return j;}return null;}
+// a clock time `min` minutes from now
+function rocAtTime(lang,min){const d=new Date(Date.now()+min*60000);try{return d.toLocaleTimeString(lang,{hour:'2-digit',minute:'2-digit'});}catch(_){return d.getHours()+':'+String(d.getMinutes()).padStart(2,'0');}}
+function rocIsoTime(lang,iso){const t=Date.parse(iso);return isFinite(t)?rocAtTime(lang,(t-Date.now())/60000):'';}
+function rocVacName(S,id){return String((S[id]&&S[id].attributes&&S[id].attributes.friendly_name)||id);}
+function rocCleanCall(card,d,s,data,target){
+  const P=card._xp;
+  try{
+    const pr=card._hass.callService(d,s,data,target);
+    if(pr&&pr.catch)pr.catch(function(e){console.warn('[room-overlay-card] '+d+'.'+s,e);if(card._xp===P&&P){P.err=String((e&&e.message)||e);P.sig='';rocXpUpdate(card);}});
+  }catch(e){console.warn('[room-overlay-card] '+d+'.'+s,e);}
+}
+// "clean these rooms": AnyVac's planner (into the running job, if one runs), else vacuum.clean_area
+// on the plan's vacuum that can (the one chosen in the panel first)
+function rocCleanStart(card,o){
+  const def=rocFpCfg(card._config,card._roomIdx)||{},S=card._hass.states;
+  if(rocCleanKind(card,def)==='anyvac'){
+    const rooms=(o.rooms||[]).map(String).filter(Boolean);if(!rooms.length)return;
+    const md=['dry','wet','both'].indexOf(o.mode)>=0?o.mode:(['dry','wet','both'].indexOf(def.clean_mode)>=0?def.clean_mode:'dry');
+    if(rocAvJob(S,rocAvSensors(card,def)))rocCleanCall(card,'anyvac','edit_job',{add:rooms,mode:md});
+    else rocCleanCall(card,'anyvac','clean',{rooms:rooms,mode:md});
+    return;
+  }
+  const areas=(o.areas||[]).map(String).filter(Boolean);if(!areas.length)return;
+  const vac=rocPlainTarget(card,def);if(!vac)return;
+  rocCleanCall(card,'vacuum','clean_area',{cleaning_area_id:areas},{entity_id:vac});
+  card._cleanSel=(card._cleanSel||[]).filter(function(x){return areas.indexOf(x)<0;});
+  rocCleanRefresh(card);
+}
+// the plain vacuum that cleans areas: the one chosen in the panel, else the first that can
+function rocPlainTarget(card,def){
+  const S=(card._hass&&card._hass.states)||{},l=rocPlainVacs(def).filter(function(id){return rocVacHas(S[id],'area');});
+  return card._cleanVac&&l.indexOf(card._cleanVac)>=0?card._cleanVac:(l[0]||'');
+}
+// the card's own queue of areas (plain vacuums; AnyVac keeps its shared selection itself)
+function rocCleanToggle(card,area){
+  if(!area)return;
+  const l=(card._cleanSel||[]).slice(),i=l.indexOf(area);
+  if(i>=0)l.splice(i,1);else l.push(area);
+  card._cleanSel=l;rocCleanRefresh(card);
+}
+function rocCleanRefresh(card){
+  if(card._fpInst&&card._fpInst.setHass)try{card._fpInst.setHass(card._hass);}catch(_){}
+  if(card._xp){card._xp.sig='';rocXpUpdate(card);}
+  try{rocFpDockUpdate(card);}catch(_){}
+}
+// {action: clean-now | clean-queue} from the floor plan (7.8.0)
+function rocCleanExec(card,a){
+  if(a.action==='clean-queue')rocCleanToggle(card,a.area?String(a.area):'');
+  else rocCleanStart(card,{rooms:a.rooms,areas:a.areas,mode:a.mode});
+}
+// What the floor plan asks the card about cleaning (passed to the view as `clean`)
+function rocCleanHooks(card,def){
+  return{
+    plain:function(){return rocCleanKind(card,rocFpCfg(card._config,card._roomIdx)||def||{})==='plain';},
+    area:function(cfg,name){return rocCleanArea(card._hass,cfg,name,card._config);},
+    sel:function(){return(card._cleanSel||[]).slice();}
+  };
+}
+// AnyVac's plan for the queue (anyvac.plan, a response-only service), fetched when the queue,
+// the mode or a vacuum's role changes; the panel shows who vacuums and mops what, and when done
+function rocAvPlanFetch(card,P,rooms,mode,roles){
+  const sig=JSON.stringify([rooms.slice().sort(),mode,roles]);
+  if(P.planSig===sig)return;
+  P.planSig=sig;P.plan=null;P.planErr='';clearTimeout(P.planT);
+  if(!rooms.length)return;
+  P.planT=setTimeout(function(){
+    const h=card._hass;if(!h||card._xp!==P)return;
+    let pr;try{pr=h.callService('anyvac','plan',{rooms:rooms,mode:mode},undefined,false,true);}catch(e){pr=Promise.reject(e);}
+    Promise.resolve(pr).then(function(r){
+      if(card._xp!==P||P.planSig!==sig)return;
+      const res=r&&r.response;P.plan=res&&res.plan&&typeof res.plan==='object'?res.plan:{};P.sig='';rocXpUpdate(card);
+    },function(e){if(card._xp!==P||P.planSig!==sig)return;P.planErr=String((e&&e.message)||e);P.sig='';rocXpUpdate(card);});
+  },350);
 }
 // AnyVac: the map sensors of the plan and the shared selection (room names on the map)
 function rocAvSensors(card,def){return typeof card._sigAnyvac==='function'?card._sigAnyvac(def||{}):[];}
@@ -242,33 +424,124 @@ function rocXpUpdate(card){
     P.lit=lit;
     h='<div class="xp-acts"><button class="xp-go" data-xp="alloff"'+(lit.length?'':' disabled')+'>'+T('all_off')+'</button></div>'
       +'<div class="xp-lbl">'+T('rooms')+'</div><div class="xp-rooms">'+cells+'</div>';
-  }else{
-    const ids=rocAvSensors(card,def),sel=rocAvSel(S,ids);
-    const vc=Array.isArray(def.vacuums)?def.vacuums:[];
-    const vac=ids.map(function(id){
-      const st=S[id],a=(st&&st.attributes)||{},e=vc.find(function(x){return x&&typeof x==='object'&&x.entity===id;})||{};
-      const err=a.vacuum_error||(a.dock_status&&a.dock_status.dock_error)||'';
-      const ss=String(a.status_state||'');let txt=ss?rocLcT(lang,'st_'+ss.replace(/[^a-z_]/gi,'_').toLowerCase()):'';if(txt.indexOf('st_')===0)txt=ss;
-      if(a.in_cleaning&&a.vacuum_room_name)txt=rocLcT(lang,'cleaning_in',{r:a.vacuum_room_name});
-      const bat=rocHcNum(a.battery);
-      const vcol=e.color||(card._fpInst&&card._fpInst._vacColors?card._fpInst._vacColors(id).robot:''); // the robot's colour on the plan
-      return'<div class="xp-vac'+(err?' err':'')+'"><i style="'+(vcol?'background:'+rocHcEsc(vcol):'')+'"></i><b>'+rocHcEsc(rocAvName(st,id))+'</b><span>'+rocHcEsc([err?String(err):txt,isFinite(bat)?rocLcT(lang,'bat',{n:Math.round(bat)}):''].filter(Boolean).join(' · '))+'</span></div>';
-    }).join('');
+  }else h=rocXpCleanBody(card,P,def,rooms);
+  if(h!==P.sig){P.el.querySelector('[data-xp-body]').innerHTML=h;P.sig=h;}
+}
+// The cleaning lens's panel (7.4.0; 7.8.0: AnyVac's plan and job, plain vacuums, the AnyVac link)
+function rocXpCleanBody(card,P,def,rooms){
+  const S=card._hass.states,lang=P.lang,T=function(k,v){return rocHcEsc(rocLcT(lang,k,v));};
+  const kind=rocCleanKind(card,def),ids=rocAvSensors(card,def),plain=rocPlainVacs(def);
+  const vc=Array.isArray(def.vacuums)?def.vacuums:[];
+  const colorOf=function(id){const e=vc.find(function(x){return x&&typeof x==='object'&&x.entity===id;})||{};return e.color||(card._fpInst&&card._fpInst._vacColors?card._fpInst._vacColors(id).robot:'');};
+  const stTxt=function(ss){let t=ss?rocLcT(lang,'st_'+String(ss).replace(/[^a-z_]/gi,'_').toLowerCase()):'';if(t.indexOf('st_')===0)t=String(ss);return t;};
+  const ago=function(t){const ms=Date.now()-Date.parse(t);if(!isFinite(ms)||ms<0)return'';const m=Math.round(ms/60000);return m<60?Math.max(1,m)+' min':(m<2880?Math.round(m/60)+' h':Math.round(m/1440)+' d');};
+  const job=kind==='anyvac'?rocAvJob(S,ids):null;
+  let h='';
+  // the vacuums: AnyVac's (state, battery, role) and plain ones (state, battery, start / pause / dock)
+  const avRows=ids.map(function(id){
+    const st=S[id],a=(st&&st.attributes)||{};
+    const err=a.vacuum_error||(a.dock_status&&a.dock_status.dock_error)||'';
+    let txt=stTxt(a.status_state);
+    if(a.in_cleaning&&a.vacuum_room_name)txt=rocLcT(lang,'cleaning_in',{r:a.vacuum_room_name});
+    const bat=rocHcNum(a.battery),re=a.role_effective&&typeof a.role_effective==='object'?a.role_effective:null;
+    const role=re?(re.dry&&re.wet?'role_both':(re.wet?'role_wet':(re.dry?'role_dry':''))):'';
+    const col=colorOf(id);
+    return'<div class="xp-vac'+(err?' err':'')+'"><i style="'+(col?'background:'+rocHcEsc(col):'')+'"></i><b>'+rocHcEsc(rocAvName(st,id))+'</b><span>'+rocHcEsc([err?String(err):txt,isFinite(bat)?rocLcT(lang,'bat',{n:Math.round(bat)}):''].filter(Boolean).join(' · '))+'</span>'
+      +(role?'<em class="xp-role">'+T(role)+'</em>':'')+'</div>';
+  });
+  const tgt=kind==='plain'?rocPlainTarget(card,def):'';
+  const areaVacs=plain.filter(function(id){return rocVacHas(S[id],'area');});
+  const plRows=plain.map(function(id){
+    const st=S[id],s=st?st.state:'';
+    const bat=rocVacBattery(card._hass,id),col=colorOf(id),run=s==='cleaning',err=s==='error';
+    const btn=function(k,ic,lab,dis){return'<button class="xp-vb" data-xp="'+k+'" data-e="'+rocHcEsc(id)+'" aria-label="'+T(lab)+'" title="'+T(lab)+'"'+(dis?' disabled':'')+'><ha-icon icon="'+ic+'"></ha-icon></button>';};
+    let b='';
+    if(run&&rocVacHas(st,'pause'))b+=btn('vpause','mdi:pause','v_pause');
+    else if(rocVacHas(st,'start'))b+=btn('vstart','mdi:play',s==='paused'?'v_resume':'v_start',!st);
+    if(rocVacHas(st,'home'))b+=btn('vdock','mdi:home-import-outline','v_dock',!st||s==='docked');
+    const pick=kind==='plain'&&areaVacs.length>1&&areaVacs.indexOf(id)>=0;
+    return'<div class="xp-vac'+(err?' err':'')+(pick?' pick':'')+(pick&&tgt===id?' on':'')+'"'+(pick?' data-xp="vtarget" data-e="'+rocHcEsc(id)+'" role="radio" aria-checked="'+(tgt===id)+'" tabindex="0" title="'+T('v_target')+'"':'')+'><i style="'+(col?'background:'+rocHcEsc(col):'')+'"></i><b>'+rocHcEsc(rocVacName(S,id))+'</b><span>'+rocHcEsc([stTxt(s)||'—',isFinite(bat)?rocLcT(lang,'bat',{n:Math.round(bat)}):''].filter(Boolean).join(' · '))+'</span><span class="xp-vbs">'+b+'</span></div>';
+  });
+  const allRows=avRows.concat(plRows);
+  if(allRows.length)h+='<div class="xp-lbl">'+T('vacuums')+'</div><div style="display:flex;flex-direction:column;gap:8px;margin-top:8px">'+allRows.join('')+'</div>';
+  // the running job: what is done, who is where, when it ends; stop it
+  if(job){
+    const jl=[];
+    const qs=job.queues&&typeof job.queues==='object'?job.queues:{};
+    Object.keys(qs).forEach(function(vac){
+      const q=qs[vac]||{},items=Array.isArray(q.items)?q.items:[];
+      const act=items.find(function(it){return it&&(it.state==='active'||it.state==='sent');}),next=items.find(function(it){return it&&it.state==='queued';});
+      const blk=items.filter(function(it){return it&&it.state==='blocked';});
+      const kindT=function(it){return rocLcT(lang,it.kind==='wet'?'wet':'dry');};
+      const roomT=function(it){return String(it.room||(Array.isArray(it.rooms)?it.rooms.join(', '):''));};
+      const parts=[];
+      if(q.robot_error)parts.push(String(q.robot_error));
+      if(act)parts.push(roomT(act)+' · '+kindT(act)+(isFinite(rocHcNum(act.pct))?' '+Math.round(rocHcNum(act.pct))+' %':''));
+      if(next)parts.push(act?rocLcT(lang,'q_next',{r:roomT(next)}):roomT(next)+' · '+kindT(next)+(Array.isArray(next.waits_for)&&next.waits_for.length?' · '+rocLcT(lang,'q_waits',{v:next.waits_for.map(function(x){return rocVacName(S,x);}).join(', ')}):''));
+      if(!act&&!next&&!blk.length)return;
+      blk.forEach(function(it){parts.push(rocLcT(lang,'q_blocked',{r:roomT(it)+(it.reason?' ('+it.reason+')':'')}));});
+      const sid=ids.find(function(x){return rocAvVacOf(card._hass,x)===vac;}),col=sid?colorOf(sid):'';
+      jl.push('<div class="xp-vac'+(q.robot_error?' err':'')+'"><i style="'+(col?'background:'+rocHcEsc(col):'')+'"></i><b>'+rocHcEsc(rocVacName(S,vac))+'</b><span>'+rocHcEsc(parts.join(' · ')||rocLcT(lang,'q_idle'))+'</span></div>');
+    });
+    const fin=job.finish_at?rocIsoTime(lang,job.finish_at):'';
+    h+='<div class="xp-lbl">'+T('job')+'</div><div class="xp-job"><b>'+T('job_sum',{d:rocHcNum(job.passes_done)||0,n:rocHcNum(job.passes_total)||0,t:fin||'—'})+'</b></div>'
+      +(jl.length?'<div style="display:flex;flex-direction:column;gap:8px">'+jl.join('')+'</div>':'')
+      +(Array.isArray(job.warnings)&&job.warnings.length?'<div class="xp-hint warn">'+job.warnings.map(function(x){return rocHcEsc(String(x));}).join('<br>')+'</div>':'')
+      +'<div class="xp-acts"><button class="xp-sec xp-stop" data-xp="cancel">'+T('job_cancel')+'</button></div>';
+  }
+  let n=0,cells='';
+  if(kind==='anyvac'){
+    const sel=rocAvSel(S,ids);
     const av=rooms.map(function(r){const x=r.cfg.anyvac_room?rocAvRoom(S,ids,r.cfg.anyvac_room):null;return x&&x.name?{r:r,x:x}:null;}).filter(Boolean);
     P.sel=av.filter(function(o){return sel.indexOf(String(o.x.name))>=0;}).map(function(o){return String(o.x.name);});
-    const ago=function(t){const ms=Date.now()-Date.parse(t);if(!isFinite(ms)||ms<0)return'';const m=Math.round(ms/60000);return m<60?Math.max(1,m)+' min':(m<2880?Math.round(m/60)+' h':Math.round(m/1440)+' d');};
-    const cells=av.map(function(o){
+    cells=av.map(function(o){
       const q=sel.indexOf(String(o.x.name))>=0,lt=[o.x.last_dry?rocLcT(lang,'dry')+' '+ago(o.x.last_dry):'',o.x.last_wet?rocLcT(lang,'wet')+' '+ago(o.x.last_wet):''].filter(function(v){return v&&!/ $/.test(v);}).join(' · ');
       return'<button class="xp-room'+(q?' q':'')+'" data-xp="q" data-v="'+rocHcEsc(o.x.name)+'" aria-pressed="'+q+'"><span class="n">'+rocHcEsc(o.r.name)+'</span><span class="s"><i></i>'+rocHcEsc(lt||'—')+'</span></button>';
     }).join('');
-    const n=P.sel.length;
-    h=(vac?'<div class="xp-lbl">'+T('vacuums')+'</div><div style="display:flex;flex-direction:column;gap:8px;margin-top:8px">'+vac+'</div>':'')
-      +'<div class="xp-lbl">'+T('mode')+'</div><div class="xp-modes" style="margin-top:8px">'+['dry','wet','both'].map(function(m){return'<button data-xp="mode" data-v="'+m+'"'+(P.mode===m?' class="on" aria-pressed="true"':' aria-pressed="false"')+'>'+T(m)+'</button>';}).join('')+'</div>'
-      +'<div class="xp-lbl">'+T('queue')+'</div><div class="xp-rooms">'+cells+'</div>'
-      +(n?'':'<div class="xp-hint">'+T('nothing')+'</div>')
-      +'<div class="xp-acts"><button class="xp-go" data-xp="go"'+(n?'':' disabled')+'>'+(n===1?T('start1'):T('start',{n:n}))+'</button>'+(n?'<button class="xp-sec" data-xp="clear">'+T('clear')+'</button>':'')+'</div>';
+    n=P.sel.length;
+    h+='<div class="xp-lbl">'+T('mode')+'</div><div class="xp-modes" style="margin-top:8px">'+['dry','wet','both'].map(function(m){return'<button data-xp="mode" data-v="'+m+'"'+(P.mode===m?' class="on" aria-pressed="true"':' aria-pressed="false"')+'>'+T(m)+'</button>';}).join('')+'</div>';
+  }else if(kind==='plain'){
+    const sel=card._cleanSel||[];
+    const pr=rooms.map(function(r){const ar=rocCleanArea(card._hass,r.cfg,r.name,card._config);return ar?{r:r,a:ar}:null;}).filter(Boolean);
+    P.sel=sel.filter(function(a){return pr.some(function(o){return o.a===a;});});
+    cells=pr.map(function(o){
+      const q=sel.indexOf(o.a)>=0;
+      return'<button class="xp-room'+(q?' q':'')+'" data-xp="pq" data-v="'+rocHcEsc(o.a)+'" aria-pressed="'+q+'"><span class="n">'+rocHcEsc(o.r.name)+'</span><span class="s"><i></i>'+rocHcEsc(rocAreaName(card._hass,o.a))+'</span></button>';
+    }).join('');
+    n=P.sel.length;
+    if(!pr.length)h+='<div class="xp-hint">'+T('area_hint')+'</div>';
+    if(!areaVacs.length)h+='<div class="xp-hint warn">'+T('no_area_vac')+'</div>';
   }
-  if(h!==P.sig){P.el.querySelector('[data-xp-body]').innerHTML=h;P.sig=h;}
+  if(kind){
+    h+='<div class="xp-lbl">'+T('queue')+'</div><div class="xp-rooms">'+cells+'</div>';
+    // AnyVac's plan for the queue: who vacuums and mops which room, about how long
+    if(kind==='anyvac'&&n&&!job){
+      const roles=ids.map(function(id){const a=S[id]&&S[id].attributes;return a&&a.role_effective?[a.role_effective.dry?1:0,a.role_effective.wet?1:0]:null;});
+      rocAvPlanFetch(card,P,P.sel,P.mode,roles);
+      let ph='';
+      if(P.planErr)ph='<div class="xp-hint warn">'+T('plan_err',{e:P.planErr})+'</div>';
+      else if(!P.plan)ph='<div class="xp-hint">'+T('plan_wait')+'</div>';
+      else{
+        const pl=P.plan,need=P.mode==='both'?['dry','wet']:[P.mode],miss=[];
+        need.forEach(function(k){
+          const as=pl[k]&&typeof pl[k]==='object'?pl[k]:{},got=[];
+          Object.keys(as).forEach(function(vac){const rs=Array.isArray(as[vac])?as[vac]:[];if(!rs.length)return;rs.forEach(function(x){got.push(String(x));});
+            const sid=ids.find(function(x){return rocAvVacOf(card._hass,x)===vac;}),col=sid?colorOf(sid):'';
+            ph+='<div class="xp-vac"><i style="'+(col?'background:'+rocHcEsc(col):'')+'"></i><b>'+T(k)+'</b><span>'+rocHcEsc(rocVacName(S,vac)+' · '+rs.join(', '))+'</span></div>';});
+          P.sel.forEach(function(x){if(got.indexOf(x)<0&&miss.indexOf(x)<0)miss.push(x);});
+        });
+        if(isFinite(rocHcNum(pl.eta_min)))ph+='<div class="xp-hint">'+T('plan_eta',{n:Math.round(rocHcNum(pl.eta_min)),t:rocAtTime(lang,rocHcNum(pl.eta_min))})+'</div>';
+        if(miss.length)ph+='<div class="xp-hint warn">'+T('plan_none',{r:miss.join(', ')})+'</div>';
+      }
+      h+='<div class="xp-lbl">'+T('plan')+'</div><div style="display:flex;flex-direction:column;gap:8px;margin-top:8px">'+ph+'</div>';
+    }
+    if(!n)h+='<div class="xp-hint">'+T('nothing')+'</div>';
+    const goT=job?(n===1?T('add1'):T('add',{n:n})):(n===1?T('start1'):T('start',{n:n}));
+    const noVac=kind==='plain'&&!areaVacs.length;
+    h+='<div class="xp-acts"><button class="xp-go" data-xp="go"'+(n&&!noVac?'':' disabled')+'>'+goT+'</button>'+(n?'<button class="xp-sec" data-xp="clear">'+T('clear')+'</button>':'')+'</div>';
+  }
+  if(P.err)h+='<div class="xp-hint warn" role="alert">'+T('err',{e:P.err})+'</div>';
+  return h;
 }
 // ---- dock badges of the lights and cleaning lenses ----
 function rocFpLensBadges(card,def,lang){
@@ -283,7 +556,12 @@ function rocFpLensBadges(card,def,lang){
     if(a.vacuum_error||(a.dock_status&&a.dock_status.dock_error))err=true;
     if(a.in_cleaning){run++;const r=Array.isArray(a.rooms)?a.rooms.find(function(x){return x&&x.name===a.vacuum_room_name;}):null;const p=r?rocHcNum(r.progress_pct):NaN;if(isFinite(p))prog=Math.max(prog,p);}
   });
-  const q=rocAvSel(S,ids).length;
+  let q=rocAvSel(S,ids).length;
+  // 7.8.0: plain vacuums — how many clean, an error, the card's own queue
+  if(!ids.length){
+    rocPlainVacs(def).forEach(function(id){const st=S[id];if(!st)return;if(st.state==='error')err=true;if(st.state==='cleaning')run++;});
+    q=(card._cleanSel||[]).length;
+  }
   out.cleaning={badge:err?{t:'!',c:'var(--roc-alert-c)'}:(run?{t:String(run),c:''}:(q?{t:String(q),c:'#03a9f4'}:null)),active:run>0,ring:run&&prog>=0?prog:-1,
     title:rocLcT(lang,'lens_cleaning')+' · '+(err?rocLcT(lang,'c_err'):(run?rocLcT(lang,'c_run',{n:run}):(q?rocLcT(lang,'c_q',{n:q}):'—')))};
   return out;

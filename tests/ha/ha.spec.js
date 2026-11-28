@@ -223,6 +223,8 @@ test('v6.44.0: the Properties form with real Home Assistant data — entity pick
     return{ent:S.work.icons.slice(-1)[0].entity,hint:f.querySelector('.pf-sub').textContent,state:S.hass.states['sun.sun'].state};});
   expect(b.ent).toBe('sun.sun');expect(b.hint).toContain(b.state);
   // HA's own icon list (/static/mdi/iconList.json): search by keyword, icons render
+  // (7.7.0: the icon is in the element's Look group)
+  await page.evaluate(()=>{const S=customElements.get('room-overlay-card')._rocStudio.Studio.current;S._propsOpen.add('look');S._syncProps(true);});
   const ic=PF+' .pf-field[data-key="icon"] input';
   await page.click(ic);await page.fill(ic,'couch');await page.waitForTimeout(1500);
   const c=await page.evaluate(()=>{const S=customElements.get('room-overlay-card')._rocStudio.Studio.current;const f=S._propsPane.querySelector('.pf-field[data-key="icon"]');

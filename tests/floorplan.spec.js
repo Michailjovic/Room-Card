@@ -240,6 +240,28 @@ test('v6.50.0: the clean button starts AnyVac; the studio aligns a vacuum from a
   expect(await page.evaluate(SG=>eval(SG)._card.shadowRoot.querySelector('[data-rfp-rhead="0"] circle').getAttribute('stroke'),SG)).toBe('#e11d48');
 });
 
+test('7.8.0: without AnyVac a plain vacuum cleans the queued rooms by their Home Assistant area',async({page})=>{
+  await page.goto(base+'/?plainvac=1');await plan(page);
+  await page.evaluate(()=>window.__h.card._execAct({action:'fp-lens',lens:'cleaning'}));
+  await page.waitForFunction(()=>window.__h.card._fpInst&&window.__h.card._fpInst.o.lens==='cleaning');
+  // the kitchen's card room has area_match: Kitchen → the area kitchen; a tap queues it in the card
+  const at=await page.evaluate(()=>{const v=window.__h.card._fpInst,r=v.M.rooms[3],l=v.toLocal(r.pole[0],r.pole[1],0),b=v.svg.getBoundingClientRect();return{x:b.left+l[0]*b.width/v.W,y:b.top+l[1]*b.height/v.H};});
+  await page.evaluate(()=>{window.__calls.length=0;});
+  await page.mouse.click(at.x,at.y);
+  await page.waitForFunction(()=>(window.__h.card._cleanSel||[]).join()==='kitchen');
+  expect(await page.evaluate(()=>window.__calls.length)).toBe(0);
+  await page.evaluate(()=>window.__h.card._execAct({action:'fp-lens',lens:'cleaning'}));
+  await page.waitForFunction(()=>!!window.__h.card.shadowRoot.querySelector('.roc-xp [data-xp="go"]'));
+  expect(await page.evaluate(()=>window.__h.card.shadowRoot.querySelector('.roc-xp').textContent)).toMatch(/Robo/);
+  await page.evaluate(()=>window.__h.card.shadowRoot.querySelector('.roc-xp [data-xp="go"]').click());
+  expect(await page.evaluate(()=>window.__calls.map(c=>[c[0],c[1],JSON.stringify(c[2]),c[3]&&c[3].entity_id]))).toEqual([['vacuum','clean_area','{"cleaning_area_id":["kitchen"]}','vacuum.robo']]);
+  // the studio lists the plain vacuum in the Vacuums panel
+  await openStudio(page);
+  await page.evaluate(SG=>eval(SG)._fpVacuums(),SG);
+  await page.waitForFunction(SG=>!!eval(SG)._app.querySelector('input[data-fpvac="vacuum.robo"]'),SG);
+  expect(await page.evaluate(SG=>{const i=eval(SG)._app.querySelector('input[data-fpvac="vacuum.robo"]');return[i.checked,i.parentNode.textContent];},SG)).toEqual([true,'Robo — cleans by area']);
+});
+
 test('7.0.0-beta.4: the plan turns freely — a slider per layout profile, previews while dragged, one undo step',async({page})=>{
   await page.goto(base+'/');await plan(page);await openStudio(page);
   // the toolbar's turn button opens the rotation row

@@ -872,6 +872,24 @@ RocStudio.prototype._fpVacuums=function(){
       body.appendChild(rsEl('div',{class:'fpimp-row'},[rsEl('label',{class:'fpimp-opt'},[cb,rsEl('span',{text:nm}),rsEl('span',{class:'pf-sub',text:' — '+st})]),cc,mc]));
       rows.push({id:id,cb:cb,f:f,old:old,cc:cc,mc:mc});
     });
+    // 7.8.0: vacuums without AnyVac — a vacuum entity cleans a room by its Home Assistant area
+    // (vacuum.clean_area); one that has an AnyVac map is listed above as that map
+    const E=(self.hass&&self.hass.entities)||{},D=(self.hass&&self.hass.devices)||{},duids={};
+    ids.forEach(function(id){const a=S[id]&&S[id].attributes;if(a&&a.duid)duids[String(a.duid)]=1;});
+    const hasAv=function(v){const d=E[v]&&D[E[v].device_id];return!!(d&&Array.isArray(d.identifiers)&&d.identifiers.some(function(p){return Array.isArray(p)&&duids[String(p[1])];}));};
+    const plain=Object.keys(S).filter(function(v){return v.indexOf('vacuum.')===0&&(!hasAv(v)||(cur&&cur.indexOf(v)>=0));}).sort();
+    if(plain.length)body.appendChild(rsEl('p',{class:'pf-sub',text:self.t('fp_vacs_plain')}));
+    plain.forEach(function(id){
+      const old=Array.isArray(fp.vacuums)?fp.vacuums.find(function(x){return x&&typeof x==='object'&&x.entity===id;}):null;
+      const cb=rsEl('input',{type:'checkbox','data-fpvac':id});cb.checked=!!(cur&&cur.indexOf(id)>=0);
+      const area=((Number(S[id]&&S[id].attributes&&S[id].attributes.supported_features)||0)&16384)!==0;
+      const nm=String(((S[id]||{}).attributes||{}).friendly_name||id);
+      const cc=rsEl('input',{type:'color','data-fpvaccol':id+':color',title:self.t('fp_vac_color'),'aria-label':self.t('fp_vac_color')+' — '+nm});
+      const v=old&&typeof old.color==='string'&&/^#[0-9a-f]{6}$/i.test(old.color)?old.color:'';
+      cc.value=v||'#03a9f4';cc._set=!!v;cc.addEventListener('input',function(){cc._set=true;});
+      body.appendChild(rsEl('div',{class:'fpimp-row'},[rsEl('label',{class:'fpimp-opt'},[cb,rsEl('span',{text:nm}),rsEl('span',{class:'pf-sub',text:' — '+self.t(area?'fp_vac_area':'fp_vac_noarea')})]),cc]));
+      rows.push({id:id,cb:cb,f:{same:true},old:old,cc:cc,mc:{_set:false},plain:true});
+    });
     self._panel(self.t('fp_vacs'),[body],[
       {label:self.t('ok'),cls:'primary',id:'fp-vacs-ok',fn:function(){
         const list=rows.filter(function(r){return r.cb.checked;}).map(function(r){
@@ -880,7 +898,7 @@ RocStudio.prototype._fpVacuums=function(){
           if(!r.f.same)e.transform=r.old&&r.old.transform?r.old.transform:r.f.transform;
           if(r.cc._set)e.color=r.cc.value;
           if(r.mc._set)e.mop_color=r.mc.value;
-          if(r.old&&r.old.mop_opacity!=null)e.mop_opacity=r.old.mop_opacity;
+          if(!r.plain&&r.old&&r.old.mop_opacity!=null)e.mop_opacity=r.old.mop_opacity;
           return Object.keys(e).length===1?r.id:e;
         });
         self._fpEdit(function(f){f.vacuums=list;});

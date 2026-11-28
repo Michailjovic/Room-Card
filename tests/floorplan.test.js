@@ -975,6 +975,106 @@ const ev=(el,type,o)=>el.dispatchEvent(new w.MouseEvent(type,Object.assign({bubb
     t('house panel: hot water from the only water heater, with its target',!!HP&&/Teplá voda 47,5 °C cíl 53 °C/.test(HP.querySelector('[data-hp-facts]').textContent.replace(/\s+/g,' ')));
     e.remove();
   }
+  // ---- 7.8.0: cleaning through AnyVac (plan, roles, job, link) and with plain vacuums ----------
+  {
+    const st=states();
+    const av=clone(DATA.anyvac);Object.assign(av.attributes,{vacuum_position_home_px:{x:1600,y:900,a:0},in_cleaning:false,selected_rooms:['Kitchen'],battery:88,status_state:'charging',
+      friendly_name:'S8 - Kitchen AnyVac Map',duid:'D8',role:'wet',role_set:true,role_effective:{dry:false,wet:true}});
+    st['sensor.s8_anyvac_map']=av;
+    st['vacuum.s8']={state:'docked',attributes:{friendly_name:'S8 MaxV',supported_features:30524}};
+    st['vacuum.s6']={state:'docked',attributes:{friendly_name:'S6',supported_features:30524}};
+    let planResp={plan:{dry:{'vacuum.s6':['Kitchen']},wet:{'vacuum.s8':['Kitchen']},eta_min:44}};
+    const mkH2=(s2)=>Object.assign(mkHass(s2),{language:'cs',locale:{language:'cs'},
+      entities:{'vacuum.s8':{entity_id:'vacuum.s8',device_id:'dev8'},'vacuum.s6':{entity_id:'vacuum.s6',device_id:'dev6'}},
+      devices:{dev8:{id:'dev8',identifiers:[['roborock','D8']]},dev6:{id:'dev6',identifiers:[['roborock','D6']]}},
+      callService(d,sv,data,tg,_n,resp){calls.push([d,sv,data,tg]);if(resp)return Promise.resolve({response:d==='anyvac'&&sv==='plan'?planResp:null});return Promise.resolve();}});
+    const c=clone(BASE);const fp=c.rooms[0].floorplan;
+    fp.source={anyvac:'sensor.s8_anyvac_map',frame:'d4e8',origin_px:[800,752],mm_per_px:12.5};
+    const ids={0:'7bUI4dOp7O1qnECi7UfFW3_16',1:'7bUI4dOp7O1qnECi7UfFW3_18',2:'7bUI4dOp7O1qnECi7UfFW3_17',3:'7bUI4dOp7O1qnECi7UfFW3_19',4:'7bUI4dOp7O1qnECi7UfFW3_20'};
+    Object.keys(ids).forEach(k=>{fp.rooms[k].anyvac_room=ids[k];});
+    fp.vacuums=['sensor.s8_anyvac_map'];fp.clean_dashboard='/dashboard-various/vacuum';fp.clean_mode='both';
+    calls.length=0;
+    const e=mk(c,mkH2(st));await sleep(40);const S=sr(e);
+    const btn=l=>S.querySelector('[data-ico="__fplens_'+l+'"]');
+    btn('cleaning').dispatchEvent(new w.MouseEvent('click',{bubbles:true,composed:true}));await sleep(20);
+    btn('cleaning').dispatchEvent(new w.MouseEvent('click',{bubbles:true,composed:true}));await sleep(450);
+    let C=S.querySelector('.roc-xp');
+    t('7.8.0 cleaning panel: the vacuum\'s role from AnyVac (role_effective)',!!C&&/vytírá/.test(C.querySelector('.xp-role').textContent));
+    t('…AnyVac\'s plan for the queue (anyvac.plan, a response): who vacuums and who mops, about how long',calls.some(x=>x[0]==='anyvac'&&x[1]==='plan'&&JSON.stringify(x[2])==='{"rooms":["Kitchen"],"mode":"both"}')
+      &&/S6 · Kitchen/.test(C.textContent)&&/S8 MaxV · Kitchen/.test(C.textContent)&&/asi 44 min/.test(C.textContent));
+    t('…the link to the vacuums\' dashboard says AnyVac',/Otevřít AnyVac/.test(C.querySelector('[data-xp="open"]').textContent));
+    let nav=null;const ex0=e._execAct;e._execAct=function(a){nav=a;};
+    C.querySelector('[data-xp="open"]').click();await sleep(10);e._execAct=ex0;
+    t('…it opens the dashboard and closes the panel',!!nav&&nav.action==='navigate'&&nav.navigation_path==='/dashboard-various/vacuum'&&!S.querySelector('.roc-xp'));
+    // a plan that leaves a room out says so
+    planResp={plan:{dry:{},wet:{'vacuum.s8':['Kitchen']},eta_min:20}};
+    btn('cleaning').dispatchEvent(new w.MouseEvent('click',{bubbles:true,composed:true}));await sleep(450);
+    C=S.querySelector('.roc-xp');
+    t('…a pass no vacuum can take is named',/Žádný vysavač nevezme: Kitchen/.test(C.textContent));
+    C.querySelector('[data-xp="close"]').click();
+    // a job runs: its state, stop it, new rooms join it
+    const st2=clone(st);st2['sensor.s8_anyvac_map'].attributes.job_progress={active:true,schema:2,passes_done:1,passes_total:3,finish_at:new Date(Date.now()+30*60000).toISOString(),
+      queues:{'vacuum.s8':{state:'cleaning',items:[{room:'Living',kind:'wet',state:'active',pct:40},{room:'Kitchen',kind:'wet',state:'queued',waits_for:['vacuum.s6']}]}},warnings:[]};
+    e.hass=mkH2(st2);await sleep(30);
+    btn('cleaning').dispatchEvent(new w.MouseEvent('click',{bubbles:true,composed:true}));await sleep(450);
+    C=S.querySelector('.roc-xp');
+    t('a running job: done of all, the robot\'s room and what is next; no plan preview',/Hotovo 1 z 3/.test(C.textContent)&&/Living · Vytřít 40 %/.test(C.textContent)&&/pak Kitchen/.test(C.textContent)&&!/Plánuji|asi 44/.test(C.textContent));
+    t('…Start becomes Add (the rooms join the job)',/Přidat 1 místnost/.test(C.querySelector('[data-xp="go"]').textContent));
+    calls.length=0;C.querySelector('[data-xp="go"]').click();await sleep(10);
+    t('…anyvac.edit_job, not a second anyvac.clean (that would replace the job)',calls.length===1&&calls[0][1]==='edit_job'&&JSON.stringify(calls[0][2])==='{"add":["Kitchen"],"mode":"both"}');
+    calls.length=0;C.querySelector('[data-xp="cancel"]').click();await sleep(10);
+    const yes=S.querySelector('.roc-confirm [data-yes]');t('…Stop asks first',!!yes&&calls.length===0);
+    yes.click();await sleep(10);
+    t('…then anyvac.cancel',calls.length===1&&calls[0][0]==='anyvac'&&calls[0][1]==='cancel');
+    C.querySelector('[data-xp="close"]').click();
+    // hold on a room during the job → it joins the job
+    calls.length=0;e._execAct({action:'clean-now',rooms:['Kitchen'],mode:'wet'});await sleep(10);
+    t('clean-now during a job → anyvac.edit_job add',calls.length===1&&calls[0][1]==='edit_job'&&JSON.stringify(calls[0][2])==='{"add":["Kitchen"],"mode":"wet"}');
+    e.hass=mkH2(st);await sleep(20);
+    calls.length=0;e._execAct({action:'clean-now',rooms:['Kitchen']});await sleep(10);
+    t('clean-now without a job → anyvac.clean in the plan\'s mode',calls.length===1&&calls[0][1]==='clean'&&JSON.stringify(calls[0][2])==='{"rooms":["Kitchen"],"mode":"both"}');
+    const ca=e._fpInst._cleanAct(e._fpInst.M.rooms[3],{name:'Kitchen'});
+    t('the plan\'s hold on a room asks the card (clean-now, confirmed)',ca.action==='clean-now'&&ca.rooms[0]==='Kitchen'&&!!ca.confirmation);
+    e.remove();
+  }
+  {
+    // without AnyVac: plain vacuum entities, rooms by Home Assistant area
+    const st=states();
+    st['vacuum.robo']={state:'docked',attributes:{friendly_name:'Robo',supported_features:30524}};
+    st['vacuum.old']={state:'cleaning',attributes:{friendly_name:'Old',supported_features:4|16|8192}};
+    st['sensor.robo_battery']={state:'77',attributes:{device_class:'battery'}};
+    const h=Object.assign(mkHass(st),{language:'cs',locale:{language:'cs'},
+      entities:{'vacuum.robo':{entity_id:'vacuum.robo',device_id:'r1'},'sensor.robo_battery':{entity_id:'sensor.robo_battery',device_id:'r1'}},
+      areas:{kuchyn:{area_id:'kuchyn',name:'Kuchyň'},loznice:{area_id:'loznice',name:'Loznice'}}});
+    const c=clone(BASE);const fp=c.rooms[0].floorplan;
+    fp.vacuums=['vacuum.robo',{entity:'vacuum.old',color:'#ff9800'}];
+    fp.rooms[3].area='kuchyn';fp.rooms[4].name='Ložnice';
+    calls.length=0;
+    const e=mk(c,h);await sleep(40);const S=sr(e),v=()=>e._fpInst;
+    const btn=l=>S.querySelector('[data-ico="__fplens_'+l+'"]');
+    t('plain vacuums: the cleaning lens is offered',!!btn('cleaning'));
+    t('…a room cleans by its own area, else by the area of its name (diacritics do not matter)',v()._cleanArea(v().M.rooms[3])==='kuchyn'&&v()._cleanArea(v().M.rooms[4])==='loznice'&&v()._cleanArea(v().M.rooms[1])==='');
+    btn('cleaning').dispatchEvent(new w.MouseEvent('click',{bubbles:true,composed:true}));await sleep(20);
+    t('…the lens: only the rooms with an area count',v()._cleanable(v().M.rooms[3])&&!v()._cleanable(v().M.rooms[1]));
+    calls.length=0;const hk=S.querySelector('[data-rfp-hit="3"]');ev(hk,'pointerdown');ev(hk,'pointerup');await sleep(20);
+    t('…a tap queues the room in the card (no service call), the label says so',calls.length===0&&e._cleanSel.join()==='kuchyn'&&/ve frontě/.test(S.querySelector('[data-rfp-val="3"]').textContent));
+    btn('cleaning').dispatchEvent(new w.MouseEvent('click',{bubbles:true,composed:true}));await sleep(20);
+    const C=S.querySelector('.roc-xp');
+    t('…the panel: both vacuums with state and battery (its device\'s battery sensor), start / pause / dock',!!C&&C.querySelectorAll('.xp-vac').length===2&&/Robo/.test(C.textContent)&&/77 %/.test(C.textContent)
+      &&!!C.querySelector('[data-xp="vstart"][data-e="vacuum.robo"]')&&!!C.querySelector('[data-xp="vpause"][data-e="vacuum.old"]'));
+    t('…no mode (Home Assistant has no vacuum / mop), the rooms with their areas, one queued',!C.querySelector('[data-xp="mode"]')&&C.querySelectorAll('[data-xp="pq"]').length===2&&C.querySelectorAll('.xp-room.q').length===1&&/Kuchyň/.test(C.textContent));
+    t('…no link without clean_dashboard',!C.querySelector('[data-xp="open"]'));
+    calls.length=0;C.querySelector('[data-xp="go"]').click();await sleep(10);
+    t('start: vacuum.clean_area with the queued areas, on the vacuum that can clean by area',calls.length===1&&calls[0][0]==='vacuum'&&calls[0][1]==='clean_area'&&JSON.stringify(calls[0][2])==='{"cleaning_area_id":["kuchyn"]}'&&calls[0][3].entity_id==='vacuum.robo'&&!e._cleanSel.length);
+    calls.length=0;S.querySelector('.roc-xp [data-xp="vpause"]').click();await sleep(5);S.querySelector('.roc-xp [data-xp="vdock"][data-e="vacuum.old"]').click();await sleep(5);
+    t('…pause and dock call the vacuum directly (dock is off while docked)',calls.length===2&&calls[0][1]==='pause'&&calls[0][3].entity_id==='vacuum.old'&&calls[1][1]==='return_to_base'&&calls[1][3].entity_id==='vacuum.old'
+      &&S.querySelector('.roc-xp [data-xp="vdock"][data-e="vacuum.robo"]').disabled);
+    calls.length=0;e._execAct({action:'clean-now',areas:['loznice']});await sleep(10);
+    t('hold on a room → vacuum.clean_area for its area',calls.length===1&&calls[0][1]==='clean_area'&&calls[0][2].cleaning_area_id[0]==='loznice');
+    const badge=S.querySelector('[data-ico="__fplens_cleaning"] [data-ico-badge]');
+    t('the cleaning button: how many plain vacuums clean',badge.textContent==='1');
+    e.remove();
+  }
   console.log(fails?'\n'+fails+' FAILED':'\nall floor plan tests passed');
   process.exit(fails?1:0);
 })().catch(e=>{console.error(e);process.exit(1);});

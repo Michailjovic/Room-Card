@@ -1450,6 +1450,7 @@ class RoomOverlayCard extends HTMLElement{
           // v6.48.0 cross-room signals: who is where, attention per card room, AnyVac vacuums
           persons:rocSigPersons(def.presence,self._roomEntityId()),
           anyvac:function(){return self._sigAnyvac(def);},
+          clean:rocCleanHooks(self,def), // 7.8.0: cleaning without AnyVac (plain vacuums, HA areas)
           attention:function(){return rocRoomSignals(cAll,(self._hass&&self._hass.states)||{},{sections:self._fpSections(def,cAll),presence:false,vacuum:false});},
           roomMatch:function(v){return roomMatch(cAll,v);},
           onRender:function(v){if(typeof self._rocFpSink==='function')try{self._rocFpSink(v);}catch(_){}}});
@@ -1473,7 +1474,7 @@ class RoomOverlayCard extends HTMLElement{
     // v6.50.0: the plan's own list of vacuums (floorplan.vacuums) — the view filters by it too.
     // 7.0.0-beta.3: the listed ones as they are, not only those found at the last render — a map
     // sensor that loads later (after a restart of HA or AnyVac) is watched and drawn, too.
-    if(def&&Array.isArray(def.vacuums)){const want=def.vacuums.map(function(x){return x&&typeof x==='object'?x.entity:x;}).filter(function(x,i,a){return typeof x==='string'&&x&&a.indexOf(x)===i;});return want;}
+    if(def&&Array.isArray(def.vacuums)){const want=def.vacuums.map(function(x){return x&&typeof x==='object'?x.entity:x;}).filter(function(x,i,a){return typeof x==='string'&&x&&x.indexOf('vacuum.')!==0&&a.indexOf(x)===i;});return want;} // 7.8.0: vacuum.* entries are plain vacuums (rocPlainVacs), not AnyVac maps
     return l;
   }
   // The sections whose running tiles mark a room on the plan (floorplan.attention_sections, v6.50.0)
@@ -4910,6 +4911,7 @@ navSelf._navChipInto(chipCont,chCfg,r);
       case'heating':rocHeatOpen(this,a.entity||a.entity_id,a.view);break; // 7.2.0: the heating controller; 7.5.0: view simple | controller | check | log
       case'fp-lens':rocFpLensTap(this,a.lens);break; // 7.3.0: a lens button in the floor plan's dock
       case'lights':rocLcOpen(this,a);break; // 7.4.0: the light controller
+      case'clean-now':case'clean-queue':rocCleanExec(this,a);break; // 7.8.0: the floor plan's cleaning (AnyVac or HA areas)
       // Standard Lovelace hook (browser_mod 2 popups, custom actions): HA's own
       // cards dispatch the whole action config as an `ll-custom` event.
       case'fire-dom-event':this.dispatchEvent(new CustomEvent('ll-custom',{bubbles:true,composed:true,detail:a}));break;

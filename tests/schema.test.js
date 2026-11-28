@@ -134,6 +134,8 @@ const HA_NAMES=new Set(['navigation_replace','browser_id','browser_mod','color_t
   'heating_failure_detection_manager','heating_failure_state','hvac_modes','last_changed','translation_key',
   // …the light controller (7.4.0): a light's colour temperature range; the cleaning lens: AnyVac's map sensor
   'min_color_temp_kelvin','max_color_temp_kelvin','selected_rooms','status_state','vacuum_error','dock_status','dock_error',
+  // …the cleaning panel (7.8.0): a vacuum's features and battery sensor, its HA service; AnyVac's roles, job and plan
+  'supported_features','device_class','clean_area','role_effective','job_progress','passes_done','passes_total','finish_at','robot_error','waits_for','eta_min','edit_job',
   // …the 24 h chart (7.4.1): VTherm's requested target and its safety preset
   'preset_mode','target_temperature',
   // …the settings check and the event log (7.5.0): VTherm's diagnostic attributes, the logbook's context

@@ -20,7 +20,9 @@ entity as a marker. It works like the overview page:
 > the map as `sensor.<vacuum>_anyvac_map` (its frontend is
 > [anyvac-card](https://github.com/Michailjovic/anyvac-card)). Without AnyVac the plan can still be
 > drawn in the studio or traced over a picture of your floor plan; everything else on this page
-> works the same, only the vacuum badge is missing.
+> works the same, only the vacuum badge is missing. *(7.8.0)* Cleaning works without AnyVac too:
+> list your `vacuum.*` entities in `vacuums` and the plan cleans a room by its Home Assistant area
+> ([Cleaning without AnyVac](#cleaning-without-anyvac)).
 
 The renderer is a separate file, `room-overlay-card-floorplan.js`. The card loads it from its own
 URL the first time a floor plan page is shown. HACS installs it with every release; for a manual
@@ -170,10 +172,10 @@ the same plan, with one topic in front. A dock under the plan switches them.
 | **Overview** (`mdi:floor-plan`) | everything, as the plan always looked | opens the room | — |
 | **Lights** (`mdi:lightbulb-group`) *(7.4.0)* | light pools, windows and blinds; every label says on (how bright) / off, outlined in the light's colour; rooms without lights step back | opens the room's [light controller](LIGHTS.md) beside the plan, the room outlined (hold toggles them, as always) | every room's lights, *All off* |
 | **Heating** (`mdi:heating-coil`) | loops, feeds and thermostats; every label says *now → target*, outlined in the state's colour (heating, paused, idle); rooms without a thermostat step back; lights, media, people, vacuums and cleaning are hidden | opens the room's [heating controller](HEATING.md) beside the plan, the room outlined | the [house panel](HEATING.md#the-house-panel) |
-| **Cleaning** (`mdi:broom`) *(7.4.0)* | vacuums, their trails and when each room was cleaned; queued rooms are outlined | queues / unqueues the room in AnyVac's shared selection (the one its own card's dock uses); hold cleans it now (after a confirmation) | the vacuums (state, battery, errors), the mode (vacuum / mop / both), the queue, *Clean n rooms* |
+| **Cleaning** (`mdi:broom`) *(7.4.0)* | vacuums, their trails and when each room was cleaned; queued rooms are outlined | queues / unqueues the room in AnyVac's shared selection (the one its own card's dock uses); hold cleans it now (after a confirmation) | the vacuums (state, battery, errors, *7.8.0* role), the mode (vacuum / mop / both), the queue, *7.8.0* AnyVac's plan and the running job, *Clean n rooms* |
 
 Each lens comes by itself when the plan has something for it — lights when a room has `lights`,
-heating with a `climate`, cleaning with AnyVac on the plan; a plan with none of them has only the
+heating with a `climate`, cleaning with AnyVac on the plan or *(7.8.0)* a `vacuum.*` entity in `vacuums`; a plan with none of them has only the
 overview and draws no dock. On a narrow screen the dock scrolls sideways. Every lens button carries a **badge in every lens**, so you see an
 event without switching — the heating button shows `!` (a thermostat is unavailable, VTherm's
 safety mode, a heating failure), `II` (paused by the central mode), `VT` (high tariff, with
@@ -272,6 +274,60 @@ The overview page can show the same signals on its tiles — opt-in with `overvi
   "cleaning 45 %" while it is being cleaned. A **vacuum button** next to the label starts
   `anyvac.clean` for that room after a confirmation; AnyVac's planner picks the vacuums.
   `clean_mode`: `dry` (default), `wet` or `both`.
+- **`clean_dashboard`** *(7.8.0)* — a dashboard path (or an `https://` address) the cleaning
+  panel links to: *Open AnyVac* (with AnyVac; e.g. `/dashboard-various/vacuum`, where the AnyVac
+  card lives) or *Open the vacuums*. Without it there is no link.
+
+### Cleaning through AnyVac
+
+*Since 7.8.0.* Room Card only says **what** to clean — the rooms and the mode — and AnyVac decides
+**who** and **in what order**. Room Card never sends vacuums, settings or segments of its own:
+
+- **Who vacuums and who mops** comes from the vacuums' roles in AnyVac (AnyVac 1.66: the options
+  of the integration, *Vacuum roles*, or `anyvac.set_vacuum_role`). A dry and wet clean of the
+  bedroom with S6 and S7 set to *dry* and S8 to *wet* is vacuumed by S6 or S7 and then mopped by S8.
+  With every vacuum on `auto`, AnyVac goes by what the hardware can do, and a vacuum that can mop
+  may get both passes. The panel shows each vacuum's role (*vacuums*, *mops*, *vacuums and mops*).
+- **The plan before the start** — with rooms queued, the panel asks AnyVac for its plan
+  (`anyvac.plan`, nothing starts) and shows who vacuums and who mops which room, about how long it
+  takes and when it is done. A room no vacuum can take for a pass is named.
+- **While a job runs** the panel shows it: how many passes are done of all, when it ends, each
+  vacuum's room (vacuum / mop, %) and what is next (or whom it waits for), blocked rooms and
+  AnyVac's warnings. **Stop the cleaning** cancels the job (`anyvac.cancel`, after a question; the
+  vacuums go back to their docks). Queued rooms then **join the job** (`anyvac.edit_job`) — the
+  start button says *Add n rooms*, and so does a hold on a room: a second `anyvac.clean` would
+  replace the running job.
+- Fine control (pins, the order of a queue, settings, dock and care) stays in AnyVac's own card —
+  `clean_dashboard` links to it.
+
+### Cleaning without AnyVac
+
+*Since 7.8.0.* `vacuums` may list plain `vacuum.*` entities. Then the plan cleans a room by its
+**Home Assistant area** with Home Assistant's own `vacuum.clean_area` — the vacuum's integration
+must support it, and the vacuum's segments must be mapped to areas in Home Assistant (the vacuum's
+settings → *Map vacuum segments to areas*).
+
+```yaml
+floorplan:
+  vacuums: [vacuum.robo]
+  rooms:
+    - room: kitchen
+      area: kitchen          # optional: else the area of the room's name, or its card room's area_match / name
+```
+
+- **A room's area** — its own `area` (the studio: the room on the plan → *Cleaning* → *Home
+  Assistant area*), else the area whose name, alias or id is the room's name, or its card room's
+  `area_match`, name or id (diacritics and case do not matter: *Ložnice* finds `loznice`). Only
+  the rooms with an area can be queued.
+- **The cleaning lens** works as with AnyVac: a tap queues the room (in the card — Home Assistant
+  has no shared selection), hold cleans it now. There is no vacuum / mop mode: the vacuum cleans
+  with its own settings. Nothing is drawn of the vacuum itself (no position, no trail, no last
+  cleaned — that is AnyVac's).
+- **The panel** lists each vacuum with its state and battery (its own, or its device's battery
+  sensor) and *Start* / *Pause*, *Dock*. The queue goes to the first vacuum that can clean by
+  area; with more of them, a tap on one in the panel picks it.
+- A vacuum that has an AnyVac map is better listed as that map: with any AnyVac map on the plan,
+  cleaning goes through AnyVac, and the `vacuum.*` entries keep only their start / pause / dock.
 - **`attention_sections`** — the section ids whose running tiles mark a room (default: all).
 
 ## Photo background

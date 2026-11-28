@@ -48,6 +48,10 @@ en:{
   'overviewTile.focus':'Focus|Which part of the photo the tile shows','overviewTile.hidden':'Hide the tile',
   'nav.live':'Live thumbnails|off · composite · full · custom','nav.wheel':'Mouse wheel switches rooms','nav.follow_button':'Follow button',
   'nav.dim_inactive':'Dim the other rooms','nav.cards_position':'Cards position|side or below','nav.mobile_height':'Height on a phone',
+  // 7.8.0: cleaning
+  'fpRoom.area':'Home Assistant area|Cleans this room without AnyVac (vacuum.clean_area); empty = the area of the same name',
+  'fpRoom.anyvac_room':'AnyVac room|Set by the import from AnyVac',clean_mode:'Cleaning mode|What a hold on a room starts: vacuum, mop or both',
+  clean_dashboard:'Vacuums dashboard|A button in the cleaning panel opens it, e.g. /dashboard-various/vacuum (AnyVac\'s card)',
 },
 cs:{
   // general
@@ -143,13 +147,16 @@ cs:{
   days:'Dní',cooking:'Vaření|Senzory, že se vaří (vysvětlí špičku)',overload:'Přetížení|Senzory přetížení přívodu',phases:'Fáze hlavního přívodu|Proudy tří fází',
   boiler_phases:'Fáze kotle|Proudy tří fází kotle',breaker:'Hlavní jistič (A)',boiler_amps:'Proud kotle (A)|Jeho plný výkon na fázi',
   // floor plan
-  floor:'Podlaha',floor_color:'Barva podlahy',floors:'Podlahy',polygon:'Obrys',label_at:'Popisek v',anyvac_room:'Místnost AnyVac',anyvac:'AnyVac',
+  floor:'Podlaha',floor_color:'Barva podlahy',floors:'Podlahy',polygon:'Obrys',label_at:'Popisek v',anyvac:'AnyVac',
   temperature:'Teplota',humidity:'Vlhkost',temperature_range:'Rozsah teplot',show_state:'Ukázat stav',mirror:'Zrcadlit',outward:'Otevírá se ven',
   openings:'Dveře a okna',room:'Místnost',lens:'Čočka',lenses:'Čočky',pause_banner:'Pruh pauzy',vacuums_list:'Vysavače',trail:'Stopa',trail_mode:'Stopa',
-  mop_color:'Barva mopu',mop_opacity:'Průhlednost mopu',clean_mode:'Režim úklidu',cleaning:'Úklid',passes:'Průchody',manifold:'Rozdělovač',
+  mop_color:'Barva mopu',mop_opacity:'Průhlednost mopu',cleaning:'Úklid',passes:'Průchody',manifold:'Rozdělovač',
   layers:'Vrstvy',origin:'Počátek',origin_px:'Počátek (px)',mm_per_px:'mm na pixel',fiducials:'Značky',projection:'Projekce',imported:'Načteno',
   frame:'Rámec',wall:'Zeď',quality:'Kvalita',strength:'Síla',flow:'Tok',loop:'Smyčka',trace:'Obkreslení',rms:'Odchylka',pitch:'Rozteč',
   attention_sections:'Sekce pro pozornost',view:'Pohled',map:'Mapa',from:'Od',to:'Do',spin:'Točení',axis:'Osa',reverse:'Opačně',
   min_duration:'Nejkratší otáčka',max_duration:'Nejdelší otáčka',perspective:'Perspektiva',effect:'Efekt',
+  'fpRoom.area':'Oblast Home Assistantu|Uklidí místnost i bez AnyVac (vacuum.clean_area); prázdné = oblast stejného jména',
+  'fpRoom.anyvac_room':'Místnost AnyVac|Nastaví import z AnyVac','clean_mode':'Režim úklidu|Co spustí podržení místnosti: vysát, vytřít nebo obojí',
+  clean_dashboard:'Přehled vysavačů|Tlačítko v panelu úklidu ho otevře, např. /dashboard-various/vacuum (karta AnyVac)',
 },
 };

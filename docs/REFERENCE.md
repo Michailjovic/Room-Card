@@ -1350,6 +1350,7 @@ Guide: [FLOORPLAN.md](FLOORPLAN.md).
 | `vacuums` | list of [`fpVacuum`](#t-fpvacuum) |  | since 6.50.0 |
 | `attention_sections` | list of string |  | since 6.50.0 |
 | `clean_mode` | `dry` · `wet` · `both` | `"dry"` | since 6.50.0 |
+| `clean_dashboard` | string |  | since 7.8.0 |
 | `trail_mode` | `always` · `cleaning` | `"always"` | since 6.50.0 |
 | `background` | [`fpBackground`](#t-fpbackground) |  | since 6.50.0 |
 | `heating` | [`fpHeating`](#t-fpheating) |  | since 7.1.0 |
@@ -1373,6 +1374,7 @@ Guide: [FLOORPLAN.md](FLOORPLAN.md).
 | `floor_color` | colour |  | since 6.49.0 |
 | `label_at` | list of number |  | since 6.50.0 |
 | `anyvac_room` | string |  |  |
+| `area` | string |  | since 7.8.0 |
 | `lights` | entity id **or** list of [`fpLight`](#t-fplight) |  |  |
 | `climate` | entity id |  |  |
 | `temperature` | entity id |  |  |

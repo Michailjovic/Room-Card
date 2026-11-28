@@ -78,6 +78,8 @@ if(q.get('robot')){const av=JSON.parse(JSON.stringify(data.anyvac));plan.source=
     const s7=JSON.parse(JSON.stringify(av));s7.attributes.home_frame={id:'other-frame',cell_mm:50,scale:4};s7.attributes.friendly_name='S7 MaxV AnyVac Map';s7.attributes.vacuum_position_home_px={x:300,y:400,a:90};s7.attributes.in_cleaning=false;
     s7.attributes.rooms.forEach(r=>{if(r.outline_home_px)r.outline_home_px=r.outline_home_px.map(p=>[p[0]-500,p[1]-300]);if(r.bbox_home_px){const b=r.bbox_home_px;r.bbox_home_px={x0:b.x0-500,y0:b.y0-300,x1:b.x1-500,y1:b.y1-300};}});
     states['sensor.s7_maxv_anyvac_map']=s7;}}
+// 7.8.0 (?plainvac=1): a plain vacuum entity, no AnyVac — rooms clean by their Home Assistant area
+if(q.get('plainvac')){plan.vacuums=['vacuum.robo'];states['vacuum.robo']={state:'docked',attributes:{friendly_name:'Robo',supported_features:30524}};}
 // v6.48.0: markers, a label and a person on the plan (?items=1)
 if(q.get('items')){plan.items=[{entity:'light.hall',at:[7.3,2.0]},{type:'label',entity:'sensor.hall_h_temperature',at:[7.4,3.3],suffix:'°'}];plan.presence='sensor.michael_area';states['sensor.michael_area']={state:'kitchen',attributes:{friendly_name:'Michael'}};}
 const rooms=[{id:'plan',name:'Floor plan',icon:'mdi:floor-plan',floorplan:fp}].concat(
