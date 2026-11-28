@@ -180,10 +180,22 @@ const sr=el=>el.shadowRoot;
     c.rooms[0].overview.dock={lenses:['heating','cleaning','lights','lights','bogus'],sections:['media']};
     c.rooms.push({id:'plan',name:'Plan',icon:'mdi:floor-plan',floorplan:{rooms:[{room:'a',polygon:[[0,0],[2,0],[2,2],[0,2]],lights:['light.a'],climate:'climate.a'}]}});
     const h=hass();h.states['climate.a']={state:'heat',attributes:{hvac_action:'heating',current_temperature:20.5,temperature:22}};
+    h.states['vacuum.x']={state:'docked',attributes:{friendly_name:'X'}};
     const el8=w.document.createElement('room-overlay-card');el8.setConfig(clone(c));el8.hass=h;w.document.body.appendChild(el8);await sleep(60);
     const S8=sr(el8);
     const ids=[...S8.querySelectorAll('.roc-ov-dock [data-ico]')].map(x=>x.getAttribute('data-ico'));
     t('dock.lenses: heating and lights before the sections; cleaning without vacuums and unknown names left out',ids.join(',')==='__ovlens_heating,__ovlens_lights,__ovdock_media');
+    // 7.9.3: with a vacuum on the plan the cleaning button comes, drawn as the vacuum widget's robot
+    {const c2=clone(c);c2.rooms[c2.rooms.length-1].floorplan.vacuums=['vacuum.x'];
+      const e2=w.document.createElement('room-overlay-card');e2.setConfig(c2);e2.hass=h;w.document.body.appendChild(e2);await sleep(60);
+      const s2=sr(e2);
+      t('dock.lenses: cleaning with a vacuum on the plan',[...s2.querySelectorAll('.roc-ov-dock [data-ico]')].map(x=>x.getAttribute('data-ico')).join(',')==='__ovlens_heating,__ovlens_cleaning,__ovlens_lights,__ovdock_media');
+      t('7.9.3: the cleaning button is the vacuum widget\'s robot (an SVG, not mdi:broom)',!!s2.querySelector('[data-ico="__ovlens_cleaning"] svg.roc-lens-svg')&&!s2.querySelector('[data-ico="__ovlens_cleaning"] ha-icon'));
+      e2._profile='portrait';e2._execAct({action:'cleaning'});await sleep(10);
+      t('7.9.3: in portrait a panel is pinned to the screen (not cut off by a short photo)',!!e2._xp&&e2._xp.el.style.position==='fixed'&&e2._xp.bd.style.position==='fixed');
+      e2._profile='landscape';e2._execAct({action:'heating',view:'house'});await sleep(10);
+      t('7.9.3: in landscape it stays in the card',!!e2._hp&&e2._hp.el.style.position!=='fixed');
+      e2.remove();}
     t('dock.lenses: a separator between the panels and the sections',!!S8.querySelector('.roc-ov-dock .roc-ov-sep'));
     el8.hass=Object.assign({},h); await sleep(20);
     t('dock.lenses: the lights button counts the lit rooms',S8.querySelector('[data-ico="__ovlens_lights"] [data-ico-badge]').textContent==='1');

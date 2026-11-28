@@ -5,7 +5,7 @@
  * GENERATED FILE — assembled from src/ by `npm run assemble` (tools/assemble.js).
  * Edit the parts under src/ and re-assemble; CI fails when this file is out of date.
  */
-const ROC_VERSION='7.9.2';
+const ROC_VERSION='7.9.3';
 console.info('%c ROOM-OVERLAY-CARD %c v'+ROC_VERSION+' ','background:#3a7d5a;color:#fff;font-weight:bold;border-radius:4px 0 0 4px;padding:2px 0;','background:#222;color:#aef;border-radius:0 4px 4px 0;padding:2px 0;');
 // Placeholder room sketch (v6.21.0) for the card picker preview and a freshly
 // added card — the old '/local/room.webp' stub doesn't exist on anyone's
@@ -1369,7 +1369,7 @@ function rocHcMount(card){
   });
   const rng=el.querySelector('[data-hc-rng]');
   rng.addEventListener('input',function(){rocHcSet(card,rocHcNum(rng.value));});
-  wrap.appendChild(bd);wrap.appendChild(el);
+  rocPanelAttach(card,wrap,bd,el); // 7.9.3: pinned to the screen in portrait
   H.el=el;H.bd=bd;H.cfg=cfg;H.lang=lang;
   const x=el.querySelector('[data-hc="close"]');if(x)try{x.focus();}catch(_){}
 }
@@ -1414,6 +1414,15 @@ function rocHcUpdate(card){
   else tm.innerHTML='';
   q('[data-hc="power"]').textContent=rocHcT(lang,m.on||m.pause?'turn_off':'turn_on');
   if(H.hist&&Date.now()-H.histAt>300000)rocHcHistory(card);
+}
+// 7.9.3: the panels that open over the card (heating controller, quick mode, house panel, the lights
+// and cleaning panels, the light controller, the administration) sit in the image area. In the
+// portrait profile that area is only the photo on a room page, and a bottom sheet was cut off —
+// there they are pinned to the screen, as the section panels are (roc-pm).
+function rocPanelAttach(card,wrap,bd,el){
+  wrap.appendChild(bd);wrap.appendChild(el);
+  if(card._profile!=='portrait')return;
+  bd.style.position='fixed';el.style.position='fixed';el.style.paddingBottom='calc(env(safe-area-inset-bottom,0px) + '+(getComputedStyle(el).paddingBottom||'0px')+')';
 }
 // The last 24 h: temperature, target (dashed) and when it heated (bands).
 function rocHcHistory(card){
@@ -1493,7 +1502,7 @@ function rocHcChart(card){
 // tariff and the main supply. A banner on the plan says when the central mode stopped the heating.
 // Config: floorplan.lenses / lens / dock / pause_banner; the house entities in the card's
 // `heating:` block (central_mode, boiler, tariff, supply), the VTherm ones found by themselves.
-const ROC_LENSES={overview:{icon:'mdi:floor-plan'},lights:{icon:'mdi:lightbulb-group'},heating:{icon:'mdi:heating-coil'},cleaning:{icon:'mdi:broom'}}; // 7.4.0: lights, cleaning (69-lights-clean.js)
+const ROC_LENSES={overview:{icon:'mdi:floor-plan'},lights:{icon:'mdi:lightbulb-group'},heating:{icon:'mdi:heating-coil'},cleaning:{icon:'roc:vacuum'}}; // 7.9.3: the vacuum widget's robot pictogram (was mdi:broom); 7.4.0: lights, cleaning (69-lights-clean.js)
 const ROC_HP_STR={
   en:{lens_overview:'Overview',lens_heating:'Heating',house:'Heating · house',mode:'House mode',boiler:'Heater',b_on:'running',b_off:'off',
     hot_water:'Hot water',hw_heat:'heating',hw_target:'target {t}',
@@ -1594,7 +1603,7 @@ function rocFpDockBuild(card,cAll,def){
   const isz=(dk&&dk.size)||'24px';
   const btn=function(id,ic,ttl,extra){
     return'<div class="ico ico-chip'+(extra||'')+'" data-ico="'+escA(id)+'" tabindex="0" role="button" aria-label="'+escA(ttl)+'" title="'+escA(ttl)+'" style="position:relative;cursor:pointer;-webkit-tap-highlight-color:transparent;display:flex;align-items:center;justify-content:center;border-radius:50%;padding:9px;box-sizing:content-box;">'
-      +'<ha-icon data-icoicon="'+escA(id)+'" icon="'+escA(ic)+'" style="'+escA('--mdc-icon-size:'+isz+';width:'+isz+';height:'+isz+';display:flex;color:var(--roc-icon-color,#fff);pointer-events:none;position:relative;z-index:2;')+'"></ha-icon>'
+      +rocLensIconHtml(id,ic,isz)
       +'<span class="ico-ring" data-ico-ring></span><span class="ico-badge" data-ico-badge></span></div>';
   };
   let h='';
@@ -1638,6 +1647,13 @@ function rocFpDockUpdate(card){
     ban.hidden=false;
   }
 }
+// 7.9.3: a lens button's icon — an MDI name in <ha-icon>, or `roc:vacuum`, the vacuum widget's
+// robot pictogram (the same as on the vacuum widget and the cleaning section)
+function rocLensIconHtml(id,ic,isz){
+  const st='width:'+isz+';height:'+isz+';display:flex;color:var(--roc-icon-color,#fff);pointer-events:none;position:relative;z-index:2;';
+  if(ic==='roc:vacuum')return'<svg data-icoicon="'+escA(id)+'" class="roc-lens-svg" viewBox="'+VW_ICON_VB+'" style="'+escA(st+'overflow:visible;')+'"><g transform="'+VW_ICON_TRANSFORM+'" fill="currentColor">'+VW_ICON_PATHS+'</g></svg>';
+  return'<ha-icon data-icoicon="'+escA(id)+'" icon="'+escA(ic)+'" style="'+escA('--mdc-icon-size:'+isz+';'+st)+'"></ha-icon>';
+}
 // ---- 7.9.0: the lens panels in the overview dock (overview.dock.lenses) ----
 // A button per lens panel — heating (the house panel), cleaning, lights — before the section
 // launchers. A tap opens the panel straight away (the overview has no plan to switch); the badge
@@ -1657,7 +1673,7 @@ function rocOvLensAction(l){return l==='heating'?{action:'heating',view:'house'}
 function rocOvLensName(lang,l){return l==='heating'?rocHpT(lang,'lens_heating'):rocLcT(lang,'lens_'+l);}
 // badge, ring, colour and title of one lens button (the plan's dock and the overview's)
 function rocLensPaint(el,l,o,sum,lang){
-  const b=el.querySelector('[data-ico-badge]'),ring=el.querySelector('[data-ico-ring]'),ic=el.querySelector('ha-icon');
+  const b=el.querySelector('[data-ico-badge]'),ring=el.querySelector('[data-ico-ring]'),ic=el.querySelector('ha-icon,.roc-lens-svg');
   if(o){
     const bt=o.badge?o.badge.t:'';
     if(b){if(b.textContent!==bt)b.textContent=bt;b.style.background=o.badge&&o.badge.c?o.badge.c:'';b.style.color=o.badge&&o.badge.c&&o.badge.t!=='!'?'#fff':'';}
@@ -1731,7 +1747,7 @@ function rocHpOpen(card){
     else if(k==='room'){const ent=b.getAttribute('data-v');rocHpClose(card);rocHeatOpen(card,ent);} // 7.5.0: B on a phone when heating.simple says so
     else if(k==='admin'){const v=b.getAttribute('data-v');rocHpClose(card);rocAdOpen(card,v);} // 7.5.0: the administration
   });
-  wrap.appendChild(bd);wrap.appendChild(el);
+  rocPanelAttach(card,wrap,bd,el); // 7.9.3: pinned to the screen in portrait
   card._hp={el:el,bd:bd,lang:lang,sig:''};
   if(!card._hpKey){card._hpKey=function(e){if(e.key==='Escape'&&card._hp)rocHpClose(card);};document.addEventListener('keydown',card._hpKey);}
   rocHpUpdate(card);
@@ -1926,7 +1942,7 @@ function rocLcMount(card){
     else if(t.matches('[data-lc-bri]'))rocLcOn(card,[t.getAttribute('data-e')],{brightness_pct:+t.value});
     L.sig='';rocLcUpdate(card); // the row shows the sent level until the light reports
   });
-  wrap.appendChild(bd);wrap.appendChild(el);
+  rocPanelAttach(card,wrap,bd,el); // 7.9.3: pinned to the screen in portrait
   L.el=el;L.bd=bd;L.lang=lang;L.sig='';L.drag=false;L.pend=L.pend||{};
   const x=el.querySelector('[data-lc="close"]');if(x)try{x.focus();}catch(_){}
 }
@@ -2032,7 +2048,7 @@ function rocXpOpen(card,kind){
       else if(k==='vdock'&&e)rocCleanCall(card,'vacuum','return_to_base',{},{entity_id:e});
     }
   });
-  wrap.appendChild(bd);wrap.appendChild(el);
+  rocPanelAttach(card,wrap,bd,el); // 7.9.3: pinned to the screen in portrait
   const def=rocFpCfgAny(card._config,card._roomIdx)||{};
   card._xp={kind:kind,el:el,bd:bd,lang:lang,sig:'',mode:['dry','wet','both'].indexOf(def.clean_mode)>=0?def.clean_mode:'dry'};
   if(!card._xpKey){card._xpKey=function(e){if(e.key==='Escape'&&card._xp)rocXpClose(card);};document.addEventListener('keydown',card._xpKey);}
@@ -2777,7 +2793,7 @@ function rocAdOpen(card,tab){
     else if(k==='back'){A.detail=false;A.sig='';rocAdUpdate(card);}
     else if(k==='reload'){A.log=null;A.ph={};rocHlLoad(card);}
   });
-  wrap.appendChild(bd);wrap.appendChild(el);
+  rocPanelAttach(card,wrap,bd,el); // 7.9.3: pinned to the screen in portrait
   card._ad={el:el,bd:bd,lang:lang,tab:tab==='log'?'log':'check',filter:'all',sel:'',detail:false,log:null,err:'',ph:{},sig:''};
   if(!card._adKey){card._adKey=function(e){if(e.key==='Escape'&&card._ad)rocAdClose(card);};document.addEventListener('keydown',card._adKey);}
   if(card._ad.tab==='log')rocHlLoad(card);
@@ -3024,7 +3040,7 @@ function rocHsOpen(card,entity){
     else if(k==='more'){const ent=B.entity;rocHsClose(card);rocHcOpen(card,ent);}
     else if(k==='away')rocHsAway(card);
   });
-  wrap.appendChild(bd);wrap.appendChild(el);
+  rocPanelAttach(card,wrap,bd,el); // 7.9.3: pinned to the screen in portrait
   card._hs={el:el,bd:bd,lang:lang,entity:entity,pend:'',pendT:0,sure:0,sig:''};
   if(!card._hsKey){card._hsKey=function(e){if(e.key==='Escape'&&card._hs)rocHsClose(card);};document.addEventListener('keydown',card._hsKey);}
   rocHsUpdate(card);
@@ -4945,7 +4961,7 @@ class RoomOverlayCard extends HTMLElement{
         const id='__ovlens_'+l,ic=ROC_LENSES[l].icon,ttl=rocOvLensName(_lang,l);
         meta.dockIcons.push({id:id,icon:ic,size:isz,chip:true,tap_action:rocOvLensAction(l),_ovDock:true,_ovLens:l});
         dockHtml+='<div class="ico ico-chip" data-ico="'+escA(id)+'" tabindex="0" role="button" aria-label="'+escA(ttl)+'" title="'+escA(ttl)+'" style="position:relative;cursor:pointer;-webkit-tap-highlight-color:transparent;display:flex;align-items:center;justify-content:center;border-radius:50%;padding:9px;box-sizing:content-box;">'
-          +'<ha-icon data-icoicon="'+escA(id)+'" icon="'+escA(ic)+'" style="'+escA('--mdc-icon-size:'+(isz)+';width:'+(isz)+';height:'+(isz)+';display:flex;color:var(--roc-icon-color,#fff);pointer-events:none;position:relative;z-index:2;')+'"></ha-icon>'
+          +rocLensIconHtml(id,ic,isz)
           +'<span class="ico-ring" data-ico-ring></span><span class="ico-badge" data-ico-badge></span></div>';
       });
       if(dockHtml&&list.length)dockHtml+='<span class="roc-ov-sep" aria-hidden="true"></span>';
@@ -6258,7 +6274,7 @@ navSelf._navChipInto(chipCont,chCfg,r);
       // _biconEls/_blabelEls for badges). _update() used to re-query this per
       // icon per tick — 20 icons meant 20 querySelector calls on every state
       // change, for a node that cannot change between renders.
-      this._icoIconEls[ico.id]=el.querySelector('ha-icon');
+      this._icoIconEls[ico.id]=el.querySelector('ha-icon,svg[data-icoicon]'); // 7.9.3: a lens button may draw an SVG
       if(ico.tap_action||ico.hold_action||ico.double_tap_action)this._addZoneListeners(el,ico.tap_action,ico.hold_action,ico.double_tap_action,ico.hold_delay,ico.entity);
     }
     this._vwEls={};this._vwBgEls={};this._vwIconEls={};this._vwCountEls={};

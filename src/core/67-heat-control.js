@@ -170,7 +170,7 @@ function rocHcMount(card){
   });
   const rng=el.querySelector('[data-hc-rng]');
   rng.addEventListener('input',function(){rocHcSet(card,rocHcNum(rng.value));});
-  wrap.appendChild(bd);wrap.appendChild(el);
+  rocPanelAttach(card,wrap,bd,el); // 7.9.3: pinned to the screen in portrait
   H.el=el;H.bd=bd;H.cfg=cfg;H.lang=lang;
   const x=el.querySelector('[data-hc="close"]');if(x)try{x.focus();}catch(_){}
 }
@@ -215,6 +215,15 @@ function rocHcUpdate(card){
   else tm.innerHTML='';
   q('[data-hc="power"]').textContent=rocHcT(lang,m.on||m.pause?'turn_off':'turn_on');
   if(H.hist&&Date.now()-H.histAt>300000)rocHcHistory(card);
+}
+// 7.9.3: the panels that open over the card (heating controller, quick mode, house panel, the lights
+// and cleaning panels, the light controller, the administration) sit in the image area. In the
+// portrait profile that area is only the photo on a room page, and a bottom sheet was cut off —
+// there they are pinned to the screen, as the section panels are (roc-pm).
+function rocPanelAttach(card,wrap,bd,el){
+  wrap.appendChild(bd);wrap.appendChild(el);
+  if(card._profile!=='portrait')return;
+  bd.style.position='fixed';el.style.position='fixed';el.style.paddingBottom='calc(env(safe-area-inset-bottom,0px) + '+(getComputedStyle(el).paddingBottom||'0px')+')';
 }
 // The last 24 h: temperature, target (dashed) and when it heated (bands).
 function rocHcHistory(card){

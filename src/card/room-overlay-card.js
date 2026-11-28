@@ -1276,7 +1276,7 @@ class RoomOverlayCard extends HTMLElement{
         const id='__ovlens_'+l,ic=ROC_LENSES[l].icon,ttl=rocOvLensName(_lang,l);
         meta.dockIcons.push({id:id,icon:ic,size:isz,chip:true,tap_action:rocOvLensAction(l),_ovDock:true,_ovLens:l});
         dockHtml+='<div class="ico ico-chip" data-ico="'+escA(id)+'" tabindex="0" role="button" aria-label="'+escA(ttl)+'" title="'+escA(ttl)+'" style="position:relative;cursor:pointer;-webkit-tap-highlight-color:transparent;display:flex;align-items:center;justify-content:center;border-radius:50%;padding:9px;box-sizing:content-box;">'
-          +'<ha-icon data-icoicon="'+escA(id)+'" icon="'+escA(ic)+'" style="'+escA('--mdc-icon-size:'+(isz)+';width:'+(isz)+';height:'+(isz)+';display:flex;color:var(--roc-icon-color,#fff);pointer-events:none;position:relative;z-index:2;')+'"></ha-icon>'
+          +rocLensIconHtml(id,ic,isz)
           +'<span class="ico-ring" data-ico-ring></span><span class="ico-badge" data-ico-badge></span></div>';
       });
       if(dockHtml&&list.length)dockHtml+='<span class="roc-ov-sep" aria-hidden="true"></span>';
@@ -2589,7 +2589,7 @@ navSelf._navChipInto(chipCont,chCfg,r);
       // _biconEls/_blabelEls for badges). _update() used to re-query this per
       // icon per tick — 20 icons meant 20 querySelector calls on every state
       // change, for a node that cannot change between renders.
-      this._icoIconEls[ico.id]=el.querySelector('ha-icon');
+      this._icoIconEls[ico.id]=el.querySelector('ha-icon,svg[data-icoicon]'); // 7.9.3: a lens button may draw an SVG
       if(ico.tap_action||ico.hold_action||ico.double_tap_action)this._addZoneListeners(el,ico.tap_action,ico.hold_action,ico.double_tap_action,ico.hold_delay,ico.entity);
     }
     this._vwEls={};this._vwBgEls={};this._vwIconEls={};this._vwCountEls={};

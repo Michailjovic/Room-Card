@@ -1,5 +1,19 @@
 # Changelog
 
+## [7.9.3] - 2026-11-28
+
+### Changed
+
+- **The cleaning lens button is the robot of the vacuum widget** (the floor plan's dock and the
+  overview dock), not `mdi:broom` — the same picture as the vacuum widget and the cleaning section.
+
+### Fixed
+
+- **On a phone the panels were cut off on a room page:** the house panel, the cleaning and lights
+  panels, the heating controller and its quick mode, the light controller and the administration
+  open in the image area, which in the portrait profile is only the photo of a room. In portrait
+  they are now pinned to the screen, like the section panels.
+
 ## [7.9.2] - 2026-11-28
 
 ### Fixed

@@ -133,7 +133,7 @@ function rocHsOpen(card,entity){
     else if(k==='more'){const ent=B.entity;rocHsClose(card);rocHcOpen(card,ent);}
     else if(k==='away')rocHsAway(card);
   });
-  wrap.appendChild(bd);wrap.appendChild(el);
+  rocPanelAttach(card,wrap,bd,el); // 7.9.3: pinned to the screen in portrait
   card._hs={el:el,bd:bd,lang:lang,entity:entity,pend:'',pendT:0,sure:0,sig:''};
   if(!card._hsKey){card._hsKey=function(e){if(e.key==='Escape'&&card._hs)rocHsClose(card);};document.addEventListener('keydown',card._hsKey);}
   rocHsUpdate(card);

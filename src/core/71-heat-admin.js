@@ -422,7 +422,7 @@ function rocAdOpen(card,tab){
     else if(k==='back'){A.detail=false;A.sig='';rocAdUpdate(card);}
     else if(k==='reload'){A.log=null;A.ph={};rocHlLoad(card);}
   });
-  wrap.appendChild(bd);wrap.appendChild(el);
+  rocPanelAttach(card,wrap,bd,el); // 7.9.3: pinned to the screen in portrait
   card._ad={el:el,bd:bd,lang:lang,tab:tab==='log'?'log':'check',filter:'all',sel:'',detail:false,log:null,err:'',ph:{},sig:''};
   if(!card._adKey){card._adKey=function(e){if(e.key==='Escape'&&card._ad)rocAdClose(card);};document.addEventListener('keydown',card._adKey);}
   if(card._ad.tab==='log')rocHlLoad(card);

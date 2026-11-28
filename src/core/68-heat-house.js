@@ -11,7 +11,7 @@
 // tariff and the main supply. A banner on the plan says when the central mode stopped the heating.
 // Config: floorplan.lenses / lens / dock / pause_banner; the house entities in the card's
 // `heating:` block (central_mode, boiler, tariff, supply), the VTherm ones found by themselves.
-const ROC_LENSES={overview:{icon:'mdi:floor-plan'},lights:{icon:'mdi:lightbulb-group'},heating:{icon:'mdi:heating-coil'},cleaning:{icon:'mdi:broom'}}; // 7.4.0: lights, cleaning (69-lights-clean.js)
+const ROC_LENSES={overview:{icon:'mdi:floor-plan'},lights:{icon:'mdi:lightbulb-group'},heating:{icon:'mdi:heating-coil'},cleaning:{icon:'roc:vacuum'}}; // 7.9.3: the vacuum widget's robot pictogram (was mdi:broom); 7.4.0: lights, cleaning (69-lights-clean.js)
 const ROC_HP_STR={
   en:{lens_overview:'Overview',lens_heating:'Heating',house:'Heating · house',mode:'House mode',boiler:'Heater',b_on:'running',b_off:'off',
     hot_water:'Hot water',hw_heat:'heating',hw_target:'target {t}',
@@ -112,7 +112,7 @@ function rocFpDockBuild(card,cAll,def){
   const isz=(dk&&dk.size)||'24px';
   const btn=function(id,ic,ttl,extra){
     return'<div class="ico ico-chip'+(extra||'')+'" data-ico="'+escA(id)+'" tabindex="0" role="button" aria-label="'+escA(ttl)+'" title="'+escA(ttl)+'" style="position:relative;cursor:pointer;-webkit-tap-highlight-color:transparent;display:flex;align-items:center;justify-content:center;border-radius:50%;padding:9px;box-sizing:content-box;">'
-      +'<ha-icon data-icoicon="'+escA(id)+'" icon="'+escA(ic)+'" style="'+escA('--mdc-icon-size:'+isz+';width:'+isz+';height:'+isz+';display:flex;color:var(--roc-icon-color,#fff);pointer-events:none;position:relative;z-index:2;')+'"></ha-icon>'
+      +rocLensIconHtml(id,ic,isz)
       +'<span class="ico-ring" data-ico-ring></span><span class="ico-badge" data-ico-badge></span></div>';
   };
   let h='';
@@ -156,6 +156,13 @@ function rocFpDockUpdate(card){
     ban.hidden=false;
   }
 }
+// 7.9.3: a lens button's icon — an MDI name in <ha-icon>, or `roc:vacuum`, the vacuum widget's
+// robot pictogram (the same as on the vacuum widget and the cleaning section)
+function rocLensIconHtml(id,ic,isz){
+  const st='width:'+isz+';height:'+isz+';display:flex;color:var(--roc-icon-color,#fff);pointer-events:none;position:relative;z-index:2;';
+  if(ic==='roc:vacuum')return'<svg data-icoicon="'+escA(id)+'" class="roc-lens-svg" viewBox="'+VW_ICON_VB+'" style="'+escA(st+'overflow:visible;')+'"><g transform="'+VW_ICON_TRANSFORM+'" fill="currentColor">'+VW_ICON_PATHS+'</g></svg>';
+  return'<ha-icon data-icoicon="'+escA(id)+'" icon="'+escA(ic)+'" style="'+escA('--mdc-icon-size:'+isz+';'+st)+'"></ha-icon>';
+}
 // ---- 7.9.0: the lens panels in the overview dock (overview.dock.lenses) ----
 // A button per lens panel — heating (the house panel), cleaning, lights — before the section
 // launchers. A tap opens the panel straight away (the overview has no plan to switch); the badge
@@ -175,7 +182,7 @@ function rocOvLensAction(l){return l==='heating'?{action:'heating',view:'house'}
 function rocOvLensName(lang,l){return l==='heating'?rocHpT(lang,'lens_heating'):rocLcT(lang,'lens_'+l);}
 // badge, ring, colour and title of one lens button (the plan's dock and the overview's)
 function rocLensPaint(el,l,o,sum,lang){
-  const b=el.querySelector('[data-ico-badge]'),ring=el.querySelector('[data-ico-ring]'),ic=el.querySelector('ha-icon');
+  const b=el.querySelector('[data-ico-badge]'),ring=el.querySelector('[data-ico-ring]'),ic=el.querySelector('ha-icon,.roc-lens-svg');
   if(o){
     const bt=o.badge?o.badge.t:'';
     if(b){if(b.textContent!==bt)b.textContent=bt;b.style.background=o.badge&&o.badge.c?o.badge.c:'';b.style.color=o.badge&&o.badge.c&&o.badge.t!=='!'?'#fff':'';}
@@ -249,7 +256,7 @@ function rocHpOpen(card){
     else if(k==='room'){const ent=b.getAttribute('data-v');rocHpClose(card);rocHeatOpen(card,ent);} // 7.5.0: B on a phone when heating.simple says so
     else if(k==='admin'){const v=b.getAttribute('data-v');rocHpClose(card);rocAdOpen(card,v);} // 7.5.0: the administration
   });
-  wrap.appendChild(bd);wrap.appendChild(el);
+  rocPanelAttach(card,wrap,bd,el); // 7.9.3: pinned to the screen in portrait
   card._hp={el:el,bd:bd,lang:lang,sig:''};
   if(!card._hpKey){card._hpKey=function(e){if(e.key==='Escape'&&card._hp)rocHpClose(card);};document.addEventListener('keydown',card._hpKey);}
   rocHpUpdate(card);

@@ -140,7 +140,7 @@ function rocLcMount(card){
     else if(t.matches('[data-lc-bri]'))rocLcOn(card,[t.getAttribute('data-e')],{brightness_pct:+t.value});
     L.sig='';rocLcUpdate(card); // the row shows the sent level until the light reports
   });
-  wrap.appendChild(bd);wrap.appendChild(el);
+  rocPanelAttach(card,wrap,bd,el); // 7.9.3: pinned to the screen in portrait
   L.el=el;L.bd=bd;L.lang=lang;L.sig='';L.drag=false;L.pend=L.pend||{};
   const x=el.querySelector('[data-lc="close"]');if(x)try{x.focus();}catch(_){}
 }
@@ -246,7 +246,7 @@ function rocXpOpen(card,kind){
       else if(k==='vdock'&&e)rocCleanCall(card,'vacuum','return_to_base',{},{entity_id:e});
     }
   });
-  wrap.appendChild(bd);wrap.appendChild(el);
+  rocPanelAttach(card,wrap,bd,el); // 7.9.3: pinned to the screen in portrait
   const def=rocFpCfgAny(card._config,card._roomIdx)||{};
   card._xp={kind:kind,el:el,bd:bd,lang:lang,sig:'',mode:['dry','wet','both'].indexOf(def.clean_mode)>=0?def.clean_mode:'dry'};
   if(!card._xpKey){card._xpKey=function(e){if(e.key==='Escape'&&card._xp)rocXpClose(card);};document.addEventListener('keydown',card._xpKey);}
