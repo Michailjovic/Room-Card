@@ -33,7 +33,8 @@ class RocStudio{
     this.search='';          // outline filter
     this._placeType=null;    // element type being placed on the canvas (Add)
     this._layers=[];this._timers=[];
-    this._propsOpen=new Set(['main','position']); // Properties sections kept open across selections
+    this._propsOpen=new Set(['main','position','shows','photo']); // Properties sections kept open across selections
+    this._olOpen=new Set(); // 7.7.0: element kinds unfolded in the outline
     this._propsSig='';this._propsKey='';this._propsSkip=false;
     this.cardSel=null;          // v6.45.0: Card settings / Navigation / a section, shown in Properties
     this._yamlKeys=new Set();   // sub-forms the user switched to YAML (by path)
@@ -125,15 +126,20 @@ class RocStudio{
 
     // outline
     this._outline=rsEl('nav',{class:'outline','aria-label':this.t('outline')});
-    this._olRooms=rsEl('div');
-    this._olCard=rsEl('div',{class:'ol-cardbox'});
+    // 7.7.0: four places, top to bottom as on the screen — the pages, what is on the room's image,
+    // what is around it, the whole card; the colour of a row says what the thing does
+    this._olRooms=rsEl('div',{class:'ol-zone'});
+    this._olImgH=rsEl('div',{class:'ol-zone'});
     this._olSearch=rsEl('input',{class:'ol-search',type:'search',placeholder:this.t('search_ph'),'aria-label':this.t('search_ph'),oninput:function(){self.search=self._olSearch.value;self._renderOutlineList();}});
     this._olList=rsEl('div');
+    this._olAround=rsEl('div',{class:'ol-zone'});
+    this._olCard=rsEl('div',{class:'ol-zone ol-cardbox'});
     this._outline.appendChild(this._olRooms);
-    this._outline.appendChild(this._olCard);
-    this._outline.appendChild(rsEl('div',{class:'ol-h',text:this.t('elements')}));
+    this._outline.appendChild(this._olImgH);
     this._outline.appendChild(this._olSearch);
     this._outline.appendChild(this._olList);
+    this._outline.appendChild(this._olAround);
+    this._outline.appendChild(this._olCard);
     app.appendChild(this._outline);
 
     // canvas
@@ -199,6 +205,9 @@ class RocStudio{
     card._rocFpSink=function(v){self._fpOnView(v);}; // v6.47.0: the floor plan page's renderer
     card._rocVp={w:1280,h:800};
     if(this._rooms().length)card._roomIdx=this.roomIdx;
+    // 7.7.0: in Arrange a click on what is around the image opens its settings (the room strip's
+    // own thumbnails still switch the room)
+    card.addEventListener('click',function(e){self._onRegionClick(e);},true);
     this._card=card;
     this._frameEl.appendChild(card);
     this._cvErr=null;
@@ -362,9 +371,31 @@ class RocStudio{
     if(typeof card._rocMark==='function')try{card._rocMark(this.multi.filter(function(x){return RS_TYPES[x.type]&&RS_TYPES[x.type].canvas;}));}catch(_){}
   }
   // hidden / locked layers: a stylesheet inside the canvas card (studio view only)
+  // which outline row a click on the canvas around the image means (Arrange only)
+  _onRegionClick(e){
+    if(this.mode!=='arrange'||this._placeType)return;
+    const path=e.composedPath?e.composedPath():[];
+    const reg=path.find(function(n){return n&&n.classList&&n.classList.contains('roc-reg');});
+    const r=reg&&reg.dataset?reg.dataset.reg:null;
+    if(!r||r==='image')return;
+    let kind=null,id=null;
+    if(r==='nav'){if(path.some(function(n){return n&&n.classList&&(n.classList.contains('roc-thumb')||n.classList.contains('roc-navchip'));}))return;if(this._rooms().length)kind='nav';}
+    else if(r==='lights')kind='lights';
+    else if(r==='cards_above'||r==='cards_below')kind='cards';
+    else if(r==='cover'){const cc=path.find(function(n){return n&&n.getAttribute&&n.getAttribute('data-cc')!=null;});if(cc){e.preventDefault();e.stopPropagation();this._select('blind',String(cc.getAttribute('data-cc')),'canvas');this._propsOpen.add('control');this._syncProps(true);return;}}
+    if(!kind)return;
+    e.preventDefault();e.stopPropagation();
+    this.selectCard(kind,id);
+  }
   _applyLayerCss(){
     const card=this._card;if(!card)return;
     let css='';
+    // 7.7.0: what is around the image shows it can be clicked (Arrange)
+    if(this.mode==='arrange'){
+      const lab=function(k){return'"'+String(k).replace(/["\\]/g,'')+'"';};
+      const R=[['nav','cv_strip','#4c9df0'],['lights','cv_lights','#f0a43a'],['cards_above','cv_cards','#2fb58f'],['cards_below','cv_cards','#2fb58f'],['cover','cv_blind','#f0a43a']];
+      css+=R.map(function(x){return'.roc-reg[data-reg="'+x[0]+'"]:hover{outline:2px dashed '+x[2]+'!important;outline-offset:-2px;cursor:pointer;}.roc-reg[data-reg="'+x[0]+'"]:hover::after{content:'+lab(this.t(x[1]))+';position:absolute;right:4px;top:2px;z-index:450;font:600 11px/1.6 sans-serif;padding:0 7px;border-radius:5px;background:'+x[2]+';color:#111;pointer-events:none;}';},this).join('');
+    }
     this.hidden.forEach(function(t){const q=RS_LAYER_SEL[t];if(q)css+=q.map(function(x){return'.content '+x;}).join(',')+'{display:none!important;}';});
     this.locked.forEach(function(t){const q=RS_LAYER_SEL[t];if(q)css+=q.map(function(x){return'.content '+x+',.content '+x+' *';}).join(',')+'{pointer-events:none!important;}';});
     css+=this._markCss();
@@ -735,7 +766,10 @@ class RocStudio{
   }
   _renderSelBar(){
     const self=this,b=this._selBar;if(!b)return;
-    this._renderCardOutline();
+    this._keepFocus(function(){this._renderCardOutline();this._renderAroundOutline();});
+    // the page row is current only while the page itself is what the inspector shows
+    const self2=this,pageCur=!this.global&&!this.sel&&!this.cardSel;
+    if(this._olRooms)this._olRooms.querySelectorAll('[data-room]').forEach(function(b){const here=!self2.global&&+b.getAttribute('data-room')===self2.roomIdx;b.setAttribute('aria-current',String(here&&pageCur));const r=b.parentNode;if(r&&r.classList){r.classList.toggle('here',here&&!pageCur);}});
     this._syncProps();
     b.innerHTML='';
     if(this._placeType){
@@ -773,14 +807,52 @@ class RocStudio{
     const s=this.sel;
     if(s&&RS_TYPES[s.type]){const f=this._findItem(s.type,s.id);if(f)return{kind:'element',type:s.type,id:s.id,f:f};}
     const fpt=this._fpTarget();if(fpt)return fpt; // v6.47.0: a room or door on the floor plan
-    const cs=this.cardSel;
+    const cs=this.cardSel,multi=this._rooms().length>0,inRoom=multi&&!this.global;
     if(cs){
-      if(cs.kind==='section'){const l=Array.isArray(this.work.sections)?this.work.sections:[];const i=l.findIndex(function(x){return x&&String(x.id)===String(cs.id);});if(i>=0)return{kind:'section',id:String(cs.id),idx:i};}
-      else if(cs.kind==='nav'&&this._rooms().length)return{kind:'nav'};
-      else if(cs.kind==='card')return{kind:'card',settings:true};
+      const k=cs.kind;
+      if(k==='section'){const l=Array.isArray(this.work.sections)?this.work.sections:[];const i=l.findIndex(function(x){return x&&String(x.id)===String(cs.id);});if(i>=0)return{kind:'section',id:String(cs.id),idx:i};}
+      // 7.7.0: one form per thing — the objects with a form of their own, the card's settings, the room's parts
+      else if(k==='nav'){if(multi)return{kind:'nav'};}
+      else if(k==='tile'){if(inRoom&&!this._curRoomSpecial())return{kind:'tile'};}
+      else if(k==='heating'||k==='lights')return{kind:k};
+      else if(k==='ovpage'){const r=this._rooms()[this.roomIdx];if(inRoom&&r&&r.overview)return{kind:'ovpage',part:cs.id||null};}
+      else if(k==='card')return{kind:'card',part:'layout',settings:true}; // ≤ 7.6 "Card settings"
+      else if(RS_CARD_PARTS[k])return{kind:'card',part:k,settings:true};
+      else if(k==='strip'){if(inRoom)return{kind:'room',part:'strip'};}
+      else if(RS_ROOM_PARTS[k])return inRoom?{kind:'room',part:k}:{kind:'card',part:k};
     }
-    if(this._rooms().length&&!this.global)return{kind:'room'};
+    if(inRoom)return{kind:'room'};
     return{kind:'card'};
+  }
+  // 7.7.0: where an object with a form of its own lives in config `c` — the card (nav, heating),
+  // the room, or (light controls a room does not have) the shared ones every room inherits
+  _subOf(c,kind){
+    const D=RS_SUBS[kind];if(!D)return{obj:null,path:'',inherited:false};
+    const rooms=Array.isArray(c.rooms)?c.rooms:[];
+    if(D.owner==='card'||!rooms.length||this.global)return{obj:c,path:D.key,inherited:false};
+    const r=rooms[this.roomIdx];if(!r||typeof r!=='object')return{obj:null,path:'',inherited:false};
+    if(kind==='lights'&&r[D.key]===undefined&&c[D.key]&&typeof c[D.key]==='object')return{obj:c,path:D.key,inherited:true};
+    if(kind==='ovpage'&&!r.overview)return{obj:null,path:'',inherited:false};
+    return{obj:r,path:'rooms['+this.roomIdx+'].'+D.key,inherited:false};
+  }
+  // a room's own copy of what it inherits (light controls), to change it for this room only
+  ownSub(kind){
+    const D=RS_SUBS[kind];if(!D||!this._rooms().length||this.global)return;
+    const c=JSON.parse(rsJ(this.work)),r=c.rooms[this.roomIdx];if(!r||r[D.key]!==undefined||!c[D.key])return;
+    r[D.key]=JSON.parse(rsJ(c[D.key]));
+    this._commit(c,'props',kind+'.own');this._syncProps(true);
+  }
+  // the room (or Global) the outline and the inspector speak about
+  _placeLabel(){
+    const rooms=this._rooms();
+    if(!rooms.length)return'';
+    if(this.global)return this.t('all_rooms_s');
+    const r=rooms[this.roomIdx];return r?String(r.name||r.id||''):'';
+  }
+  // the overview page and floor plan pages have no photo of their own
+  _curRoomSpecial(){
+    const r=this._rooms()[this.roomIdx];
+    return!this.global&&!!(r&&(r.overview||r.floorplan));
   }
   // the validator's path of an element ("rooms[1].zones[0]", "icons[2]")
   _itemPath(type,id){
@@ -831,13 +903,13 @@ class RocStudio{
   _syncProps(force){
     const pane=this._propsPane;if(!pane)return;
     const tg=this._propsTarget();
-    const key=tg.kind+(tg.settings?'*':'')+':'+(tg.type||'')+':'+(tg.id||'')+'@'+(this.global?'g':this.roomIdx);
+    const key=tg.kind+(tg.settings?'*':'')+(tg.part?'/'+tg.part:'')+':'+(tg.type||'')+':'+(tg.id||'')+'@'+(this.global?'g':this.roomIdx);
     let data;
     const top=function(w){const o={};Object.keys(w).forEach(function(k){if(k!=='rooms')o[k]=w[k];});return rsJ(o);};
     if(tg.kind==='element')data=rsJ(tg.f.item)+(tg.f.inherited?'i':'');
     else if(tg.kind==='room')data=rsJ(this._rooms()[this.roomIdx])+top(this.work);   // + the shared values it may inherit
     else if(tg.kind==='section')data=rsJ(this.work.sections[tg.idx])+'#'+tg.idx+'/'+this.work.sections.length+this._membersSig();
-    else if(tg.kind==='nav')data=rsJ(this.work.nav||null);
+    else if(RS_SUBS[tg.kind])data=rsJ(this._subOf(this.work,tg.kind))+top(this.work);
     else if(tg.kind==='fproom'||tg.kind==='fpdoor'||tg.kind==='fpitem')data=rsJ(tg.item);
     else data=top(this.work);
     const sig=key+'|'+data+'|'+this._selSet().length;
@@ -875,18 +947,19 @@ class RocStudio{
   _propsCtx(tg){
     const self=this,I=this.I,w=this.work;
     const room=rsRoom(w,this.roomIdx,this.global);
-    let item,path,inherited=false;
+    let item,path,inherited=false,sub=null;
     if(tg.kind==='element'){item=tg.f.item;inherited=tg.f.inherited;path=this._itemPath(tg.type,tg.id);}
     else if(tg.kind==='room'){item=this._rooms()[this.roomIdx];path='rooms['+this.roomIdx+']';}
     else if(tg.kind==='section'){item=w.sections[tg.idx];path='sections['+tg.idx+']';}
-    else if(tg.kind==='nav'){item=w.nav&&typeof w.nav==='object'?w.nav:{};path='nav';}
+    else if(RS_SUBS[tg.kind]){const so=this._subOf(w,tg.kind);item=so.obj&&typeof so.obj[RS_SUBS[tg.kind].key]==='object'&&so.obj[RS_SUBS[tg.kind].key]?so.obj[RS_SUBS[tg.kind].key]:{};path=so.path;sub=so;inherited=so.inherited;}
     else if(tg.kind==='fproom'||tg.kind==='fpdoor'||tg.kind==='fpitem'){item=tg.item;path=tg.path;}
     else{item=w;path='';}
     const ids=function(list){const o=[];(list||[]).forEach(function(x){if(x&&x.id!=null&&o.indexOf(String(x.id))<0)o.push(String(x.id));});return o;};
     return{
-      t:function(k,v){return self.t(k,v);},I:I,
+      t:function(k,v){return self.t(k,v);},I:I,lang:(this.hass&&this.hass.language||'en').split('-')[0],
       get hass(){return self.hass;},
       work:w,scope:room||w,item:item,path:path,global:this.global,
+      roomLabel:this._placeLabel(),subInherited:sub&&sub.inherited?true:null,
       shared:tg.kind==='room'?w:null,
       findings:this._findings||this._validate(),
       domains:tg.kind==='element'?(RS_DOMAINS[tg.type]||null):null,
@@ -909,8 +982,9 @@ class RocStudio{
         if(roomIdx>=0)self._setRoom(roomIdx,false,'outline');else if(self._rooms().length)self._setRoom(self.roomIdx,true,'outline');
         self._select(type,id,'outline');
       },
-      goGlobal:function(){self.sel=null;self.multi=[];self.cardSel=null;self._setRoom(self.roomIdx,true,'outline');},
+      goGlobal:function(keep){self.sel=null;self.multi=[];self.cardSel=keep?{kind:keep,id:null}:null;self._setRoom(self.roomIdx,true,'outline');},
       sectionAct:function(act){self._sectionAct(tg.id,act);},
+      ownSub:function(kind){self.ownSub(kind);},
       set:function(k,v){self._propsSet(tg,function(it){if(v===undefined)delete it[k];else it[k]=v;},k);},
       setRest:function(keys,obj){
         self._propsSet(tg,function(it){keys.forEach(function(k){if(!(k in obj))delete it[k];});Object.keys(obj).forEach(function(k){it[k]=obj[k];});},'_rest');
@@ -925,11 +999,15 @@ class RocStudio{
   // (every other key, and the key order, stay as they are — KEEP)
   _propsSet(tg,mut,key){
     const c=JSON.parse(rsJ(this.work));
-    let it=null;
+    let it=null,subOwner=null;
     if(tg.kind==='element'){const f=this._findItem(tg.type,tg.id,c);it=f&&f.item;}
     else if(tg.kind==='room')it=Array.isArray(c.rooms)?c.rooms[this.roomIdx]:null;
     else if(tg.kind==='section')it=Array.isArray(c.sections)?c.sections[tg.idx]:null;
-    else if(tg.kind==='nav'){if(!c.nav||typeof c.nav!=='object')c.nav={};it=c.nav;}
+    else if(RS_SUBS[tg.kind]){
+      const D=RS_SUBS[tg.kind],so=this._subOf(c,tg.kind);if(!so.obj)return;
+      if(!so.obj[D.key]||typeof so.obj[D.key]!=='object'||Array.isArray(so.obj[D.key]))so.obj[D.key]={};
+      it=so.obj[D.key];subOwner=so.obj;
+    }
     else if(tg.kind==='fproom'||tg.kind==='fpdoor'||tg.kind==='fpitem')it=this._fpItem(c,tg);
     else it=c;
     if(!it||typeof it!=='object')return;
@@ -937,7 +1015,9 @@ class RocStudio{
     mut(it);
     const reRoom=oldRoomId!==null&&it.id!=null&&it.id!==''&&String(it.id)!==oldRoomId;
     if(reRoom)this._roomIdRefs(c,oldRoomId,it);
-    if(tg.kind==='nav'&&!Object.keys(c.nav).length)delete c.nav; // an emptied nav: no `nav: {}` left behind
+    if(subOwner&&!Object.keys(it).length){ // emptied: no `nav: {}` left behind (the overview page stays one)
+      if(tg.kind==='ovpage')subOwner.overview=true;else delete subOwner[RS_SUBS[tg.kind].key];
+    }
     this._commit(c,'props',(tg.kind==='element'?tg.type+':'+tg.id:tg.kind+':'+(tg.id||''))+'.'+key);
     if(reRoom)this._syncProps(true); // the form shows the id as it was kept (unique)
   }
@@ -1014,6 +1094,17 @@ class RocStudio{
     this._app.classList.remove('show-outline');
     this._renderChrome();
   }
+  // the outline is rebuilt on a click: the focus goes to the same row in the new one, so the keys
+  // (Escape) keep reaching the studio (7.7.0)
+  _keepFocus(fn){
+    const ae=this._sr&&this._sr.activeElement,ol=this._outline;
+    let q=null;
+    if(ae&&ol&&ol.contains(ae)){
+      for(const a of ['data-card','data-room','data-act','data-kind','data-id'])if(ae.hasAttribute&&ae.hasAttribute(a)){q='['+a+'="'+String(ae.getAttribute(a)).replace(/["\\]/g,'\\$&')+'"]';break;}
+    }
+    fn.call(this);
+    if(q&&ol&&!ol.contains(ae)){const n=ol.querySelector(q);if(n)try{n.focus({preventScroll:true});}catch(_){}}
+  }
   addSection(kind){
     const c=JSON.parse(rsJ(this.work));
     if(!Array.isArray(c.sections))c.sections=[];
@@ -1035,30 +1126,65 @@ class RocStudio{
     this._commit(c,'studio');
     this._syncProps(true);
   }
+  // an outline row: icon and stripe in the colour of what the thing does (7.7.0)
+  _olBtn(o){
+    const b=rsEl('button',{class:'ol-item ol-card fn-'+(o.fn||'tech'),type:'button','data-card':o.card||null,'data-act':o.act||null,'data-vpath':o.vpath==null?null:o.vpath,
+      'aria-current':String(!!o.cur),title:o.title||null,onclick:o.onclick},
+      [rsIcon(o.icon),rsEl('span',{class:'nm',text:o.label}),o.inh?rsEl('span',{class:'tag',text:this.t('inherited')}):null,o.n?rsEl('span',{class:'n',text:String(o.n)}):null].concat(o.extra||[]));
+    return b;
+  }
+  _olHead(box,icon,text){box.appendChild(rsEl('div',{class:'ol-h'},[rsIcon(icon),rsEl('span',{text:text})]));}
+  // what is around the room's image: the light pills, the cards above / below, the room in the
+  // strip and its tile on the overview page
+  _renderAroundOutline(){
+    const self=this,box=this._olAround;if(!box)return;
+    box.innerHTML='';
+    const rooms=this._rooms(),multi=rooms.length>0,cs=this.cardSel;
+    if(this._curRoomSpecial()||this._fpIdx()>=0){box.style.display='none';return;}
+    box.style.display='';
+    const place=this._placeLabel();
+    this._olHead(box,'mdi:image-frame',this.t('ol_around_s'));
+    const cur=function(k){return!!(cs&&!self.sel&&cs.kind===k);};
+    const owner=rsRoom(this.work,this.roomIdx,this.global)||this.work;
+    const lc=owner.light_controls||(multi&&!this.global?this.work.light_controls:null);
+    const lcn=lc&&Array.isArray(lc.entities)?lc.entities.length:0;
+    box.appendChild(this._olBtn({card:'lights',fn:'ctl',icon:'mdi:tune-vertical',label:this.t('lc_form'),n:lcn,inh:lcn&&!owner.light_controls,cur:cur('lights'),onclick:function(){self.selectCard('lights');}}));
+    const nc=(Array.isArray(owner.cards_above)?owner.cards_above.length:0)+(Array.isArray(owner.cards_below)?owner.cards_below.length:0);
+    box.appendChild(this._olBtn({card:'cards',fn:'info',icon:'mdi:view-agenda-outline',label:this.t('p_cards'),n:nc,cur:cur('cards'),onclick:function(){self.selectCard('cards');}}));
+    if(multi&&!this.global){
+      const r=rooms[this.roomIdx]||{};
+      box.appendChild(this._olBtn({card:'strip',fn:'nav',icon:'mdi:view-carousel-outline',label:this.t('p_strip'),n:Array.isArray(r.chips)?r.chips.length:0,cur:cur('strip'),onclick:function(){self.selectCard('strip');}}));
+      if(rooms.some(function(x){return x&&x.overview;}))box.appendChild(this._olBtn({card:'tile',fn:'nav',icon:'mdi:view-grid-outline',label:this.t('tile_form'),cur:cur('tile'),onclick:function(){self.selectCard('tile');}}));
+    }
+  }
   _renderCardOutline(){
     const self=this,box=this._olCard;if(!box)return;
     box.innerHTML='';
     const cs=this.cardSel,rooms=this._rooms();
-    box.appendChild(rsEl('div',{class:'ol-h',text:this.t('card_h')}));
-    const row=function(kind,id,icon,label,vpath,extra){
-      const cur=!!(cs&&!self.sel&&cs.kind===kind&&String(cs.id)===String(id==null?null:id));
-      const b=rsEl('button',{class:'ol-item ol-card',type:'button','data-card':kind+(id!=null?':'+id:''),'data-vpath':vpath==null?null:vpath,'aria-current':String(cur),onclick:function(){self.selectCard(kind,id);}},
-        [rsIcon(icon),rsEl('span',{class:'nm',text:label})].concat(extra||[]));
+    this._olHead(box,'mdi:card-outline',this.t('ol_card'));
+    const cur=function(k,id){return!!(cs&&!self.sel&&cs.kind===k&&String(cs.id)===String(id==null?null:id));};
+    const row=function(kind,id,icon,label,vpath,fn,extra){
+      const b=self._olBtn({card:kind+(id!=null?':'+id:''),fn:fn,icon:icon,label:label,vpath:vpath,cur:cur(kind,id),extra:extra,onclick:function(){self.selectCard(kind,id);}});
       box.appendChild(b);return b;
     };
-    row('card',null,'mdi:cog-outline',this.t('card_settings'),null);
-    if(rooms.length)row('nav',null,'mdi:dots-horizontal-circle-outline',this.t('nav_form'),'nav');
+    if(rooms.length)row('nav',null,'mdi:view-carousel-outline',this.t('nav_form'),'nav','nav');
     const secs=Array.isArray(this.work.sections)?this.work.sections:[];
     const sh=rsEl('div',{class:'ol-row ol-kindrow'});
-    sh.appendChild(rsEl('span',{class:'ol-item ol-kind ol-static'},[rsIcon('mdi:view-dashboard-outline'),rsEl('span',{text:this.t('sections_h')}),rsEl('span',{class:'n',text:secs.length?String(secs.length):''})]));
+    sh.appendChild(rsEl('span',{class:'ol-item ol-kind ol-static fn-info'},[rsIcon('mdi:dock-right'),rsEl('span',{text:this.t('sections_h')}),rsEl('span',{class:'n',text:secs.length?String(secs.length):''})]));
     sh.appendChild(rsEl('button',{class:'ol-act',type:'button','data-act':'sec-add',title:this.t('sec_add'),'aria-label':this.t('sec_add'),onclick:function(){self._showAddSection();}},[rsIcon('mdi:plus')]));
     box.appendChild(sh);
     secs.forEach(function(sc,i){
       if(!sc)return;
       const n=self._members(sc.id).length;
-      const b=row('section',String(sc.id),sc.icon&&/^mdi:/.test(sc.icon)?sc.icon:'mdi:view-dashboard-outline',String(sc.title||sc.id),'sections['+i+']',[n?rsEl('span',{class:'sub',title:self.t('sec_members',{n:n}),text:String(n)}):null]);
+      const b=row('section',String(sc.id),sc.icon&&/^mdi:/.test(sc.icon)?sc.icon:'mdi:view-dashboard-outline',String(sc.title||sc.id),'sections['+i+']','info',[n?rsEl('span',{class:'sub',title:self.t('sec_members',{n:n}),text:String(n)}):null]);
       b.classList.add('ol-el');
     });
+    row('heating',null,'mdi:radiator',this.t('hc_form'),'heating','heat');
+    row('layout',null,'mdi:view-quilt-outline',this.t('p_layout'),'layout','tech');
+    row('behaviour',null,'mdi:walk',this.t('p_behaviour'),null,'tech');
+    if(rooms.length)box.appendChild(this._olBtn({act:'global',fn:'tech',icon:'mdi:home-group',label:this.t('all_rooms'),title:this.t('all_rooms_hint'),cur:this.global&&!this.sel&&!cs,
+      onclick:function(){self.sel=null;self.multi=[];self.cardSel=null;self._setRoom(self.roomIdx,true,'outline');self._reselectCanvas();}}));
+    row('ha',null,'mdi:code-braces',this.t('p_ha'),null,'tech');
     box.querySelectorAll('[data-vpath]').forEach(function(b){const lv=self._levelOf(b.getAttribute('data-vpath'));if(lv)b.appendChild(rsEl('span',{class:'vd '+lv,title:self.t(lv==='error'?'mark_err':'mark_warn')}));});
   }
   _showAddSection(){
@@ -1141,7 +1267,8 @@ class RocStudio{
   }
 
   // ---------------------------------------------------------------- chrome
-  _renderChrome(){
+  _renderChrome(){this._keepFocus(this._renderChrome0);}
+  _renderChrome0(){
     const self=this,rooms=this._rooms();
     // room select
     const sel=this._roomSel;
@@ -1155,16 +1282,15 @@ class RocStudio{
     // outline: rooms
     const ol=this._olRooms;ol.innerHTML='';
     if(rooms.length){
-      ol.appendChild(rsEl('div',{class:'ol-h',text:this.t('rooms')}));
-      const mk=function(label,icon,cur,fn){return rsEl('button',{class:'ol-item',type:'button','aria-current':String(!!cur),onclick:fn},[rsIcon(icon),rsEl('span',{text:label})]);};
-      ol.appendChild(mk(this.t('global'),'mdi:earth',this.global,function(){self._setRoom(self.roomIdx,true,'outline');}));
+      this._olHead(ol,'mdi:book-open-page-variant-outline',this.t('ol_pages'));
+      const mk=function(label,icon,cur,fn){return rsEl('button',{class:'ol-item fn-nav',type:'button','aria-current':String(!!cur),onclick:fn},[rsIcon(icon),rsEl('span',{text:label})]);};
       rooms.forEach(function(r,i){
-        const cur=!self.global&&i===self.roomIdx;
-        const row=rsEl('div',{class:'ol-row'+(cur?' cur':'')});
+        const cur=!self.global&&i===self.roomIdx&&!self.sel&&!self.cardSel,here=!self.global&&i===self.roomIdx;
+        const row=rsEl('div',{class:'ol-row'+(here?' cur':'')+(here&&!cur?' here':'')});
         const rb=mk(String(r.name||r.id||('room '+(i+1))),r.overview?'mdi:view-dashboard-outline':(r.floorplan?'mdi:floor-plan':'mdi:door'),cur,function(){self.sel=null;self.multi=[];self.cardSel=null;self._setRoom(i,false,'outline');self._app.classList.remove('show-outline');});
         rb.setAttribute('data-room',String(i));
         row.appendChild(rb);
-        if(cur){
+        if(here){
           if(i>0)row.appendChild(rsEl('button',{class:'ol-act',type:'button','data-act':'room-up',title:self.t('room_up'),'aria-label':self.t('room_up'),onclick:function(){self.moveRoom(i,-1);}},[rsIcon('mdi:arrow-up')]));
           if(i<rooms.length-1)row.appendChild(rsEl('button',{class:'ol-act',type:'button','data-act':'room-down',title:self.t('room_down'),'aria-label':self.t('room_down'),onclick:function(){self.moveRoom(i,1);}},[rsIcon('mdi:arrow-down')]));
           row.appendChild(rsEl('button',{class:'ol-act',type:'button','data-act':'room-dup',title:self.t('room_dup'),'aria-label':self.t('room_dup'),onclick:function(){self.duplicateRoom(i);}},[rsIcon('mdi:content-duplicate')]));
@@ -1180,9 +1306,11 @@ class RocStudio{
       ol.appendChild(rsEl('button',{class:'ol-item ol-paste',type:'button','data-act':'add-fp',title:self.t('fp_add'),onclick:function(){self.addFloorplan();}},[rsIcon('mdi:plus'),rsEl('span',{text:self.t('fp_add_btn')})]));
     }else{
       // a single-room card: rooms start here (7.6.0)
-      ol.appendChild(rsEl('div',{class:'ol-h',text:this.t('rooms')}));
+      this._olHead(ol,'mdi:book-open-page-variant-outline',this.t('ol_pages'));
+      ol.appendChild(rsEl('button',{class:'ol-item fn-nav',type:'button','aria-current':String(!this.sel&&!this.cardSel),onclick:function(){self.sel=null;self.multi=[];self.cardSel=null;self._reselectCanvas();self._renderChrome();}},[rsIcon('mdi:door'),rsEl('span',{text:this.t('card_form')})]));
       ol.appendChild(rsEl('button',{class:'ol-item ol-paste',type:'button','data-act':'add-room',title:self.t('room_add_single'),onclick:function(){self.addRoom();}},[rsIcon('mdi:plus'),rsEl('span',{text:self.t('room_add_btn')})]));
     }
+    this._renderImgHead();
     this._renderOutlineList();
     this._renderSelBar();
     this._fpChrome(); // v6.47.0: the floor plan tools (only on a floor plan page)
@@ -1200,6 +1328,30 @@ class RocStudio{
     clearTimeout(this._vT);
     this._vT=setTimeout(function(){self._renderValidation();},120);
   }
+  // the head of what is on the image: the room's name, and its weather and filter effects (7.7.0)
+  _renderImgHead(){
+    const self=this,box=this._olImgH;if(!box)return;
+    box.innerHTML='';
+    const fp=this._fpIdx()>=0,ov=!fp&&this._curRoomSpecial();
+    const place=this._placeLabel(),cs0=this.cardSel;
+    this._olSearch.style.display=ov?'none':'';this._olList.style.display=ov?'none':'';
+    box.style.display='';
+    if(ov){ // 7.7.0: the overview page's parts, one row each
+      this._olHead(box,'mdi:view-dashboard-outline',this.t('ol_onpage',{r:place}));
+      const ovo=(this._rooms()[this.roomIdx]||{}).overview;
+      ['ov_grid','ov_header','ov_sides','ov_dock','ov_look'].forEach(function(p){
+        const P=RS_OV_ROW[p],keys=RS_SUBS.ovpage.groups.find(function(g){return g[0]===p;})[1];
+        const n=ovo&&typeof ovo==='object'?keys.filter(function(k){return ovo[k]!==undefined;}).length:0;
+        box.appendChild(self._olBtn({card:'ovpage:'+p,fn:P.fn,icon:P.icon,label:self.t('g_'+p),n:n,cur:!!(cs0&&!self.sel&&cs0.kind==='ovpage'&&cs0.id===p),onclick:function(){self.selectCard('ovpage',p);}}));
+      });
+      return;
+    }
+    this._olHead(box,fp?'mdi:floor-plan':'mdi:image-outline',fp?this.t('ol_onplan'):(place?this.t('ol_onimg',{r:place}):this.t('ol_onimg_s')));
+    if(fp)return;
+    const cs=this.cardSel,o=rsRoom(this.work,this.roomIdx,this.global)||this.work;
+    const n=['base_image_conditions','weather_overlay','filter_conditions','brightness_model','tap_action'].filter(function(k){return o[k]!==undefined;}).length;
+    box.appendChild(this._olBtn({card:'image',fn:'mood',icon:'mdi:weather-partly-cloudy',label:this.t('p_image'),n:n,cur:!!(cs&&!this.sel&&cs.kind==='image'),onclick:function(){self.selectCard('image');}}));
+  }
   // outline: every element of the room (or Global) by type, filtered by the search box
   _renderOutlineList(){
     const self=this,box=this._olList;if(!box)return;
@@ -1211,41 +1363,37 @@ class RocStudio{
       return hay.indexOf(q)>=0;
     };
     if(this._fpIdx()>=0){this._fpOutline(box);this._applyMarks(true);return;} // v6.47.0: a floor plan page lists its rooms and doors
-    let shown=0;
+    let shown=0,total=0;
+    RS_TYPE_ORDER.forEach(function(type){const o=rsOwner(self.work,self.roomIdx,self.global,RS_TYPES[type].key);total+=(o.list||[]).length;});
+    // 7.7.0: a long list folds — each kind shows its elements when unfolded, searched or selected
+    const fold=total>10&&!q;
     RS_TYPE_ORDER.forEach(function(type){
       const T=RS_TYPES[type];
       const o=rsOwner(self.work,self.roomIdx,self.global,T.key);
       const items=(o.list||[]).filter(function(it){return it&&typeof it==='object'&&hit(type,it);});
       if(!items.length)return;
+      const open=!fold||self._olOpen.has(type)||self._selSet().some(function(x){return x.type===type;});
       shown+=items.length;
       const hid=self.hidden.has(type),lck=self.locked.has(type);
       const head=rsEl('div',{class:'ol-row ol-kindrow'+(hid?' hid':'')});
-      head.appendChild(rsEl('button',{class:'ol-item ol-kind',type:'button',onclick:function(){self._select(type,String(items[0].id),'outline');}}, // 7.6.0: the first of its kind
-        [rsIcon(T.icon),rsEl('span',{text:self.t('k_'+T.key)}),o.inherited?rsEl('span',{class:'tag',text:self.t('inherited')}):null,rsEl('span',{class:'n',text:String(items.length)})]));
+      head.appendChild(rsEl('button',{class:'ol-item ol-kind fn-'+RS_TYPE_FN[type],type:'button','data-kind':type,'aria-expanded':fold?String(open):null,onclick:function(){
+          if(fold){if(open){self._olOpen.delete(type);if(self._selSet().some(function(x){return x.type===type;}))self.deselect();}else self._olOpen.add(type);self._renderOutlineList();return;}
+          self._select(type,String(items[0].id),'outline'); // 7.6.0: the first of its kind
+        }},
+        [rsIcon(T.icon),rsEl('span',{text:self.t('k_'+T.key)}),o.inherited?rsEl('span',{class:'tag',text:self.t('inherited')}):null,rsEl('span',{class:'n',text:String(items.length)}),fold?rsIcon(open?'mdi:chevron-down':'mdi:chevron-right'):null]));
       if(T.canvas||type==='overlay'||type==='badge'){
         head.appendChild(rsEl('button',{class:'ol-act'+(hid?' on':''),type:'button','data-act':'hide-'+type,'aria-pressed':String(hid),title:self.t(hid?'layer_show':'layer_hide'),'aria-label':self.t(hid?'layer_show':'layer_hide'),onclick:function(){self.toggleLayer(type,'hide');}},[rsIcon(hid?'mdi:eye-off-outline':'mdi:eye-outline')]));
         if(T.canvas)head.appendChild(rsEl('button',{class:'ol-act'+(lck?' on':''),type:'button','data-act':'lock-'+type,'aria-pressed':String(lck),title:self.t(lck?'layer_unlock':'layer_lock'),'aria-label':self.t(lck?'layer_unlock':'layer_lock'),onclick:function(){self.toggleLayer(type,'lock');}},[rsIcon(lck?'mdi:lock-outline':'mdi:lock-open-variant-outline')]));
       }
       box.appendChild(head);
+      if(!open){shown+=items.length;return;}
       items.forEach(function(it){
         const cur=self._isSel(type,it.id);
         const sub=it.entity||(it.card&&it.card.entity)||it.icon||'';
-        box.appendChild(rsEl('button',{class:'ol-item ol-el'+(hid?' hid':''),type:'button','data-type':type,'data-id':String(it.id),'aria-current':String(cur),onclick:function(e){if(e.shiftKey||e.ctrlKey||e.metaKey)self._toggleSel(type,String(it.id),'outline');else self._select(type,String(it.id),'outline');}},
+        box.appendChild(rsEl('button',{class:'ol-item ol-el fn-'+RS_TYPE_FN[type]+(hid?' hid':''),type:'button','data-type':type,'data-id':String(it.id),'aria-current':String(cur),onclick:function(e){if(e.shiftKey||e.ctrlKey||e.metaKey)self._toggleSel(type,String(it.id),'outline');else self._select(type,String(it.id),'outline');}},
           [rsEl('span',{class:'nm',text:String(it.id==null?'':it.id)}),sub?rsEl('span',{class:'sub',text:String(sub)}):null]));
       });
     });
-    const lc=(rsRoom(self.work,self.roomIdx,self.global)||{}).light_controls||self.work.light_controls;
-    const lcn=lc&&Array.isArray(lc.entities)?lc.entities.length:0;
-    if(lcn&&(!q||'light controls lights'.indexOf(q)>=0)){
-      shown+=1;
-      // v6.45.0: light controls are part of the room (or Global) form in Properties
-      box.appendChild(rsEl('button',{class:'ol-item ol-kind',type:'button','data-act':'lights',onclick:function(){
-        self.sel=null;self.multi=[];self.cardSel=null;self._propsOpen.add('lights');
-        if(!(rsRoom(self.work,self.roomIdx,self.global)||{}).light_controls&&self._rooms().length&&!self.global&&self.work.light_controls)self._setRoom(self.roomIdx,true,'outline');
-        self._reselectCanvas();self._renderChrome();self._syncProps(true);
-        const g=self._propsPane.querySelector('[data-sec="lights"]');if(g)try{g.scrollIntoView({block:'start'});}catch(_){}
-      }},[rsIcon('mdi:tune-vertical'),rsEl('span',{text:self.t('k_lights')}),rsEl('span',{class:'n',text:String(lcn)})]));
-    }
     if(!shown)box.appendChild(rsEl('div',{class:'ol-empty',text:q?this.t('no_match'):this.t('no_elements')}));
     this._applyMarks(true);
   }

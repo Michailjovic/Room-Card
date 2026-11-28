@@ -34,6 +34,11 @@ function rsRecipe(kind){
   const r=RS_RECIPES[kind];return r?JSON.parse(JSON.stringify(r)):null;
 }
 const RS_TYPE_ORDER=['zone','icon','label','gauge','glow','blind','element','vacuum_widget','badge','overlay','group'];
+// 7.7.0: what an element does for the person at the wall → its colour in the studio. Controls are
+// tapped (amber, the card's own active colour), information is read (teal), atmosphere sets the
+// mood (violet); groups are structure (grey). The same colours mark the outline rows elsewhere:
+// navigation blue, heating coral, the card's technical settings grey.
+const RS_TYPE_FN={zone:'ctl',icon:'ctl',blind:'ctl',vacuum_widget:'ctl',label:'info',gauge:'info',badge:'info',element:'info',glow:'mood',overlay:'mood',group:'tech'};
 const RS_PRE2TYPE={};Object.keys(RS_TYPES).forEach(function(t){RS_PRE2TYPE[RS_TYPES[t].pre]=t;});
 
 // The room object a scope refers to (null = the top level / a single-room card).

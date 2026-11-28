@@ -86,7 +86,7 @@ aspect_ratio: "16/9"
 
 | Feature | What it does |
 |---|---|
-| **Room Card Studio** | The editor: the card full-screen on a live canvas — select, drag, resize, draw, a form for every element, multi-select and align, copy rooms, undo, a wizard from your HA areas ([guide](docs/STUDIO.md)) |
+| **Room Card Studio** | The editor: the card full-screen on a live canvas — select, drag, resize, draw, a form for every thing (the outline is the table of contents, coloured by what a thing does), multi-select and align, copy rooms, undo, a wizard from your HA areas; in English and Czech ([guide](docs/STUDIO.md)) |
 | **Layout profiles** | Two % grid layouts (portrait / landscape) picked by the viewport's shape — one card for the wall tablet, the PC and the phone; per-device pinning via browser_mod |
 | **Base image** | Any room photo or a live camera, per-profile aspect, cover / contain fit, weather overlay |
 | **CSS filter engine** | Brightness, saturation, sepia, blur… driven by entity states, with smooth transitions; a brightness model blends filter stops (day / night / cinema) |

@@ -36,6 +36,8 @@
         "schema/roc-schema.js",
         "studio/06-schema-post.js",
         "studio/10-strings-util.js",
+        "studio/11-strings-cs.js",
+        "studio/12-fields.js",
         "studio/20-css.js",
         "studio/30-targets.js",
         "studio/35-elements.js",

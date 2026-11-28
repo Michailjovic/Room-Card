@@ -353,6 +353,7 @@ test('icon picker searches Home Assistant\'s own icon list; the action builder w
   await page.route('**/static/mdi/iconList.json',r=>{hits++;r.fulfill({status:200,contentType:'application/json',body:JSON.stringify([{name:'lamp',keywords:['light']},{name:'sofa',keywords:['couch']},{name:'sofa-outline',keywords:['couch']}])});});
   await page.goto(base+'/');await ready(page);await openFromCard(page);
   await page.evaluate(C=>eval(C)._select('icon','i1','outline'),CUR);
+  await page.click(PF+' details[data-sec="look"] > summary'); // 7.7.0: the icon is the element's look
   const ii=PF+' .pf-field[data-key="icon"] input';
   await page.click(ii);await page.fill(ii,'couch');await page.waitForTimeout(150);
   expect(await page.evaluate(C=>[...eval(C)._propsPane.querySelectorAll('.pf-field[data-key="icon"] .rs-opt .o-main')].map(x=>x.textContent),CUR)).toEqual(['mdi:sofa','mdi:sofa-outline']);
@@ -399,7 +400,7 @@ test('sections: add one from a recipe, give it a tile with the entity picker, ta
   expect(await page.evaluate(C=>eval(C).work.sections[0].tiles,CUR)).toEqual([{entity:'light.x',name:'Lamp'}]);
   // tag the zone: its Section field suggests the section ids
   const z=await centreOf(page,'[data-z="z1"]');await page.mouse.click(z.x,z.y);await page.waitForTimeout(200);
-  await page.click(PF+' details[data-sec="visibility"] > summary');
+  await page.click(PF+' details[data-sec="links"] > summary'); // 7.7.0: Links
   const sf=PF+' .pf-field[data-key="section"] input';
   expect(await page.evaluate(C=>[...eval(C)._propsPane.querySelectorAll('.pf-field[data-key="section"] datalist option')].map(o=>o.value),CUR)).toEqual(['media']);
   await page.fill(sf,'media');await page.keyboard.press('Tab');await page.waitForTimeout(150);
@@ -413,12 +414,13 @@ test('sections: add one from a recipe, give it a tile with the entity picker, ta
   expect(await page.evaluate(C=>{const S=eval(C);return{sel:S.sel,cv:S._card._selectedTM&&S._card._selectedTM.id};},CUR)).toEqual({sel:{type:'zone',id:'z1'},cv:'z1'});
 });
 
-test('light controls as a list: a plain entity stays a string until it gets a name; Navigation and Card settings are forms',async({page})=>{
+test('light pills as a list: a plain entity stays a string until it gets a name; Room strip, Behaviour and the canvas regions open their forms',async({page})=>{
   await page.goto(base+'/');await ready(page);await openFromCard(page);
-  await page.evaluate(C=>{const S=eval(C);const c=JSON.parse(JSON.stringify(S.work));c.rooms[0].light_controls={entities:['light.x']};S._commit(c,'test');},CUR);
-  await page.click('dialog.roc-studio >> [data-act="lights"]');await page.waitForTimeout(200);
-  const lc=PF+' .pf-field[data-key="light_controls"]';
-  await page.click(lc+' .pf-nest > summary');
+  await page.evaluate(C=>{const S=eval(C);const c=JSON.parse(JSON.stringify(S.work));c.rooms[0].light_controls={entities:['light.x']};
+    const pl={rows:['auto','1fr'],place:{lights:{row:1},image:{row:2}}};c.layout={height:'container',portrait:pl,landscape:pl};S._commit(c,'test');},CUR);
+  // 7.7.0: the light pills are a row of their own under "Around the image"
+  await page.click('dialog.roc-studio >> [data-card="lights"]');await page.waitForTimeout(200);
+  const lc=PF+' .pf-field[data-key="entities"]';
   await page.click(lc+' .pf-item > summary');
   await page.fill(lc+' .pf-item .pf-field[data-key="name"] input','Ceiling');await page.keyboard.press('Tab');await page.waitForTimeout(150);
   expect(await page.evaluate(C=>eval(C).work.rooms[0].light_controls.entities,CUR)).toEqual([{entity:'light.x',name:'Ceiling'}]);
@@ -427,12 +429,18 @@ test('light controls as a list: a plain entity stays a string until it gets a na
   await page.click('dialog.roc-studio >> .ol-cardbox [data-card="nav"]');await page.waitForTimeout(150);
   await page.selectOption(PF+' .pf-field[data-key="style"] select','tabs');await page.waitForTimeout(150);
   expect(await page.evaluate(C=>eval(C).work.nav,CUR)).toEqual({style:'tabs'});
-  await page.click('dialog.roc-studio >> .ol-cardbox [data-card="card"]');await page.waitForTimeout(150);
-  await page.click(PF+' details[data-sec="card"] > summary');
+  await page.click('dialog.roc-studio >> .ol-cardbox [data-card="behaviour"]');await page.waitForTimeout(150);
   await page.selectOption(PF+' .pf-field[data-key="follow_mode"] select','manual');await page.waitForTimeout(150);
   expect(await page.evaluate(C=>eval(C).work.follow_mode,CUR)).toBe('manual');
-  await page.keyboard.press('Escape');
+  await page.focus('dialog.roc-studio >> .ol-cardbox [data-card="behaviour"]');
+  await page.keyboard.press('Escape'); // Escape leaves the form (in a field it would only leave the field)
   expect(await page.evaluate(C=>{const S=eval(C);return{cs:S.cardSel,title:S._propsPane.querySelector('.pf-title').textContent};},CUR)).toEqual({cs:null,title:'Living'});
+  // a real click on the light pills' row on the canvas opens their form
+  await page.waitForTimeout(300);
+  const lr=await page.evaluate(C=>{const S=eval(C);const r=S._card.shadowRoot.querySelector('.roc-reg[data-reg="lights"]');if(!r)return null;const b=r.getBoundingClientRect();return{x:b.left+b.width-6,y:b.top+b.height/2,h:b.height,mode:S.mode};},CUR);
+  expect(lr).not.toBeNull();
+  await page.mouse.click(lr.x,lr.y);await page.waitForTimeout(200);
+  expect(await page.evaluate(C=>{const S=eval(C);return S.cardSel&&S.cardSel.kind;},CUR)).toBe('lights');
 });
 
 // ---- Phase 4c (v6.46.0): the new-card wizard ----------------------------------------------------

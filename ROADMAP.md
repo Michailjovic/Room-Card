@@ -1,6 +1,6 @@
 # Room Overlay Card — Roadmap
 
-Current release: **7.6.0** (2026-11-28). Verified against Home Assistant 2026.11.3, installed from
+Current release: **7.7.0** (2026-11-28). Verified against Home Assistant 2026.11.3, installed from
 its Marketplace.
 
 The full record of every release is [`CHANGELOG.md`](CHANGELOG.md). Finished plans live in
@@ -39,11 +39,15 @@ The 6.x tabbed editor (*Classic editor*, the studio's *All settings*) is removed
 covers all of it — rooms and the overview page from the outline, Card settings → Layout and
 Dashboard & advanced, this device's presence sensor. The main file drops from ~1.0 MB to ~0.65 MB.
 
+## ✅ 7.7.0 — the studio, put in order (2026-11-28)
+
+One place per thing: the outline in four places (pages, on the image, around it, the whole card),
+colours by what a thing does, the inspector's path and reach, the same groups for every element,
+a click around the image opens its settings, the studio in Czech.
+
 ## 🎯 Next — 7.x
 
-- **The studio, put in order.** A walkthrough of where everything sits in the studio — the
-  outline, the forms, Card settings — so that what was added release by release reads as one
-  thing again.
+- **The studio's map in the README**, once its shape is settled after a walk through it.
 
 ## 💡 Candidates for 7.x (not decided)
 

@@ -42,14 +42,14 @@ The tabbed editor of 6.x ("Classic editor", the studio's *All settings* tab) was
 | In the tabbed editor | In the studio |
 |---|---|
 | The element tabs | Select the element (canvas or outline) → its Properties form |
-| Layout tab (rows, regions per orientation, aspect, height) | **Card settings → Layout** |
+| Layout tab (rows, regions per orientation, aspect, height) | **Whole card → Layout** |
 | Rooms & menu: rooms, ▲▼, **+ Overview** | The outline: **+ Room**, **+ Overview page**, ↑ ↓ on the room row; **Wizard** for rooms from HA areas; **+ Floor plan page** |
 | Convert to multi-room | **+ Room** on a single-room card |
-| Navigation menu | The **Navigation** row under *Card* in the outline |
-| "Map this device" (browser_mod) | **Card settings**, under *Room entity* — shown where browser_mod runs |
+| Navigation menu | The **Room strip** row under *Whole card* in the outline |
+| "Map this device" (browser_mod) | **Whole card → Behaviour**, under the presence sensor — shown where browser_mod runs |
 | Sections tab, recipes | The *Sections* rows in the outline, **+ Add section** |
-| `card_id`, `grid_options`, `view_layout`, `card_mod` | **Card settings → Dashboard & advanced** |
-| Haptics | The launcher's *Haptic feedback*, or Card settings |
+| `card_id`, `grid_options`, `view_layout`, `card_mod` | **Whole card → Dashboard & advanced** |
+| Haptics | The launcher's *Haptic feedback*, or Whole card → Behaviour |
 | YAML of one element | Its form → *Advanced (YAML)*, or *Edit as YAML* on a field |
 | Untagged devices scan | Not carried over — the wizard's contents step offers the devices of each area |
 
@@ -84,34 +84,81 @@ room 1 first. One Undo takes it back.
 
 ```
 ┌ toolbar: room · frame (Fit / Tablet / Tablet portrait / Phone) · Arrange / Live · Add · undo / redo · YAML · History · Save ┐
-│ outline (rooms, every element, search) │ canvas — the real card, live states │ inspector: the Properties form │
+│ outline: pages · on the image · around it · whole card │ canvas — the real card, live states │ inspector: the Properties form │
 └ status bar: config check · unsaved changes · where Save goes ┘
 ```
 
 **Selecting.** Click an element on the canvas or its row in the outline (or drag it) — the
-canvas, the outline and the inspector follow; the inspector shows the element's form.
+canvas, the outline and the inspector follow; the inspector shows the element's form. *(7.7.0)*
+In *Arrange* a click on what is around the image opens its settings too: the room strip (not a
+room's thumbnail — that switches the room), the light pills, the cards above / below, a blind's
+control (that blind, on its *Control beside the image*).
 The canvas bar shows the selection with **Duplicate**, **Copy** and **Delete** (and **Paste**
 once something is copied), so all of it works on a touch screen too. An element the room only
-*inherits* from the shared defaults is opened in **Global**, where it lives.
+*inherits* from the shared defaults is opened in **All rooms**, where it lives.
+
+## Where is what
+
+*(7.7.0)* The outline is the table of contents, in four places from top to bottom as on the
+screen. Each row opens a small form about one thing. **The colour of a row says what the thing
+does** — the same colour marks its form in the inspector:
+
+| Colour | What it does | Rows |
+|---|---|---|
+| blue | navigation | the pages, the room strip, the room in the strip, its tile on the overview |
+| amber | control — you tap it | zones, icons, blinds, vacuums, the light pills |
+| teal | information — you read it | labels, gauges, badges, embedded cards, cards above / below, section panels |
+| violet | atmosphere | weather & filters, light glows, overlay images |
+| coral | heating | the heating controller |
+| grey | the card's technical settings | layout, behaviour, All rooms, dashboard & advanced |
+
+| Place | Row | Its form |
+|---|---|---|
+| **Pages** | each room | name, id, icon, Home Assistant area, the photo or camera |
+| | the overview page | name, id, icon (its parts are listed under it, below) |
+| | a floor plan page | its settings; rooms, doors and markers are drawn on the canvas ([below](#floor-plan-pages)) |
+| | **+ Room · + Overview page · + Floor plan** | add a page; ↑ ↓, duplicate, copy, delete on the room's row |
+| **‹Room› · on the image** | Weather & filters | the photo by state, the weather on the photo, filters by state and by brightness, a tap on the photo |
+| | each kind of element | its elements; a long list folds by kind; search by id, entity, icon |
+| **‹Overview› · on the page** | Room tiles · Header · Side cards · Dock and signals · Look | the parts of `overview:` |
+| **Around the image** | Light pills | the lights, their look, colour by the light in the room (`light_controls`) |
+| | Cards above / below | `cards_above`, `cards_below` |
+| | In the room strip | hidden, the room's mini, its chips |
+| | Tile on the overview | `overview_tile`: name, chips, focus, what a tap does |
+| **Whole card** | Room strip | `nav:` — style, position, live minis, chips, cards |
+| | Section panels | each section; **+** adds one, blank or from a recipe |
+| | Heating | `heating:` — rooms, quick setting, quick mode, house panel, administration |
+| | Layout | rows, columns and regions per orientation; the image frame |
+| | Behaviour | following presence (and this device's sensor with browser_mod), the room in the address, haptics, the hold ring, zoom, parallax |
+| | All rooms (defaults) | what every room gets unless it has its own — the outline then shows *All rooms · on the image* |
+| | Dashboard & advanced | `card_id`, `grid_options`, `view_layout`, `card_mod` |
+
+**The inspector** says where you are and how far a change reaches:
+
+- the path at the top (*Bedroom › On the image › Control*), in the row's colour;
+- the icon and the name, one sentence about what the thing is;
+- *this room only*, *all rooms* (All rooms, or something a room inherits) or *whole card*.
+
+A room without light pills of its own shows the ones every room gets, with **Own for this room**
+(a copy for this room) and **Open in All rooms**.
+
+**Every element has the same groups, in the same order:** *What drives it* (entity, attribute,
+template, value range…), *Look* (icon, colours, font, shape, animation…), *Control beside the
+image* (blinds), *Position & size*, *Actions*, *Visibility*, *Links* (section, tile, the mini),
+*Calibration* (a blind's day / night slats — dashed, rarely needed) and *Advanced (YAML)*. A form
+opens with its first group unfolded.
+
+**Language.** The studio follows Home Assistant's language: English, or Czech — the outline, the
+forms, the field names and their one-line hints.
 
 ## Properties
 
-*Properties* (v6.44.0, sub-forms and card-level forms since v6.45.0) is the inspector's first
-tab, a form for:
+*Properties* (v6.44.0, sub-forms and card-level forms since v6.45.0, one form per thing since
+7.7.0) is the inspector: a form for what the outline or the canvas selected — see
+[Where is what](#where-is-what).
 
-- the **selected element** (any type);
-- with nothing selected, the **room** shown: name, id, icon, background image or camera,
-  `area_match`, navigation (chips, mini preview), the overview page and the room's overview
-  tile, image & weather, light controls, cards above / below, the tap on the image;
-- in **Global**, or on a single-room card, the **shared defaults** every room falls back to;
-- the card-level items in the outline's **Card** group:
-  - **Card settings:** aspect ratio, image fit, follow mode, URL sync, zoom, parallax, haptics…;
-  - **Navigation:** the nav strip;
-  - each **Section**, with its tiles and the elements tagged into it. **+** adds one, blank or
-    from a recipe; the header's buttons reorder or delete it.
-
-The fields come from the card's schema, grouped into *General*, *Position & size*, *Actions*,
-*Visibility* and *Advanced (YAML)*:
+The fields come from the card's schema, in the groups above. A field's name is written in words,
+with a short hint under it where the name alone does not say what it does:
 
 - **Entity:** type to search by id, name or area; the element's usual domains come first; the
   live state is shown under the field and an unknown entity is flagged.
@@ -134,9 +181,8 @@ The fields come from the card's schema, grouped into *General*, *Position & size
 - **YAML** for conditions and embedded card configs. Invalid YAML is shown and not saved. Keys
   that take one value or a list of conditions (`color`, `icon`, `label`…) have a link to switch
   between the two.
-- **Inherited settings:** a room field left empty shows the shared value from Global as its
-  placeholder. Light controls set only in Global offer *Edit it in Global* or *Give this room its
-  own copy*.
+- **Inherited settings:** a room field left empty shows the shared value from All rooms as its
+  placeholder.
 - **Advanced (YAML)** shows profile overrides (`portrait:` / `landscape:`) and any key the form
   does not know. They are kept exactly as they are.
 
@@ -188,7 +234,7 @@ another card — a *Paste room* line appears) and **delete**. A copy gets a uniq
 embedded cards and vacuum widgets are then placed on the image: click where it goes, or drag a
 box for the sized ones. Badges, overlay images and groups are added straight to the inspector. A
 new element gets the same defaults as the editor's own "+ Add" buttons and a unique id, and it
-opens selected. It goes to the room shown, or to the shared defaults in **Global**. If the room so
+opens selected. It goes to the room shown, or to the shared defaults in **All rooms**. If the room so
 far inherited that list, the room gets its own copy first, so nothing on screen disappears.
 
 **Keyboard** (outside text fields): **Ctrl+A** selects all, **Del** deletes, **Ctrl+D** duplicates, **Ctrl+C / Ctrl+V**
@@ -208,9 +254,8 @@ selection, then closes. In a Properties field: **Esc** closes an open list, then
 - **Canvas modes.**
   - *Arrange*: select, drag, resize, add. Taps do nothing.
   - *Live*: the card exactly as on the dashboard, with real actions.
-- **Outline.** The rooms (click to switch), then every element of the room by type, with a search
-  box (id, entity, icon, type). A type's header opens its section in the inspector. Rooms stay in
-  sync everywhere: toolbar, outline, inspector and the card's own nav strip.
+- **Outline.** [Where is what](#where-is-what). Rooms stay in sync everywhere: toolbar, outline,
+  inspector and the card's own nav strip.
 - **Undo / redo.** Covers everything done in the studio; a burst of typing in one field is one
   step, and so is a quick series of changes to one Properties field.
 - **Status bar.**
@@ -273,7 +318,7 @@ edits the plan instead of elements, with a toolbar above it:
   hint names a room no feed reaches.
 - **Lenses** (7.3.0) — in the page's Properties: *Lenses* (pick overview / lights / heating / cleaning, in order),
   *Lens* (the one the page opens in), *Dock* (section launchers next to them) and *Pause banner*.
-  The house panel's entities are in Card settings → *Heating controller*; the central mode and
+  The house panel's entities are in Whole card → *Heating* → *House panel*; the central mode and
   boiler fields show what the card found by itself. See [Lenses](FLOORPLAN.md#lenses).
   Since 7.5.0 the same place has *Simple* (when the quick mode opens), *Normal*, *Guard*, *Away*,
   *Admin* and *Log* (cooking / overload / phase entities, breaker, the boiler's amps); a heating

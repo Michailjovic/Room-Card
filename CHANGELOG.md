@@ -1,5 +1,51 @@
 # Changelog
 
+## [7.7.0] - 2026-11-28
+
+### Changed
+
+- **The studio, put in order: one place per thing.** The outline is the table of contents, in four
+  places from top to bottom as on the screen — **Pages**, **‹Room› · on the image**, **Around the
+  image**, **Whole card** — and each row opens a small form about one thing:
+  - *Card settings* (and *Global*, which opened the same form) are split into **Layout**,
+    **Behaviour** (following presence, this device's sensor, the room in the address, haptics,
+    zoom, parallax), **Heating**, **All rooms (defaults)** and **Dashboard & advanced**;
+  - the room's form is its name, area and photo; **Weather & filters** (on the image), **Light
+    pills**, **Cards above / below**, **In the room strip** and **Tile on the overview** (around
+    the image) are rows of their own;
+  - **Heating** is a form of its own: rooms, quick setting, quick mode, house panel,
+    administration;
+  - the overview page lists its parts: room tiles, header, side cards, dock and signals, look.
+- **Colours by what a thing does,** on the outline's rows and on the inspector: navigation blue,
+  control amber (zones, icons, blinds, vacuums, the light pills), information teal (labels,
+  gauges, badges, cards, section panels), atmosphere violet (weather, glows, overlay images),
+  heating coral, the card's technical settings grey. Every row and every group has its icon.
+- **The inspector says where you are:** the path (*Bedroom › On the image › Control*), one
+  sentence what the thing is, and how far a change reaches — *this room only*, *all rooms*,
+  *whole card*.
+- **Every element has the same groups, in the same order:** what drives it, look, control beside
+  the image, position & size, actions, visibility, links (section, tile, the mini), calibration
+  (a blind's day / night slats — dashed, rarely needed), advanced. *General* is gone; *Visibility*
+  no longer holds the section and the tile.
+- **A long element list folds** by kind (more than 10 elements); searching or selecting unfolds.
+- **Global is "All rooms (defaults)",** a row under *Whole card*.
+
+### Added
+
+- **A click around the image opens its settings** (Arrange): the room strip (a room's thumbnail
+  still switches the room), the light pills, the cards above / below, a blind's control. Hovering
+  shows what it is.
+- **The studio in Czech** — the outline, the forms, the field names and a one-line hint under the
+  fields whose name alone does not say what they do (in English too). It follows Home Assistant's
+  language.
+- **A room without its own light pills** shows the ones every room gets, with *Own for this room*
+  and *Open in All rooms*.
+
+### Fixed
+
+- **Escape after a click in the outline** closed the whole studio (the outline was rebuilt and the
+  focus lost); it now leaves the selection first, as everywhere else.
+
 ## [7.6.0] - 2026-11-28
 
 ### Removed

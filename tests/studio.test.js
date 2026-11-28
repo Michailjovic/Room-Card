@@ -403,7 +403,7 @@ const layerBtn=(S,act)=>S._sr.querySelector('.layer [data-act="'+act+'"]');
   S7.selectAll();
   check('Ctrl+A selects the visible, unlocked elements only (inherited ones included)',S7._selSet().map(x=>x.id).sort().join()==='b1,l_shared',J(S7._selSet()));
   S7.toggleLayer('icon','hide');S7.toggleLayer('zone','lock');
-  check('…and showing / unlocking again removes the stylesheet',!cv7.shadowRoot.querySelector('style.roc-xcss')&&cv7._rocExtraCss==='');
+  check('…and showing / unlocking again removes their rules',!/display:none!important/.test(cv7._rocExtraCss)&&!/pointer-events:none!important/.test(cv7._rocExtraCss));
   // rooms
   S7.duplicateRoom(0);
   check('duplicate room: unique id, (copy) name, no area_match, selected',S7.work.rooms[1].id==='a_2'&&S7.work.rooms[1].name==='A (copy)'&&S7.roomIdx===1);
@@ -545,7 +545,7 @@ const layerBtn=(S,act)=>S._sr.querySelector('.layer [data-act="'+act+'"]');
   check('Backspace in a field does not delete the element',S8.work.rooms[0].icons.length===nIcons);
   // Global → the card form (shared defaults)
   S8.deselect();S8._setRoom(0,true,'toolbar');
-  check('Global → the card form with the shared defaults',/Global/.test(pane.querySelector('.pf-title').textContent)&&inp('base_image').value===IMG&&!fld('name'));
+  check('All rooms → the form of what every room gets',/All rooms/.test(pane.querySelector('.pf-title').textContent)&&inp('base_image').value===IMG&&!fld('name'));
   S8._setRoom(0,false,'toolbar');S8._select('icon','i1','outline');
   check('the element form has no "Open in All settings" link any more',!pane.querySelector('[data-act="open-all"]')&&pane.querySelector('.pf-title').textContent==='i1');
   // multi-selection: the form edits the primary element and says so
@@ -555,7 +555,7 @@ const layerBtn=(S,act)=>S._sr.querySelector('.layer [data-act="'+act+'"]');
   S8.requestClose();if(layerBtn(S8,'discard'))layerBtn(S8,'discard').click();E8.remove();
   const E9=d.createElement('room-overlay-card-editor');E9.setConfig({type:'custom:room-overlay-card',base_image:IMG,badges:[{id:'b1',position:'top-left',label:'Hi'}]});E9.hass=hass8;d.body.appendChild(E9);
   const S9=await C._rocStudio.open({from:'editor',editor:E9,hass:hass8});await wait(40);
-  check('single-room card, nothing selected → the card form',S9._propsPane.querySelector('.pf-title').textContent==='Card'&&!!S9._propsPane.querySelector('.pf-field[data-key="base_image"]'));
+  check('single-room card, nothing selected → the card\'s photo',S9._propsPane.querySelector('.pf-title').textContent==='This card'&&!!S9._propsPane.querySelector('.pf-field[data-key="base_image"]'));
   S9._select('badge','b1','outline');
   const pos=S9._propsPane.querySelector('.pf-field[data-key="position"] select');
   check('an element off the canvas (badge) has a form too; enums are selects',!!pos&&pos.value==='top-left'&&[...pos.options].map(o=>o.value).join()===',top-left,top-right,bottom-left,bottom-right');
@@ -579,15 +579,15 @@ const layerBtn=(S,act)=>S._sr.querySelector('.layer [data-act="'+act+'"]');
   const S10=await C._rocStudio.open({from:'editor',editor:E10,hass:hass8});await wait(100);
   const pn=S10._propsPane,f10=k=>pn.querySelector('.pf-field[data-key="'+k+'"]');
   const lc0=J(S10.work.light_controls);
-  check('the outline lists Card settings, Navigation and every section (with how many elements it holds)',!!S10._olCard.querySelector('[data-card="card"]')&&!!S10._olCard.querySelector('[data-card="nav"]')&&[...S10._olCard.querySelectorAll('[data-card^="section:"]')].map(b=>b.dataset.card).join()==='section:media,section:heat'&&S10._olCard.querySelector('[data-card="section:media"] .sub').textContent==='1');
-  // room form: inherited light controls
-  S10._propsOpen.add('lights');S10._syncProps(true);
-  check('a room that inherits the shared light controls says so',!!f10('light_controls').querySelector('.pf-inh')&&!!f10('light_controls').querySelector('[data-act="inh-copy"]'));
-  f10('light_controls').querySelector('[data-act="inh-copy"]').click();
-  check('…"own copy" copies them into the room, Global untouched',J(S10.work.rooms[0].light_controls)===lc0&&J(S10.work.light_controls)===lc0);
+  check('the outline\'s Whole card lists the strip, every section (with how many elements it holds), heating, layout, behaviour, All rooms and the dashboard keys',['nav','heating','layout','behaviour','ha'].every(k=>!!S10._olCard.querySelector('[data-card="'+k+'"]'))&&!!S10._olCard.querySelector('[data-act="global"]')&&[...S10._olCard.querySelectorAll('[data-card^="section:"]')].map(b=>b.dataset.card).join()==='section:media,section:heat'&&S10._olCard.querySelector('[data-card="section:media"] .sub').textContent==='1');
+  // 7.7.0: the light pills are a form of their own (Around the image); a room without its own shows the shared ones
+  S10.selectCard('lights');
+  check('a room that inherits the shared light pills says so, and offers its own copy',!!pn.querySelector('.pf-inh')&&!!pn.querySelector('[data-act="sub-own"]')&&!!f10('entities'));
+  pn.querySelector('[data-act="sub-own"]').click();
+  check('…"own for this room" copies them into the room, All rooms untouched',J(S10.work.rooms[0].light_controls)===lc0&&J(S10.work.light_controls)===lc0&&!pn.querySelector('.pf-inh'));
   // light entities: a list; a plain entity string stays a string
-  S10._setRoom(1,false,'toolbar');S10._propsOpen.add('lights');S10._propsOpen.add('n:light_controls');S10._syncProps(true);
-  const rows=()=>[...f10('light_controls').querySelectorAll('.pf-list > .pf-item')];
+  S10._setRoom(1,false,'toolbar');S10.selectCard('lights');S10._propsOpen.add('lc_lights');S10._propsOpen.add('look');S10._syncProps(true);
+  const rows=()=>[...f10('entities').querySelectorAll('.pf-list > .pf-item')];
   check('light entities are a list (string and object items)',rows().length===2&&rows()[0].querySelector('summary .nl').textContent==='light.x'&&rows()[1].querySelector('summary .nl').textContent==='Lamp');
   const nm0=rows()[0].querySelector('.pf-field[data-key="name"] input');change(nm0,'Ceiling');
   check('naming a plain entity turns it into {entity, name}',J(S10.work.rooms[1].light_controls.entities[0])===J({entity:'light.x',name:'Ceiling'}));
@@ -595,32 +595,31 @@ const layerBtn=(S,act)=>S._sr.querySelector('.layer [data-act="'+act+'"]');
   check('…and back to a plain string when only the entity is left',S10.work.rooms[1].light_controls.entities[0]==='light.x');
   rows()[1].querySelector('[data-act="up"]').click();
   check('move up reorders the list',S10.work.rooms[1].light_controls.entities[0].name==='Lamp');
-  f10('light_controls').querySelector('.pf-list > [data-act="add-item"]').click();
+  f10('entities').querySelector('.pf-list > [data-act="add-item"]').click();
   check('Add appends an item (a plain value in a list of plain values… here mixed: an object) and opens it',S10.work.rooms[1].light_controls.entities.length===3&&rows().length===3&&rows()[2].open);
   rows()[2].querySelector('[data-act="remove"]').click();
   check('remove takes it out',S10.work.rooms[1].light_controls.entities.length===2);
-  const colIn=f10('light_controls').querySelector('.pf-field[data-key="columns"] input');change(colIn,'3');
-  check('a sub-form field writes inside the object only',S10.work.rooms[1].light_controls.columns===3&&J(S10.work.rooms[1].light_controls.entities)===J([{entity:'light.x',name:'Lamp'},'light.x']));
-  // overview room: bool|obj grows
-  S10._propsOpen.add('overview');S10._syncProps(true);
-  const ov=f10('overview');
-  check('overview: true is a checkbox with "More options…"',ov.querySelector('input[type="checkbox"]').checked&&!!ov.querySelector('[data-act="more-options"]'));
-  ov.querySelector('[data-act="more-options"]').click();
-  check('…which turns it into an object (still on) and opens its form',J(S10.work.rooms[1].overview)==='{}'&&!!f10('overview').querySelector('.pf-nest[open] .pf-field[data-key="grid"]'));
-  f10('overview').querySelector('[data-act="as-simple"]').click();
-  check('…and back to plain on',S10.work.rooms[1].overview===true);
-  // YAML switch
-  f10('light_controls').querySelector('[data-act="as-yaml"]').click();
-  check('a sub-form can be edited as YAML',!!f10('light_controls').querySelector('textarea')&&!!f10('light_controls').querySelector('[data-act="as-form"]'));
-  f10('light_controls').querySelector('[data-act="as-form"]').click();
-  check('…and back as a form',!!f10('light_controls').querySelector('.pf-nest'));
+  change(f10('columns').querySelector('input'),'3');
+  check('a field of the pills writes inside their object only',S10.work.rooms[1].light_controls.columns===3&&J(S10.work.rooms[1].light_controls.entities)===J([{entity:'light.x',name:'Lamp'},'light.x']));
+  // the overview page: its parts are forms of their own; `overview: true` grows into an object and back
+  S10.selectCard('ovpage','ov_grid');
+  check('the overview page\'s room tiles: a form of its own',pn.querySelector('.pf-title').textContent==='Room tiles'&&!!f10('grid'));
+  f10('grid').querySelector('[data-act="as-yaml"]').click();
+  check('a sub-form can be edited as YAML',!!f10('grid').querySelector('textarea')&&!!f10('grid').querySelector('[data-act="as-form"]'));
+  f10('grid').querySelector('[data-act="as-form"]').click();
+  check('…and back as a form',!!f10('grid').querySelector('.pf-nest'));
+  change(f10('grid').querySelector('.pf-field[data-key="columns"] input'),'3');
+  check('…a field there turns overview: true into an object',J(S10.work.rooms[1].overview)===J({grid:{columns:3}}));
+  S10.undo();
+  check('…and undo brings back overview: true',S10.work.rooms[1].overview===true);
   // pinned validation inside a sub-form
+  S10.selectCard('lights');S10._propsOpen.add('look');
   const cbad=JSON.parse(J(S10.work));cbad.rooms[1].light_controls.columns='three';S10._commit(cbad,'test');S10._renderValidation();S10._syncProps(true);S10._renderValidation();
-  const colF=f10('light_controls').querySelector('.pf-field[data-key="columns"]');
-  check('a problem deep in a sub-form is pinned to its field, and its collapsed parents are marked',/expected num/.test((colF.querySelector('.pf-msg.v')||{}).textContent||'')&&f10('light_controls').querySelector('.pf-nest').classList.contains('has-err')&&pn.querySelector('[data-sec="lights"]').classList.contains('has-err'));
+  const colF=f10('columns');
+  check('a problem in a sub-form is pinned to its field, and its collapsed group is marked',/expected num/.test((colF.querySelector('.pf-msg.v')||{}).textContent||'')&&pn.querySelector('[data-sec="look"]').classList.contains('has-err'));
   S10.undo();
   // element: section / group suggestions, tile sub-form, cover control
-  S10._setRoom(0,false,'toolbar');S10._select('zone','z1','outline');S10._propsOpen.add('visibility');S10._syncProps(true);
+  S10._setRoom(0,false,'toolbar');S10._select('zone','z1','outline');S10._propsOpen.add('visibility');S10._propsOpen.add('links');S10._syncProps(true);
   check('Section / Group fields suggest the ids in the card',[...f10('section').querySelectorAll('datalist option')].map(o=>o.value).join()==='media,heat'&&[...f10('group').querySelectorAll('datalist option')].map(o=>o.value).join()==='grp');
   const tileName=f10('tile').querySelector('.pf-field[data-key="name"] input');change(tileName,'Main light');
   check('an element\'s tile is a sub-form; a field creates the object',J(S10.work.rooms[0].zones[0].tile)===J({name:'Main light'}));
@@ -657,18 +656,20 @@ const layerBtn=(S,act)=>S._sr.querySelector('.layer [data-act="'+act+'"]');
   check('renaming a group updates the elements in it',S10.work.groups[0].id==='grp2'&&S10.work.rooms[0].zones[0].group==='grp2');
   // nav and card settings
   S10.selectCard('nav');
-  check('Navigation opens the nav form',pn.querySelector('.pf-title').textContent==='Navigation'&&f10('style').querySelector('select').value==='tabs');
+  check('Room strip opens the nav form',pn.querySelector('.pf-title').textContent==='Room strip'&&f10('style').querySelector('select').value==='tabs');
   const nst=f10('style').querySelector('select');nst.value='';nst.dispatchEvent(new w.Event('change'));
   check('…clearing its last key removes `nav:` (no empty object left)',!('nav' in S10.work));
   S10.undo();
-  S10.selectCard('card');S10._propsOpen.add('card');S10._syncProps(true);
-  check('Card settings: card-wide keys (aspect ratio, follow mode…)',!!f10('aspect_ratio')&&!!f10('follow_mode')&&!!f10('base_image'));
+  S10.selectCard('layout');S10._propsOpen.add('frame');S10._syncProps(true);
+  check('Layout: the layout and the image frame (aspect ratio…), nothing of the rooms',!!f10('layout')&&!!f10('aspect_ratio')&&!f10('base_image')&&!f10('follow_mode'));
+  S10.selectCard('behaviour');S10._propsOpen.add('presence');S10._syncProps(true);
+  check('Behaviour: following presence, feedback, image effects',!!f10('follow_mode')&&!!f10('room_entity')&&!!f10('haptic')&&!!f10('zoom')&&!f10('aspect_ratio'));
   const fm=f10('follow_mode').querySelector('select');fm.value='manual';fm.dispatchEvent(new w.Event('change'));
   check('…write to the top level',S10.work.follow_mode==='manual');
   S10.deselect();
-  check('Escape / deselect leaves the card-level form for the room form',!S10.cardSel&&S10.global===true&&/Global/.test(pn.querySelector('.pf-title').textContent));
-  // weather_overlay: an entity grows into {entity}
-  S10._setRoom(0,false,'toolbar');S10._propsOpen.add('image');S10._syncProps(true);
+  check('Escape / deselect leaves the card-level form for the room form',!S10.cardSel&&S10.global===true&&/All rooms/.test(pn.querySelector('.pf-title').textContent));
+  // weather_overlay: an entity grows into {entity} (7.7.0: in "Weather & filters" on the image)
+  S10._setRoom(0,false,'toolbar');S10.selectCard('image');S10._propsOpen.add('image');S10._syncProps(true);
   change(f10('weather_overlay').querySelector('input'),'weather.home');
   f10('weather_overlay').querySelector('[data-act="more-options"]').click();
   check('an entity value grows into {entity: …} with More options',J(S10.work.rooms[0].weather_overlay)===J({entity:'weather.home'}));
@@ -859,22 +860,99 @@ const layerBtn=(S,act)=>S._sr.querySelector('.layer [data-act="'+act+'"]');
     S1.close();
     // Card settings: the layout group and the dashboard keys
     const S2=await C._rocStudio.open({config:Object.assign(multi(),{layout:{landscape:{rows:[100],place:{image:{row:1}}}},card_mod:{style:'x'}}),hass});await wait(40);
-    S2.selectCard('card');S2._syncProps(true);
     const P=S2._propsPane,grp=k=>P.querySelector('.pf-field[data-key="'+k+'"]');
-    check('7.6.0: Card settings has the layout (rows, regions per orientation) and the dashboard keys',!!grp('layout')&&!!grp('lock_aspect')&&!!grp('card_mod')&&!!grp('card_id')&&!!grp('grid_options')&&!!grp('view_layout'));
+    S2.selectCard('layout');S2._propsOpen.add('frame');S2._syncProps(true);
+    check('7.7.0: Layout has the layout (rows, regions per orientation) and the image frame',!!grp('layout')&&!!grp('lock_aspect'));
+    S2.selectCard('ha');S2._syncProps(true);
+    check('…Dashboard & advanced the dashboard keys',!!grp('card_mod')&&!!grp('card_id')&&!!grp('grid_options')&&!!grp('view_layout'));
     check('…the legacy Edit mode only while the card has it',!!grp('test_mode'));
     S2.close();
     // this device's presence sensor (browser_mod)
     w.browser_mod={browserID:'tablet-hall'};
     const S3=await C._rocStudio.open({config:Object.assign(multi(),{room_entity:'sensor.bermuda_a'}),hass});await wait(40);
-    S3.selectCard('card');S3._syncProps(true);
+    S3.selectCard('behaviour');S3._propsOpen.add('presence');S3._syncProps(true);
     const bm=S3._propsPane.querySelector('.pf-field[data-key="_bm"]');
-    check('7.6.0: with browser_mod the card form says which presence sensor this device follows',!!bm&&/tablet-hall/.test(bm.textContent));
+    check('7.6.0: with browser_mod Behaviour says which presence sensor this device follows',!!bm&&/tablet-hall/.test(bm.textContent));
     const bmIn=bm&&bm.querySelector('input');
     if(bmIn){bmIn.value='sensor.bermuda_hall';bmIn.dispatchEvent(new w.Event('change',{bubbles:true}));}
     await wait(20);
     check('…mapping it writes room_entity.by_browser and keeps the default',J(S3.work.room_entity)===J({default:'sensor.bermuda_a',by_browser:{'tablet-hall':'sensor.bermuda_hall'}}),J(S3.work.room_entity));
     S3.close();delete w.browser_mod;
+  }
+
+  // ---- 7.7.0: one place per thing — the outline in four places, colours by function, the
+  // inspector's path / description / reach, the element groups, a click around the image, Czech
+  {
+    const cfg=Object.assign(multi(),{light_controls:{entities:['light.x']},heating:{step:0.5},sections:[{id:'media',title:'Media'}],
+      rooms:[{id:'ov',name:'Home',overview:true},
+        {id:'a',name:'Bedroom',base_image:IMG+'a',zones:[{id:'z1',top:'10%',left:'10%',width:'20%',height:'20%'}],
+          blinds:[{id:'bl',top:'10%',left:'60%',width:'10%',height:'30%',entity:'cover.blind',blind_type:'roller',top_offset:2,control:true}],
+          labels:[{id:'t1',top:'5%',left:'5%',entity:'light.x',color:'red',font_size:'14px'}],glows:[{id:'g1',top:'50%',left:'50%',entity:'light.x'}]},
+        {id:'b',name:'Kitchen',base_image:IMG+'b',light_controls:{entities:['light.x']}}]});
+    const S=await C._rocStudio.open({config:clone(cfg),hass});await wait(60);
+    S._setRoom(1,false,'outline');await wait(30);
+    const heads=[...S._outline.querySelectorAll('.ol-h')].map(h=>h.textContent);
+    check('7.7.0: the outline in four places: pages, on the image, around it, the whole card',heads.join('|')==='Pages|Bedroom · on the image|Around the image|Whole card',heads.join('|'));
+    const row=sel=>S._outline.querySelector(sel);
+    check('…colour by what a thing does: zones and blinds control, labels information, glows atmosphere',row('.ol-kind[data-kind="zone"]').classList.contains('fn-ctl')&&row('.ol-kind[data-kind="blind"]').classList.contains('fn-ctl')&&row('.ol-kind[data-kind="label"]').classList.contains('fn-info')&&row('.ol-kind[data-kind="glow"]').classList.contains('fn-mood'));
+    check('…the pages are navigation, heating its own colour, the technical rows grey',row('[data-room="1"]').classList.contains('fn-nav')&&row('[data-card="heating"]').classList.contains('fn-heat')&&row('[data-card="layout"]').classList.contains('fn-tech'));
+    check('…around the image: the light pills (inherited), the cards, the room in the strip, its tile on the overview',['lights','cards','strip','tile'].every(k=>!!S._olAround.querySelector('[data-card="'+k+'"]'))&&!!S._olAround.querySelector('[data-card="lights"] .tag'));
+    // the inspector: path, colour, description, reach
+    S._select('blind','bl','outline');await wait(20);
+    const pn=S._propsPane,root=()=>pn.firstChild;
+    check('…an element: the path to it, in the colour of what it does',[...pn.querySelectorAll('.pf-crumb span')].map(x=>x.textContent).join('>')==='Bedroom>On the image>Control'&&root().classList.contains('fn-ctl'));
+    check('…one sentence what it is, and that a change is this room\'s only',/Draws a blind/.test(pn.querySelector('.pf-desc').textContent)&&!!pn.querySelector('.pf-scope.sc-room'));
+    const secs=()=>[...pn.querySelectorAll('.pf-sec')].map(x=>x.dataset.sec);
+    check('…its keys in the same groups as every element: what drives it, look, control, position, actions, visibility, links, calibration, YAML',secs().join()==='shows,look,control,position,actions,visibility,links,calib,advanced',secs().join());
+    const inSec=(sec,k)=>!!pn.querySelector('.pf-sec[data-sec="'+sec+'"] .pf-field[data-key="'+k+'"]');
+    check('…entity drives it, blind_type is look, control beside the image, top_offset calibration (rare, dashed)',inSec('shows','entity')&&inSec('look','blind_type')&&inSec('control','control')&&inSec('calib','top_offset')&&pn.querySelector('.pf-sec[data-sec="calib"]').classList.contains('rare'));
+    S._select('label','t1','outline');await wait(20);
+    check('…a label: the text and its value drive it, the colour and the font are its look',inSec('shows','entity')&&inSec('look','color')&&inSec('look','font_size')&&!inSec('shows','color'));
+    check('…every group has its icon',[...pn.querySelectorAll('.pf-sec>summary')].every(x=>!!x.querySelector('ha-icon')));
+    // room parts and card parts
+    S.selectCard('image');await wait(10);
+    check('Weather & filters: the photo by state, the weather, the filters, the tap on the photo',['base_image_conditions','weather_overlay','filter_conditions','tap_action'].every(k=>!!pn.querySelector('.pf-field[data-key="'+k+'"]'))&&!pn.querySelector('.pf-field[data-key="name"]'));
+    S.selectCard('strip');S._propsOpen.add('strip');S._syncProps(true);
+    check('In the room strip: hidden, the mini, the chips',!!pn.querySelector('.pf-field[data-key="nav_hidden"]')&&!!pn.querySelector('.pf-field[data-key="chips"]'));
+    S.selectCard('tile');await wait(10);
+    change(pn.querySelector('.pf-field[data-key="name"] input'),'Sleep');
+    check('Tile on the overview: its own form, writes overview_tile of this room',J(S.work.rooms[1].overview_tile)===J({name:'Sleep'}));
+    S.selectCard('heating');S._propsOpen.add('hc_quick');S._syncProps(true);
+    check('Heating: its own row and form, grouped (rooms, quick setting, quick mode, house panel, administration)',secs().join()==='hc_rooms,hc_quick,hc_simple,hc_house,hc_admin'&&!!pn.querySelector('.pf-scope.sc-card'),secs().join());
+    change(pn.querySelector('.pf-field[data-key="step"] input'),'1');
+    check('…writes inside heating:',S.work.heating.step===1);
+    S.deselect();await wait(10);
+    check('a room with nothing selected: its name, area and photo',!!pn.querySelector('.pf-field[data-key="name"]')&&!!pn.querySelector('.pf-field[data-key="base_image"]')&&!pn.querySelector('.pf-field[data-key="tap_action"]'));
+    // the overview page lists its parts instead of an image
+    S._setRoom(0,false,'outline');await wait(20);
+    check('the overview page lists its parts (tiles, header, side cards, dock, look); nothing on an image',[...S._olImgH.querySelectorAll('[data-card^="ovpage:"]')].length===5&&S._olList.style.display==='none'&&S._olAround.style.display==='none');
+    // a click around the image opens its settings (Arrange)
+    S._setRoom(1,false,'outline');S._setMode('arrange');await wait(40);
+    const sr=S._card.shadowRoot,clickIn=el=>{el.dispatchEvent(new w.MouseEvent('click',{bubbles:true,composed:true,cancelable:true}));};
+    const lreg=sr.querySelector('.roc-reg[data-reg="lights"]');
+    if(lreg){clickIn(lreg);await wait(10);}
+    check('7.7.0: a click on the light pills on the canvas opens their settings',!!lreg&&S.cardSel&&S.cardSel.kind==='lights');
+    const nreg=sr.querySelector('.roc-reg[data-reg="nav"]');
+    if(nreg){clickIn(nreg);await wait(10);}
+    check('…a click on the room strip (not on a room) opens the strip',!!nreg&&S.cardSel&&S.cardSel.kind==='nav');
+    check('…what is around the image shows it can be clicked',/data-reg="lights"\]:hover/.test(S._card._rocExtraCss||''));
+    // a long list folds
+    const many=clone(cfg);many.rooms[1].zones=Array.from({length:12},(_,i)=>({id:'z'+i,top:'1%',left:'1%',width:'1%',height:'1%'}));
+    S._commit(many,'test');S.deselect();await wait(20);
+    check('a long element list folds by kind; a click unfolds it',!S._olList.querySelector('.ol-el[data-type="zone"]')&&(row('.ol-kind[data-kind="zone"]').click(),!!S._olList.querySelector('.ol-el[data-type="zone"]')));
+    S.close();
+    // Czech
+    const hcs=Object.assign({},hass,{language:'cs'});
+    const T=await C._rocStudio.open({config:clone(cfg),hass:hcs});await wait(40);
+    T._setRoom(1,false,'outline');T._select('blind','bl','outline');await wait(20);
+    const tp=T._propsPane;
+    check('7.7.0: Czech: the outline, the groups and the fields',[...T._outline.querySelectorAll('.ol-h')].map(h=>h.textContent).join('|')==='Stránky|Bedroom · na obrázku|Kolem obrázku|Celá karta'&&tp.querySelector('.pf-sec[data-sec="shows"] summary').textContent.indexOf('Čím se řídí')>=0&&tp.querySelector('.pf-field[data-key="entity"] .pf-l').textContent==='Entita');
+    check('…a field\'s hint under it',/current_position/.test((tp.querySelector('.pf-field[data-key="attribute"] .pf-hint')||{}).textContent||''));
+    T.close();
+    // the Czech table has every English string (a key missing there would show English)
+    const en=C._rocStudio.strings&&C._rocStudio.strings.en,cs=C._rocStudio.strings&&C._rocStudio.strings.cs;
+    const missing=en&&cs?Object.keys(en).filter(k=>!(k in cs)):['(strings not exposed)'];
+    check('7.7.0: every studio string has a Czech one',!missing.length,missing.join());
   }
 
   console.log(fails?('\n'+fails+' STUDIO TEST(S) FAILED'):'\nALL STUDIO TESTS PASSED');

@@ -51,7 +51,7 @@ heating:
       quick: [20, 21, 21.5, 22]
 ```
 
-In the Studio: Card settings → *Heating controller*.
+In the Studio: the outline's *Whole card* → **Heating** (rooms, quick setting, quick mode, house panel, administration).
 
 The same action can open the [quick mode (B)](#the-quick-mode-b) or the
 [administration](#administration) — `view: simple | controller | check | log`; `heating.simple`

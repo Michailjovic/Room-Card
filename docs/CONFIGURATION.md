@@ -125,7 +125,7 @@ Rules and notes:
   photo sits inside it (v6.14.0).
 - The **[Studio](STUDIO.md)** shows region outlines with names (Arrange) and
   previews either profile in its Tablet / Tablet portrait / Phone frames.
-- Everything is editable in the studio, **Card settings → Layout**: height source,
+- Everything is editable in the studio, **Whole card → Layout**: height source,
   orientation/threshold, per-device pin, both profile grids and all region placements.
 
 ### Per-element profile overrides
@@ -149,7 +149,7 @@ Old configs (tiers, `breakpoints`, `max_height`, `media: mobile|desktop`, per-el
 `mobile:`/`tablet:`/`desktop:`/`ultrawide:` blocks) are **auto-migrated in memory** when loaded:
 `mobile` → `portrait`, `desktop` → `landscape`, `tablet`/`ultrawide` dropped, and a starter
 `layout:` block is generated mirroring the old stacked look. Open the studio and **Save** to
-persist it, then tune the percentages in Card settings → Layout. Full spec, terminology and
+persist it, then tune the percentages in Whole card → Layout. Full spec, terminology and
 implementation notes: [`LAYOUT.md`](../LAYOUT.md).
 
 ---
@@ -522,7 +522,7 @@ blinds:
 
 - **`placement`** — `float` (place freely with `top` / `left`; the controller is sized to the
   window height) or `dock` (a rail that fills the `cover` layout region — put that region
-  wherever you want the rail, per profile, in Card settings → Layout).
+  wherever you want the rail, per profile, in Whole card → Layout).
 - **`float`** (default): tap the blind to reveal / hide the controller next to it (horizontal
   bottom bar on portrait). The tap belongs to the controller, so the blind's own `tap_action` /
   `hold_action` / `double_tap_action` are not used (the config check notes them); with `dock` or
@@ -822,20 +822,21 @@ and the actions, `visible`, `fade` / `slide` and the profile overrides are in th
 
 **Global vs. per-room.** The "global default" behaviour described above (define once, every room
 uses it unless it overrides) only exists when this *one card* manages multiple rooms via its own
-`rooms:` list (see the multi-room section). Then the studio's room picker has **Global** above the
-rooms — there the outline, the forms and dragging edit the top-level, shared lists instead of one
-room's override; an element a room only inherits is opened in Global when you select it.
+`rooms:` list (see the multi-room section). Then the studio's outline has **All rooms (defaults)**
+under *Whole card* (the room picker has it too) — there the outline, the forms and dragging edit
+the top-level, shared lists instead of one room's override; an element a room only inherits is
+opened in All rooms when you select it.
 
 If a room already has its *own* `vacuum_widgets` (or any other ROOM_KEYS) entry, that entry wins for
 that room regardless of what the global default says — the two don't merge item-by-item, a room's own
 array fully replaces the shared one for that room. If you added a widget through the panel while a
-specific room was selected in an older version of the editor (before the Global option existed),
+specific room was selected in an older version of the editor (before the Global / All rooms option existed),
 check that room for a stray override that's now shadowing the real global one, and delete it there if
 you meant it to use the shared default instead.
 
 If you instead run a **separate `room-overlay-card` per room** (one YAML block per room's own card —
 e.g. one card for the bedroom, one for the kitchen, each with no `rooms:` of its own), there is no
-single editor session spanning all of them, the Room picker (and the Global option) never appears,
+single editor session spanning all of them, the Room picker (and All rooms) never appears,
 and no field can be "the global one": each card's panel edits only that card's own config. Getting the
 same vacuum widget on every room's card then means building it once in any one card's panel and
 copying that entry's YAML into the other cards' `vacuum_widgets:` list — this card has no mechanism

@@ -24,6 +24,16 @@ const RS_ACT_FALLBACK=[['','— not set —'],['custom','Custom (YAML)']];
 function rsActTypes(ctx){return(ctx.I&&Array.isArray(ctx.I.actTypes)&&ctx.I.actTypes.length)?ctx.I.actTypes:RS_ACT_FALLBACK;}
 
 function rsLabel(k){const s=String(k).replace(/_/g,' ');return s.charAt(0).toUpperCase()+s.slice(1);}
+// 7.7.0: a field's label and its one-line hint, in the studio's language ('schema.key' first, then
+// the key; 'Label|hint'). A key without an entry keeps its name, written as words.
+function rsFieldText(ctx,key,schema){
+  const lang=ctx.lang||'en';
+  const pick=function(tb){if(!tb)return null;const v=(schema&&tb[schema+'.'+key]!=null)?tb[schema+'.'+key]:tb[key];return v==null?null:String(v);};
+  let v=pick(RS_FIELD_TXT[lang]);if(v==null&&lang!=='en')v=pick(RS_FIELD_TXT.en);
+  if(v==null)return{l:(ctx.labels&&ctx.labels[key])||rsLabel(key),h:''};
+  const i=v.indexOf('|');
+  return i<0?{l:v,h:''}:{l:v.slice(0,i),h:v.slice(i+1)};
+}
 // 'enum:a|b|obj:x' → ['enum:a|b','obj:x'] (same rule as the schema registry)
 function rsAlts(t){
   const parts=String(t).split('|'),out=[];
@@ -459,9 +469,11 @@ function rsKeyField(ctx,key,def,value,onChange,o){
   const asList=!yamlMode&&canDeep&&!isProf&&listName&&(Array.isArray(value)||(value===undefined&&!simple));
   const asSList=!yamlMode&&!isProf&&sList&&!listName&&(value===undefined?!simple:(Array.isArray(value)&&value.every(function(x){return x==null||typeof x!=='object';})));
   const isAct=t==='action';
-  const label=ctx.labels[key]||rsLabel(key);
+  const lt=rsFieldText(ctx,key,o.schema||o.lschema);
+  const label=lt.l;
   const wide=isAct||asObj||asList||asSList||!simple||simple==='tmpl'||simple==='entity'||simple==='url'||iconKey||(hasStruct&&(Array.isArray(value)||(rsIsObj(value)&&!isProf)));
   const box=rsFieldBox(label,key,wide);
+  if(lt.h){box.appendChild(rsEl('div',{class:'pf-hint',text:lt.h}));}
   const links=rsEl('div',{class:'pf-links'});
   const link=function(txt,fn,act){links.appendChild(rsEl('button',{type:'button',class:'pf-link','data-act':act||null,text:txt,onclick:fn}));};
   const done=function(exact){if(links.childNodes.length)box.appendChild(links);ctx.pin(box,rel,exact);return box;};
@@ -537,69 +549,163 @@ function rsAutoPh(ctx,k){
 }
 const RS_LAYOUT_KEYS=['layout','aspect_ratio','lock_aspect','border_radius','image_fit','image_align']; // 7.6.0
 const RS_CARD_ONLY=['aspect_ratio','border_radius','image_fit','image_align','filter_transition','room_entity','room_state_entity','follow_mode','follow_hold','url_sync','zoom','parallax','haptic','hold_feedback','hold_color','weather_nav_mini'];
+// ---- 7.7.0: one place per thing ----------------------------------------------------------
+// An element's keys in the same groups, in the same order, for every type: what drives it, how it
+// looks, the control beside the image (blinds), where it is, what a tap does, when it shows, what
+// it is linked to, and the rarely touched calibration. A key no list names is part of the look.
+const RS_EL_SRC=['entity','attribute','template','text','prefix','suffix','unit','decimals','format','unavailable_text','min','max','target','vacuums','slider','card','image','state_images','conditions','label','label_template','section_status','grouping_code'];
+const RS_EL_CTRL=['control'];
+const RS_EL_CAL=['top_offset','shift_turns','shift_start','shift_snap','shift_legacy'];
+const RS_EL_VIS=['group','visible','visible_conditions','visible_template','fade','slide'];
+const RS_EL_LINK=['section','tile','nav_mini'];
+// the room's (or the card's, Global's) own keys, split by where they are on the screen
+const RS_ROOM_PARTS={
+  main:[['main',['name','id','icon','area_match']],['photo',['base_image','base_camera','camera_refresh']]],
+  image:[['image',['base_image_conditions','weather_overlay','filter_conditions','brightness_model']],['room_tap',['tap_action']]],
+  cards:[['cards',['cards_above','cards_below']]],
+  strip:[['strip',['nav_hidden','nav_mini','weather_nav_mini','chips']]],
+};
+// the card's own settings, one row each in the outline
+const RS_CARD_PARTS={
+  layout:[['layout',['layout']],['frame',['aspect_ratio','lock_aspect','border_radius','image_fit','image_align']]],
+  behaviour:[['presence',['room_entity','room_state_entity','follow_mode','follow_hold','url_sync']],['feedback',['haptic','hold_feedback','hold_color']],['image_fx',['zoom','parallax','filter_transition']]],
+  ha:[['ha',['card_id','grid_options','view_layout','card_mod','test_mode']]],
+};
+// objects edited as a form of their own (one level up): where they live and how they are grouped
+const RS_SUBS={
+  nav:{owner:'card',key:'nav',schema:'nav',icon:'mdi:dots-horizontal-circle-outline',title:'nav_form',fn:'nav',groups:[
+    ['main',['style','position','live','height','width','mobile_height','rows','cards_position']],['behaviour',['wheel','follow_button','dim_inactive']],
+    ['nav_chips',['chips']],['nav_cards',['cards']],['nav_mini',['mini']]]},
+  heating:{owner:'card',key:'heating',schema:'heating',icon:'mdi:radiator',title:'hc_form',fn:'heat',groups:[
+    ['hc_rooms',['rooms']],['hc_quick',['quick','step','range','durations','evening','morning']],['hc_simple',['simple','normal','guard','away']],
+    ['hc_house',['central_mode','water_heater','boiler','tariff','supply']],['hc_admin',['admin','log']]]},
+  lights:{owner:'room',key:'light_controls',schema:'lightControls',icon:'mdi:tune-vertical',title:'lc_form',fn:'ctl',groups:[
+    ['lc_lights',['entities']],['look',['style','columns','height','color_low','color_high','bg_off']],['lc_lux',['lux_sensor','lux_max']]]},
+  // the overview page's own settings, one outline row per part (7.7.0)
+  ovpage:{owner:'room',key:'overview',schema:'overview',icon:'mdi:view-dashboard-outline',title:'ov_page',fn:'nav',groups:[
+    ['ov_grid',['grid']],['ov_header',['header']],['ov_sides',['left','right']],['ov_dock',['dock','signals']],['ov_look',['background','transition','transition_duration','gap','padding']]]},
+  tile:{owner:'room',key:'overview_tile',schema:'overviewTile',icon:'mdi:view-grid-outline',title:'tile_form',fn:'nav',groups:[
+    ['main',['name','show_name','hidden','focus','chips']],['actions',['tap_action','hold_action','double_tap_action','hold_delay']]]},
+};
+// the overview page's parts in the outline
+const RS_OV_ROW={ov_grid:{icon:'mdi:view-grid-outline',fn:'nav'},ov_header:{icon:'mdi:page-layout-header',fn:'info'},ov_sides:{icon:'mdi:page-layout-sidebar-left',fn:'info'},
+  ov_dock:{icon:'mdi:dock-bottom',fn:'info'},ov_look:{icon:'mdi:palette-outline',fn:'mood'}};
+// a room part / card part in the outline → its title, icon and colour
+const RS_PART_ROW={
+  image:{icon:'mdi:weather-partly-cloudy',fn:'mood',title:'p_image'},
+  cards:{icon:'mdi:view-agenda-outline',fn:'info',title:'p_cards'},
+  strip:{icon:'mdi:view-carousel-outline',fn:'nav',title:'p_strip'},
+  layout:{icon:'mdi:view-quilt-outline',fn:'tech',title:'p_layout'},
+  behaviour:{icon:'mdi:walk',fn:'tech',title:'p_behaviour'},
+  ha:{icon:'mdi:code-braces',fn:'tech',title:'p_ha'},
+};
+// group → icon in the inspector
+const RS_GROUP_ICON={main:'mdi:information-outline',shows:'mdi:link-variant',look:'mdi:palette-outline',control:'mdi:tune-variant',position:'mdi:arrow-all',
+  actions:'mdi:gesture-tap',visibility:'mdi:eye-outline',links:'mdi:connection',calib:'mdi:wrench-outline',advanced:'mdi:code-braces',photo:'mdi:image-outline',
+  image:'mdi:weather-partly-cloudy',room_tap:'mdi:gesture-tap',cards:'mdi:view-agenda-outline',strip:'mdi:view-carousel-outline',overview:'mdi:view-dashboard-outline',
+  layout:'mdi:view-quilt-outline',frame:'mdi:crop-landscape',presence:'mdi:walk',feedback:'mdi:vibrate',image_fx:'mdi:image-filter-hdr',ha:'mdi:code-braces',
+  behaviour:'mdi:cog-outline',nav_chips:'mdi:label-outline',nav_cards:'mdi:card-bulleted-outline',nav_mini:'mdi:image-outline',
+  ov_grid:'mdi:view-grid-outline',ov_header:'mdi:page-layout-header',ov_sides:'mdi:page-layout-sidebar-left',ov_dock:'mdi:dock-bottom',ov_look:'mdi:palette-outline',
+  hc_rooms:'mdi:door',hc_quick:'mdi:thermometer',hc_simple:'mdi:gesture-tap-button',hc_house:'mdi:home-thermometer-outline',hc_admin:'mdi:shield-account-outline',
+  lc_lights:'mdi:lightbulb-outline',lc_lux:'mdi:brightness-6',panel:'mdi:dock-window',content:'mdi:view-grid-outline',floorplan:'mdi:floor-plan',room_nav:'mdi:view-carousel-outline',
+  fp_states:'mdi:link-variant',fp_shows:'mdi:palette-outline',fp_actions:'mdi:gesture-tap',fp_geom:'mdi:vector-square'};
+function rsElementGroups(order){
+  const isIn=function(l){return function(k){return l.indexOf(k)>=0;};};
+  const known=[].concat(RS_POS_KEYS,RS_ACT_KEYS,RS_VIS_KEYS,RS_PROF_KEYS,RS_EL_SRC,RS_EL_CTRL,RS_EL_CAL,['id']);
+  return[
+    ['shows',order.filter(isIn(RS_EL_SRC))],
+    ['look',order.filter(function(k){return known.indexOf(k)<0;})],
+    ['control',order.filter(isIn(RS_EL_CTRL))],
+    ['position',order.filter(isIn(RS_POS_KEYS))],
+    ['actions',order.filter(isIn(RS_ACT_KEYS))],
+    ['visibility',order.filter(isIn(RS_EL_VIS))],
+    ['links',order.filter(isIn(RS_EL_LINK))],
+    ['calib',order.filter(isIn(RS_EL_CAL))],
+  ];
+}
+// where a change lands: this room only, every room (Global / inherited), the whole card
+function rsScope(ctx,target){
+  const multi=Array.isArray(ctx.work.rooms)&&ctx.work.rooms.length>0;
+  if(target.kind==='section'||target.kind==='nav'||target.kind==='heating'||(target.kind==='card'&&target.settings))return'card';
+  if(target.kind==='ovpage')return'';
+  if(!multi)return'';
+  if(ctx.inherited||ctx.global)return'all';
+  return'room';
+}
 function rsFormSpec(ctx,target){
   const S=RocSchema.ROC_SCHEMA;
   const item=ctx.item;
+  const place=ctx.roomLabel||'';
   if(target.kind==='element'){
     const T=RS_TYPES[target.type];
     const keys=(S[RS_SCHEMA_OF[target.type]]||{keys:{}}).keys;
-    const order=Object.keys(keys);
-    const isIn=function(l){return function(k){return l.indexOf(k)>=0;};};
-    return{keys:keys,title:String(item.id),icon:T.icon,type:ctx.t('t_'+target.type),idRow:true,rest:'element',groups:[
-      ['main',order.filter(function(k){return!isIn(RS_POS_KEYS)(k)&&!isIn(RS_ACT_KEYS)(k)&&!isIn(RS_VIS_KEYS)(k)&&!isIn(RS_PROF_KEYS)(k)&&k!=='id';})],
-      ['position',order.filter(isIn(RS_POS_KEYS))],
-      ['actions',order.filter(isIn(RS_ACT_KEYS))],
-      ['visibility',order.filter(isIn(RS_VIS_KEYS))],
-    ]};
+    return{keys:keys,title:String(item.id),icon:T.icon,type:ctx.t('t_'+target.type),idRow:true,rest:'element',fn:RS_TYPE_FN[target.type],
+      crumb:[place,ctx.t('ol_onimg_s'),ctx.t('fn_'+RS_TYPE_FN[target.type])],desc:ctx.t('d_'+target.type),lschema:RS_SCHEMA_OF[target.type],
+      groups:rsElementGroups(Object.keys(keys))};
   }
-  const roomGroups=[
-    ['image',['base_image_conditions','weather_overlay','filter_conditions','brightness_model']],
-    ['lights',['light_controls']],
-    ['cards',['cards_above','cards_below']],
-    ['room_tap',['tap_action']],
-  ];
   if(target.kind==='room'&&item.floorplan&&!item.overview){
     // v6.47.0: a floor plan page — its own settings; the plan's rooms and doors are edited on the canvas
-    return{keys:Object.assign({},S.room.keys,{floorplan:{t:'bool|obj:fpPage'}}),title:String(item.name||item.id||''),icon:'mdi:floor-plan',type:ctx.t('fp_page'),rest:'room',groups:[['main',['id','name','icon']],['floorplan',['floorplan']],['room_nav',['nav_hidden']]]};
+    return{keys:Object.assign({},S.room.keys,{floorplan:{t:'bool|obj:fpPage'}}),title:String(item.name||item.id||''),icon:'mdi:floor-plan',type:ctx.t('fp_page'),rest:'room',fn:'nav',
+      crumb:[ctx.t('ol_pages')],desc:ctx.t('d_fppage'),groups:[['main',['id','name','icon']],['floorplan',['floorplan']],['room_nav',['nav_hidden']]]};
   }
   if(target.kind==='fproom'){
     const lk=(ctx.work.rooms||[]).find(function(r){return r&&item.room!=null&&String(r.id)===String(item.room);});
-    return{keys:S.fpRoom.keys,schema:'fpRoom',title:String(item.name||(lk&&((lk.overview_tile&&lk.overview_tile.name)||lk.name))||item.room||('#'+(target.idx+1))),icon:'mdi:vector-square',type:ctx.t('t_fproom'),rest:'object',groups:[
-      ['main',['name','room','floor','floor_color']],['fp_states',['lights','climate','temperature','humidity','media']],['fp_actions',['tap_action','hold_action']],['fp_geom',['label_at','polygon','anyvac_room']]]};
+    return{keys:S.fpRoom.keys,schema:'fpRoom',title:String(item.name||(lk&&((lk.overview_tile&&lk.overview_tile.name)||lk.name))||item.room||('#'+(target.idx+1))),icon:'mdi:vector-square',type:ctx.t('t_fproom'),rest:'object',fn:'nav',crumb:[place,ctx.t('ol_onplan')],
+      groups:[['main',['name','room','floor','floor_color']],['fp_states',['lights','climate','temperature','humidity','media']],['fp_actions',['tap_action','hold_action']],['fp_geom',['label_at','polygon','anyvac_room']]]};
   }
   if(target.kind==='fpitem'){
     const lab=item.type==='label';
-    return{keys:S.fpItem.keys,schema:'fpItem',title:String(item.name||item.text||item.entity||ctx.t(lab?'fp_label_n':'fp_marker_n',{n:target.idx+1})),icon:lab?'mdi:format-text':'mdi:map-marker',type:ctx.t(lab?'fp_label':'fp_marker'),rest:'object',groups:[
-      ['main',['type','entity','attribute','name','icon','text']],['fp_shows',['show_state','prefix','suffix','decimals','active_state','color','size']],['fp_actions',['tap_action','hold_action']],['fp_geom',['at']]]};
+    return{keys:S.fpItem.keys,schema:'fpItem',title:String(item.name||item.text||item.entity||ctx.t(lab?'fp_label_n':'fp_marker_n',{n:target.idx+1})),icon:lab?'mdi:format-text':'mdi:map-marker',type:ctx.t(lab?'fp_label':'fp_marker'),rest:'object',fn:'info',crumb:[place,ctx.t('ol_onplan')],
+      groups:[['main',['type','entity','attribute','name','icon','text']],['fp_shows',['show_state','prefix','suffix','decimals','active_state','color','size']],['fp_actions',['tap_action','hold_action']],['fp_geom',['at']]]};
   }
   if(target.kind==='fpdoor'){
     const win=item.type==='window';
-    return{keys:S.fpOpening.keys,schema:'fpOpening',title:ctx.t(win?'fp_window_n':'fp_door_n',{n:target.n||target.idx+1}),icon:win?'mdi:window-closed-variant':'mdi:door',type:ctx.t(win?'t_fpwindow':'t_fpdoor'),rest:'object',groups:[
-      ['main',['type','width','at']],['fp_shows',win?['entity','cover','blind_type','invert']:['entity','mirror','outward']],['fp_actions',['tap_action','hold_action']]]};
+    return{keys:S.fpOpening.keys,schema:'fpOpening',title:ctx.t(win?'fp_window_n':'fp_door_n',{n:target.n||target.idx+1}),icon:win?'mdi:window-closed-variant':'mdi:door',type:ctx.t(win?'t_fpwindow':'t_fpdoor'),rest:'object',fn:'ctl',crumb:[place,ctx.t('ol_onplan')],
+      groups:[['main',['type','width','at']],['fp_shows',win?['entity','cover','blind_type','invert']:['entity','mirror','outward']],['fp_actions',['tap_action','hold_action']]]};
+  }
+  if(RS_SUBS[target.kind]){
+    const D=RS_SUBS[target.kind];
+    if(target.kind==='ovpage'){
+      const g=D.groups.filter(function(x){return!target.part||x[0]===target.part;}),P=RS_OV_ROW[target.part]||{};
+      return{keys:(S[D.schema]||{keys:{}}).keys,schema:D.schema,title:ctx.t(target.part?'g_'+target.part:D.title),icon:P.icon||D.icon,type:target.part?ctx.t('ov_page'):'',rest:target.part?null:'object',fn:P.fn||D.fn,
+        crumb:[place,ctx.t('ol_onpage_s')],desc:ctx.t('d_'+(target.part||'ovpage')),groups:g};
+    }
+    return{keys:(S[D.schema]||{keys:{}}).keys,schema:D.schema,title:ctx.t(D.title),icon:D.icon,type:'',rest:'object',fn:D.fn,
+      crumb:D.owner==='room'&&place?[place,ctx.t('ol_around_s')]:[ctx.t('ol_card')],desc:ctx.t('d_'+target.kind),
+      groups:D.groups,inheritedFrom:ctx.subInherited||null};
   }
   if(target.kind==='room'){
-    return{keys:S.room.keys,title:String(item.name||item.id||''),icon:'mdi:door',type:ctx.t('room'),rest:'room',groups:[['main',RS_ROOM_KEYS],
-      ['room_nav',['nav_hidden','nav_mini','weather_nav_mini','chips']],['overview',['overview','overview_tile']]].concat(roomGroups)};
+    const part=target.part||'main';
+    const groups=part==='main'?(item.overview?[['main',['name','id','icon']]]:RS_ROOM_PARTS.main):RS_ROOM_PARTS[part];
+    const row=RS_PART_ROW[part];
+    return{keys:S.room.keys,title:part==='main'?String(item.name||item.id||''):ctx.t(row.title),icon:part==='main'?(item.overview?'mdi:view-dashboard-outline':'mdi:door'):row.icon,
+      type:part==='main'?ctx.t(item.overview?'ov_page':'room'):'',rest:part==='main'?'room':null,fn:part==='main'?'nav':row.fn,
+      crumb:part==='main'?[ctx.t('ol_pages')]:[place,ctx.t(part==='image'?'ol_onimg_s':'ol_around_s')],desc:ctx.t(part==='main'?(item.overview?'d_ovpage':'d_room'):'d_p_'+part),groups:groups};
   }
   if(target.kind==='card'){
     const keys=Object.assign({},S.room.keys,S.card.keys);
     const multi=Array.isArray(ctx.work.rooms)&&ctx.work.rooms.length>0;
-    const cardKeys=RS_CARD_ONLY.filter(function(k){return RS_LAYOUT_KEYS.indexOf(k)<0&&(multi||['room_entity','room_state_entity','follow_mode','follow_hold','url_sync','weather_nav_mini'].indexOf(k)<0);});
-    // 7.6.0: the layout (rows, columns, regions per orientation) and the dashboard keys, which only
-    // the classic editor offered; Edit mode (legacy test_mode) only while a card still has it
-    const ha=['card_id','grid_options','view_layout','card_mod'].concat(item.test_mode!==undefined?['test_mode']:[]);
-    return{keys:keys,title:ctx.t(target.settings?'card_settings':(ctx.global?'global':'card_form')),icon:target.settings?'mdi:cog-outline':(ctx.global?'mdi:earth':'mdi:image-outline'),type:'',rest:null,
-      groups:[[multi?'defaults':'main',RS_CARD_KEYS]].concat(roomGroups).concat([['layout',RS_LAYOUT_KEYS],['card',cardKeys],['heating',['heating']],['ha',ha]])};
+    const part=target.part||'main';
+    if(RS_CARD_PARTS[part]){
+      const row=RS_PART_ROW[part];
+      let groups=RS_CARD_PARTS[part];
+      if(part==='behaviour'&&!multi)groups=groups.filter(function(g){return g[0]!=='presence';});
+      if(part==='ha'&&item.test_mode===undefined)groups=[['ha',['card_id','grid_options','view_layout','card_mod']]];
+      return{keys:keys,title:ctx.t(row.title),icon:row.icon,type:'',rest:null,fn:row.fn,crumb:[ctx.t('ol_card')],desc:ctx.t('d_p_'+part),groups:groups};
+    }
+    if(part!=='main'){ // a room part on a single-room card or in Global
+      const row=RS_PART_ROW[part];
+      return{keys:keys,title:ctx.t(row.title),icon:row.icon,type:'',rest:null,fn:row.fn,crumb:[place,ctx.t(part==='image'?'ol_onimg_s':'ol_around_s')].filter(Boolean),desc:ctx.t('d_p_'+part),groups:RS_ROOM_PARTS[part]};
+    }
+    // nothing selected: the photo of a single-room card, or what every room gets (Global)
+    return{keys:keys,title:ctx.t(ctx.global?'all_rooms':'card_form'),icon:ctx.global?'mdi:home-group':'mdi:image-outline',type:'',rest:null,fn:ctx.global?'tech':'nav',
+      crumb:ctx.global?[ctx.t('ol_card')]:[],desc:ctx.t(ctx.global?'d_global':'d_card'),groups:[['photo',['base_image','base_camera','camera_refresh']]]};
   }
   if(target.kind==='section'){
-    return{keys:S.section.keys,title:String(item.title||item.id),icon:item.icon&&/^mdi:/.test(item.icon)?item.icon:'mdi:view-dashboard-outline',type:ctx.t('t_section'),idRow:true,rest:'object',groups:[
+    return{keys:S.section.keys,title:String(item.title||item.id),icon:item.icon&&/^mdi:/.test(item.icon)?item.icon:'mdi:view-dashboard-outline',type:ctx.t('t_section'),idRow:true,rest:'object',fn:'info',
+      crumb:[ctx.t('ol_card'),ctx.t('p_sections')],desc:ctx.t('d_section'),groups:[
       ['main',['title','icon','subtitle']],['panel',['placement','placement_portrait','size','columns','badge','backdrop']],
       ['content',['source','domain','tiles','card']],['visibility',['visible_template']]]};
-  }
-  if(target.kind==='nav'){
-    return{keys:S.nav.keys,title:ctx.t('nav_form'),icon:'mdi:dots-horizontal-circle-outline',type:'',rest:'object',groups:[
-      ['main',['style','position','live','height','width','mobile_height','rows','cards_position']],['behaviour',['wheel','follow_button','dim_inactive']],
-      ['nav_chips',['chips']],['nav_cards',['cards']],['nav_mini',['mini']]]};
   }
   return null;
 }
@@ -634,7 +740,16 @@ function rsBuildProps(ctx,target){
   const pinned=[];
   const msgsFor=function(r,exact){return findings.filter(function(f){const x=rel(f.path);return x===r||(!exact&&(x.indexOf(r+'.')===0||x.indexOf(r+'[')===0));});};
   ctx.pin=function(box,r,exact){const fn=function(){return msgsFor(r,exact);};pinned.push([box,fn]);rsMsgs(box,fn());return box;};
-  const head=rsEl('div',{class:'pf-head'},[rsIcon(spec.icon),rsEl('span',{class:'pf-title',text:spec.title}),rsEl('span',{class:'pf-type',text:spec.type||''})]);
+  // 7.7.0: where you are (the outline's path, in the colour of what the thing does), what it is
+  // in one sentence, and how far a change reaches
+  root.classList.add('fn-'+(spec.fn||'tech'));
+  const crumb=(spec.crumb||[]).filter(Boolean);
+  if(crumb.length){
+    const cb=rsEl('div',{class:'pf-crumb'});
+    crumb.forEach(function(c,i){if(i)cb.appendChild(rsIcon('mdi:chevron-right'));cb.appendChild(rsEl('span',{class:i===crumb.length-1?'last':null,text:c}));});
+    root.appendChild(cb);
+  }
+  const head=rsEl('div',{class:'pf-head'},[rsEl('span',{class:'pf-badge'},[rsIcon(spec.icon)]),rsEl('span',{class:'pf-tt'},[rsEl('span',{class:'pf-title',text:spec.title}),rsEl('span',{class:'pf-type',text:spec.type||''})])]);
   if(ctx.inherited)head.appendChild(rsEl('span',{class:'tag',text:ctx.t('inherited')}));
   const hb=rsEl('span',{class:'pf-hbtns'});
   const hbtn=function(icon,act,title,fn,dis){hb.appendChild(rsEl('button',{type:'button',class:'btn sm','data-act':act,title:title,'aria-label':title,disabled:dis?true:null,onclick:fn},[rsIcon(icon)]));};
@@ -645,6 +760,19 @@ function rsBuildProps(ctx,target){
   }
   head.appendChild(hb);
   root.appendChild(head);
+  const scope=rsScope(ctx,target);
+  if(spec.desc||scope){
+    const dl=rsEl('div',{class:'pf-desc'});
+    if(spec.desc&&spec.desc.indexOf('d_')!==0)dl.appendChild(rsEl('span',{text:spec.desc}));
+    if(scope)dl.appendChild(rsEl('span',{class:'pf-scope sc-'+scope,title:ctx.t('scope_'+scope+'_hint')},[rsIcon(scope==='room'?'mdi:door':(scope==='all'?'mdi:home-group':'mdi:card-outline')),rsEl('span',{text:ctx.t('scope_'+scope)})]));
+    if(dl.childNodes.length)root.appendChild(dl);
+  }
+  // a room without its own light controls (or tile) shows the ones every room gets (7.7.0)
+  if(spec.inheritedFrom){
+    root.appendChild(rsEl('div',{class:'pf-note pf-inh'},[rsEl('span',{text:ctx.t('sub_inherited')}),
+      rsEl('span',{class:'pf-inh-b'},[rsEl('button',{type:'button',class:'btn sm','data-act':'sub-own',onclick:function(){ctx.ownSub(target.kind);}},[rsIcon('mdi:door'),rsEl('span',{text:ctx.t('sub_own')})]),
+      rsEl('button',{type:'button',class:'btn sm','data-act':'go-global',onclick:function(){ctx.goGlobal(target.kind);}},[rsIcon('mdi:home-group'),rsEl('span',{text:ctx.t('sub_edit_all')})])])]));
+  }
   if(ctx.multi>1)root.appendChild(rsEl('div',{class:'pf-note',text:ctx.t('props_multi',{n:ctx.multi,id:spec.title})}));
   // id: renaming keeps the selection (sections and groups take their references along)
   if(spec.idRow){
@@ -663,20 +791,26 @@ function rsBuildProps(ctx,target){
     root.appendChild(mb);
   }
   const shown=new Set(['id']);
+  // 7.7.0: a form opens with its first group unfolded when none of its groups was open before
+  const firstOpen=!spec.groups.some(function(g){return ctx.open.has(g[0]);});
+  let opened=false;
   groups:
   for(const g of spec.groups){
     const keys=g[1].filter(function(k){return schemaKeys[k]&&!(schemaKeys[k].legacy&&item[k]===undefined);});
     if(!keys.length)continue groups;
+    if(keys.length===1)ctx.open.add('n:'+keys[0]); // 7.7.0: a group of one object opens it (no extra click)
     const sec=rsEl('details',{class:'pf-sec','data-sec':g[0]});
-    if(ctx.open.has(g[0]))sec.open=true;
+    if(ctx.open.has(g[0])||(firstOpen&&!opened))sec.open=true;
+    opened=true;
     sec.addEventListener('toggle',function(){if(sec.open)ctx.open.add(g[0]);else ctx.open.delete(g[0]);});
     const nset=keys.filter(function(k){return item[k]!==undefined;}).length;
-    sec.appendChild(rsEl('summary',null,[rsEl('span',{text:ctx.t('g_'+g[0])}),rsEl('span',{class:'n',text:nset?String(nset):''})]));
+    if(g[0]==='calib')sec.classList.add('rare');
+    sec.appendChild(rsEl('summary',null,[rsIcon(RS_GROUP_ICON[g[0]]||'mdi:folder-outline'),rsEl('span',{text:ctx.t('g_'+g[0])}),rsEl('span',{class:'n',text:nset?String(nset):''})]));
     const grid=rsEl('div',{class:'pf-grid'});
     keys.forEach(function(k){
       shown.add(k);
       const inh=ctx.shared&&schemaKeys[k].room?ctx.shared[k]:undefined;
-      grid.appendChild(rsKeyField(ctx,k,schemaKeys[k],item[k],function(v){ctx.set(k,v);},{depth:0,rel:k,item:item,inherit:item[k]===undefined?inh:undefined,schema:spec.schema}));
+      grid.appendChild(rsKeyField(ctx,k,schemaKeys[k],item[k],function(v){ctx.set(k,v);},{depth:0,rel:k,item:item,inherit:item[k]===undefined?inh:undefined,schema:spec.schema,lschema:spec.lschema}));
       if(k==='room_entity'&&target.kind==='card'){const bm=rsBrowserMap(ctx,item);if(bm)grid.appendChild(bm);}
     });
     sec.appendChild(grid);
@@ -695,7 +829,8 @@ function rsBuildProps(ctx,target){
     const adv=rsEl('details',{class:'pf-sec','data-sec':'advanced'});
     if(ctx.open.has('advanced'))adv.open=true;
     adv.addEventListener('toggle',function(){if(adv.open)ctx.open.add('advanced');else ctx.open.delete('advanced');});
-    adv.appendChild(rsEl('summary',null,[rsEl('span',{text:ctx.t(roomish?'g_room_more':'g_advanced')}),rsEl('span',{class:'n',text:nrest?String(nrest):''})]));
+    adv.classList.add('rare');
+    adv.appendChild(rsEl('summary',null,[rsIcon('mdi:code-braces'),rsEl('span',{text:ctx.t(roomish?'g_room_more':'g_advanced')}),rsEl('span',{class:'n',text:nrest?String(nrest):''})]));
     const ab=rsEl('div',{class:'pf-grid'});
     const advBox=rsFieldBox(ctx.t(roomish?'adv_room_hint':'adv_hint'),'_rest',true);
     advBox.appendChild(rsYamlWidget(ctx,nrest?rest:undefined,function(v){if(v===undefined)v={};if(!rsIsObj(v))return;ctx.setRest(Object.keys(rest),v);},4));
@@ -704,8 +839,7 @@ function rsBuildProps(ctx,target){
     ab.appendChild(advBox);adv.appendChild(ab);
     root.appendChild(adv);
   }
-  if(target.kind==='room')root.appendChild(rsEl('div',{class:'pf-note',text:ctx.t('room_more_hint')}));
-  if(target.kind==='card'&&!target.settings)root.appendChild(rsEl('div',{class:'pf-note',text:ctx.t(ctx.global?'props_global_hint':'props_card_hint')}));
+  if(target.kind==='room'&&!target.part)root.appendChild(rsEl('div',{class:'pf-note',text:ctx.t('room_more_hint')}));
   root._rsRefresh=function(all){
     findings=(all||[]).filter(function(f){return under(f.path);});
     pinned.forEach(function(p){rsMsgs(p[0],p[1]());});
