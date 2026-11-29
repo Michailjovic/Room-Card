@@ -28,7 +28,7 @@ const ROC_AN_STR={
     pt:'{o} → {f} °C',old:'before a manifold change',
     out_h:'Outlook',o_cold:'{d}: down to {t} — {x} colder than the temperature the setting proved itself at.',o_set:'Set the heater to about {f} °C the evening before.',
     o_raise:'The bottleneck has no reserve already — raise the heater before then.',o_watch:'Keep an eye on the bottleneck; the verdict will say if it runs out.',
-    o_calm:'No frost ahead: the coldest of the next days is {t}.',o_none:'No forecast — pick a weather entity in the Studio: Heating › Strategy.',
+    o_calm:'No frost ahead: the coldest of the next days is {t}.',o_back:'The cold is over: your curve says about {f} °C is enough now (the heater is at {c} °C).',o_none:'No forecast — pick a weather entity in the Studio: Heating › Strategy.',
     j_point:'Curve point · {o} → {f} °C',j_excl:'Left out of the signature · {d}',j_noted:'Note · {d}: {x}'},
   cs:{t_an:'Analýza',loading:'Načítám statistiky…',err:'Statistiky se nepodařilo načíst: {e}',
     need:'Energetický podpis potřebuje senzor energie kotle (kWh) a venkovní teplotu — ve Studiu: Topení › Strategie.',
@@ -44,7 +44,7 @@ const ROC_AN_STR={
     pt:'{o} → {f} °C',old:'před změnou rozdělovače',
     out_h:'Výhled',o_cold:'{d}: až {t} — o {x} chladněji než teplota, při které se nastavení osvědčilo.',o_set:'Večer předtím nastav kotel asi na {f} °C.',
     o_raise:'Úzké hrdlo už teď nemá rezervu — kotel zvyš ještě předtím.',o_watch:'Sleduj úzké hrdlo; verdikt řekne, kdyby nestačilo.',
-    o_calm:'Mráz nehrozí: nejchladnější z příštích dnů bude {t}.',o_none:'Chybí předpověď — vyber entitu počasí ve Studiu: Topení › Strategie.',
+    o_calm:'Mráz nehrozí: nejchladnější z příštích dnů bude {t}.',o_back:'Zima polevila: podle tvé křivky teď stačí asi {f} °C (kotel je na {c} °C).',o_none:'Chybí předpověď — vyber entitu počasí ve Studiu: Topení › Strategie.',
     j_point:'Bod křivky · {o} → {f} °C',j_excl:'Vynecháno z podpisu · {d}',j_noted:'Poznámka · {d}: {x}'}
 };
 function rocAnT(lang,k,v){const t=ROC_AN_STR[lang]||ROC_AN_STR.en;let s=t[k]!=null?t[k]:(ROC_AN_STR.en[k]!=null?ROC_AN_STR.en[k]:k);if(v)for(const x in v)s=s.split('{'+x+'}').join(v[x]);return s;}
@@ -69,16 +69,20 @@ function rocAnRobust(pts){
 // days [{day, out, kwh}], excl: Set of days left out → the signature (pure).
 // A day with less than a quarter of the median energy is a day the heating was off (before the
 // season, the heater switched off): drawn, not fitted, not asked about.
-function rocAnSignature(days,excl){
+// fitFrom (a day, optional): only the days from it are fitted and shown (sig.win); every day gets its
+// expected value (8.0.0-beta.5: the experiments compare older days too).
+function rocAnSignature(days,excl,fitFrom){
   excl=excl||new Set();
   const ok=(days||[]).filter(function(d){return isFinite(d.out)&&isFinite(d.kwh)&&d.kwh>=0;});
-  const lim=0.25*rocAnMed(ok.map(function(d){return d.kwh;}));
-  const use=ok.filter(function(d){return!excl.has(d.day)&&!(d.kwh<lim);});
+  const inW=function(d){return!fitFrom||d.day>=fitFrom;};
+  const lim=0.25*rocAnMed(ok.filter(inW).map(function(d){return d.kwh;}));
+  const use=ok.filter(function(d){return inW(d)&&!excl.has(d.day)&&!(d.kwh<lim);});
   const f=rocAnRobust(use.map(function(d){return{x:d.out,y:d.kwh};}));
   const pts=ok.map(function(d){const e=f?f.k*d.out+f.b:NaN,dev=isFinite(e)&&e>0?d.kwh/e-1:NaN,x=excl.has(d.day),off=d.kwh<lim;
     return Object.assign({},d,{exp:e,dev:dev,excl:x,off:off,flag:!x&&!off&&isFinite(dev)&&Math.abs(dev)>0.15});});
   const T0=f&&f.k<0?-f.b/f.k:NaN;
-  return{pts:pts,n:use.length,off:pts.filter(function(p){return p.off;}).length,k:f?f.k:NaN,b:f?f.b:NaN,T0:T0,sat:!!f&&(f.k>-0.2||!isFinite(T0)||T0>25)};
+  const win=pts.filter(inW);
+  return{pts:pts,win:win,n:use.length,off:win.filter(function(p){return p.off;}).length,k:f?f.k:NaN,b:f?f.b:NaN,T0:T0,sat:!!f&&(f.k>-0.2||!isFinite(T0)||T0>25)};
 }
 // the curve points of the journal → the curve (pure)
 function rocAnCurve(J){
@@ -119,6 +123,9 @@ function rocAnOutlook(lang,fc,C,R,curve,now){
     const dr=Math.round(dd*10)/10;
     return{cls:'cold',text:T('o_cold',{d:dl.charAt(0).toUpperCase()+dl.slice(1),t:deg(min.low),x:rocHcFmt(lang,dr,dr%1?1:0)+' °C'}),act:act};
   }
+  // 8.0.0-beta.5: after the cold — the curve says less is enough again
+  const fl=R&&R.flow&&rocHcNum(R.flow.v);
+  if(curve.ok&&isFinite(fl)){const f=Math.round(curve.at(min.low)*2)/2;if(fl-f>=C.stepL-1e-9)return{cls:'calm back',text:T('o_calm',{t:deg(min.low)}),act:T('o_back',{f:rocHcFmt(lang,f,f%1?1:0),c:rocHcFmt(lang,fl,fl%1?1:0)})};}
   return{cls:'calm',text:T('o_calm',{t:deg(min.low)}),act:''};
 }
 // the forecast's coming lows (one call)
@@ -134,18 +141,27 @@ function rocAnFetch(hass,cAll){
   const C=rocStCfg(hass,cAll);if(!C)return Promise.resolve(null);
   if(!hass||typeof hass.callWS!=='function')return Promise.reject(new Error('callWS'));
   const now=Date.now(),day=86400000,mid=new Date(now);mid.setHours(0,0,0,0);
-  const stats=C.energy&&C.outdoor?hass.callWS({type:'recorder/statistics_during_period',start_time:new Date(mid.getTime()-ROC_AN_DAYS*day).toISOString(),end_time:mid.toISOString(),
+  const from=mid.getTime()-ROC_AN_DAYS*day,fitFrom=rocAnDay(from);
+  return rocStJournal(hass,C.journal,now-365*day,now+day).then(function(J0){
+  // 8.0.0-beta.5: an experiment whose time is up gets its result first; the days its comparison needs are read too
+  return rocExFinish(hass,C,J0,now).then(function(w){
+  const J=J0.concat(w),ex=rocExOpen(rocExList(J)),run=ex&&!ex.done&&!rocExCut(ex,J,now).over?ex:null;
+  const exFrom=ex?ex.t-ex.days*day-day:Infinity;
+  const stats=C.energy&&C.outdoor?hass.callWS({type:'recorder/statistics_during_period',start_time:new Date(Math.min(from,exFrom)).toISOString(),end_time:mid.toISOString(),
     statistic_ids:[C.energy,C.outdoor],period:'day',types:['change','mean']}):Promise.resolve(null);
-  return Promise.all([stats,rocStJournal(hass,C.journal,now-365*day,now+day),rocAnForecast(hass,C.forecast)]).then(function(res){
-    const st=res[0]||{},J=res[1],om={};
+  const live=run&&now-run.t>=day?rocExWindow(hass,C,run.t,now).then(rocExSnap,function(){return null;}):Promise.resolve(null);
+  return Promise.all([stats,live,rocAnForecast(hass,C.forecast)]).then(function(res){
+    const st=res[0]||{},om={};
     (st[C.outdoor]||[]).forEach(function(r){om[rocAnDay(rocAnMs(r.start))]=rocHcNum(r.mean);});
     // Home Assistant also returns the day in progress (start = end_time): only whole days count
     const days=(st[C.energy]||[]).filter(function(r){return rocAnMs(r.start)<mid.getTime();}).map(function(r){const d=rocAnDay(rocAnMs(r.start));return{day:d,kwh:rocHcNum(r.change),out:om[d]};})
       .filter(function(d){return isFinite(d.out)&&isFinite(d.kwh);});
     const excl=new Set(J.filter(function(j){return j.type==='exclude'&&j.day;}).map(function(j){return String(j.day);}));
     const notes={};J.filter(function(j){return j.type==='note'&&j.day;}).forEach(function(j){notes[j.day]=String(j.text||'');});
-    const sig=rocAnSignature(days,excl);sig.pts.forEach(function(p){p.note=notes[p.day]||'';});
-    return{C:C,sig:sig,curve:rocAnCurve(J),fc:res[2],journal:J,need:!(C.energy&&C.outdoor),at:now};
+    const sig=rocAnSignature(days,excl,fitFrom);sig.pts.forEach(function(p){p.note=notes[p.day]||'';});
+    return{C:C,sig:sig,curve:rocAnCurve(J),fc:res[2],journal:J,need:!(C.energy&&C.outdoor),at:now,exLive:res[1]};
+  });
+  });
   });
 }
 function rocAnLoad(card){
@@ -157,7 +173,7 @@ function rocAnLoad(card){
 }
 // the signature as a small SVG chart (the line, the days, the ones that stand out)
 function rocAnSvg(lang,sig){
-  const P=sig.pts;if(!P.length)return'';
+  const P=sig.win||sig.pts;if(!P.length)return'';
   const W=640,H=240,L=46,Rr=12,Tp=12,Bt=30;
   let x0=Math.min.apply(null,P.map(function(p){return p.out;})),x1=Math.max.apply(null,P.map(function(p){return p.out;}));
   if(x1-x0<4){const c=(x0+x1)/2;x0=c-2;x1=c+2;}x0=Math.floor(x0-1);x1=Math.ceil(x1+1);
@@ -191,7 +207,7 @@ function rocAnHtml(card){
     if(S.n<C.sigDays)h+='<p class="st-sub">'+T('sig_few',{n:rocHcEsc(rocStPl(lang,'day',S.n)),m:rocHcEsc(rocStPl(lang,'day',C.sigDays))})+'</p>';
     h+='</div>';
     // the days that stand out: newest first; the ones without a note or a "leave out" ask what changed
-    const odd=S.pts.filter(function(p){return p.flag||p.excl;}).sort(function(a,b){return a.day<b.day?1:-1;});
+    const odd=(S.win||S.pts).filter(function(p){return p.flag||p.excl;}).sort(function(a,b){return a.day<b.day?1:-1;});
     h+='<div class="ad-card an-odd"><h4>'+T('odd')+'</h4>'+(odd.length?odd.map(function(p){
       const pc=isFinite(p.dev)?(p.dev>0?'+':'−')+Math.abs(Math.round(p.dev*100))+' %':'';
       let x='<div class="an-d'+(p.excl?' ex':'')+'"><div><b>'+T('odd_x',{d:rocHcEsc(rocAnDayLbl(lang,p.day)),e:kwh(p.kwh),o:deg(p.out),p:pc})+'</b>'+(isFinite(p.exp)?' <span>'+T('expected',{e:kwh(p.exp)})+'</span>':'')+'</div>';
@@ -210,7 +226,7 @@ function rocAnHtml(card){
   else h+='<p>'+T('curve_n',{n:K.n})+'</p>';
   if(K.pts.length)h+='<div class="an-pts">'+K.pts.map(function(p){return'<span class="'+(p.old?'old':'')+'" title="'+rocHcEsc(new Date(p.t).toLocaleDateString(lang)+(p.old?' · '+rocAnT(lang,'old'):''))+'">'+T('pt',{o:deg(p.x),f:rocHcFmt(lang,p.y,p.y%1?1:0)})+'</span>';}).join('')+'</div>';
   h+='<div class="st-sub">'+T('curve_x',{l:C.lowerP,i:C.idealP})+'</div></div>';
-  return h;
+  return h+rocExHtml(card,D); // 8.0.0-beta.5
 }
 const ROC_AN_CSS='.an-sig,.an-odd,.an-cv{grid-column:1/-1}.an-svg{width:100%;height:auto;display:block;margin:6px 0}.an-svg text{font-size:11px;fill:var(--secondary-text-color,#9aa3ad)}'
   +'.ad-card p{margin:6px 0;font-size:13px;line-height:1.5}.an-sat{color:#ffb877}.an-d{padding:8px 0;border-top:1px solid rgba(255,255,255,.06);display:flex;flex-direction:column;gap:6px}.an-d b{font-weight:500;font-size:13px}.an-d span{font-size:12px;color:var(--secondary-text-color,#9aa3ad)}.an-d.ex b{opacity:.6}'

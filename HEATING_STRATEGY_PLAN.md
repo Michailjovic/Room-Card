@@ -207,8 +207,17 @@ The author's system: `calendar.topeni_denik` ("Topení – deník"), first entry
   saturated (balance point ≈ 42 °C), 22. 11. −18 %, 28. 11. +25 %; the 30 days to 28. 11.:
   −0.7 kWh/°C, balance point ≈ 63 °C (saturated), 31. 10. −44 %, 14. 11. −16 %, 22. 11. −20 %,
   28. 11. +26 %.
-- **S4 — 8.0.0-beta.5: experiments + docs.** Experiments,
-  `docs/HEATING.md` section, `docs/AI_SPEC.md`, screenshots, CHANGELOG and English release notes.
+- ✅ **S4 — 8.0.0-beta.5: experiments + docs** (built 2026-11-29). Analysis › Experiments: one
+  change, a room (optional), 1–10 days (default 5; the after must still be in the ~10-day
+  recorder); the *before* is a snapshot taken at the start (`rocStWindow` over the same number of
+  days before), the *after* is written by an admin's card once the days are over or a heater /
+  manifold change cut it (<1 day = spoilt). Verdict: worse when a room stops holding its target
+  or the bottleneck rises ≥5 points, better when it falls ≥5 points or a room starts holding,
+  otherwise no clear effect; energy = Σkwh / Σexpected on each side, whole days by their middle.
+  Keep / revert / stop are recorded only — the card changes nothing. Curve points are not saved
+  while an experiment runs; the outlook also says when the heater can go back down after the
+  cold. README + `docs/HEATING.md` cover the whole strategy. Screenshots of the new tabs: still to
+  take on the author's dashboard once the betas settle.
 
 The author releases and tags himself; bump `ROC_VERSION` + `package.json` for every new batch.
 

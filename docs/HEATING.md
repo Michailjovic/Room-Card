@@ -218,7 +218,8 @@ before then* when the bottleneck has no reserve, otherwise *keep an eye on the b
 
 ### Analysis
 
-*(8.0.0-beta.4, admins; `{action: heating, view: analysis}`)* Three cards:
+*(8.0.0-beta.4, admins; `{action: heating, view: analysis}`)* Four cards — the signature, the days
+that stand out, the curve and *(8.0.0-beta.5)* the experiments:
 
 - **The flat's energy signature.** The heater's energy per day (`energy`, the daily change of its
   long-term statistics) against the day's mean outdoor temperature (`outdoor`), the last 30 days —
@@ -242,11 +243,45 @@ before then* when the bottleneck has no reserve, otherwise *keep an eye on the b
   change are crossed out and not used — the loops have changed.
 
 Journal entry types, all in the calendar's event description (`roc-heating:{"v":1,…}`): `heater`
-{flow}, `manifold` {room, flow_lmin}, `note` {text, day?}, `exclude` {day}, `point` {out, flow};
+{flow}, `manifold` {room, flow_lmin}, `note` {text, day?}, `exclude` {day}, `point` {out, flow},
+`experiment` (below);
 `baseline: true` for the starting values, `auto: true` for what the card wrote itself.
 
-Coming in the next beta (plan: [`HEATING_STRATEGY_PLAN.md`](../HEATING_STRATEGY_PLAN.md)):
-experiments.
+### Experiments
+
+*(8.0.0-beta.5, Analysis tab › Experiments)* Test one change before you decide on it — *heat the
+kitchen to 21 °C*, *switch the living room off at night*, *open the bedroom's loop fully*.
+
+1. **Start an experiment:** what you change (a line), the room it concerns (optional, highlighted
+   in the comparison) and how many days (1–10, default 5). The card reads the same number of days
+   before it from the history and keeps them as the experiment's *before* (the recorder forgets
+   after ~10 days, so they are taken now). Then make the change yourself — the card only records
+   and compares.
+2. **While it runs** the card shows *day 2 of 5* and, after the first day, the comparison so far.
+   The Strategy tab says an experiment runs, and no curve point is saved meanwhile (it is not a
+   settled setting). **Leave the heater and the manifold alone:** a change of either cuts the
+   experiment short there — two changes cannot be told apart (less than a day in: start again).
+3. **When the days are over** (an admin opens the sheet) the card writes the *after* and judges:
+   - **It helped** — the bottleneck heats at least 5 points less of the allowed time, or a room
+     holds its target now that did not, and no room stopped holding it;
+   - **It made things worse** — a room stopped holding its target, or the bottleneck heats at
+     least 5 points more;
+   - **No clear effect** — otherwise.
+
+   With an energy sensor it adds what the heater used against the signature on each side (whole
+   days, weather-corrected: *the heater used 6 % more than the weather would say*). A table lists
+   every room's share of the allowed time and how far below its target it stayed, before → after.
+4. **Keep it** or **Revert it** (reverting is up to you; the card records your decision). Past
+   experiments stay listed with their verdict.
+
+Journal: `experiment` entries with one `id` — `start` {change, room, days, before}, `done`
+{after, cut, by?, spoilt?}, then `keep` / `revert` / `stop`. A snapshot is
+`{rooms: {climate: [share, °C below target]}, h: allowed hours, o: outdoor °C}`. The start entry
+spans the experiment's days in Home Assistant's calendar.
+
+**After the cold** *(8.0.0-beta.5)*: with a curve, when no frost is ahead and the heater runs at
+least `step_lower` °C above what the curve needs for the coming days, the outlook says so — *the
+cold is over: about 33.5 °C is enough now*.
 
 ### Settings check
 

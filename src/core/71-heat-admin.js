@@ -43,7 +43,7 @@ const ROC_AD_STR={
     o_central:'Every room follows the central mode',o_central_x:'Stopped at high tariff, cooking and overload, heating otherwise.',
     o_sens:'Every thermometer reports',o_sens_x:'The newest value of each is younger than its safety delay.',
     k_n:'Pauses',k_sum:'Stopped in total',k_max:'Longest',f_all:'All',f_change:'Changes',c_heater:'Heater',c_manifold:'Manifold',c_note:'Note',c_base:'when the strategy was set up',
-    c_auto_x:'Changed outside the card — the card noticed it in the helper\'s history and wrote it here.',c_wait_x:'The verdict waits a few days after a change.',c_note_x:'Written in the Strategy tab.',c_day_x:'Written in the Analysis tab for the day that stood out.',c_point:'Curve point',c_exclude:'Signature',c_point_x:'Written by the card: this setting held every room with the bottleneck in the ideal range — a point of your heating curve (Analysis tab).',c_excl_x:'Left out of the energy signature in the Analysis tab.',f_cooking:'Cooking',f_overload:'Overload',f_tariff:'High tariff',f_sensor:'Sensors',f_manual:'By hand',f_other:'Other',
+    c_auto_x:'Changed outside the card — the card noticed it in the helper\'s history and wrote it here.',c_wait_x:'The verdict waits a few days after a change.',c_note_x:'Written in the Strategy tab.',c_day_x:'Written in the Analysis tab for the day that stood out.',c_point:'Curve point',c_experiment:'Experiment',c_exp_x:'Analysis tab › Experiments: the card compares the experiment\'s days with as many days before it.',c_exclude:'Signature',c_point_x:'Written by the card: this setting held every room with the bottleneck in the ideal range — a point of your heating curve (Analysis tab).',c_excl_x:'Left out of the energy signature in the Analysis tab.',f_cooking:'Cooking',f_overload:'Overload',f_tariff:'High tariff',f_sensor:'Sensors',f_manual:'By hand',f_other:'Other',
     today:'Today',loading:'Loading…',err:'The logbook could not be read: {e}',empty:'Nothing in the last {n} days.',pick:'Pick an event.',
     e_cooking:'Cooking → heater paused',e_overload:'Supply overload → heater off',e_tariff:'High tariff → heating stopped',e_manual:'Stopped by hand',e_other:'Heating paused',
     e_mode:'House mode → {m}',e_by_hand:'by hand',e_na:'{r}: thermostat unavailable',e_back:'{r}: thermostat back',e_off_hand:'{r}: turned off by hand',e_on_hand:'{r}: turned on by hand',
@@ -76,7 +76,7 @@ const ROC_AD_STR={
     o_central:'Všechny místnosti poslouchají centrální režim',o_central_x:'Stopped při VT, vaření a přetížení, jinak topí.',
     o_sens:'Všechny teploměry hlásí',o_sens_x:'Poslední hodnota každého je mladší než jeho nouzová prodleva.',
     k_n:'Pauzy',k_sum:'Stálo celkem',k_max:'Nejdelší',f_all:'Vše',f_change:'Změny',c_heater:'Kotel',c_manifold:'Rozdělovač',c_note:'Poznámka',c_base:'při nastavení strategie',
-    c_auto_x:'Změněno mimo kartu — karta si toho všimla v historii helperu a zapsala to sem.',c_wait_x:'Verdikt po změně pár dní čeká.',c_note_x:'Zapsáno v záložce Strategie.',c_day_x:'Zapsáno v záložce Analýza k vybočujícímu dni.',c_point:'Bod křivky',c_exclude:'Podpis',c_point_x:'Zapsala karta: tohle nastavení udrželo všechny místnosti a úzké hrdlo topilo v ideálním pásmu — bod tvé topné křivky (záložka Analýza).',c_excl_x:'Vynecháno z energetického podpisu v záložce Analýza.',f_cooking:'Vaření',f_overload:'Přetížení',f_tariff:'VT',f_sensor:'Čidla',f_manual:'Ručně',f_other:'Ostatní',
+    c_auto_x:'Změněno mimo kartu — karta si toho všimla v historii helperu a zapsala to sem.',c_wait_x:'Verdikt po změně pár dní čeká.',c_note_x:'Zapsáno v záložce Strategie.',c_day_x:'Zapsáno v záložce Analýza k vybočujícímu dni.',c_point:'Bod křivky',c_experiment:'Pokus',c_exp_x:'Záložka Analýza › Pokusy: karta porovná dny pokusu se stejným počtem dní předtím.',c_exclude:'Podpis',c_point_x:'Zapsala karta: tohle nastavení udrželo všechny místnosti a úzké hrdlo topilo v ideálním pásmu — bod tvé topné křivky (záložka Analýza).',c_excl_x:'Vynecháno z energetického podpisu v záložce Analýza.',f_cooking:'Vaření',f_overload:'Přetížení',f_tariff:'VT',f_sensor:'Čidla',f_manual:'Ručně',f_other:'Ostatní',
     today:'Dnes',loading:'Načítám…',err:'Logbook se nepodařilo načíst: {e}',empty:'Za posledních {n} dní nic.',pick:'Vyber událost.',
     e_cooking:'Vaří se → kotel pozastaven',e_overload:'Přetížení přívodu → kotel vypnut',e_tariff:'VT → topení stojí',e_manual:'Zastaveno ručně',e_other:'Topení pozastaveno',
     e_mode:'Režim domu → {m}',e_by_hand:'ručně',e_na:'{r}: termostat nedostupný',e_back:'{r}: termostat znovu hlásí',e_off_hand:'{r}: vypnuto ručně',e_on_hand:'{r}: zapnuto ručně',
@@ -316,7 +316,7 @@ function rocHlSub(lang,ev,now){
     if(isFinite(ev.kw)&&ev.kw>0.05)p.push(T('kw',{v:rocHcFmt(lang,ev.kw)}));
   }else if(ev.kind==='room'&&ev.what==='na')p.push(isFinite(ev.min)?rocAdT(lang,'out_for',{d:rocAdDur(lang,ev.min)}):rocAdT(lang,'lasts',{d:rocAdDur(lang,((now||Date.now())-ev.t)/60000)}));
   else if(ev.kind==='note'&&ev.name)p.push(ev.name);
-  else if(ev.kind==='change'){p.push(T('c_'+(ev.j.type==='heater'||ev.j.type==='manifold'||ev.j.type==='note'||ev.j.type==='point'||ev.j.type==='exclude'?ev.j.type:'note')));if(ev.j.baseline)p.push(T('c_base'));}
+  else if(ev.kind==='change'){p.push(T('c_'+(ev.j.type==='heater'||ev.j.type==='manifold'||ev.j.type==='note'||ev.j.type==='point'||ev.j.type==='exclude'||ev.j.type==='experiment'?ev.j.type:'note')));if(ev.j.baseline)p.push(T('c_base'));}
   return p.join(' · ');
 }
 // One step's line: the time, what happened, where it came from
@@ -420,7 +420,7 @@ function rocAdOpen(card,tab){
   const lang=rocHcLang(card._hass),T=function(k,v){return rocHcEsc(rocAdT(lang,k,v));};
   const bd=document.createElement('div');bd.className='roc-ad-bd';bd.addEventListener('click',function(){rocAdClose(card);});
   const el=document.createElement('div');el.className='roc-ad';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label',rocAdT(lang,'title'));
-  el.innerHTML='<style>'+ROC_AD_CSS+ROC_ST_CSS+ROC_AN_CSS+'</style><div class="ad-hd"><h3>'+T('title')+'</h3><div class="ad-tabs" role="tablist"><button data-ad="tab" data-v="strategy" role="tab">'+rocHcEsc(rocStT(lang,'t_strat'))+'</button><button data-ad="tab" data-v="analysis" role="tab">'+rocHcEsc(rocAnT(lang,'t_an'))+'</button><button data-ad="tab" data-v="check" role="tab"></button><button data-ad="tab" data-v="log" role="tab">'+T('t_log')+'</button></div>'
+  el.innerHTML='<style>'+ROC_AD_CSS+ROC_ST_CSS+ROC_AN_CSS+ROC_EX_CSS+'</style><div class="ad-hd"><h3>'+T('title')+'</h3><div class="ad-tabs" role="tablist"><button data-ad="tab" data-v="strategy" role="tab">'+rocHcEsc(rocStT(lang,'t_strat'))+'</button><button data-ad="tab" data-v="analysis" role="tab">'+rocHcEsc(rocAnT(lang,'t_an'))+'</button><button data-ad="tab" data-v="check" role="tab"></button><button data-ad="tab" data-v="log" role="tab">'+T('t_log')+'</button></div>'
     +'<button class="ad-x" data-ad="close" aria-label="'+T('close')+'">×</button></div><div class="ad-bd" data-ad-bd></div>';
   el.addEventListener('click',function(e){
     const b=e.target.closest&&e.target.closest('[data-ad]');if(!b)return;
@@ -438,6 +438,11 @@ function rocAdOpen(card,tab){
     else if(k==='an-cancel'){A.anNote='';A.anText='';A.sig='';rocAdUpdate(card);}
     else if(k==='an-save')rocAnSubmit(card);
     else if(k==='an-excl')rocAnWrite(card,'exclude',{day:b.getAttribute('data-v')});
+    // 8.0.0-beta.5: experiments (75-heat-experiment.js)
+    else if(k==='ex-new'){A.exForm=true;A.exMsg='';A.sig='';rocAdUpdate(card);const i=A.el.querySelector('[data-ex-change]');if(i)try{i.focus();}catch(_){}}
+    else if(k==='ex-cancel'){A.exForm=false;A.exMsg='';A.exChange='';A.sig='';rocAdUpdate(card);}
+    else if(k==='ex-go'){if(!A.exBusy)rocExStart(card);}
+    else if(k==='ex-stop'||k==='ex-keep'||k==='ex-revert')rocExDecide(card,k.slice(3));
     else if(k==='filter'){A.filter=b.getAttribute('data-v');A.sig='';rocAdUpdate(card);}
     else if(k==='ev'){A.sel=b.getAttribute('data-v');A.detail=true;A.sig='';rocAdUpdate(card);rocHlPhases(card);}
     else if(k==='back'){A.detail=false;A.sig='';rocAdUpdate(card);}
@@ -445,9 +450,10 @@ function rocAdOpen(card,tab){
   });
   // 8.0.0-beta.3: the strategy's forms keep what was typed across re-renders; a loop picked shows its flowmeter
   el.addEventListener('input',function(e){const t=e.target,A=card._ad;if(!A||!t||!t.hasAttribute)return;
-    if(t.hasAttribute('data-an-text'))A.anText=t.value;else if(t.hasAttribute('data-st-in'))A.stVal=t.value;else if(t.hasAttribute('data-st-note'))A.stNote=t.value;
+    if(t.hasAttribute('data-ex-change'))A.exChange=t.value;else if(t.hasAttribute('data-ex-room'))A.exRoom=t.value;else if(t.hasAttribute('data-ex-days'))A.exDays=t.value;
+    else if(t.hasAttribute('data-an-text'))A.anText=t.value;else if(t.hasAttribute('data-st-in'))A.stVal=t.value;else if(t.hasAttribute('data-st-note'))A.stNote=t.value;
     else if(t.hasAttribute('data-st-room')){A.stRoom=t.value;A.stVal=null;A.sig='';rocAdUpdate(card);}});
-  el.addEventListener('keydown',function(e){const t=e.target;if(e.key==='Enter'&&t&&t.hasAttribute&&(t.hasAttribute('data-st-in')||t.hasAttribute('data-st-note')))rocStSubmit(card);if(e.key==='Enter'&&t&&t.hasAttribute&&t.hasAttribute('data-an-text'))rocAnSubmit(card);});
+  el.addEventListener('keydown',function(e){const t=e.target;if(e.key==='Enter'&&t&&t.hasAttribute&&(t.hasAttribute('data-st-in')||t.hasAttribute('data-st-note')))rocStSubmit(card);if(e.key==='Enter'&&t&&t.hasAttribute&&t.hasAttribute('data-an-text'))rocAnSubmit(card);if(e.key==='Enter'&&t&&t.hasAttribute&&t.hasAttribute('data-ex-change')&&card._ad&&!card._ad.exBusy)rocExStart(card);});
   rocPanelAttach(card,wrap,bd,el); // 7.9.3: pinned to the screen in portrait
   card._ad={el:el,bd:bd,lang:lang,tab:tab==='log'||tab==='strategy'||tab==='analysis'?tab:'check',filter:'all',sel:'',detail:false,log:null,err:'',ph:{},sig:''};
   if(!card._adKey){card._adKey=function(e){if(e.key==='Escape'&&card._ad)rocAdClose(card);};document.addEventListener('keydown',card._adKey);}
@@ -557,7 +563,7 @@ function rocHlDetail(card,ev,L,now){
   let h='<div class="hl-dt"><div class="w">'+rocHcEsc(when)+'</div><h4>'+rocHcEsc(rocHlTitle(lang,ev))+'</h4>';
   const sub=rocHlSub(lang,ev,now);if(sub)h+='<div class="w">'+rocHcEsc(sub)+'</div>';
   if(ev.msg&&ev.kind==='pause')h+='<p>'+rocHcEsc(ev.msg)+'</p>';
-  if(ev.kind==='change')h+='<p>'+T(ev.j.type==='point'?'c_point_x':(ev.j.type==='exclude'?'c_excl_x':(ev.j.auto?'c_auto_x':(ev.j.type==='note'?(ev.j.day?'c_day_x':'c_note_x'):'c_wait_x'))))+'</p>';
+  if(ev.kind==='change')h+='<p>'+T(ev.j.type==='experiment'?'c_exp_x':ev.j.type==='point'?'c_point_x':(ev.j.type==='exclude'?'c_excl_x':(ev.j.auto?'c_auto_x':(ev.j.type==='note'?(ev.j.day?'c_day_x':'c_note_x'):'c_wait_x'))))+'</p>';
   if(ev.steps.length)h+='<div class="ad-lbl">'+T('steps')+'</div><div class="hl-st">'+ev.steps.map(function(s){const x=rocHlStep(lang,s,ctx,hass);return'<time>'+rocHcEsc(x.t)+'</time><div>'+rocHcEsc(x.what)+'<small>'+rocHcEsc(x.src)+'</small></div>';}).join('')+'</div>';
   if(ev.kind==='pause'){
     const P=A.ph[ev.id];

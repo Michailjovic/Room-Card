@@ -105,14 +105,10 @@ function rocStParse(ev){
   if(!o||typeof o!=='object'||!isFinite(t))return null;
   return Object.assign({},o,{t:t,summary:String(ev.summary||'')});
 }
-// The verdict (pure). inp: {now, cfg, rooms:[{entity,name,role,off,target,cur,power,ema}], blocked, outdoor, journal, flow}
-function rocStCompute(inp){
-  const C=inp.cfg,now=inp.now,day=86400000;
-  const J=(inp.journal||[]).filter(function(j){return j&&(j.type==='heater'||j.type==='manifold')&&j.t<=now;});
-  const latest=function(l){return l.reduce(function(m,j){return j.t>m.t?j:m;},{t:-Infinity});};
-  const lastAny=latest(J),lastJ=latest(J.filter(function(j){return!j.baseline;})); // the setup's baseline is no change: it starts no wait
-  const last=lastJ.t,settleEnd=isFinite(last)?last+C.settle*day:-Infinity,settling=now<settleEnd;
-  const ws=settling?last:Math.max(isFinite(last)?last:-Infinity,now-C.settle*day);
+// Each room's share of the allowed time and how far below its target it stayed, over [ws, now]
+// (pure; 8.0.0-beta.5: also the experiments' before / after). inp: as rocStCompute's.
+function rocStWindow(inp,ws,now){
+  const C=inp.cfg;
   const bl=inp.blocked||[],blockedState=C.blocked&&C.blocked.state;
   const allowed=function(t){if(!blockedState||!bl.length)return true;const s=rocStAt(bl,t);return s===undefined||s!==blockedState;};
   const bps=[ws,now];
@@ -136,6 +132,17 @@ function rocStCompute(inp){
     r.deficit=r.gapD>0?r.gap/r.gapD:(isFinite(r.target)&&isFinite(r.cur)?r.target-r.cur:NaN);
     r.holding=!isFinite(r.deficit)||r.deficit<=C.tol+1e-9;
   });
+  return{rooms:R,allowedMs:allowedMs,out:oD?oN/oD:NaN};
+}
+// The verdict (pure). inp: {now, cfg, rooms:[{entity,name,role,off,target,cur,power,ema}], blocked, outdoor, journal, flow}
+function rocStCompute(inp){
+  const C=inp.cfg,now=inp.now,day=86400000;
+  const J=(inp.journal||[]).filter(function(j){return j&&(j.type==='heater'||j.type==='manifold')&&j.t<=now;});
+  const latest=function(l){return l.reduce(function(m,j){return j.t>m.t?j:m;},{t:-Infinity});};
+  const lastAny=latest(J),lastJ=latest(J.filter(function(j){return!j.baseline;})); // the setup's baseline is no change: it starts no wait
+  const last=lastJ.t,settleEnd=isFinite(last)?last+C.settle*day:-Infinity,settling=now<settleEnd;
+  const ws=settling?last:Math.max(isFinite(last)?last:-Infinity,now-C.settle*day);
+  const W=rocStWindow(inp,ws,now),R=W.rooms,allowedMs=W.allowedMs;
   const ev=R.filter(function(r){return r.role==='evaluated'&&!r.off&&isFinite(r.duty);});
   const bott=ev.reduce(function(m,r){return!m||r.duty>m.duty?r:m;},null);
   // a room below its target that did NOT use all the allowed time: its thermostat still has
@@ -150,7 +157,7 @@ function rocStCompute(inp){
   else if(bott.duty>C.ideal)kind='edge';
   else kind='hold';
   const outNow=(inp.outdoor&&inp.outdoor.length)?inp.outdoor[inp.outdoor.length-1][1]:NaN;
-  return{kind:kind,rooms:R,bott:bott?bott.entity:'',short:short?short.entity:'',ws:ws,now:now,allowedH:allowedMs/3600000,out:{now:outNow,mean:oD?oN/oD:NaN},
+  return{kind:kind,rooms:R,bott:bott?bott.entity:'',short:short?short.entity:'',ws:ws,now:now,allowedH:allowedMs/3600000,out:{now:outNow,mean:W.out},
     last:isFinite(lastAny.t)?lastAny:null,change:isFinite(last)?lastJ:null,settleEnd:settleEnd,flow:inp.flow};
 }
 // The sentences of a verdict (pure) → {cls, title, text, action, extra}
@@ -171,9 +178,9 @@ function rocStText(lang,R,C){
 }
 // local "YYYY-MM-DD HH:MM:SS" for calendar.create_event
 function rocStLocal(t){const d=new Date(t),p=function(x){return(x<10?'0':'')+x;};return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+' '+p(d.getHours())+':'+p(d.getMinutes())+':'+p(d.getSeconds());}
-function rocStEvent(type,data,summary,t){
+function rocStEvent(type,data,summary,t,end){
   t=t||Date.now();
-  return{summary:summary,description:ROC_ST_PFX+JSON.stringify(Object.assign({v:1,type:type},data||{})),start_date_time:rocStLocal(t),end_date_time:rocStLocal(t+60000)};
+  return{summary:summary,description:ROC_ST_PFX+JSON.stringify(Object.assign({v:1,type:type},data||{})),start_date_time:rocStLocal(t),end_date_time:rocStLocal(end>t?end:t+60000)}; // an experiment spans its days
 }
 // the flow temperature now: a number from the helper / the smart heater's sensor
 function rocStFlow(hass,C){
@@ -212,7 +219,8 @@ function rocStSummary(lang,C,e){
   const deg=function(v){return rocHcFmt(lang,rocHcNum(v),1)+' °C';},dl=function(d){return rocAnDayLbl(lang,d);};
   let s=e.type==='heater'?T('j_heater',{v:n(e.flow)}):(e.type==='manifold'?T('j_manifold',{r:r?r.name:String(e.room||''),v:rocHcFmt(lang,rocHcNum(e.flow_lmin),1)}):
     (e.type==='point'?rocAnT(lang,'j_point',{o:deg(e.out),f:n(rocHcNum(e.flow))}):(e.type==='exclude'?rocAnT(lang,'j_excl',{d:dl(e.day)}): // 8.0.0-beta.4
-    (e.day?rocAnT(lang,'j_noted',{d:dl(e.day),x:String(e.text||'')}):T('j_note',{x:String(e.text||'')})))));
+    (e.type==='experiment'?rocExSummary(lang,e): // 8.0.0-beta.5
+    (e.day?rocAnT(lang,'j_noted',{d:dl(e.day),x:String(e.text||'')}):T('j_note',{x:String(e.text||'')}))))));
   if(e.auto&&(e.type==='heater'||e.type==='manifold'))s+=T('j_auto');
   return s;
 }
@@ -223,15 +231,8 @@ function rocStFetch(hass,cAll,write){
   if(!hass||typeof hass.callWS!=='function')return Promise.reject(new Error('callWS'));
   const now=Date.now(),day=86400000,start=new Date(now-(C.settle+0.5)*day);
   const S=hass.states||{};
-  const rooms=C.rooms.map(function(r){
-    const st=S[r.entity],a=(st&&st.attributes)||{},ss=a.specific_states&&typeof a.specific_states==='object'?a.specific_states:{};
-    return Object.assign({},r,{power:rocStSib(hass,r.entity,/^sensor\..*_power_percent$/),emaId:rocStSib(hass,r.entity,/^sensor\..*_ema_temperature$/),sfId:rocStSib(hass,r.entity,/^binary_sensor\..*_safety_state$/),
-      target:rocHcNum(a.temperature),cur:rocHcNum(a.current_temperature),off:!!st&&st.state==='off'&&!/central/.test(String(ss.hvac_off_reason||ss.hvac_mode_reason||'')),ext:rocHcNum(ss.ext_current_temperature)});
-  });
-  const ids=[];const add=function(e){if(e&&ids.indexOf(e)<0)ids.push(e);};
-  rooms.forEach(function(r){add(r.power);add(r.emaId);add(r.sfId);add(r.flowmeter);});
-  if(C.blocked)add(C.blocked.entity);add(C.outdoor);add(C.flow);
-  const hist=ids.length?hass.callWS({type:'history/history_during_period',start_time:start.toISOString(),end_time:new Date(now).toISOString(),entity_ids:ids,minimal_response:true,no_attributes:true,significant_changes_only:false}):Promise.resolve({});
+  const rooms=rocStRoomsNow(hass,C);
+  const hist=rocStHist(hass,C,rooms,start.getTime(),now);
   return Promise.all([hist,rocStJournal(hass,C.journal,now-365*day,now+day),rocAnForecast(hass,C.forecast)]).then(function(res){
     const H=res[0]||{};
     const ser=[];
@@ -246,19 +247,43 @@ function rocStFetch(hass,cAll,write){
       });
     }
     const J=res[1].concat(ext).sort(function(a,b){return a.t-b.t;});
-    const rs=rooms.map(function(r){return Object.assign({},r,{power:rocStRows(H[r.power],true),ema:rocStRows(H[r.emaId],true),safety:rocStRows(H[r.sfId],false)});});
-    let out=C.outdoor?rocStRows(H[C.outdoor],true):[];
-    if(!out.length){const e=rooms.find(function(r){return isFinite(r.ext);});if(e)out=[[now-1,e.ext]];} // VTherm's own outdoor value, now only
-    const R=rocStCompute({now:now,cfg:C,rooms:rs,blocked:C.blocked?rocStRows(H[C.blocked.entity],false):[],outdoor:out,journal:J,flow:rocStFlow(hass,C)});
+    const sr=rocStSeries(C,rooms,H,now);
+    const R=rocStCompute({now:now,cfg:C,rooms:sr.rooms,blocked:sr.blocked,outdoor:sr.outdoor,journal:J,flow:rocStFlow(hass,C)});
+    // 8.0.0-beta.5: an experiment running is no clean setting — no curve point from it
+    const exRun=rocExActive(rocExList(J),now,J);
     // 8.0.0-beta.4: a setting that held every room is a point of the heating curve (admins write it once)
-    const pt=rocAnPointDue(R,C,J,R.flow&&R.flow.v);let pts=[];
+    const pt=exRun?null:rocAnPointDue(R,C,J,R.flow&&R.flow.v);let pts=[];
     if(pt&&write&&C.journal&&S[C.journal]&&hass.user&&hass.user.is_admin){
       const d={out:pt.out,flow:pt.flow,auto:true};pts=[Object.assign({type:'point',t:now},d)];
       Promise.resolve(hass.callService('calendar','create_event',Object.assign({entity_id:C.journal},rocStEvent('point',d,rocStSummary(rocHcLang(hass),C,Object.assign({type:'point'},d)),now)))).catch(function(){});
     }
     const J2=J.concat(pts),curve=rocAnCurve(J2);
-    return{C:C,R:R,journal:J2,auto:ext,noJournal:!!C.journal&&!S[C.journal],curve:curve,fc:res[2],point:pts[0]||null};
+    if(write)rocExFinish(hass,C,J2,now); // 8.0.0-beta.5: an experiment whose time is up gets its result
+    return{C:C,R:R,journal:J2,auto:ext,noJournal:!!C.journal&&!S[C.journal],curve:curve,fc:res[2],point:pts[0]||null,ex:exRun};
   });
+}
+// the strategy's rooms with their VTherm sensors, as they are now
+function rocStRoomsNow(hass,C){
+  const S=hass.states||{};
+  return C.rooms.map(function(r){
+    const st=S[r.entity],a=(st&&st.attributes)||{},ss=a.specific_states&&typeof a.specific_states==='object'?a.specific_states:{};
+    return Object.assign({},r,{power:rocStSib(hass,r.entity,/^sensor\..*_power_percent$/),emaId:rocStSib(hass,r.entity,/^sensor\..*_ema_temperature$/),sfId:rocStSib(hass,r.entity,/^binary_sensor\..*_safety_state$/),
+      target:rocHcNum(a.temperature),cur:rocHcNum(a.current_temperature),off:!!st&&st.state==='off'&&!/central/.test(String(ss.hvac_off_reason||ss.hvac_mode_reason||'')),ext:rocHcNum(ss.ext_current_temperature)});
+  });
+}
+// the history the strategy reads, over [from, to] (one call)
+function rocStHist(hass,C,rooms,from,to){
+  const ids=[];const add=function(e){if(e&&ids.indexOf(e)<0)ids.push(e);};
+  rooms.forEach(function(r){add(r.power);add(r.emaId);add(r.sfId);add(r.flowmeter);});
+  if(C.blocked)add(C.blocked.entity);add(C.outdoor);add(C.flow);
+  return ids.length?hass.callWS({type:'history/history_during_period',start_time:new Date(from).toISOString(),end_time:new Date(to).toISOString(),entity_ids:ids,minimal_response:true,no_attributes:true,significant_changes_only:false}):Promise.resolve({});
+}
+// the history → the series rocStCompute / rocStWindow take
+function rocStSeries(C,rooms,H,now){
+  const rs=rooms.map(function(r){return Object.assign({},r,{power:rocStRows(H[r.power],true),ema:rocStRows(H[r.emaId],true),safety:rocStRows(H[r.sfId],false)});});
+  let out=C.outdoor?rocStRows(H[C.outdoor],true):[];
+  if(!out.length){const e=rooms.find(function(r){return isFinite(r.ext);});if(e)out=[[now-1,e.ext]];} // VTherm's own outdoor value, now only
+  return{rooms:rs,blocked:C.blocked?rocStRows(H[C.blocked.entity],false):[],outdoor:out};
 }
 // the verdict in a few words, for the house panel's button
 function rocStShort(lang,R,C){
@@ -343,6 +368,7 @@ function rocStHtml(card){
     +'<div class="st-fl"><span>'+T('c_flow')+'</span><b>'+(isFinite(fl.v)?rocHcEsc(rocHcFmt(lang,fl.v,fl.v%1?1:0))+' °C':T('flow_unknown'))+'</b>'
     +rocStForm(card,C,fl)+'</div></div>';
   if(st.noJournal)h+='<div class="ad-msg">'+T('no_journal',{e:C.journal})+'</div>';
+  const exb=rocExBanner(lang,st.journal,R.now);if(exb)h+='<div class="ad-msg ex-b">'+rocHcEsc(exb)+'</div>'; // 8.0.0-beta.5
   // 8.0.0-beta.4: the frost outlook (74-heat-analysis.js)
   if(C.forecast){const o=st.curve?rocAnOutlook(lang,st.fc,C,R,st.curve,R.now):null;
     h+='<div class="ad-card st-out'+(o?' '+o.cls:'')+'"><h4>'+rocHcEsc(rocAnT(lang,'out_h'))+'</h4><p>'+rocHcEsc(o?o.text:rocAnT(lang,'o_none'))+'</p>'+(o&&o.act?'<p><b>'+rocHcEsc(o.act)+'</b></p>':'')+'</div>';}

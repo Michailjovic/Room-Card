@@ -191,7 +191,10 @@ for AnyVac's vacuums — since 7.8.0 with AnyVac's plan before the start and the
 add rooms to it), or without AnyVac with any vacuum that cleans by Home Assistant area
 ([cleaning](docs/FLOORPLAN.md#cleaning-through-anyvac)). Since 7.5.0 the heating has a [quick mode](docs/HEATING.md#the-quick-mode-b)
 for phones (how warm, in four answers) and, for admins, a settings check and an event log of every
-heating pause.
+heating pause. Since 8.0.0 a [heating strategy](docs/HEATING.md#strategy) tells admins in one sentence
+whether the heater's flow temperature is right, keeps a journal of every change in a Home Assistant
+calendar, draws the flat's energy signature and your own heating curve, warns before a frost and
+compares experiments (*does heating the kitchen help the whole flat?*).
 
 - **From your robot vacuum:** in the studio, *Add a floor plan page* → **AnyVac** reads the room
   outlines from the vacuum's map, straightens the walls, links each room to your card's rooms,
@@ -237,7 +240,7 @@ Guide: [docs/FLOORPLAN.md](docs/FLOORPLAN.md).
 | **[docs/REFERENCE.md](docs/REFERENCE.md)** | Every key, its type, default and since which version — generated from the config schema |
 | **[docs/OVERVIEW.md](docs/OVERVIEW.md)** | The overview page |
 | **[docs/FLOORPLAN.md](docs/FLOORPLAN.md)** | The floor plan page: AnyVac import, drawing and tracing, themes, lenses, bindings, vacuums and cleaning, the photo background |
-| **[docs/HEATING.md](docs/HEATING.md)** | The heating controller, the quick mode, the house panel, the settings check and the event log |
+| **[docs/HEATING.md](docs/HEATING.md)** | The heating controller, the quick mode, the house panel, the strategy (verdict, journal, analysis, experiments), the settings check and the journal |
 | **[docs/LIGHTS.md](docs/LIGHTS.md)** | The light controller and the lights lens |
 | **[PRESETS.md](PRESETS.md)** | Copy-paste recipes — day / night filters, dimmer zones, door portals, presence multi-room, a cockpit, an overview page, a floor plan |
 | **[docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md)** | Updates that don't show, the studio or floor plan file missing, saving, AnyVac |

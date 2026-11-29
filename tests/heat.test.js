@@ -440,6 +440,8 @@ const CFG={type:'custom:room-overlay-card',base_image:'/x.png',heating:{quick:[2
     t('outlook: with a curve, the flow to set the evening before',o2.act==='Večer předtím nastav kotel asi na 38,5 °C.');
     const o3=OL('en',[{t:day(0),low:-0.5}],C,R({out:{mean:0.5}}),CV([]),now);
     t('outlook: no frost ahead',o3.cls==='calm'&&o3.text==='No frost ahead: the coldest of the next days is -0.5 °C.'&&OL('en',[],C,R(),cv,now)===null);
+    const o4=OL('cs',[{t:day(0),low:4},{t:day(1),low:5}],C,R({out:{mean:3},flow:{v:38}}),cv,now);
+    t('outlook (8.0.0-beta.5): after the cold the curve says less is enough again',o4.cls==='calm back'&&o4.act==='Zima polevila: podle tvé křivky teď stačí asi 33,5 °C (kotel je na 38 °C).');
     t('journal: the analysis\'s lines (cs)',SM('cs',C,{type:'point',out:-2.5,flow:37})==='Bod křivky · -2,5 °C → 37 °C'&&/^Vynecháno z podpisu · /.test(SM('cs',C,{type:'exclude',day:'2026-11-28'}))
       &&/^Poznámka · .*: Návštěva$/.test(SM('cs',C,{type:'note',day:'2026-11-28',text:'Návštěva'})));
     // the tabs, end to end
@@ -488,6 +490,80 @@ const CFG={type:'custom:room-overlay-card',base_image:'/x.png',heating:{quick:[2
     const pe=cl.find(c=>c[0]==='calendar'&&/"type":"point"/.test(c[2].description));
     t('…a setting that holds every room with the bottleneck at 75 % writes a curve point once',!!pe&&pe[2].description==='roc-heating:{"v":1,"type":"point","out":0.5,"flow":36,"auto":true}'
       &&pe[2].summary==='Bod křivky · 0,5 °C → 36 °C'&&cl.filter(c=>c[0]==='calendar').length===1);
+  }
+  // ---- 8.0.0-beta.5: experiments
+  {
+    const LS=pure('rocExList'),CU=pure('rocExCut'),VE=pure('rocExVerdict'),TX=pure('rocExText'),CF0=pure('rocStCfg'),SM=pure('rocStSummary'),D=86400000,t0=Date.UTC(2026,11,1);
+    const C=CF0({states:{'climate.bed':{state:'heat',attributes:{friendly_name:'Bed'}},'climate.liv':{state:'heat',attributes:{friendly_name:'Living'}},'climate.kit':{state:'heat',attributes:{friendly_name:'Kitchen'}}}},
+      {heating:{rooms:[{climate:'climate.bed',name:'Ložnice'},{climate:'climate.liv',name:'Obývák'},{climate:'climate.kit',name:'Kuchyň'}],strategy:{journal:'calendar.j',flow:'input_number.f',rooms:[{climate:'climate.kit',role:'passive'}]}}});
+    const before={rooms:{'climate.bed':[1,0.4],'climate.liv':[0.47,-0.1],'climate.kit':[0,0.2]},h:19.6,o:0.5};
+    const J=[{type:'experiment',state:'start',id:'x1',change:'Kuchyň na 21 °C',room:'climate.kit',days:5,before:before,t:t0},
+      {type:'experiment',state:'done',id:'x1',after:{rooms:{}},cut:t0+5*D,t:t0+5*D},{type:'experiment',state:'keep',id:'x1',t:t0+6*D},
+      {type:'experiment',state:'start',id:'x2',change:'Obývák vypnout',days:3,before:before,t:t0+7*D}];
+    const L=LS(J);
+    t('experiments: the journal → one experiment per id with its result and decision',L.length===2&&!!L[0].done&&L[0].decision.state==='keep'&&L[1].days===3&&!L[1].done&&!L[1].decision);
+    t('experiments: the open one is the last undecided',pure('rocExOpen')(L).id==='x2'&&pure('rocExActive')(L,t0+8*D,J).id==='x2'&&pure('rocExActive')(L,t0+11*D,J)===null);
+    const cu=CU(L[1],J.concat([{type:'heater',flow:37,t:t0+8.5*D},{type:'heater',flow:35,baseline:true,t:t0+7.5*D}]),t0+9*D);
+    t('experiments: a heater change cuts it short (the baseline does not)',cu.over&&cu.end===t0+8.5*D&&cu.by.flow===37);
+    const ex={t:t0,days:5,before:before,room:'climate.kit'};
+    const v1=VE(ex,{rooms:{'climate.bed':[0.75,0.1],'climate.liv':[0.5,0],'climate.kit':[0.3,-0.4]}},t0+5*D,C,null);
+    const x1=TX('cs',v1,C);
+    t('experiments: the bottleneck heats less and now holds its target → it helped',v1.kind==='better'&&v1.bott.entity==='climate.bed'&&x1.title==='Pomohlo to'
+      &&x1.lines[0]==='Ložnice, úzké hrdlo, topila 100 % → 75 % povoleného času.'&&x1.lines[1]==='Teď drží cíl: Ložnice.'&&x1.advice==='Ponech to.');
+    const v2=VE(ex,{rooms:{'climate.bed':[0.98,0.45],'climate.liv':[0.6,0.5]}},t0+5*D,C,null);
+    t('experiments: another room stops holding its target → worse',v2.kind==='worse'&&v2.lost[0].name==='Obývák'&&TX('en',v2,C).title==='It made things worse');
+    const v3=VE(ex,{rooms:{'climate.bed':[0.98,0.42],'climate.liv':[0.45,-0.1]}},t0+5*D,C,null);
+    t('experiments: within 5 points and the same rooms holding → no clear effect',v3.kind==='same'&&TX('cs',v3,C).title==='Bez jasného účinku');
+    const day=i=>{const d=new w.Date(t0+i*D);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
+    const sig={k:-1,b:40,pts:[-5,-4,-3,-2,-1,0,1,2,3,4].map(i=>({day:day(i),out:0,kwh:i<0?40:44,exp:40,off:false,excl:false}))};
+    const v4=VE(ex,{rooms:{'climate.bed':[0.98,0.42],'climate.liv':[0.45,-0.1]}},t0+5*D,C,sig);
+    t('experiments: the heater\'s energy against the signature, the days on each side',Math.abs(v4.energy.pct-0.1)<1e-9&&v4.energy.ka===40&&v4.energy.kb===44
+      &&/^Kotel spotřeboval o 10 % víc, než by odpovídalo počasí \(40,0 → 44,0 kWh denně/.test(TX('cs',v4,C).lines.slice(-1)[0]));
+    t('journal: the experiments\' lines',SM('cs',C,{type:'experiment',state:'start',change:'Kuchyň na 21 °C',days:5})==='Pokus · Kuchyň na 21 °C (5 dní)'&&SM('en',C,{type:'experiment',state:'keep',change:'Kitchen'})==='Experiment kept · Kitchen');
+    // end to end: start, the result once the days are over, keep
+    const n=Date.now()/1000,cl=[],evs=[];let pw=100;
+    const st={'climate.bed':{state:'heat',attributes:{current_temperature:21.9,temperature:22,friendly_name:'Bed',specific_states:{}}},
+      'select.central_mode':{state:'Heat only',attributes:{}},'input_number.flow':{state:'36.0',attributes:{}},'calendar.j':{state:'off',attributes:{}}};
+    const hs={states:st,entities:{'climate.bed':{device_id:'b'},'sensor.bed_power_percent':{device_id:'b'}},language:'cs',locale:{language:'cs'},user:{name:'x',is_admin:true},themes:{darkMode:true},
+      callService(d,sv,data){cl.push([d,sv,data]);if(d==='calendar'){const o=JSON.parse(data.description.slice('roc-heating:'.length));evs.push({start:data.start_date_time.replace(' ','T'),summary:data.summary,description:data.description});}return Promise.resolve();},
+      callWS(m){cl.push(['ws',m.type,m]);
+        if(m.type==='history/history_during_period')return Promise.resolve({'sensor.bed_power_percent':[{s:String(pw),lu:n-12*86400}],'select.central_mode':[{s:'Heat only',lu:n-12*86400}],'input_number.flow':[{s:'36.0',lu:n-20*86400}]});
+        if(m.type==='call_service')return Promise.resolve({response:{'calendar.j':{events:evs.slice()}}});
+        return Promise.resolve({});}};
+    const CF={type:'custom:room-overlay-card',base_image:'/x.png',heating:{rooms:[{climate:'climate.bed',name:'Ložnice'}],strategy:{flow:'input_number.flow',journal:'calendar.j',blocked:'select.central_mode'}}};
+    const e7=w.document.createElement('room-overlay-card');e7.setConfig(JSON.parse(JSON.stringify(CF)));e7.hass=hs;w.document.body.appendChild(e7);await sleep(30);
+    e7._execAct({action:'heating',view:'analysis'});await sleep(40);
+    const AD=()=>e7.shadowRoot.querySelector('.roc-ad');
+    t('Analysis › Experiments: explained, with a Start button',/Pokusy/.test(AD().querySelector('.ex-c h4').textContent)&&!!AD().querySelector('[data-ad="ex-new"]'));
+    AD().querySelector('[data-ad="ex-new"]').click();await sleep(5);
+    const ci=AD().querySelector('[data-ex-change]');ci.value='Kuchyň na 21 °C';ci.dispatchEvent(new w.Event('input',{bubbles:true}));
+    const di=AD().querySelector('[data-ex-days]');di.value='5';di.dispatchEvent(new w.Event('input',{bubbles:true}));
+    cl.length=0;AD().querySelector('[data-ad="ex-go"]').click();await sleep(30);
+    const hq=cl.find(c=>c[1]==='history/history_during_period'),se=cl.find(c=>c[0]==='calendar');
+    const sd=se&&JSON.parse(se[2].description.slice('roc-heating:'.length));
+    t('…starting reads the 5 days before and writes the start with their snapshot, spanning the 5 days',!!hq&&Math.abs(Date.parse(hq[2].end_time)-Date.parse(hq[2].start_time)-5*D)<1000
+      &&!!sd&&sd.type==='experiment'&&sd.state==='start'&&sd.days===5&&sd.change==='Kuchyň na 21 °C'&&Math.abs(sd.before.rooms['climate.bed'][0]-1)<1e-9&&se[2].summary==='Pokus · Kuchyň na 21 °C (5 dní)'
+      &&Date.parse(se[2].end_date_time.replace(' ','T'))-Date.parse(se[2].start_date_time.replace(' ','T'))===5*D);
+    await sleep(900);
+    t('…then it is running: day 1 of 5, the comparison after the first day',/Běží: Kuchyň na 21 °C/.test(AD().querySelector('.ex-c').textContent)&&/Den 1 z 5/.test(AD().querySelector('.ex-c').textContent)&&!!AD().querySelector('[data-ad="ex-stop"]'));
+    AD().querySelector('[data-ad="tab"][data-v="strategy"]').click();await sleep(40);
+    t('…the Strategy tab says an experiment runs, and no curve point is saved',/Běží pokus: Kuchyň na 21 °C · den 1 z 5/.test(AD().querySelector('.ex-b').textContent)&&!cl.some(c=>c[0]==='calendar'&&/"point"/.test(c[2].description)));
+    // the same experiment, begun 6 days ago: over → the card writes its result
+    const old=JSON.parse(evs[0].description.slice('roc-heating:'.length));
+    const t6=Date.now()-6*D;pw=75;
+    evs.length=0;evs.push({start:new w.Date(t6).toISOString(),summary:'Pokus',description:'roc-heating:'+JSON.stringify(Object.assign(old,{id:'x'+t6}))});
+    cl.length=0;AD().querySelector('[data-ad="tab"][data-v="analysis"]').click();await sleep(5);w.eval('rocAnLoad')(e7);await sleep(60);
+    const de=cl.find(c=>c[0]==='calendar'&&/"state":"done"/.test(c[2].description)),dd=de&&JSON.parse(de[2].description.slice('roc-heating:'.length));
+    t('…once its days are over the card writes the result (the after snapshot) once',!!dd&&dd.id==='x'+t6&&!!dd.after&&Math.abs(dd.after.rooms['climate.bed'][0]-0.75)<1e-9&&cl.filter(c=>c[0]==='calendar').length===1);
+    await sleep(20);w.eval('rocAnLoad')(e7);await sleep(60);
+    const ec=AD().querySelector('.ex-c');
+    t('…the verdict: Ložnice 100 % → 75 %, it helped, Keep / Revert',/Skončil: Kuchyň na 21 °C/.test(ec.textContent)&&/Pomohlo to/.test(ec.textContent)&&/100 % → 75 %/.test(ec.textContent)
+      &&!!ec.querySelector('[data-ad="ex-keep"]')&&!!ec.querySelector('[data-ad="ex-revert"]')&&!!ec.querySelector('table.ex-t'));
+    cl.length=0;ec.querySelector('[data-ad="ex-keep"]').click();await sleep(10);
+    const ke=cl.find(c=>c[0]==='calendar');
+    t('…Keep writes the decision',!!ke&&JSON.parse(ke[2].description.slice('roc-heating:'.length)).state==='keep'&&ke[2].summary==='Pokus ponechán · Kuchyň na 21 °C');
+    await sleep(900);
+    t('…and it moves to the past experiments',/Předchozí pokusy/.test(AD().querySelector('.ex-c').textContent)&&/ponecháno · Pomohlo to/.test(AD().querySelector('.ex-c').textContent)&&!!AD().querySelector('[data-ad="ex-new"]'));
   }
   console.log(fails?'\n'+fails+' FAILED':'\nall heating controller tests passed');
   process.exit(fails?1:0);

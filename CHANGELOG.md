@@ -1,5 +1,34 @@
 # Changelog
 
+## [8.0.0-beta.5] - 2026-11-29
+
+The heating strategy, fourth part: experiments (plan:
+[`HEATING_STRATEGY_PLAN.md`](HEATING_STRATEGY_PLAN.md)). Release notes:
+[`RELEASE_NOTES_v8.0.0-beta.5.md`](docs/releases/RELEASE_NOTES_v8.0.0-beta.5.md). No configuration
+change.
+
+### Added
+
+- **Heating administration › Analysis › Experiments:** declare one change (*heat the kitchen to
+  21 °C*), the room it concerns and its days (1–10, default 5). The card snapshots as many days
+  before it at the start (the recorder forgets after ~10 days), shows *day 2 of 5* with the
+  comparison so far, and once the days are over writes the result and judges it — *it helped*, *it
+  made things worse*, *no clear effect* — from the bottleneck's share of the allowed time, every
+  room against its target and, with an energy sensor, the heater's energy against the signature
+  (weather-corrected). Then *Keep it* / *Revert it*; past experiments stay listed. A heater or
+  manifold change cuts an experiment short (less than a day in: start again). Journal entries
+  `experiment` (`start` / `done` / `keep` / `revert` / `stop`).
+- **The Strategy tab** says when an experiment runs; no curve point is saved meanwhile.
+- **The frost outlook after the cold:** with a curve, when the heater runs at least `step_lower`
+  above what the curve needs for the coming days, it says so (*the cold is over: about 33.5 °C is
+  enough now*).
+- **README** and **docs/HEATING.md**: the strategy, the analysis and the experiments described.
+
+### Changed
+
+- The energy signature's days are also read for an experiment's comparison when it reaches back
+  further than the 30 days shown.
+
 ## [8.0.0-beta.4] - 2026-11-29
 
 The heating strategy, third part: the analysis (plan:
