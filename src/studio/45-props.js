@@ -220,6 +220,7 @@ function rsSimpleWidget(ctx,a,value,onChange,o){
   if(a==='num')inp.step='any';
   if(a==='len')inp.placeholder='10% · 24px';
   if(a==='url')inp.placeholder='/local/…';
+  if(o&&o.dflt!=null&&typeof o.dflt!=='object'&&!inp.placeholder)inp.placeholder=String(o.dflt)+' · '+ctx.t('dflt'); // 8.0.0-beta.3: an empty field shows the value it falls back to
   if(o.ph)inp.placeholder=o.ph; // the value a room inherits from the shared defaults
   inp.value=value==null?'':String(value);
   // suggestions grounded in the config or Home Assistant (section / group / room ids, areas…);
@@ -537,7 +538,7 @@ function rsKeyField(ctx,key,def,value,onChange,o){
 //       sectionAct(act)}
 // root._rsRefresh(findings) re-pins the validation messages without rebuilding the form.
 // Entity pickers that suggest only the domains a key can use (schema.key)
-const RS_KEY_DOMAINS={'hcRoom.climate':['climate'],'hcStrategy.flow':['input_number','number','sensor'],'hcStrategy.journal':['calendar'],'hcStrategy.outdoor':['sensor'],'hcBlocked.entity':['select','binary_sensor','input_boolean','switch'],'hcStratRoom.climate':['climate'],'heating.central_mode':['select'],'heating.water_heater':['water_heater'],'heating.boiler':['binary_sensor','switch'],'hcTariff.entity':['binary_sensor','switch','input_boolean','sensor'],'hcSupply.entity':['sensor'],'fpRoom.lights':['light','switch'],'fpLight.entity':['light','switch'],'fpRoom.climate':['climate'],'fpRoom.temperature':['sensor'],'fpRoom.humidity':['sensor'],'fpSource.anyvac':['sensor'],'fpRoom.media':['media_player'],'fpPage.presence':['sensor','person','device_tracker','input_select'],'floorplan.presence':['sensor','person','device_tracker','input_select'],'ovSignals.presence':['sensor','person','device_tracker','input_select'],'fpOpening.entity':['binary_sensor'],'fpOpening.cover':['cover'],'fpVacuum.entity':['sensor','vacuum']};
+const RS_KEY_DOMAINS={'hcRoom.climate':['climate'],'hcStrategy.flow':['input_number','number','sensor'],'hcStrategy.journal':['calendar'],'hcStrategy.outdoor':['sensor'],'hcBlocked.entity':['select','binary_sensor','input_boolean','switch'],'hcStratRoom.climate':['climate'],'hcStratRoom.flowmeter':['input_number','number','sensor'],'heating.central_mode':['select'],'heating.water_heater':['water_heater'],'heating.boiler':['binary_sensor','switch'],'hcTariff.entity':['binary_sensor','switch','input_boolean','sensor'],'hcSupply.entity':['sensor'],'fpRoom.lights':['light','switch'],'fpLight.entity':['light','switch'],'fpRoom.climate':['climate'],'fpRoom.temperature':['sensor'],'fpRoom.humidity':['sensor'],'fpSource.anyvac':['sensor'],'fpRoom.media':['media_player'],'fpPage.presence':['sensor','person','device_tracker','input_select'],'floorplan.presence':['sensor','person','device_tracker','input_select'],'ovSignals.presence':['sensor','person','device_tracker','input_select'],'fpOpening.entity':['binary_sensor'],'fpOpening.cover':['cover'],'fpVacuum.entity':['sensor','vacuum']};
 // Keys the card fills by itself when left empty (7.3.0): the placeholder names what it found
 const RS_AUTO_ENT={
   'heating.central_mode':function(id,st,e){const o=st.attributes&&st.attributes.options;return e.platform==='versatile_thermostat'&&id.indexOf('select.')===0&&Array.isArray(o)&&o.indexOf('Auto')>=0&&o.indexOf('Stopped')>=0;},
@@ -733,7 +734,7 @@ function rsBrowserMap(ctx,item){
 // heating.strategy. An existing calendar / helper of that name, or one already in the config, is
 // reused, so running it twice never makes duplicates. Admins only (Home Assistant refuses others).
 const RS_ST_PFX='roc-heating:';
-function rsStName(lang,k){const cs=lang==='cs';return k==='cal'?(cs?'Topení – deník':'Heating journal'):(cs?'Kotel – výstupní teplota':'Heater flow temperature');}
+function rsStName(lang,k,room){const cs=lang==='cs';if(k==='fm')return room+(cs?' – průtok':' – flow');return k==='cal'?(cs?'Topení – deník':'Heating journal'):(cs?'Kotel – výstupní teplota':'Heater flow temperature');}
 function rsStFind(h,dom,name){const S=(h&&h.states)||{};return Object.keys(S).find(function(id){return id.indexOf(dom+'.')===0&&S[id]&&S[id].attributes&&S[id].attributes.friendly_name===name;})||'';}
 function rsStWait(ctx,fn,ms){const t0=Date.now();return new Promise(function(res){(function poll(){const v=fn(ctx.hass||{});if(v||Date.now()-t0>(ms||10000))res(v||'');else setTimeout(poll,250);})();});}
 function rsStLocal(t){const d=new Date(t),p=function(x){return(x<10?'0':'')+x;};return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+' '+p(d.getHours())+':'+p(d.getMinutes())+':'+p(d.getSeconds());}
@@ -768,14 +769,36 @@ async function rsStCreate(ctx,item,opt){
     await h.callService('calendar','create_event',{entity_id:J,summary:ctx.t('st_j_base',{v:String(fv).replace('.',lang==='cs'?',':'.')}),
       description:RS_ST_PFX+JSON.stringify({v:1,type:'heater',flow:fv,baseline:true}),start_date_time:rsStLocal(t),end_date_time:rsStLocal(t+60000)});
   }
+  // 4. 8.0.0-beta.3: a flowmeter helper per loop ticked (l/min), and its reading as the baseline
+  const rooms=Array.isArray(S.rooms)?S.rooms.map(function(r){return r&&typeof r==='object'?Object.assign({},r):{climate:String(r)};}):[];
+  for(const fm of (opt.flowmeters||[])){
+    if(!fm.on||!fm.climate)continue;
+    let ent=rooms.find(function(r){return r.climate===fm.climate;});
+    if(!ent){ent={climate:fm.climate};rooms.push(ent);}
+    let M=has(ent.flowmeter)?ent.flowmeter:rsStFind(ctx.hass,'input_number',rsStName(lang,'fm',fm.name)),newM=false;
+    if(!M){
+      const it=await h.callWS({type:'input_number/create',name:rsStName(lang,'fm',fm.name),min:0,max:20,step:0.1,mode:'box',unit_of_measurement:'l/min',icon:'mdi:waves-arrow-right'});
+      M='input_number.'+(it&&it.id);newM=true;
+      await rsStWait(ctx,function(hh){return hh.states&&hh.states[M]?M:'';});
+    }
+    ent.flowmeter=M;
+    if(isFinite(fm.value)){
+      await h.callService('input_number','set_value',{entity_id:M,value:fm.value});
+      if(newM){const t=Date.now();await h.callService('calendar','create_event',{entity_id:J,summary:ctx.t('st_j_fm',{r:fm.name,v:String(fm.value).replace('.',lang==='cs'?',':'.')}),
+        description:RS_ST_PFX+JSON.stringify({v:1,type:'manifold',room:fm.climate,flow_lmin:fm.value,baseline:true}),start_date_time:rsStLocal(t),end_date_time:rsStLocal(t+60000)});}
+    }
+  }
   S.journal=J;S.flow=F;
+  if(rooms.length)S.rooms=rooms;
   ctx.set('strategy',S);
 }
 function rsStratSetup(ctx,item){
   const S=item.strategy&&typeof item.strategy==='object'?item.strategy:null,st=(ctx.hass&&ctx.hass.states)||{};
   const ok=!!(S&&S.journal&&st[S.journal]&&S.flow&&st[S.flow]);
   const box=rsEl('div',{class:'pf-field wide pf-strat','data-key':'_strategy'});
-  if(ok){box.appendChild(rsEl('div',{class:'pf-note',text:ctx.t('st_ready',{j:S.journal,f:S.flow})}));return box;}
+  if(ok){box.appendChild(rsEl('div',{class:'pf-note',text:ctx.t('st_ready',{j:S.journal,f:S.flow})}));
+    box.appendChild(rsEl('div',null,[rsEl('button',{type:'button',class:'btn sm','data-act':'st-setup',onclick:function(){rsStratDialog(ctx,item);}},[rsIcon('mdi:waves-arrow-right'),rsEl('span',{text:ctx.t('st_more')})])]));
+    return box;}
   box.appendChild(rsEl('div',{class:'pf-note',text:ctx.t(S?'st_broken':'st_intro')}));
   box.appendChild(rsEl('div',null,[rsEl('button',{type:'button',class:'btn primary','data-act':'st-setup',onclick:function(){rsStratDialog(ctx,item);}},[rsIcon('mdi:auto-fix'),rsEl('span',{text:ctx.t(S?'st_repair':'st_use')})])]));
   return box;
@@ -787,14 +810,27 @@ function rsStratDialog(ctx,item){
   let ent=S.flow&&!/^input_number\./.test(S.flow)?S.flow:'';
   const f1=rsFieldBox(ctx.t('st_flow_now'),'_flow',true);f1.appendChild(inp);
   const f2=rsFieldBox(ctx.t('st_flow_ent'),'_flow_ent',true);f2.appendChild(rsEntityInput(ctx,ent,['sensor','number','water_heater'],function(v){ent=v;}));
+  // 8.0.0-beta.3: the loops with a flowmeter on the manifold — a helper each (l/min)
+  const st2=(ctx.hass&&ctx.hass.states)||{},have={};(Array.isArray(S.rooms)?S.rooms:[]).forEach(function(r){if(r&&r.climate&&r.flowmeter)have[r.climate]=r.flowmeter;});
+  const hr=(Array.isArray(item.rooms)?item.rooms:[]).map(function(r){const c=r&&typeof r==='object'?r.climate:r;const st=st2[c];return c?{climate:String(c),name:(r&&r.name)||(st&&st.attributes&&st.attributes.friendly_name)||String(c)}:null;}).filter(Boolean);
+  const fmRows=hr.map(function(r){
+    const cb=rsEl('input',{type:'checkbox','data-st-fm':r.climate});if(have[r.climate])cb.checked=true;
+    const v=rsEl('input',{type:'number',class:'pf-in',step:'0.1',min:'0',max:'20',inputmode:'decimal','data-st-fmv':r.climate,placeholder:'l/min'});
+    if(have[r.climate]&&st2[have[r.climate]]&&isFinite(parseFloat(st2[have[r.climate]].state)))v.value=String(parseFloat(st2[have[r.climate]].state));
+    v.addEventListener('input',function(){if(v.value!=='')cb.checked=true;});
+    return{r:r,cb:cb,v:v,el:rsEl('div',{class:'pf-strat-fm'},[rsEl('label',null,[cb,rsEl('span',{text:r.name})]),v,rsEl('span',{class:'pf-sub',text:'l/min'})])};
+  });
+  const f3=hr.length?rsFieldBox(ctx.t('st_fm'),'_fm',true):null;
+  if(f3){f3.appendChild(rsEl('div',{class:'pf-note',text:ctx.t('st_fm_x')}));fmRows.forEach(function(x){f3.appendChild(x.el);});}
   const msg=rsEl('div',{class:'pf-note','data-st':'msg'});
   let close=null;
-  close=ctx.panel(ctx.t('st_title'),[ctx.t('st_body'),f1,f2,ctx.t('st_body2'),msg],[
+  close=ctx.panel(ctx.t('st_title'),[ctx.t('st_body'),f1,f2,ctx.t('st_body2'),f3,msg],[
     {label:ctx.t('st_create'),cls:'primary',keep:true,id:'st-create',fn:function(btn){
       const v=parseFloat(String(inp.value).replace(',','.'));
       if(!ent&&!isFinite(v)){msg.textContent=ctx.t('st_need');return;}
       btn.disabled=true;msg.textContent=ctx.t('st_working');
-      rsStCreate(ctx,item,{flow:v,entity:ent}).then(function(){if(close)close();},function(e){btn.disabled=false;msg.textContent=ctx.t('st_failed',{e:String((e&&(e.message||(e.body&&e.body.message)))||e)});});
+      const fms=fmRows.map(function(x){return{climate:x.r.climate,name:x.r.name,on:x.cb.checked,value:parseFloat(String(x.v.value).replace(',','.'))};});
+      rsStCreate(ctx,item,{flow:v,entity:ent,flowmeters:fms}).then(function(){if(close)close();},function(e){btn.disabled=false;msg.textContent=ctx.t('st_failed',{e:String((e&&(e.message||(e.body&&e.body.message)))||e)});});
     }},
     {label:ctx.t('cancel'),id:'cancel'}]);
 }

@@ -187,11 +187,15 @@ The author's system: `calendar.topeni_denik` ("Topení – deník"), first entry
   Strategy tab (verdict, per-room bars, outdoor, the flow temperature with *I changed the heater*),
   the Studio *Heating › Strategy* section (sources incl. *Create helper* / *Create calendar*, room
   roles, thresholds), schema keys, EN + CS strings; the journal calendar for heater entries.
-- **S2 — 8.0.0-beta.3: the journal.** Intervention types (heater, manifold via flowmeter helpers,
-  other), settle countdown, today's event log moved into the Journal tab, the "what changed?"
-  question on unexplained jumps, the strategy chip on the heating lens.
+- ✅ **S2 — 8.0.0-beta.3: the journal** (built 2026-11-29). Heater / manifold (flowmeter helpers
+  created by the setup) / note entries, changes made outside the card written into the journal,
+  the event log renamed Journal with the changes in it. Changed against the first plan: the
+  verdict sits on the house panel's Strategy button (one tap from the heating lens, which opens
+  that panel) instead of a chip on the lens; the "what changed?" question moves to S3 — it needs
+  the energy signature to know a day was unusual.
 - **S3 — 8.0.0-beta.4: the analysis.** Energy signature from long-term statistics, deviations with
-  notes / exclusions, the saturation message, the forecast outlook, curve points.
+  notes / exclusions and the "what changed that day?" question, the saturation message, the
+  forecast outlook, curve points.
 - **S4 — 8.0.0-beta.5: experiments + docs.** Experiments, curve-based numbers in the outlook,
   `docs/HEATING.md` section, `docs/AI_SPEC.md`, screenshots, CHANGELOG and English release notes.
 

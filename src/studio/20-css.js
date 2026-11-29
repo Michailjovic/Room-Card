@@ -88,6 +88,7 @@ select.room{height:32px;border-radius:8px;border:1px solid var(--rs-line);backgr
 .pf-head .tag{font-size:10px;color:var(--rs-txt2);border:1px solid var(--rs-line);border-radius:4px;padding:0 4px;}
 .pf-head .pf-open{margin-left:auto;flex:none;}
 .pf-note{font-size:12px;color:var(--rs-txt2);line-height:1.45;padding:2px 4px;}
+.pf-strat-fm{display:grid;grid-template-columns:minmax(0,1fr) 90px auto;gap:8px;align-items:center;padding:3px 0;}.pf-strat-fm label{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--rs-txt);}
 .pf-sec{border:1px solid var(--rs-line);border-radius:10px;background:var(--rs-bg);}
 .pf-sec>summary{cursor:pointer;padding:9px 12px;font-weight:600;display:flex;align-items:center;gap:8px;list-style:none;user-select:none;}
 .pf-sec>summary::-webkit-details-marker{display:none;}

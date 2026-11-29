@@ -110,7 +110,7 @@ const S={
   hcStrategy:{keys:{flow:{t:'entity'},journal:{t:'entity'},outdoor:{t:'entity'},blocked:{t:'entity|bool|obj:hcBlocked'},rooms:{t:'list:hcStratRoom'},
     lower_below:{t:'num',d:60},ideal_to:{t:'num',d:90},raise_above:{t:'num',d:95},tolerance:{t:'num',d:0.3},settle_days:{t:'num',d:3},step_lower:{t:'num',d:1},step_raise:{t:'num',d:2}}},
   hcBlocked:{keys:{entity:{t:'entity'},state:{t:'str',d:'Stopped'}},scalar:'entity'},
-  hcStratRoom:{keys:{climate:{t:'entity'},role:{t:'enum:evaluated|passive|excluded',d:'evaluated'}},scalar:'climate'},
+  hcStratRoom:{keys:{climate:{t:'entity'},role:{t:'enum:evaluated|passive|excluded',d:'evaluated'},flowmeter:{t:'entity',since:'8.0.0'}},scalar:'climate'},
   hcLog:{keys:{days:{t:'num',d:7},cooking:{t:'list:hcEnt'},overload:{t:'list:hcEnt'},phases:{t:'list:hcEnt'},boiler_phases:{t:'list:hcEnt',since:'7.5.1'},breaker:{t:'num'},boiler_amps:{t:'num'},entities:{t:'list:hcEnt'}}},
   hcEnt:{keys:{entity:{t:'entity'}},scalar:'entity'},
   hcTariff:{keys:{entity:{t:'entity'},high_state:{t:'str',d:'on'}},scalar:'entity'},

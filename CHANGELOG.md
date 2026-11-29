@@ -1,5 +1,33 @@
 # Changelog
 
+## [8.0.0-beta.3] - 2026-11-29
+
+The heating strategy, second part: the journal (plan:
+[`HEATING_STRATEGY_PLAN.md`](HEATING_STRATEGY_PLAN.md)). Release notes:
+[`RELEASE_NOTES_v8.0.0-beta.3.md`](docs/releases/RELEASE_NOTES_v8.0.0-beta.3.md). No configuration
+change.
+
+### Added
+
+- **"I changed the manifold"** in the Strategy tab: pick a loop, enter its flowmeter's reading
+  (l/min); the loop's flowmeter helper is set and a `manifold` entry goes into the journal — it
+  starts the same 3-day wait as a heater change. **Note** writes a free `note` entry.
+- **Changes made outside the card** (the flow helper or a flowmeter changed in Home Assistant) are
+  found in the helper's history and written into the journal once, marked *changed outside the
+  card*, when an admin opens the strategy.
+- **Studio › Heating › Strategy:** the setup dialog lists the heating rooms — tick the loops with
+  a flowmeter and enter their readings; each gets an `input_number` helper (l/min, created and
+  named by the card) and a baseline entry. Once set up, *Flowmeters and repair…* opens it again.
+  Config: `heating.strategy.rooms[].flowmeter`.
+- **The house panel's Strategy button** shows the verdict in a few words (*raise 2 °C*, *right*,
+  *evaluating*…), read at most every 30 minutes, admins only.
+- **The Studio's number fields** show the value they fall back to when empty (*60 · default*).
+
+### Changed
+
+- **Event log → Journal** (*Deník*): the tab lists the strategy journal's entries among the
+  heating pauses, with a *Changes* filter.
+
 ## [8.0.0-beta.2] - 2026-11-29
 
 The heating strategy, first part (plan: [`HEATING_STRATEGY_PLAN.md`](HEATING_STRATEGY_PLAN.md)).

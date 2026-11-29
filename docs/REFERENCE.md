@@ -1363,6 +1363,7 @@ A bare `climate` string is accepted as the short form (`- light.kitchen`). Guide
 |---|---|---|---|
 | `climate` | entity id |  |  |
 | `role` | `evaluated` · `passive` · `excluded` | `"evaluated"` |  |
+| `flowmeter` | entity id |  | since 8.0.0 |
 
 ## Floor plan page
 

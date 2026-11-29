@@ -961,13 +961,15 @@ const layerBtn=(S,act)=>S._sr.querySelector('.layer [data-act="'+act+'"]');
       const sc=[],hs2={states:{'climate.bed':{state:'heat',attributes:{friendly_name:'Bed'}}},language:'en',user:{name:'x',is_admin:true},
         callApi(m,p,b){sc.push(['api',p,b]);if(p==='config/config_entries/flow')return Promise.resolve({type:'form',flow_id:'f1',step_id:'user'});
           hs2.states['calendar.heating_journal']={state:'off',attributes:{friendly_name:b&&b.calendar_name}};return Promise.resolve({type:'create_entry',result:{entry_id:'e1'}});},
-        callWS(m){sc.push(['ws',m.type,m]);if(m.type==='input_number/create'){hs2.states['input_number.heater_flow_temperature']={state:'20',attributes:{friendly_name:m.name}};return Promise.resolve({id:'heater_flow_temperature'});}return Promise.reject({code:'not_found'});},
+        callWS(m){sc.push(['ws',m.type,m]);if(m.type==='input_number/create'){const id=m.unit_of_measurement==='l/min'?'bed_flow':'heater_flow_temperature';hs2.states['input_number.'+id]={state:'0',attributes:{friendly_name:m.name}};return Promise.resolve({id:id});}return Promise.reject({code:'not_found'});},
         callService(d,sv,data){sc.push([d,sv,data]);if(d==='input_number'&&sv==='set_value')hs2.states[data.entity_id].state=String(data.value);return Promise.resolve();}};
       const S5=await C._rocStudio.open({config:{type:'custom:room-overlay-card',base_image:IMG+'a',heating:{rooms:[{climate:'climate.bed'}]}},hass:hs2});await wait(60);
       S5._pollHass=()=>{};S5.setHass(hs2); // the editor of an earlier test is still in the page; keep this Home Assistant
       S5.selectCard('heating');S5._propsOpen.add('hc_strategy');S5._syncProps(true);await wait(10);
       const p5=S5._propsPane,stb=p5.querySelector('.pf-sec[data-sec="hc_strategy"] [data-act="st-setup"]');
       check('8.0.0: Heating › Strategy offers one button that sets the strategy up',!!stb&&/flow temperature right/.test(p5.querySelector('.pf-strat').textContent));
+      const lb=p5.querySelector('.pf-field[data-key="lower_below"] input');
+      check('8.0.0-beta.3: an empty number field shows the value it falls back to (60 · default)',!!lb&&lb.value===''&&lb.placeholder==='60 · default',lb&&lb.placeholder);
       stb.click();await wait(10);
       const lay=S5._app.querySelector('.layer:last-of-type');
       check('…it asks only for the flow temperature now (or the heater\'s own entity)',!!lay&&!!lay.querySelector('[data-st="flow"]')&&!!lay.querySelector('[data-act="st-create"]'));
@@ -979,13 +981,24 @@ const layerBtn=(S,act)=>S._sr.querySelector('.layer [data-act="'+act+'"]');
       check('…writes the baseline into the journal',!!ev&&ev[2].entity_id==='calendar.heating_journal'&&ev[2].description==='roc-heating:{"v":1,"type":"heater","flow":35,"baseline":true}'&&/^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d$/.test(ev[2].start_date_time));
       check('…and fills heating.strategy; the dialog closes',J(S5.work.heating.strategy)===J({journal:'calendar.heating_journal',flow:'input_number.heater_flow_temperature'})&&!S5._app.querySelector('.layer [data-act="st-create"]'),J(S5.work.heating.strategy));
       S5._syncProps(true);await wait(10);
-      check('…afterwards the section says it is set up (no button)',!S5._propsPane.querySelector('[data-act="st-setup"]')&&/Set up: journal calendar\.heating_journal/.test(S5._propsPane.querySelector('.pf-strat').textContent));
+      check('…afterwards the section says it is set up, with a button for the flowmeters',/Set up: journal calendar\.heating_journal/.test(S5._propsPane.querySelector('.pf-strat').textContent)&&/Flowmeters/.test(S5._propsPane.querySelector('[data-act="st-setup"]').textContent));
+      // 8.0.0-beta.3: flowmeters — a helper (l/min) per loop ticked, its reading as the baseline
+      sc.length=0;S5._propsPane.querySelector('[data-act="st-setup"]').click();await wait(10);
+      const lf=S5._app.querySelector('.layer:last-of-type');
+      check('8.0.0-beta.3: the dialog lists the heating rooms with a flowmeter tick and a reading',!!lf.querySelector('[data-st-fm="climate.bed"]')&&!!lf.querySelector('[data-st-fmv="climate.bed"]')&&lf.querySelector('[data-st="flow"]').value==='35');
+      const fv=lf.querySelector('[data-st-fmv="climate.bed"]');fv.value='1.6';fv.dispatchEvent(new w.Event('input',{bubbles:true}));
+      check('…typing a reading ticks the loop',lf.querySelector('[data-st-fm="climate.bed"]').checked===true);
+      lf.querySelector('[data-act="st-create"]').click();await wait(400);
+      const fmc=sc.find(c=>c[1]==='input_number/create'),fms=sc.find(c=>c[0]==='input_number'&&c[2].entity_id==='input_number.bed_flow'),fme=sc.find(c=>c[0]==='calendar'&&/manifold/.test(c[2].description));
+      check('…creates "Bed – flow" (l/min), sets 1.6, writes the manifold baseline; the heater and the journal are not created again',!!fmc&&fmc[2].name==='Bed – flow'&&fmc[2].unit_of_measurement==='l/min'&&!!fms&&fms[2].value===1.6
+        &&!!fme&&fme[2].description==='roc-heating:{"v":1,"type":"manifold","room":"climate.bed","flow_lmin":1.6,"baseline":true}'&&!sc.some(c=>c[0]==='api')&&sc.filter(c=>c[1]==='input_number/create').length===1);
+      check('…and the loop\'s flowmeter goes into heating.strategy.rooms',J(S5.work.heating.strategy.rooms)===J([{climate:'climate.bed',flowmeter:'input_number.bed_flow'}]),J(S5.work.heating.strategy.rooms));
       // run again on a card without the keys: what exists is found by name, nothing is created twice
       sc.length=0;S5._commit(Object.assign(clone(S5.work),{heating:{rooms:[{climate:'climate.bed'}]}}),'test');S5.selectCard('heating');S5._propsOpen.add('hc_strategy');S5._syncProps(true);await wait(10);
       S5._propsPane.querySelector('[data-act="st-setup"]').click();await wait(10);
       const lay2=S5._app.querySelector('.layer:last-of-type');lay2.querySelector('[data-st="flow"]').value='36';lay2.querySelector('[data-act="st-create"]').click();await wait(400);
       check('…a second run reuses the calendar and the helper (no flow, no create) and only sets the value',!sc.some(c=>c[0]==='api'||c[1]==='input_number/create')&&sc.some(c=>c[0]==='input_number'&&c[2].value===36)
-        &&J(S5.work.heating.strategy)===J({journal:'calendar.heating_journal',flow:'input_number.heater_flow_temperature'}));
+        &&S5.work.heating.strategy.journal==='calendar.heating_journal'&&S5.work.heating.strategy.flow==='input_number.heater_flow_temperature');
       S5.close();
     }
   console.log(fails?('\n'+fails+' STUDIO TEST(S) FAILED'):'\nALL STUDIO TESTS PASSED');

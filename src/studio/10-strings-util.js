@@ -175,6 +175,7 @@ const ROC_STUDIO_STR={en:{
   st_body2:'If your heater reports its flow temperature, pick its entity instead — then no helper is created.',
   st_flow_now:'Heater flow temperature now (°C)',st_flow_ent:'…or the heater\'s own entity',st_create:'Set it up',st_need:'Enter the flow temperature, or pick the heater\'s entity.',
   st_working:'Setting up…',st_failed:'It did not work: {e}',st_err_cal:'The journal calendar could not be created (Local Calendar).',st_j_base:'Heater · flow {v} °C (baseline)',
+  st_more:'Flowmeters and repair…',st_fm:'Flowmeters on the manifold',st_fm_x:'Tick the loops whose flowmeter you read; enter what it shows now. A helper (l/min) is created for each.',st_j_fm:'Manifold · {r} {v} l/min (baseline)',
   props_card_hint:'Select an element on the canvas or in the outline. Click the strip, the light pills or the cards around the image to open their settings.',
   props_global_hint:'What every room gets unless it has its own. The elements, the weather and the pills of All rooms are in the outline.',
   room_more_hint:'What is on the image and around it is in the outline below the pages; a click on the canvas opens it too.',

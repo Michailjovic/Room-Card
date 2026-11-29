@@ -141,8 +141,8 @@ On a single action `view:` wins: `view: simple` always opens B, `view: controlle
 ## Administration
 
 *(7.5.0)* For admins only (`hass.user.is_admin`; `heating.admin: false` hides it): the house panel
-gets **Strategy** *(8.0.0)*, **Settings check** (with how many warnings) and **Event log** at the
-bottom; the `heating` action opens them with `view: strategy` / `view: check` / `view: log`. A
+gets **Strategy** *(8.0.0; with the verdict in a few words)*, **Settings check** (with how many
+warnings) and **Journal** *(the event log, renamed in 8.0.0)* at the bottom; the `heating` action opens them with `view: strategy` / `view: check` / `view: log`. A
 sheet over the card with them as tabs. It only reads — except the strategy's *I changed the
 heater*.
 
@@ -172,9 +172,20 @@ administration; `view: strategy`; a button in the house panel) says in one sente
   **journal** — a Home Assistant *Local Calendar*, one event per change (the description holds
   the card's data after `roc-heating:`; you can read and correct it in HA's Calendar). Every copy
   of the card reads the same journal.
+- **"I changed the manifold"** *(8.0.0-beta.3)*: pick the loop, enter what its flowmeter shows now
+  (l/min) — the loop's flowmeter helper is set and the change goes into the journal; it starts the
+  same wait as a heater change. Change one loop at a time. **Note** writes a free line (a rug on
+  the floor, a sealed window).
+- **Changes made outside the card** — the flow helper or a flowmeter changed in Home Assistant
+  directly — are found in the helper's history and written into the journal, marked *changed
+  outside the card*, the next time an admin opens the strategy.
+- The **Journal** tab (the former event log) lists the journal's entries among the heating
+  pauses, with a *Changes* filter.
 - **Set up in one click:** Studio › Heating › Strategy › **Use the heating strategy** asks for the
   flow temperature now (or a smart heater's own entity) and creates the journal calendar and the
-  flow helper itself, named in your language — what already exists is used again.
+  flow helper itself, named in your language — what already exists is used again. Tick the loops
+  with a flowmeter and enter their readings: each gets a helper (l/min). Run it again later from
+  *Flowmeters and repair…*.
 
 ```yaml
 heating:
@@ -185,6 +196,7 @@ heating:
     blocked: select.central_mode                 # default: VTherm's central mode (state Stopped); false = whole day
     rooms:                                       # roles; a thermostat not listed is evaluated
       - {climate: climate.kitchen, role: passive}   # passive: measured only · excluded: left out
+      - {climate: climate.bedroom, flowmeter: input_number.bedroom_flow}   # the loop's flowmeter (l/min)
     lower_below: 60      # %
     ideal_to: 90         # %
     raise_above: 95      # %
@@ -195,8 +207,8 @@ heating:
 ```
 
 Coming in the next betas (plan: [`HEATING_STRATEGY_PLAN.md`](../HEATING_STRATEGY_PLAN.md)): the
-journal of manifold changes (flowmeters) and notes, the flat's energy signature, the forecast
-outlook and your own heating curve, experiments.
+flat's energy signature (with *what changed that day?*), the forecast outlook and your own heating
+curve, experiments.
 
 ### Settings check
 

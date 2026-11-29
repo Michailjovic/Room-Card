@@ -49,7 +49,7 @@
  */
 (function(){
 'use strict';
-const ROC_STUDIO_VERSION='8.0.0-beta.2';
+const ROC_STUDIO_VERSION='8.0.0-beta.3';
 // The schema registry (src/schema/roc-schema.js) is bundled here for the validation status. Its
 // UMD footer exports to `module.exports` when `module` exists — this wrapper provides one, so the
 // registry stays private to the studio instead of becoming window globals.
@@ -166,7 +166,7 @@ const S={
   hcStrategy:{keys:{flow:{t:'entity'},journal:{t:'entity'},outdoor:{t:'entity'},blocked:{t:'entity|bool|obj:hcBlocked'},rooms:{t:'list:hcStratRoom'},
     lower_below:{t:'num',d:60},ideal_to:{t:'num',d:90},raise_above:{t:'num',d:95},tolerance:{t:'num',d:0.3},settle_days:{t:'num',d:3},step_lower:{t:'num',d:1},step_raise:{t:'num',d:2}}},
   hcBlocked:{keys:{entity:{t:'entity'},state:{t:'str',d:'Stopped'}},scalar:'entity'},
-  hcStratRoom:{keys:{climate:{t:'entity'},role:{t:'enum:evaluated|passive|excluded',d:'evaluated'}},scalar:'climate'},
+  hcStratRoom:{keys:{climate:{t:'entity'},role:{t:'enum:evaluated|passive|excluded',d:'evaluated'},flowmeter:{t:'entity',since:'8.0.0'}},scalar:'climate'},
   hcLog:{keys:{days:{t:'num',d:7},cooking:{t:'list:hcEnt'},overload:{t:'list:hcEnt'},phases:{t:'list:hcEnt'},boiler_phases:{t:'list:hcEnt',since:'7.5.1'},breaker:{t:'num'},boiler_amps:{t:'num'},entities:{t:'list:hcEnt'}}},
   hcEnt:{keys:{entity:{t:'entity'}},scalar:'entity'},
   hcTariff:{keys:{entity:{t:'entity'},high_state:{t:'str',d:'on'}},scalar:'entity'},
@@ -636,6 +636,7 @@ const ROC_STUDIO_STR={en:{
   st_body2:'If your heater reports its flow temperature, pick its entity instead — then no helper is created.',
   st_flow_now:'Heater flow temperature now (°C)',st_flow_ent:'…or the heater\'s own entity',st_create:'Set it up',st_need:'Enter the flow temperature, or pick the heater\'s entity.',
   st_working:'Setting up…',st_failed:'It did not work: {e}',st_err_cal:'The journal calendar could not be created (Local Calendar).',st_j_base:'Heater · flow {v} °C (baseline)',
+  st_more:'Flowmeters and repair…',st_fm:'Flowmeters on the manifold',st_fm_x:'Tick the loops whose flowmeter you read; enter what it shows now. A helper (l/min) is created for each.',st_j_fm:'Manifold · {r} {v} l/min (baseline)',
   props_card_hint:'Select an element on the canvas or in the outline. Click the strip, the light pills or the cards around the image to open their settings.',
   props_global_hint:'What every room gets unless it has its own. The elements, the weather and the pills of All rooms are in the outline.',
   room_more_hint:'What is on the image and around it is in the outline below the pages; a click on the canvas opens it too.',
@@ -871,6 +872,7 @@ ROC_STUDIO_STR.cs={
   st_body2:'Když tvůj kotel výstupní teplotu hlásí sám, vyber místo toho jeho entitu — helper se pak nezakládá.',
   st_flow_now:'Výstupní teplota kotle teď (°C)',st_flow_ent:'…nebo vlastní entita kotle',st_create:'Nastavit',st_need:'Zadej výstupní teplotu, nebo vyber entitu kotle.',
   st_working:'Nastavuji…',st_failed:'Nepovedlo se: {e}',st_err_cal:'Kalendář deníku se nepodařilo založit (Místní kalendář).',st_j_base:'Kotel · výstup {v} °C (výchozí stav)',
+  st_more:'Průtokoměry a oprava…',st_fm:'Průtokoměry na rozdělovači',st_fm_x:'Zaškrtni okruhy, jejichž průtokoměr odečítáš, a zadej, co teď ukazuje. Každý dostane helper (l/min).',st_j_fm:'Rozdělovač · {r} {v} l/min (výchozí stav)',
   cv_strip:'Pruh místností',cv_lights:'Pilulky světel',cv_cards:'Karty nad / pod',cv_blind:'Ovladač rolety',
 };
 // ---- Field labels and hints (7.7.0) ---------------------------------------------------------
@@ -918,7 +920,7 @@ en:{
   'heating.strategy':'Heating strategy|Is the heater\'s flow temperature right — the verdict is in the administration',
   'hcStrategy.flow':'Flow temperature|A helper you set by hand, or the heater\'s own sensor','hcStrategy.journal':'Journal|A local calendar: every change of the heater',
   'hcStrategy.outdoor':'Outdoor temperature|For the average beside the verdict; empty = what VTherm shows now','hcStrategy.blocked':'Heating not allowed while|VTherm\'s central mode is Stopped (found by itself); off = the whole day counts',
-  'hcStrategy.rooms':'Room roles|evaluated: decides the verdict · passive: measured only · excluded','hcStratRoom.role':'Role',
+  'hcStrategy.rooms':'Rooms|Role (evaluated: decides the verdict · passive: measured only · excluded) and the loop\'s flowmeter','hcStratRoom.role':'Role','hcStratRoom.flowmeter':'Flowmeter (l/min)|A helper with what the loop\'s flowmeter on the manifold shows',
   'hcStrategy.lower_below':'Lower below (%)|The bottleneck heats less of the allowed time and every room holds its target','hcStrategy.ideal_to':'Ideal up to (%)',
   'hcStrategy.raise_above':'Raise above (%)|…and the bottleneck is below its target','hcStrategy.tolerance':'Holds its target within (°C)|How far below the target still counts as holding it',
   'hcStrategy.settle_days':'Wait after a change (days)|The floor settles and the thermostats relearn','hcStrategy.step_lower':'Lower by (°C)','hcStrategy.step_raise':'Raise by (°C)',
@@ -1030,7 +1032,7 @@ cs:{
   'heating.strategy':'Strategie topení|Je výstupní teplota kotle správně — verdikt je v administraci',
   'hcStrategy.flow':'Výstupní teplota|Helper, který nastavuješ ručně, nebo vlastní senzor kotle','hcStrategy.journal':'Deník|Místní kalendář: každá změna kotle',
   'hcStrategy.outdoor':'Venkovní teplota|Pro průměr u verdiktu; prázdné = co teď ukazuje VTherm','hcStrategy.blocked':'Topení nesmí běžet, když|Centrální režim VTherm je Stopped (najde se sám); vypnuto = počítá se celý den',
-  'hcStrategy.rooms':'Role místností|hodnocená: rozhoduje o verdiktu · pasivní: jen se měří · vyřazená','hcStratRoom.role':'Role',
+  'hcStrategy.rooms':'Místnosti|Role (hodnocená: rozhoduje o verdiktu · pasivní: jen se měří · vyřazená) a průtokoměr okruhu','hcStratRoom.role':'Role','hcStratRoom.flowmeter':'Průtokoměr (l/min)|Helper s tím, co ukazuje průtokoměr okruhu na rozdělovači',
   'hcStrategy.lower_below':'Snížit pod (%)|Úzké hrdlo topí méně povoleného času a všechny místnosti drží cíl','hcStrategy.ideal_to':'Ideál do (%)',
   'hcStrategy.raise_above':'Zvýšit nad (%)|…a úzké hrdlo je pod cílem','hcStrategy.tolerance':'Drží cíl v rozmezí (°C)|O kolik pod cílem se ještě počítá, že ho drží',
   'hcStrategy.settle_days':'Po změně čekat (dny)|Podlaha se ustálí a termostaty se přeučí','hcStrategy.step_lower':'Snížit o (°C)','hcStrategy.step_raise':'Zvýšit o (°C)',
@@ -1141,6 +1143,7 @@ select.room{height:32px;border-radius:8px;border:1px solid var(--rs-line);backgr
 .pf-head .tag{font-size:10px;color:var(--rs-txt2);border:1px solid var(--rs-line);border-radius:4px;padding:0 4px;}
 .pf-head .pf-open{margin-left:auto;flex:none;}
 .pf-note{font-size:12px;color:var(--rs-txt2);line-height:1.45;padding:2px 4px;}
+.pf-strat-fm{display:grid;grid-template-columns:minmax(0,1fr) 90px auto;gap:8px;align-items:center;padding:3px 0;}.pf-strat-fm label{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--rs-txt);}
 .pf-sec{border:1px solid var(--rs-line);border-radius:10px;background:var(--rs-bg);}
 .pf-sec>summary{cursor:pointer;padding:9px 12px;font-weight:600;display:flex;align-items:center;gap:8px;list-style:none;user-select:none;}
 .pf-sec>summary::-webkit-details-marker{display:none;}
@@ -1748,6 +1751,7 @@ function rsSimpleWidget(ctx,a,value,onChange,o){
   if(a==='num')inp.step='any';
   if(a==='len')inp.placeholder='10% · 24px';
   if(a==='url')inp.placeholder='/local/…';
+  if(o&&o.dflt!=null&&typeof o.dflt!=='object'&&!inp.placeholder)inp.placeholder=String(o.dflt)+' · '+ctx.t('dflt'); // 8.0.0-beta.3: an empty field shows the value it falls back to
   if(o.ph)inp.placeholder=o.ph; // the value a room inherits from the shared defaults
   inp.value=value==null?'':String(value);
   // suggestions grounded in the config or Home Assistant (section / group / room ids, areas…);
@@ -2065,7 +2069,7 @@ function rsKeyField(ctx,key,def,value,onChange,o){
 //       sectionAct(act)}
 // root._rsRefresh(findings) re-pins the validation messages without rebuilding the form.
 // Entity pickers that suggest only the domains a key can use (schema.key)
-const RS_KEY_DOMAINS={'hcRoom.climate':['climate'],'hcStrategy.flow':['input_number','number','sensor'],'hcStrategy.journal':['calendar'],'hcStrategy.outdoor':['sensor'],'hcBlocked.entity':['select','binary_sensor','input_boolean','switch'],'hcStratRoom.climate':['climate'],'heating.central_mode':['select'],'heating.water_heater':['water_heater'],'heating.boiler':['binary_sensor','switch'],'hcTariff.entity':['binary_sensor','switch','input_boolean','sensor'],'hcSupply.entity':['sensor'],'fpRoom.lights':['light','switch'],'fpLight.entity':['light','switch'],'fpRoom.climate':['climate'],'fpRoom.temperature':['sensor'],'fpRoom.humidity':['sensor'],'fpSource.anyvac':['sensor'],'fpRoom.media':['media_player'],'fpPage.presence':['sensor','person','device_tracker','input_select'],'floorplan.presence':['sensor','person','device_tracker','input_select'],'ovSignals.presence':['sensor','person','device_tracker','input_select'],'fpOpening.entity':['binary_sensor'],'fpOpening.cover':['cover'],'fpVacuum.entity':['sensor','vacuum']};
+const RS_KEY_DOMAINS={'hcRoom.climate':['climate'],'hcStrategy.flow':['input_number','number','sensor'],'hcStrategy.journal':['calendar'],'hcStrategy.outdoor':['sensor'],'hcBlocked.entity':['select','binary_sensor','input_boolean','switch'],'hcStratRoom.climate':['climate'],'hcStratRoom.flowmeter':['input_number','number','sensor'],'heating.central_mode':['select'],'heating.water_heater':['water_heater'],'heating.boiler':['binary_sensor','switch'],'hcTariff.entity':['binary_sensor','switch','input_boolean','sensor'],'hcSupply.entity':['sensor'],'fpRoom.lights':['light','switch'],'fpLight.entity':['light','switch'],'fpRoom.climate':['climate'],'fpRoom.temperature':['sensor'],'fpRoom.humidity':['sensor'],'fpSource.anyvac':['sensor'],'fpRoom.media':['media_player'],'fpPage.presence':['sensor','person','device_tracker','input_select'],'floorplan.presence':['sensor','person','device_tracker','input_select'],'ovSignals.presence':['sensor','person','device_tracker','input_select'],'fpOpening.entity':['binary_sensor'],'fpOpening.cover':['cover'],'fpVacuum.entity':['sensor','vacuum']};
 // Keys the card fills by itself when left empty (7.3.0): the placeholder names what it found
 const RS_AUTO_ENT={
   'heating.central_mode':function(id,st,e){const o=st.attributes&&st.attributes.options;return e.platform==='versatile_thermostat'&&id.indexOf('select.')===0&&Array.isArray(o)&&o.indexOf('Auto')>=0&&o.indexOf('Stopped')>=0;},
@@ -2261,7 +2265,7 @@ function rsBrowserMap(ctx,item){
 // heating.strategy. An existing calendar / helper of that name, or one already in the config, is
 // reused, so running it twice never makes duplicates. Admins only (Home Assistant refuses others).
 const RS_ST_PFX='roc-heating:';
-function rsStName(lang,k){const cs=lang==='cs';return k==='cal'?(cs?'Topení – deník':'Heating journal'):(cs?'Kotel – výstupní teplota':'Heater flow temperature');}
+function rsStName(lang,k,room){const cs=lang==='cs';if(k==='fm')return room+(cs?' – průtok':' – flow');return k==='cal'?(cs?'Topení – deník':'Heating journal'):(cs?'Kotel – výstupní teplota':'Heater flow temperature');}
 function rsStFind(h,dom,name){const S=(h&&h.states)||{};return Object.keys(S).find(function(id){return id.indexOf(dom+'.')===0&&S[id]&&S[id].attributes&&S[id].attributes.friendly_name===name;})||'';}
 function rsStWait(ctx,fn,ms){const t0=Date.now();return new Promise(function(res){(function poll(){const v=fn(ctx.hass||{});if(v||Date.now()-t0>(ms||10000))res(v||'');else setTimeout(poll,250);})();});}
 function rsStLocal(t){const d=new Date(t),p=function(x){return(x<10?'0':'')+x;};return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+' '+p(d.getHours())+':'+p(d.getMinutes())+':'+p(d.getSeconds());}
@@ -2296,14 +2300,36 @@ async function rsStCreate(ctx,item,opt){
     await h.callService('calendar','create_event',{entity_id:J,summary:ctx.t('st_j_base',{v:String(fv).replace('.',lang==='cs'?',':'.')}),
       description:RS_ST_PFX+JSON.stringify({v:1,type:'heater',flow:fv,baseline:true}),start_date_time:rsStLocal(t),end_date_time:rsStLocal(t+60000)});
   }
+  // 4. 8.0.0-beta.3: a flowmeter helper per loop ticked (l/min), and its reading as the baseline
+  const rooms=Array.isArray(S.rooms)?S.rooms.map(function(r){return r&&typeof r==='object'?Object.assign({},r):{climate:String(r)};}):[];
+  for(const fm of (opt.flowmeters||[])){
+    if(!fm.on||!fm.climate)continue;
+    let ent=rooms.find(function(r){return r.climate===fm.climate;});
+    if(!ent){ent={climate:fm.climate};rooms.push(ent);}
+    let M=has(ent.flowmeter)?ent.flowmeter:rsStFind(ctx.hass,'input_number',rsStName(lang,'fm',fm.name)),newM=false;
+    if(!M){
+      const it=await h.callWS({type:'input_number/create',name:rsStName(lang,'fm',fm.name),min:0,max:20,step:0.1,mode:'box',unit_of_measurement:'l/min',icon:'mdi:waves-arrow-right'});
+      M='input_number.'+(it&&it.id);newM=true;
+      await rsStWait(ctx,function(hh){return hh.states&&hh.states[M]?M:'';});
+    }
+    ent.flowmeter=M;
+    if(isFinite(fm.value)){
+      await h.callService('input_number','set_value',{entity_id:M,value:fm.value});
+      if(newM){const t=Date.now();await h.callService('calendar','create_event',{entity_id:J,summary:ctx.t('st_j_fm',{r:fm.name,v:String(fm.value).replace('.',lang==='cs'?',':'.')}),
+        description:RS_ST_PFX+JSON.stringify({v:1,type:'manifold',room:fm.climate,flow_lmin:fm.value,baseline:true}),start_date_time:rsStLocal(t),end_date_time:rsStLocal(t+60000)});}
+    }
+  }
   S.journal=J;S.flow=F;
+  if(rooms.length)S.rooms=rooms;
   ctx.set('strategy',S);
 }
 function rsStratSetup(ctx,item){
   const S=item.strategy&&typeof item.strategy==='object'?item.strategy:null,st=(ctx.hass&&ctx.hass.states)||{};
   const ok=!!(S&&S.journal&&st[S.journal]&&S.flow&&st[S.flow]);
   const box=rsEl('div',{class:'pf-field wide pf-strat','data-key':'_strategy'});
-  if(ok){box.appendChild(rsEl('div',{class:'pf-note',text:ctx.t('st_ready',{j:S.journal,f:S.flow})}));return box;}
+  if(ok){box.appendChild(rsEl('div',{class:'pf-note',text:ctx.t('st_ready',{j:S.journal,f:S.flow})}));
+    box.appendChild(rsEl('div',null,[rsEl('button',{type:'button',class:'btn sm','data-act':'st-setup',onclick:function(){rsStratDialog(ctx,item);}},[rsIcon('mdi:waves-arrow-right'),rsEl('span',{text:ctx.t('st_more')})])]));
+    return box;}
   box.appendChild(rsEl('div',{class:'pf-note',text:ctx.t(S?'st_broken':'st_intro')}));
   box.appendChild(rsEl('div',null,[rsEl('button',{type:'button',class:'btn primary','data-act':'st-setup',onclick:function(){rsStratDialog(ctx,item);}},[rsIcon('mdi:auto-fix'),rsEl('span',{text:ctx.t(S?'st_repair':'st_use')})])]));
   return box;
@@ -2315,14 +2341,27 @@ function rsStratDialog(ctx,item){
   let ent=S.flow&&!/^input_number\./.test(S.flow)?S.flow:'';
   const f1=rsFieldBox(ctx.t('st_flow_now'),'_flow',true);f1.appendChild(inp);
   const f2=rsFieldBox(ctx.t('st_flow_ent'),'_flow_ent',true);f2.appendChild(rsEntityInput(ctx,ent,['sensor','number','water_heater'],function(v){ent=v;}));
+  // 8.0.0-beta.3: the loops with a flowmeter on the manifold — a helper each (l/min)
+  const st2=(ctx.hass&&ctx.hass.states)||{},have={};(Array.isArray(S.rooms)?S.rooms:[]).forEach(function(r){if(r&&r.climate&&r.flowmeter)have[r.climate]=r.flowmeter;});
+  const hr=(Array.isArray(item.rooms)?item.rooms:[]).map(function(r){const c=r&&typeof r==='object'?r.climate:r;const st=st2[c];return c?{climate:String(c),name:(r&&r.name)||(st&&st.attributes&&st.attributes.friendly_name)||String(c)}:null;}).filter(Boolean);
+  const fmRows=hr.map(function(r){
+    const cb=rsEl('input',{type:'checkbox','data-st-fm':r.climate});if(have[r.climate])cb.checked=true;
+    const v=rsEl('input',{type:'number',class:'pf-in',step:'0.1',min:'0',max:'20',inputmode:'decimal','data-st-fmv':r.climate,placeholder:'l/min'});
+    if(have[r.climate]&&st2[have[r.climate]]&&isFinite(parseFloat(st2[have[r.climate]].state)))v.value=String(parseFloat(st2[have[r.climate]].state));
+    v.addEventListener('input',function(){if(v.value!=='')cb.checked=true;});
+    return{r:r,cb:cb,v:v,el:rsEl('div',{class:'pf-strat-fm'},[rsEl('label',null,[cb,rsEl('span',{text:r.name})]),v,rsEl('span',{class:'pf-sub',text:'l/min'})])};
+  });
+  const f3=hr.length?rsFieldBox(ctx.t('st_fm'),'_fm',true):null;
+  if(f3){f3.appendChild(rsEl('div',{class:'pf-note',text:ctx.t('st_fm_x')}));fmRows.forEach(function(x){f3.appendChild(x.el);});}
   const msg=rsEl('div',{class:'pf-note','data-st':'msg'});
   let close=null;
-  close=ctx.panel(ctx.t('st_title'),[ctx.t('st_body'),f1,f2,ctx.t('st_body2'),msg],[
+  close=ctx.panel(ctx.t('st_title'),[ctx.t('st_body'),f1,f2,ctx.t('st_body2'),f3,msg],[
     {label:ctx.t('st_create'),cls:'primary',keep:true,id:'st-create',fn:function(btn){
       const v=parseFloat(String(inp.value).replace(',','.'));
       if(!ent&&!isFinite(v)){msg.textContent=ctx.t('st_need');return;}
       btn.disabled=true;msg.textContent=ctx.t('st_working');
-      rsStCreate(ctx,item,{flow:v,entity:ent}).then(function(){if(close)close();},function(e){btn.disabled=false;msg.textContent=ctx.t('st_failed',{e:String((e&&(e.message||(e.body&&e.body.message)))||e)});});
+      const fms=fmRows.map(function(x){return{climate:x.r.climate,name:x.r.name,on:x.cb.checked,value:parseFloat(String(x.v.value).replace(',','.'))};});
+      rsStCreate(ctx,item,{flow:v,entity:ent,flowmeters:fms}).then(function(){if(close)close();},function(e){btn.disabled=false;msg.textContent=ctx.t('st_failed',{e:String((e&&(e.message||(e.body&&e.body.message)))||e)});});
     }},
     {label:ctx.t('cancel'),id:'cancel'}]);
 }

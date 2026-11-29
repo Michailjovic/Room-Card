@@ -347,6 +347,60 @@ const CFG={type:'custom:room-overlay-card',base_image:'/x.png',heating:{quick:[2
     e4._execAct({action:'heating',view:'strategy'});await sleep(10);
     t('without heating.strategy the tab says where to set it up',/Použít strategii topení/.test(e4.shadowRoot.querySelector('.roc-ad .ad-bd').textContent));
   }
+  // ---- 8.0.0-beta.3: the journal — manifold, notes, changes made outside the card, the Journal tab, the house panel
+  {
+    const EX=pure('rocStExternal'),SM=pure('rocStSummary'),D=86400000,t0=Date.UTC(2026,10,20);
+    const ex=EX([{type:'heater',rows:[[t0,35],[t0+D,35],[t0+2*D,37]]},{type:'manifold',room:'climate.bed',rows:[[t0,1.5],[t0+D,1.8]]}],[{type:'manifold',room:'climate.bed',flow_lmin:1.8,t:t0+D+120000}]);
+    t('journal: a helper changed outside the card is found (37 °C); one already written (± 10 min) is not',ex.length===1&&ex[0].type==='heater'&&ex[0].flow===37&&ex[0].auto===true&&ex[0].t===t0+2*D);
+    t('journal: unknown → a value is no change; the first row is the state at the start',EX([{type:'heater',rows:[[t0,NaN],[t0+D,35]]}],[]).length===0);
+    const Cr={rooms:[{entity:'climate.bed',name:'Ložnice'}]};
+    t('journal: the human lines (cs)',SM('cs',Cr,{type:'manifold',room:'climate.bed',flow_lmin:1.8})==='Rozdělovač · Ložnice 1,8 l/min'&&SM('cs',Cr,{type:'note',text:'Koberec v ložnici'})==='Poznámka · Koberec v ložnici'
+      &&SM('cs',Cr,{type:'heater',flow:37,auto:true})==='Kotel · výstup 37 °C (změněno mimo kartu)'&&SM('en',Cr,{type:'heater',flow:36.5})==='Heater · flow 36.5 °C');
+    const n=Date.now()/1000,cl=[];
+    const st={'climate.bed':{state:'heat',attributes:{current_temperature:21.6,temperature:22,friendly_name:'Bed',specific_states:{}}},
+      'select.central_mode':{state:'Heat only',attributes:{options:['Auto','Stopped','Heat only']}},
+      'input_number.flow':{state:'36.0',attributes:{}},'input_number.fm_bed':{state:'1.6',attributes:{}},'calendar.j':{state:'off',attributes:{}}};
+    const hs={states:st,entities:{'climate.bed':{device_id:'b'},'sensor.bed_power_percent':{device_id:'b'}},language:'cs',locale:{language:'cs'},user:{name:'x',is_admin:true},themes:{darkMode:true},
+      callService(d,sv,data){cl.push([d,sv,data]);return Promise.resolve();},
+      callWS(m){cl.push(['ws',m.type,m]);
+        if(m.type==='history/history_during_period')return Promise.resolve({'sensor.bed_power_percent':[{s:'100',lu:n-4*86400}],'select.central_mode':[{s:'Heat only',lu:n-4*86400}],
+          'input_number.flow':[{s:'35.0',lu:n-4*86400},{s:'36.0',lu:n-86400}]});
+        if(m.type==='call_service')return Promise.resolve({response:{'calendar.j':{events:[{start:new w.Date((n-10*86400)*1000).toISOString(),summary:'Kotel',description:'roc-heating:{"v":1,"type":"heater","flow":35,"baseline":true}'}]}}});
+        if(m.type==='logbook/get_events')return Promise.resolve([]);
+        return Promise.resolve({});}};
+    const CF={type:'custom:room-overlay-card',base_image:'/x.png',heating:{rooms:[{climate:'climate.bed',name:'Ložnice'}],
+      strategy:{flow:'input_number.flow',journal:'calendar.j',blocked:'select.central_mode',rooms:[{climate:'climate.bed',flowmeter:'input_number.fm_bed'}]}}};
+    const e5=w.document.createElement('room-overlay-card');e5.setConfig(JSON.parse(JSON.stringify(CF)));e5.hass=hs;w.document.body.appendChild(e5);await sleep(30);
+    e5._execAct({action:'heating',view:'strategy'});await sleep(40);
+    const AD=()=>e5.shadowRoot.querySelector('.roc-ad');
+    const auto=cl.find(c=>c[0]==='calendar'&&c[1]==='create_event');
+    t('journal: the heater changed outside the card (35 → 36 °C yesterday) is written into the journal once, marked',!!auto&&auto[2].description==='roc-heating:{"v":1,"type":"heater","flow":36,"auto":true}'
+      &&auto[2].summary==='Kotel · výstup 36 °C (změněno mimo kartu)'&&cl.filter(c=>c[1]==='create_event').length===1);
+    t('…and the verdict waits (a change a day ago)',AD().querySelector('.st-v').classList.contains('settle'));
+    t('the flow box offers the heater, the manifold and a note',['heater','manifold','note'].every(v=>!!AD().querySelector('[data-ad="st-edit"][data-v="'+v+'"]')));
+    AD().querySelector('[data-ad="st-edit"][data-v="manifold"]').click();await sleep(5);
+    const sel=AD().querySelector('[data-st-room]'),fin=AD().querySelector('[data-st-in]');
+    t('…the manifold form: the loops with what their flowmeter shows',!!sel&&/Ložnice · 1,6 l\/min/.test(sel.textContent)&&fin.value==='1.6');
+    fin.value='1.9';fin.dispatchEvent(new w.Event('input',{bubbles:true}));cl.length=0;
+    AD().querySelector('[data-ad="st-save"]').click();await sleep(10);
+    const fs=cl.find(c=>c[0]==='input_number'),fe=cl.find(c=>c[0]==='calendar');
+    t('…saving sets the loop\'s flowmeter helper and writes a manifold entry',!!fs&&fs[2].entity_id==='input_number.fm_bed'&&fs[2].value===1.9
+      &&!!fe&&fe[2].description==='roc-heating:{"v":1,"type":"manifold","room":"climate.bed","flow_lmin":1.9}'&&fe[2].summary==='Rozdělovač · Ložnice 1,9 l/min');
+    await sleep(900);
+    AD().querySelector('[data-ad="st-edit"][data-v="note"]').click();await sleep(5);
+    const ni=AD().querySelector('[data-st-note]');ni.value='Koberec v ložnici';ni.dispatchEvent(new w.Event('input',{bubbles:true}));cl.length=0;
+    ni.dispatchEvent(new w.KeyboardEvent('keydown',{key:'Enter',bubbles:true}));await sleep(10);
+    const ne=cl.find(c=>c[0]==='calendar');
+    t('…a note (Enter) writes a note entry, no helper',!!ne&&ne[2].description==='roc-heating:{"v":1,"type":"note","text":"Koberec v ložnici"}'&&!cl.some(c=>c[0]==='input_number'));
+    // the Journal tab: the log with the strategy's changes
+    AD().querySelector('[data-ad="tab"][data-v="log"]').click();await sleep(30);
+    t('the Event log is the Journal (Deník) and reads the journal calendar too',AD().querySelector('[data-ad="tab"][data-v="log"]').textContent==='Deník'
+      &&cl.some(c=>c[1]==='logbook/get_events')&&cl.some(c=>c[1]==='call_service'&&c[2].service==='get_events'));
+    t('…the journal entries are in the list with a Changes filter',!!AD().querySelector('[data-ad="filter"][data-v="change"]')&&/Kotel/.test(AD().querySelector('.hl-ev').textContent));
+    e5._execAct({action:'heating',view:'house'});await sleep(40);
+    const sb=e5.shadowRoot.querySelector('.roc-hp [data-hp-st]');
+    t('the house panel\'s Strategy button shows the verdict in a few words',!!sb&&/Strategie/.test(sb.textContent)&&!!sb.querySelector('small'));
+  }
   console.log(fails?'\n'+fails+' FAILED':'\nall heating controller tests passed');
   process.exit(fails?1:0);
 })().catch(e=>{console.error(e);process.exit(1);});

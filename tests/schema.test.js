@@ -128,7 +128,7 @@ check('the card executes no action type missing from the schema',execActs.every(
 // Home Assistant / browser names the card reads off hass objects, not config keys.
 const HA_NAMES=new Set(['navigation_replace','browser_id','browser_mod','color_temp','color_temp_kelvin','current_position','entity_picture','friendly_name','max_temp','min_temp','number_format','time_format','rgb_color','set_cover_position','supported_color_modes','turn_off','turn_on','unit_of_measurement','current_temperature','hvac_action','media_title','app_name','battery_level','is_admin',
   // climate attributes the heating controller reads (7.2.0): Home Assistant's and Versatile Thermostat's
-  'current_humidity','hvac_mode','device_id','last_updated','on_percent','power_percent','requested_state','specific_states','hvac_off_reason','hvac_mode_reason','create_event','temperature_slope',
+  'current_humidity','hvac_mode','device_id','last_updated','on_percent','power_percent','requested_state','specific_states','hvac_off_reason','hvac_mode_reason','create_event','flow_lmin','temperature_slope',
   'timed_preset_manager','is_active','end_time','safety_manager','safety_state',
   // …and the house panel (7.3.0): heating failure, the modes a thermostat has, the entity registry's display fields
   'heating_failure_detection_manager','heating_failure_state','hvac_modes','last_changed','translation_key',

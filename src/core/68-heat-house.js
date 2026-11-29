@@ -234,6 +234,7 @@ const ROC_HP_CSS='.roc-hp-bd{position:absolute;inset:0;z-index:408;background:rg
   +'.hp-room .n{font-size:12px;font-weight:600;color:var(--secondary-text-color,#9aa3ad)}.hp-room .t{font-size:22px;font-weight:600;font-variant-numeric:tabular-nums}.hp-room .t small{font-size:13px;font-weight:400;color:var(--secondary-text-color,#9aa3ad);margin-left:6px}'
   +'.hp-room .s{display:flex;align-items:center;gap:6px;font-size:12px}.hp-room .s i{width:8px;height:8px;border-radius:50%;background:#7d8590;flex:none}'
   +'.hp-room.heat{border-color:rgba(255,122,92,.55)}.hp-room.heat .s i{background:#ff7a5c;box-shadow:0 0 6px #ff7a5c}.hp-room.pause .s i,.hp-room.warn .s i{background:#f5b041}.hp-room.off .s i,.hp-room.na .s i{background:#4b5260}'
+  +'.hp-ad small{display:block;font-size:11px;opacity:.9;margin-top:1px}.hp-ad small.st-raise,.hp-ad small.st-short,.hp-ad small.st-edge{color:#ffb35c}.hp-ad small.st-lower,.hp-ad small.st-hold{color:#8fd9a6}.hp-ad small.st-settle{color:#6aa8ff}'
   +'.hp-ad{display:flex;gap:8px;border-top:1px solid rgba(255,255,255,.08);padding-top:12px}.hp-ad button{flex:1;min-height:40px;border-radius:10px;border:1px solid rgba(255,255,255,.14);background:none;color:inherit;font:inherit;cursor:pointer}.hp-ad b{display:inline-block;min-width:18px;margin-left:6px;border-radius:9px;background:#f5b041;color:#1c1f24;font-size:11px;line-height:18px}'
   +'.roc-hp button:focus-visible{outline:2px solid var(--primary-color,#03a9f4);outline-offset:2px}';
 function rocHpOpen(card){
@@ -247,7 +248,7 @@ function rocHpOpen(card){
     +'<div data-hp-modew><div class="hp-lbl">'+T('mode')+'</div><div class="hp-modes" data-hp-modes style="margin-top:14px"></div></div>'
     +'<div class="hp-facts" data-hp-facts></div>'
     +'<div class="hp-lbl">'+T('rooms')+'</div><div class="hp-rooms" data-hp-rooms></div>'
-    +(rocAdAllowed(card._hass,card._config)?'<div class="hp-ad"><button data-hp="admin" data-v="strategy">'+rocHcEsc(rocStT(lang,'t_strat'))+'</button><button data-hp="admin" data-v="check" data-hp-ck>'+rocHcEsc(rocAdT(lang,'t_check'))+'</button><button data-hp="admin" data-v="log">'+rocHcEsc(rocAdT(lang,'t_log'))+'</button></div>':''); // 7.5.0: admins only
+    +(rocAdAllowed(card._hass,card._config)?'<div class="hp-ad"><button data-hp="admin" data-v="strategy" data-hp-st>'+rocHcEsc(rocStT(lang,'t_strat'))+'</button><button data-hp="admin" data-v="check" data-hp-ck>'+rocHcEsc(rocAdT(lang,'t_check'))+'</button><button data-hp="admin" data-v="log">'+rocHcEsc(rocAdT(lang,'t_log'))+'</button></div>':''); // 7.5.0: admins only
   el.addEventListener('click',function(e){
     const b=e.target.closest&&e.target.closest('[data-hp]');if(!b)return;
     const k=b.getAttribute('data-hp');
@@ -260,6 +261,7 @@ function rocHpOpen(card){
   card._hp={el:el,bd:bd,lang:lang,sig:''};
   if(!card._hpKey){card._hpKey=function(e){if(e.key==='Escape'&&card._hp)rocHpClose(card);};document.addEventListener('keydown',card._hpKey);}
   rocHpUpdate(card);
+  rocStBadge(card); // 8.0.0-beta.3: admins see the strategy's verdict on its button
   const x=el.querySelector('[data-hp="close"]');if(x)try{x.focus();}catch(_){}
 }
 function rocHpClose(card){
@@ -308,4 +310,7 @@ function rocHpUpdate(card){
   // 7.5.0: how many findings the settings check has (admins)
   const ckb=q('[data-hp-ck]');
   if(ckb){const n=rocAdCheck(hass,cAll,lang).checks.filter(function(c){return c.lvl==='warn'||c.lvl==='alert';}).length,ch=rocHcEsc(rocAdT(lang,'t_check'))+(n?'<b>'+n+'</b>':'');if(ckb.innerHTML!==ch)ckb.innerHTML=ch;}
+  // 8.0.0-beta.3: the strategy's verdict in a few words (rocStBadge reads it at most every 30 min)
+  const stb=q('[data-hp-st]');
+  if(stb){const sm=card._stSum,sh=rocHcEsc(rocStT(lang,'t_strat'))+(sm&&sm.short?'<small class="st-'+sm.kind+'">'+rocHcEsc(sm.short)+'</small>':'');if(stb.innerHTML!==sh)stb.innerHTML=sh;}
 }

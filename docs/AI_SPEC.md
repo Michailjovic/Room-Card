@@ -1084,6 +1084,7 @@ hcBlocked (or a bare entity string) {
 hcStratRoom (or a bare climate string) {
   climate: entity;
   role: "evaluated"|"passive"|"excluded" = "evaluated";
+  flowmeter: entity @8.0.0;
 }
 
 // ---- Floor plan page

@@ -18,7 +18,7 @@
 // In English the heating boiler (kotel) is the "heater": "boiler" reads as the hot-water tank
 // (bojler, the water_heater). The config keys keep `boiler` (heating.boiler, log.boiler_*).
 const ROC_AD_STR={
-  en:{title:'Heating · administration',t_check:'Settings check',t_log:'Event log',close:'Close',back:'Back',reload:'Reload',
+  en:{title:'Heating · administration',t_check:'Settings check',t_log:'Journal',close:'Close',back:'Back',reload:'Reload',
     c_reg:'Regulation',c_sens:'Sensors (temperature)',c_safe:'Safety',c_house:'House',findings:'Findings',
     cyc:'Cycle',cyc_v:'{n} min',out:'Outside',tpi_v:'{i} / {e} · {n} cycles',tpi_learn:'learning since {d} · {n} cycles',tpi_fix:'TPI {i} / {e}',no_vt:'not a Versatile Thermostat',
     ago_m:'{n} min ago',ago_h:'{n} h ago',ago_d:'{n} d ago',never:'—',
@@ -42,7 +42,8 @@ const ROC_AD_STR={
     o_sf:'Safety mode everywhere',o_sf_x:'{d} min without data → {p} % power.',
     o_central:'Every room follows the central mode',o_central_x:'Stopped at high tariff, cooking and overload, heating otherwise.',
     o_sens:'Every thermometer reports',o_sens_x:'The newest value of each is younger than its safety delay.',
-    k_n:'Pauses',k_sum:'Stopped in total',k_max:'Longest',f_all:'All',f_cooking:'Cooking',f_overload:'Overload',f_tariff:'High tariff',f_sensor:'Sensors',f_manual:'By hand',f_other:'Other',
+    k_n:'Pauses',k_sum:'Stopped in total',k_max:'Longest',f_all:'All',f_change:'Changes',c_heater:'Heater',c_manifold:'Manifold',c_note:'Note',c_base:'when the strategy was set up',
+    c_auto_x:'Changed outside the card — the card noticed it in the helper\'s history and wrote it here.',c_wait_x:'The verdict waits a few days after a change.',c_note_x:'Written in the Strategy tab.',f_cooking:'Cooking',f_overload:'Overload',f_tariff:'High tariff',f_sensor:'Sensors',f_manual:'By hand',f_other:'Other',
     today:'Today',loading:'Loading…',err:'The logbook could not be read: {e}',empty:'Nothing in the last {n} days.',pick:'Pick an event.',
     e_cooking:'Cooking → heater paused',e_overload:'Supply overload → heater off',e_tariff:'High tariff → heating stopped',e_manual:'Stopped by hand',e_other:'Heating paused',
     e_mode:'House mode → {m}',e_by_hand:'by hand',e_na:'{r}: thermostat unavailable',e_back:'{r}: thermostat back',e_off_hand:'{r}: turned off by hand',e_on_hand:'{r}: turned on by hand',
@@ -50,7 +51,7 @@ const ROC_AD_STR={
     m_main:'Main supply',m_boiler:'Heater',m_of:'highest {v} of {b}',m_boiler_part:'heater',m_rest:'everything else',m_load:'current',m_sum:'{v} A over the three phases',
     steps:'Steps',phases:'Highest phase current during the pause',ph_msg:'Phase currents when it was written',ph_load:'Reading the currents…',with_b:'With the heater running the highest phase would be ~{v} A.',breaker:'breaker {v} A',
     s_on:'on',s_off:'off',s_unavailable:'unavailable',s_heat:'heats',s_idle:'idle'},
-  cs:{title:'Topení · správa',t_check:'Kontrola nastavení',t_log:'Záznam událostí',close:'Zavřít',back:'Zpět',reload:'Načíst znovu',
+  cs:{title:'Topení · správa',t_check:'Kontrola nastavení',t_log:'Deník',close:'Zavřít',back:'Zpět',reload:'Načíst znovu',
     c_reg:'Regulace',c_sens:'Čidla (teplota)',c_safe:'Bezpečnost',c_house:'Dům',findings:'Kontrola nastavení',
     cyc:'Cyklus',cyc_v:'{n} min',out:'Venku',tpi_v:'{i} / {e} · {n} cyklů',tpi_learn:'učí se od {d} · {n} cyklů',tpi_fix:'TPI {i} / {e}',no_vt:'není Versatile Thermostat',
     ago_m:'před {n} min',ago_h:'před {n} h',ago_d:'před {n} dny',never:'—',
@@ -74,7 +75,8 @@ const ROC_AD_STR={
     o_sf:'Nouzový režim všude',o_sf_x:'{d} min bez dat → {p} % výkonu.',
     o_central:'Všechny místnosti poslouchají centrální režim',o_central_x:'Stopped při VT, vaření a přetížení, jinak topí.',
     o_sens:'Všechny teploměry hlásí',o_sens_x:'Poslední hodnota každého je mladší než jeho nouzová prodleva.',
-    k_n:'Pauzy',k_sum:'Stálo celkem',k_max:'Nejdelší',f_all:'Vše',f_cooking:'Vaření',f_overload:'Přetížení',f_tariff:'VT',f_sensor:'Čidla',f_manual:'Ručně',f_other:'Ostatní',
+    k_n:'Pauzy',k_sum:'Stálo celkem',k_max:'Nejdelší',f_all:'Vše',f_change:'Změny',c_heater:'Kotel',c_manifold:'Rozdělovač',c_note:'Poznámka',c_base:'při nastavení strategie',
+    c_auto_x:'Změněno mimo kartu — karta si toho všimla v historii helperu a zapsala to sem.',c_wait_x:'Verdikt po změně pár dní čeká.',c_note_x:'Zapsáno v záložce Strategie.',f_cooking:'Vaření',f_overload:'Přetížení',f_tariff:'VT',f_sensor:'Čidla',f_manual:'Ručně',f_other:'Ostatní',
     today:'Dnes',loading:'Načítám…',err:'Logbook se nepodařilo načíst: {e}',empty:'Za posledních {n} dní nic.',pick:'Vyber událost.',
     e_cooking:'Vaří se → kotel pozastaven',e_overload:'Přetížení přívodu → kotel vypnut',e_tariff:'VT → topení stojí',e_manual:'Zastaveno ručně',e_other:'Topení pozastaveno',
     e_mode:'Režim domu → {m}',e_by_hand:'ručně',e_na:'{r}: termostat nedostupný',e_back:'{r}: termostat znovu hlásí',e_off_hand:'{r}: vypnuto ručně',e_on_hand:'{r}: zapnuto ručně',
@@ -288,6 +290,10 @@ function rocHlBuild(entries,ctx){
   });
   return out.sort(function(a,b){return b.t-a.t;});
 }
+// journal entries → events of the log (pure): kind 'change', type 'change'
+function rocHlChanges(journal,C,lang){
+  return(journal||[]).map(function(j,i){return{id:'j'+i,kind:'change',type:'change',t:j.t,end:NaN,steps:[],msg:rocStSummary(lang,C,j),j:j};});
+}
 // KPIs over the pauses (pure)
 function rocHlKpi(events,now){
   const P=events.filter(function(e){return e.kind==='pause';});
@@ -298,6 +304,7 @@ function rocHlTitle(lang,ev){
   const T=function(k,v){return rocAdT(lang,k,v);};
   if(ev.kind==='pause')return T('e_'+ev.type);
   if(ev.kind==='mode')return T('e_mode',{m:rocHpT(lang,'m_'+ev.state)})+' · '+T('e_by_hand');
+  if(ev.kind==='change')return ev.msg;
   if(ev.kind==='room')return T(ev.what==='na'?'e_na':(ev.what==='back'?'e_back':(ev.what==='off'?'e_off_hand':'e_on_hand')),{r:ev.room});
   return String(ev.msg||'').split(' · ')[0]||ev.name||'';
 }
@@ -309,6 +316,7 @@ function rocHlSub(lang,ev,now){
     if(isFinite(ev.kw)&&ev.kw>0.05)p.push(T('kw',{v:rocHcFmt(lang,ev.kw)}));
   }else if(ev.kind==='room'&&ev.what==='na')p.push(isFinite(ev.min)?rocAdT(lang,'out_for',{d:rocAdDur(lang,ev.min)}):rocAdT(lang,'lasts',{d:rocAdDur(lang,((now||Date.now())-ev.t)/60000)}));
   else if(ev.kind==='note'&&ev.name)p.push(ev.name);
+  else if(ev.kind==='change'){p.push(T('c_'+(ev.j.type==='heater'||ev.j.type==='manifold'||ev.j.type==='note'?ev.j.type:'note')));if(ev.j.baseline)p.push(T('c_base'));}
   return p.join(' · ');
 }
 // One step's line: the time, what happened, where it came from
@@ -403,7 +411,7 @@ const ROC_AD_CSS='.roc-ad-bd{position:absolute;inset:0;z-index:412;background:rg
   +'.mt-b{background:#ffa24c}.mt-o{background:#6aa8ff}.mt-o.hot{background:#ff6b5c}.mt-br{width:0;border-left:2px dashed #ff6b5c;z-index:1}'
   +'.mt-lg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:11px;color:var(--secondary-text-color,#9aa3ad)}.mt-lg i{display:inline-block;width:10px;height:8px;border-radius:2px;margin-right:4px;vertical-align:middle}.mt-lg i.b{background:#ffa24c}.mt-lg i.o{background:#6aa8ff}.mt-lg i.r{width:0;height:10px;border-left:2px dashed #ff6b5c;border-radius:0}'
   +'.roc-ad button:focus-visible{outline:2px solid var(--primary-color,#03a9f4);outline-offset:2px}';
-const ROC_HL_C={cooking:'#ffc97a',overload:'#ff9b7a',tariff:'#6aa8ff',sensor:'#ffb877',manual:'#a3afbf',other:'#7d8590'};
+const ROC_HL_C={change:'#8fd9a6',cooking:'#ffc97a',overload:'#ff9b7a',tariff:'#6aa8ff',sensor:'#ffb877',manual:'#a3afbf',other:'#7d8590'};
 function rocAdOpen(card,tab){
   if(!card||!card._hass)return;
   if(!rocAdAllowed(card._hass,card._config))return;
@@ -421,16 +429,19 @@ function rocAdOpen(card,tab){
     else if(k==='tab'){A.tab=b.getAttribute('data-v');A.sig='';if(A.tab==='log'&&!A.log)rocHlLoad(card);if(A.tab==='strategy'&&(!A.st||Date.now()-(A.st.at||0)>600000))rocStLoad(card);rocAdUpdate(card);}
     // 8.0.0-beta.2: the heating strategy (73-heat-strategy.js)
     else if(k==='st-reload')rocStLoad(card);
-    else if(k==='st-edit'){A.stEdit=true;A.stVal=null;A.sig='';rocAdUpdate(card);const i=A.el.querySelector('[data-st-in]');if(i)try{i.focus();i.select();}catch(_){}}
-    else if(k==='st-cancel'){A.stEdit=false;A.stVal=null;A.sig='';rocAdUpdate(card);}
-    else if(k==='st-save'){const i=A.el.querySelector('[data-st-in]');const v=i?parseFloat(String(i.value).replace(',','.')):NaN;if(isFinite(v))rocStSave(card,v);}
+    else if(k==='st-edit'){A.stEdit=b.getAttribute('data-v')||'heater';A.stVal=null;A.stNote=null;A.sig='';rocAdUpdate(card);const i=A.el.querySelector('[data-st-in],[data-st-note]');if(i)try{i.focus();if(i.select)i.select();}catch(_){}}
+    else if(k==='st-cancel'){A.stEdit=false;A.stVal=null;A.stNote=null;A.sig='';rocAdUpdate(card);}
+    else if(k==='st-save')rocStSubmit(card);
     else if(k==='filter'){A.filter=b.getAttribute('data-v');A.sig='';rocAdUpdate(card);}
     else if(k==='ev'){A.sel=b.getAttribute('data-v');A.detail=true;A.sig='';rocAdUpdate(card);rocHlPhases(card);}
     else if(k==='back'){A.detail=false;A.sig='';rocAdUpdate(card);}
     else if(k==='reload'){A.log=null;A.ph={};rocHlLoad(card);}
   });
-  el.addEventListener('input',function(e){if(e.target&&e.target.hasAttribute&&e.target.hasAttribute('data-st-in')&&card._ad)card._ad.stVal=e.target.value;});
-  el.addEventListener('keydown',function(e){if(e.key==='Enter'&&e.target&&e.target.hasAttribute&&e.target.hasAttribute('data-st-in')){const v=parseFloat(String(e.target.value).replace(',','.'));if(isFinite(v))rocStSave(card,v);}});
+  // 8.0.0-beta.3: the strategy's forms keep what was typed across re-renders; a loop picked shows its flowmeter
+  el.addEventListener('input',function(e){const t=e.target,A=card._ad;if(!A||!t||!t.hasAttribute)return;
+    if(t.hasAttribute('data-st-in'))A.stVal=t.value;else if(t.hasAttribute('data-st-note'))A.stNote=t.value;
+    else if(t.hasAttribute('data-st-room')){A.stRoom=t.value;A.stVal=null;A.sig='';rocAdUpdate(card);}});
+  el.addEventListener('keydown',function(e){const t=e.target;if(e.key==='Enter'&&t&&t.hasAttribute&&(t.hasAttribute('data-st-in')||t.hasAttribute('data-st-note')))rocStSubmit(card);});
   rocPanelAttach(card,wrap,bd,el); // 7.9.3: pinned to the screen in portrait
   card._ad={el:el,bd:bd,lang:lang,tab:tab==='log'?'log':(tab==='strategy'?'strategy':'check'),filter:'all',sel:'',detail:false,log:null,err:'',ph:{},sig:''};
   if(!card._adKey){card._adKey=function(e){if(e.key==='Escape'&&card._ad)rocAdClose(card);};document.addEventListener('keydown',card._adKey);}
@@ -457,9 +468,13 @@ function rocHlLoad(card){
   const hass=card._hass;A.loading=true;A.err='';A.sig='';
   if(!hass||typeof hass.callWS!=='function'){A.loading=false;A.err='callWS';rocAdUpdate(card);return;}
   const L=rocAdLog(card._config),end=new Date(),start=new Date(end.getTime()-L.days*86400000);
-  Promise.resolve(hass.callWS({type:'logbook/get_events',start_time:start.toISOString(),end_time:end.toISOString(),entity_ids:rocHlEntities(hass,card._config)})).then(function(r){
+  // 8.0.0-beta.3: the strategy's journal (a local calendar) joins the log as "changes"
+  const SC=rocStCfg(hass,card._config);
+  const jr=SC&&SC.journal?rocStJournal(hass,SC.journal,start.getTime(),end.getTime()+60000).catch(function(){return[];}):Promise.resolve([]);
+  Promise.all([hass.callWS({type:'logbook/get_events',start_time:start.toISOString(),end_time:end.toISOString(),entity_ids:rocHlEntities(hass,card._config)}),jr]).then(function(res){
     if(card._ad!==A)return;
-    A.log=rocHlBuild(Array.isArray(r)?r:[],rocHlCtx(card._hass,card._config));A.loading=false;A.sig='';
+    const r=res[0];
+    A.log=rocHlBuild(Array.isArray(r)?r:[],rocHlCtx(card._hass,card._config)).concat(rocHlChanges(res[1],SC,A.lang)).sort(function(a,b){return b.t-a.t;});A.loading=false;A.sig='';
     if(!A.sel&&A.log.length)A.sel=A.log[0].id;
     rocAdUpdate(card);rocHlPhases(card);
   }).catch(function(e){if(card._ad!==A)return;A.loading=false;A.err=String((e&&(e.message||e.code))||e);A.sig='';rocAdUpdate(card);});
@@ -506,7 +521,7 @@ function rocHlHtml(card){
   const now=Date.now(),k=rocHlKpi(A.log,now);
   let h=mt+'<div class="hl-kpi"><div><span>'+T('k_n')+'</span><b>'+k.n+'</b></div><div><span>'+T('k_sum')+'</span><b>'+rocHcEsc(rocAdDur(lang,k.sum))+'</b></div><div><span>'+T('k_max')+'</span><b>'+rocHcEsc(rocAdDur(lang,k.max))+'</b></div></div>';
   const cnt={};A.log.forEach(function(e){cnt[e.type]=(cnt[e.type]||0)+1;});
-  h+='<div class="hl-f">'+['all','cooking','overload','tariff','sensor','manual','other'].filter(function(f){return f==='all'||cnt[f];}).map(function(f){
+  h+='<div class="hl-f">'+['all','change','cooking','overload','tariff','sensor','manual','other'].filter(function(f){return f==='all'||cnt[f];}).map(function(f){
     return'<button class="ad-chip'+(A.filter===f?' on':'')+'" data-ad="filter" data-v="'+f+'" aria-pressed="'+(A.filter===f)+'">'+T('f_'+f)+'<small>'+(f==='all'?A.log.length:cnt[f])+'</small></button>';}).join('')
     +'<button class="ad-chip" data-ad="reload" aria-label="'+T('reload')+'">↻</button></div>';
   const vis=A.log.filter(function(e){return A.filter==='all'||e.type===A.filter;});
@@ -534,6 +549,7 @@ function rocHlDetail(card,ev,L,now){
   let h='<div class="hl-dt"><div class="w">'+rocHcEsc(when)+'</div><h4>'+rocHcEsc(rocHlTitle(lang,ev))+'</h4>';
   const sub=rocHlSub(lang,ev,now);if(sub)h+='<div class="w">'+rocHcEsc(sub)+'</div>';
   if(ev.msg&&ev.kind==='pause')h+='<p>'+rocHcEsc(ev.msg)+'</p>';
+  if(ev.kind==='change')h+='<p>'+T(ev.j.auto?'c_auto_x':(ev.j.type==='note'?'c_note_x':'c_wait_x'))+'</p>';
   if(ev.steps.length)h+='<div class="ad-lbl">'+T('steps')+'</div><div class="hl-st">'+ev.steps.map(function(s){const x=rocHlStep(lang,s,ctx,hass);return'<time>'+rocHcEsc(x.t)+'</time><div>'+rocHcEsc(x.what)+'<small>'+rocHcEsc(x.src)+'</small></div>';}).join('')+'</div>';
   if(ev.kind==='pause'){
     const P=A.ph[ev.id];
