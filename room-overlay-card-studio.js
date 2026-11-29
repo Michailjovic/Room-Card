@@ -49,7 +49,7 @@
  */
 (function(){
 'use strict';
-const ROC_STUDIO_VERSION='8.0.0-beta.3';
+const ROC_STUDIO_VERSION='8.0.0-beta.4';
 // The schema registry (src/schema/roc-schema.js) is bundled here for the validation status. Its
 // UMD footer exports to `module.exports` when `module` exists — this wrapper provides one, so the
 // registry stays private to the studio instead of becoming window globals.
@@ -164,7 +164,8 @@ const S={
     // 8.0.0: the heating strategy — is the heater's flow temperature right (HEATING_STRATEGY_PLAN.md)
     strategy:{t:'obj:hcStrategy',since:'8.0.0'}}},
   hcStrategy:{keys:{flow:{t:'entity'},journal:{t:'entity'},outdoor:{t:'entity'},blocked:{t:'entity|bool|obj:hcBlocked'},rooms:{t:'list:hcStratRoom'},
-    lower_below:{t:'num',d:60},ideal_to:{t:'num',d:90},raise_above:{t:'num',d:95},tolerance:{t:'num',d:0.3},settle_days:{t:'num',d:3},step_lower:{t:'num',d:1},step_raise:{t:'num',d:2}}},
+    lower_below:{t:'num',d:60},ideal_to:{t:'num',d:90},raise_above:{t:'num',d:95},tolerance:{t:'num',d:0.3},settle_days:{t:'num',d:3},step_lower:{t:'num',d:1},step_raise:{t:'num',d:2},
+    energy:{t:'entity'},forecast:{t:'entity'},frost_delta:{t:'num',d:2},signature_days:{t:'num',d:21}}}, // 8.0.0-beta.4: the analysis
   hcBlocked:{keys:{entity:{t:'entity'},state:{t:'str',d:'Stopped'}},scalar:'entity'},
   hcStratRoom:{keys:{climate:{t:'entity'},role:{t:'enum:evaluated|passive|excluded',d:'evaluated'},flowmeter:{t:'entity',since:'8.0.0'}},scalar:'climate'},
   hcLog:{keys:{days:{t:'num',d:7},cooking:{t:'list:hcEnt'},overload:{t:'list:hcEnt'},phases:{t:'list:hcEnt'},boiler_phases:{t:'list:hcEnt',since:'7.5.1'},breaker:{t:'num'},boiler_amps:{t:'num'},entities:{t:'list:hcEnt'}}},
@@ -187,7 +188,7 @@ const S={
   action:{keys:{action:{t:'enum:none|navigate|url|more-info|toggle|call-service|perform-action|browser-mod-popup|toggle-group|show-group|hide-group|switch-room|next-room|prev-room|follow-room|open-section|close-section|fire-dom-event|heating|lights|cleaning'},
     entity:{t:'entity'},entity_id:{t:'entity'},navigation_path:{t:'str'},navigation_replace:{t:'bool',since:'7.0.0'},path:{t:'str'},url:{t:'str'},url_path:{t:'str'},new_tab:{t:'bool'},
     service:{t:'str'},perform_action:{t:'str'},data:{t:'map'},service_data:{t:'map'},target:{t:'map'},
-    title:{t:'str'},size:{t:'str'},content:{t:'card'},room:{t:'str|num'},entities:{t:'list:str',since:'7.4.0'},name:{t:'str',since:'7.4.0'},view:{t:'enum:controller|simple|check|log|house|strategy',since:'7.5.0'},section:{t:'str'},group:{t:'str'},
+    title:{t:'str'},size:{t:'str'},content:{t:'card'},room:{t:'str|num'},entities:{t:'list:str',since:'7.4.0'},name:{t:'str',since:'7.4.0'},view:{t:'enum:controller|simple|check|log|house|strategy|analysis',since:'7.5.0'},section:{t:'str'},group:{t:'str'},
     confirmation:{t:'bool|map'},haptic:{t:'str'},condition:{t:'cond'},then:{t:'action'},else:{t:'action'}},open:'fire-dom-event'},
   transform:{keys:{entity:{t:'entity'},attribute:{t:'str'},origin:{t:'str'},transition:{t:'str'},perspective:{t:'len'},map:{t:'map'},from:{t:'map'},to:{t:'map'},spin:{t:'obj:spin'}}},
   spin:{keys:{min_duration:{t:'num|str'},max_duration:{t:'num|str'},axis:{t:'enum:x|y|z'},reverse:{t:'bool'},min_value:{t:'num'},max_value:{t:'num'}}},
@@ -636,7 +637,7 @@ const ROC_STUDIO_STR={en:{
   st_body2:'If your heater reports its flow temperature, pick its entity instead — then no helper is created.',
   st_flow_now:'Heater flow temperature now (°C)',st_flow_ent:'…or the heater\'s own entity',st_create:'Set it up',st_need:'Enter the flow temperature, or pick the heater\'s entity.',
   st_working:'Setting up…',st_failed:'It did not work: {e}',st_err_cal:'The journal calendar could not be created (Local Calendar).',st_j_base:'Heater · flow {v} °C (baseline)',
-  st_more:'Flowmeters and repair…',st_fm:'Flowmeters on the manifold',st_fm_x:'Tick the loops whose flowmeter you read; enter what it shows now. A helper (l/min) is created for each.',st_j_fm:'Manifold · {r} {v} l/min (baseline)',
+  st_more:'Flowmeters, analysis and repair…',st_body3:'Optional, for the Analysis tab: the heater\'s energy meter draws the flat\'s energy signature, a weather forecast warns before a frost.',st_energy:'Heater energy (kWh)',st_fc:'Weather forecast',st_fm:'Flowmeters on the manifold',st_fm_x:'Tick the loops whose flowmeter you read; enter what it shows now. A helper (l/min) is created for each.',st_j_fm:'Manifold · {r} {v} l/min (baseline)',
   props_card_hint:'Select an element on the canvas or in the outline. Click the strip, the light pills or the cards around the image to open their settings.',
   props_global_hint:'What every room gets unless it has its own. The elements, the weather and the pills of All rooms are in the outline.',
   room_more_hint:'What is on the image and around it is in the outline below the pages; a click on the canvas opens it too.',
@@ -872,7 +873,7 @@ ROC_STUDIO_STR.cs={
   st_body2:'Když tvůj kotel výstupní teplotu hlásí sám, vyber místo toho jeho entitu — helper se pak nezakládá.',
   st_flow_now:'Výstupní teplota kotle teď (°C)',st_flow_ent:'…nebo vlastní entita kotle',st_create:'Nastavit',st_need:'Zadej výstupní teplotu, nebo vyber entitu kotle.',
   st_working:'Nastavuji…',st_failed:'Nepovedlo se: {e}',st_err_cal:'Kalendář deníku se nepodařilo založit (Místní kalendář).',st_j_base:'Kotel · výstup {v} °C (výchozí stav)',
-  st_more:'Průtokoměry a oprava…',st_fm:'Průtokoměry na rozdělovači',st_fm_x:'Zaškrtni okruhy, jejichž průtokoměr odečítáš, a zadej, co teď ukazuje. Každý dostane helper (l/min).',st_j_fm:'Rozdělovač · {r} {v} l/min (výchozí stav)',
+  st_more:'Průtokoměry, analýza a oprava…',st_body3:'Volitelné, pro záložku Analýza: elektroměr kotle nakreslí energetický podpis bytu, předpověď počasí varuje před mrazem.',st_energy:'Energie kotle (kWh)',st_fc:'Předpověď počasí',st_fm:'Průtokoměry na rozdělovači',st_fm_x:'Zaškrtni okruhy, jejichž průtokoměr odečítáš, a zadej, co teď ukazuje. Každý dostane helper (l/min).',st_j_fm:'Rozdělovač · {r} {v} l/min (výchozí stav)',
   cv_strip:'Pruh místností',cv_lights:'Pilulky světel',cv_cards:'Karty nad / pod',cv_blind:'Ovladač rolety',
 };
 // ---- Field labels and hints (7.7.0) ---------------------------------------------------------
@@ -924,6 +925,8 @@ en:{
   'hcStrategy.lower_below':'Lower below (%)|The bottleneck heats less of the allowed time and every room holds its target','hcStrategy.ideal_to':'Ideal up to (%)',
   'hcStrategy.raise_above':'Raise above (%)|…and the bottleneck is below its target','hcStrategy.tolerance':'Holds its target within (°C)|How far below the target still counts as holding it',
   'hcStrategy.settle_days':'Wait after a change (days)|The floor settles and the thermostats relearn','hcStrategy.step_lower':'Lower by (°C)','hcStrategy.step_raise':'Raise by (°C)',
+  'hcStrategy.energy':'Heater energy (kWh)|An energy sensor with long-term statistics — the energy signature in the Analysis tab','hcStrategy.forecast':'Weather forecast|A weather entity — the frost outlook',
+  'hcStrategy.frost_delta':'Warn of frost colder by (°C)|Than the outdoor temperature the setting was confirmed at','hcStrategy.signature_days':'Reliable signature after (days)',
   'hcBlocked.entity':'Entity','hcBlocked.state':'State that stops the heating',
   'hcLog.cooking':'Cooking|Sensors that say someone cooks (they explain a peak)','hcLog.overload':'Overload|Sensors of an overloaded supply',
   'hcLog.phases':'Main supply phases|The three phase currents','hcLog.boiler_phases':'Heater phases|The heater\'s three phase currents',
@@ -1036,6 +1039,8 @@ cs:{
   'hcStrategy.lower_below':'Snížit pod (%)|Úzké hrdlo topí méně povoleného času a všechny místnosti drží cíl','hcStrategy.ideal_to':'Ideál do (%)',
   'hcStrategy.raise_above':'Zvýšit nad (%)|…a úzké hrdlo je pod cílem','hcStrategy.tolerance':'Drží cíl v rozmezí (°C)|O kolik pod cílem se ještě počítá, že ho drží',
   'hcStrategy.settle_days':'Po změně čekat (dny)|Podlaha se ustálí a termostaty se přeučí','hcStrategy.step_lower':'Snížit o (°C)','hcStrategy.step_raise':'Zvýšit o (°C)',
+  'hcStrategy.energy':'Energie kotle (kWh)|Senzor energie s dlouhodobými statistikami — energetický podpis v záložce Analýza','hcStrategy.forecast':'Předpověď počasí|Entita počasí — výhled mrazu',
+  'hcStrategy.frost_delta':'Varovat před mrazem o (°C)|Chladnějším, než při jaké venkovní teplotě bylo nastavení ověřené','hcStrategy.signature_days':'Spolehlivý podpis po (dnech)',
   'hcBlocked.entity':'Entita','hcBlocked.state':'Stav, který topení zastaví',
   days:'Dní',cooking:'Vaření|Senzory, že se vaří (vysvětlí špičku)',overload:'Přetížení|Senzory přetížení přívodu',phases:'Fáze hlavního přívodu|Proudy tří fází',
   boiler_phases:'Fáze kotle|Proudy tří fází kotle',breaker:'Hlavní jistič (A)',boiler_amps:'Proud kotle (A)|Jeho plný výkon na fázi',
@@ -2069,7 +2074,7 @@ function rsKeyField(ctx,key,def,value,onChange,o){
 //       sectionAct(act)}
 // root._rsRefresh(findings) re-pins the validation messages without rebuilding the form.
 // Entity pickers that suggest only the domains a key can use (schema.key)
-const RS_KEY_DOMAINS={'hcRoom.climate':['climate'],'hcStrategy.flow':['input_number','number','sensor'],'hcStrategy.journal':['calendar'],'hcStrategy.outdoor':['sensor'],'hcBlocked.entity':['select','binary_sensor','input_boolean','switch'],'hcStratRoom.climate':['climate'],'hcStratRoom.flowmeter':['input_number','number','sensor'],'heating.central_mode':['select'],'heating.water_heater':['water_heater'],'heating.boiler':['binary_sensor','switch'],'hcTariff.entity':['binary_sensor','switch','input_boolean','sensor'],'hcSupply.entity':['sensor'],'fpRoom.lights':['light','switch'],'fpLight.entity':['light','switch'],'fpRoom.climate':['climate'],'fpRoom.temperature':['sensor'],'fpRoom.humidity':['sensor'],'fpSource.anyvac':['sensor'],'fpRoom.media':['media_player'],'fpPage.presence':['sensor','person','device_tracker','input_select'],'floorplan.presence':['sensor','person','device_tracker','input_select'],'ovSignals.presence':['sensor','person','device_tracker','input_select'],'fpOpening.entity':['binary_sensor'],'fpOpening.cover':['cover'],'fpVacuum.entity':['sensor','vacuum']};
+const RS_KEY_DOMAINS={'hcRoom.climate':['climate'],'hcStrategy.flow':['input_number','number','sensor'],'hcStrategy.journal':['calendar'],'hcStrategy.outdoor':['sensor'],'hcStrategy.energy':['sensor'],'hcStrategy.forecast':['weather'],'hcBlocked.entity':['select','binary_sensor','input_boolean','switch'],'hcStratRoom.climate':['climate'],'hcStratRoom.flowmeter':['input_number','number','sensor'],'heating.central_mode':['select'],'heating.water_heater':['water_heater'],'heating.boiler':['binary_sensor','switch'],'hcTariff.entity':['binary_sensor','switch','input_boolean','sensor'],'hcSupply.entity':['sensor'],'fpRoom.lights':['light','switch'],'fpLight.entity':['light','switch'],'fpRoom.climate':['climate'],'fpRoom.temperature':['sensor'],'fpRoom.humidity':['sensor'],'fpSource.anyvac':['sensor'],'fpRoom.media':['media_player'],'fpPage.presence':['sensor','person','device_tracker','input_select'],'floorplan.presence':['sensor','person','device_tracker','input_select'],'ovSignals.presence':['sensor','person','device_tracker','input_select'],'fpOpening.entity':['binary_sensor'],'fpOpening.cover':['cover'],'fpVacuum.entity':['sensor','vacuum']};
 // Keys the card fills by itself when left empty (7.3.0): the placeholder names what it found
 const RS_AUTO_ENT={
   'heating.central_mode':function(id,st,e){const o=st.attributes&&st.attributes.options;return e.platform==='versatile_thermostat'&&id.indexOf('select.')===0&&Array.isArray(o)&&o.indexOf('Auto')>=0&&o.indexOf('Stopped')>=0;},
@@ -2320,6 +2325,8 @@ async function rsStCreate(ctx,item,opt){
     }
   }
   S.journal=J;S.flow=F;
+  if(opt.energy)S.energy=opt.energy;else if(opt.energy==='')delete S.energy;
+  if(opt.forecast)S.forecast=opt.forecast;else if(opt.forecast==='')delete S.forecast;
   if(rooms.length)S.rooms=rooms;
   ctx.set('strategy',S);
 }
@@ -2353,15 +2360,19 @@ function rsStratDialog(ctx,item){
   });
   const f3=hr.length?rsFieldBox(ctx.t('st_fm'),'_fm',true):null;
   if(f3){f3.appendChild(rsEl('div',{class:'pf-note',text:ctx.t('st_fm_x')}));fmRows.forEach(function(x){f3.appendChild(x.el);});}
+  // 8.0.0-beta.4: the analysis — the heater's energy (the signature) and a forecast (the frost outlook)
+  let en=typeof S.energy==='string'?S.energy:'',fc=typeof S.forecast==='string'?S.forecast:'';
+  const f4=rsFieldBox(ctx.t('st_energy'),'_energy',true);f4.appendChild(rsEntityInput(ctx,en,['sensor'],function(v){en=v;}));
+  const f5=rsFieldBox(ctx.t('st_fc'),'_forecast',true);f5.appendChild(rsEntityInput(ctx,fc,['weather'],function(v){fc=v;}));
   const msg=rsEl('div',{class:'pf-note','data-st':'msg'});
   let close=null;
-  close=ctx.panel(ctx.t('st_title'),[ctx.t('st_body'),f1,f2,ctx.t('st_body2'),f3,msg],[
+  close=ctx.panel(ctx.t('st_title'),[ctx.t('st_body'),f1,f2,ctx.t('st_body2'),f3,ctx.t('st_body3'),f4,f5,msg],[
     {label:ctx.t('st_create'),cls:'primary',keep:true,id:'st-create',fn:function(btn){
       const v=parseFloat(String(inp.value).replace(',','.'));
       if(!ent&&!isFinite(v)){msg.textContent=ctx.t('st_need');return;}
       btn.disabled=true;msg.textContent=ctx.t('st_working');
       const fms=fmRows.map(function(x){return{climate:x.r.climate,name:x.r.name,on:x.cb.checked,value:parseFloat(String(x.v.value).replace(',','.'))};});
-      rsStCreate(ctx,item,{flow:v,entity:ent,flowmeters:fms}).then(function(){if(close)close();},function(e){btn.disabled=false;msg.textContent=ctx.t('st_failed',{e:String((e&&(e.message||(e.body&&e.body.message)))||e)});});
+      rsStCreate(ctx,item,{flow:v,entity:ent,flowmeters:fms,energy:en,forecast:fc}).then(function(){if(close)close();},function(e){btn.disabled=false;msg.textContent=ctx.t('st_failed',{e:String((e&&(e.message||(e.body&&e.body.message)))||e)});});
     }},
     {label:ctx.t('cancel'),id:'cancel'}]);
 }

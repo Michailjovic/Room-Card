@@ -996,9 +996,14 @@ const layerBtn=(S,act)=>S._sr.querySelector('.layer [data-act="'+act+'"]');
       // run again on a card without the keys: what exists is found by name, nothing is created twice
       sc.length=0;S5._commit(Object.assign(clone(S5.work),{heating:{rooms:[{climate:'climate.bed'}]}}),'test');S5.selectCard('heating');S5._propsOpen.add('hc_strategy');S5._syncProps(true);await wait(10);
       S5._propsPane.querySelector('[data-act="st-setup"]').click();await wait(10);
-      const lay2=S5._app.querySelector('.layer:last-of-type');lay2.querySelector('[data-st="flow"]').value='36';lay2.querySelector('[data-act="st-create"]').click();await wait(400);
+      const lay2=S5._app.querySelector('.layer:last-of-type');lay2.querySelector('[data-st="flow"]').value='36';
+      const ei=lay2.querySelector('[data-key="_energy"] input'),fi=lay2.querySelector('[data-key="_forecast"] input');
+      check('8.0.0-beta.4: the dialog asks for the heater\'s energy and a forecast (for the Analysis tab)',!!ei&&!!fi);
+      if(ei){ei.value='sensor.kotel';ei.dispatchEvent(new w.Event('change'));}if(fi){fi.value='weather.home';fi.dispatchEvent(new w.Event('change'));}
+      lay2.querySelector('[data-act="st-create"]').click();await wait(400);
       check('…a second run reuses the calendar and the helper (no flow, no create) and only sets the value',!sc.some(c=>c[0]==='api'||c[1]==='input_number/create')&&sc.some(c=>c[0]==='input_number'&&c[2].value===36)
         &&S5.work.heating.strategy.journal==='calendar.heating_journal'&&S5.work.heating.strategy.flow==='input_number.heater_flow_temperature');
+      check('…the energy sensor and the forecast go into heating.strategy',S5.work.heating.strategy.energy==='sensor.kotel'&&S5.work.heating.strategy.forecast==='weather.home',J(S5.work.heating.strategy));
       S5.close();
     }
   console.log(fails?('\n'+fails+' STUDIO TEST(S) FAILED'):'\nALL STUDIO TESTS PASSED');

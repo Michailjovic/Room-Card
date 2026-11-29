@@ -142,9 +142,9 @@ On a single action `view:` wins: `view: simple` always opens B, `view: controlle
 
 *(7.5.0)* For admins only (`hass.user.is_admin`; `heating.admin: false` hides it): the house panel
 gets **Strategy** *(8.0.0; with the verdict in a few words)*, **Settings check** (with how many
-warnings) and **Journal** *(the event log, renamed in 8.0.0)* at the bottom; the `heating` action opens them with `view: strategy` / `view: check` / `view: log`. A
-sheet over the card with them as tabs. It only reads — except the strategy's *I changed the
-heater*.
+warnings) and **Journal** *(the event log, renamed in 8.0.0)* at the bottom; the `heating` action opens them with `view: strategy` / `view: analysis` / `view: check` /
+`view: log`. A sheet over the card with them as tabs (*Analysis* since 8.0.0-beta.4). It only
+reads — except the journal entries the strategy and the analysis write.
 
 ### Strategy
 
@@ -204,11 +204,49 @@ heating:
     settle_days: 3
     step_lower: 1        # °C
     step_raise: 2        # °C
+    energy: sensor.heater_energy                 # 8.0.0-beta.4: the energy signature (kWh, long-term statistics)
+    forecast: weather.home                       # 8.0.0-beta.4: the frost outlook
+    frost_delta: 2       # °C colder than the setting proved itself at → warn
+    signature_days: 21   # days until the signature counts as reliable
 ```
 
-Coming in the next betas (plan: [`HEATING_STRATEGY_PLAN.md`](../HEATING_STRATEGY_PLAN.md)): the
-flat's energy signature (with *what changed that day?*), the forecast outlook and your own heating
-curve, experiments.
+**The frost outlook** *(8.0.0-beta.4)*. With `forecast`, the Strategy tab compares the lows of the
+next four days with the outdoor temperature the setting proved itself at (the latest curve point,
+otherwise the window's mean). `frost_delta` °C colder or more → a warning with what to do: the
+flow temperature from your curve to set the evening before, or — without a curve yet — *raise it
+before then* when the bottleneck has no reserve, otherwise *keep an eye on the bottleneck*.
+
+### Analysis
+
+*(8.0.0-beta.4, admins; `{action: heating, view: analysis}`)* Three cards:
+
+- **The flat's energy signature.** The heater's energy per day (`energy`, the daily change of its
+  long-term statistics) against the day's mean outdoor temperature (`outdoor`), the last 30 days —
+  long enough for a line, short enough to be one way of heating. Days with less than a quarter of
+  the median energy had the heating off (before the season, the heater switched off): grey, not
+  counted. The line is the median of the slopes between every two days (Theil–Sen — one odd day
+  cannot tilt it) and gives the kWh each degree of frost costs and the outdoor temperature the
+  heating would stop at. Fewer than
+  `signature_days` days → the line can still move. **Saturated** — a balance point above 25 °C or
+  a consumption that barely grows with the frost: the heating runs at its ceiling, limited by the
+  time it may run and the water temperature; the real signature shows once the bottleneck stops
+  running at its limit.
+- **Days that stand out** — more than 15 % above or below the line, newest first, with *what changed
+  that day?*: **Add a note** (journal `note` with `day`) or **Leave it out** (journal `exclude` with
+  `day`; the day stays in the chart as a hollow dot and is not fitted).
+- **Your heating curve.** When the verdict is *right* and the bottleneck heats `lower_below`–
+  `ideal_to` % of the allowed time, the card (opened by an admin) writes a `point` into the
+  journal: the window's mean outdoor temperature → the flow temperature. One per setting and per
+  2 °C of outdoor temperature. From 3 points spanning at least 4 °C the card estimates the flow
+  temperature for any outdoor temperature (shown at −10 and +5 °C). Points from before a manifold
+  change are crossed out and not used — the loops have changed.
+
+Journal entry types, all in the calendar's event description (`roc-heating:{"v":1,…}`): `heater`
+{flow}, `manifold` {room, flow_lmin}, `note` {text, day?}, `exclude` {day}, `point` {out, flow};
+`baseline: true` for the starting values, `auto: true` for what the card wrote itself.
+
+Coming in the next beta (plan: [`HEATING_STRATEGY_PLAN.md`](../HEATING_STRATEGY_PLAN.md)):
+experiments.
 
 ### Settings check
 

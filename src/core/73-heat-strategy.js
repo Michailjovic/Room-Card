@@ -11,7 +11,7 @@
 // machine data in the description after `roc-heating:` (JSON, v1). The tab lives in the heating
 // administration (admins only). Everything here only reads, except "I changed the heater", which
 // sets the flow helper and writes one journal event.
-const ROC_ST_DEF={lower_below:60,ideal_to:90,raise_above:95,tolerance:0.3,settle_days:3,step_lower:1,step_raise:2};
+const ROC_ST_DEF={lower_below:60,ideal_to:90,raise_above:95,tolerance:0.3,settle_days:3,step_lower:1,step_raise:2,frost_delta:2,signature_days:21};
 const ROC_ST_PFX='roc-heating:';
 const ROC_ST_STR={
   en:{t_strat:'Strategy',setup:'The heating strategy is not set up. In the Studio: Heating › Strategy › Use the heating strategy.',
@@ -80,6 +80,7 @@ function rocStCfg(hass,cAll){
   const fm={};(Array.isArray(S.rooms)?S.rooms:[]).forEach(function(r){if(r&&typeof r==='object'&&r.climate&&typeof r.flowmeter==='string'&&r.flowmeter)fm[String(r.climate)]=r.flowmeter;});
   rooms.forEach(function(r){r.flowmeter=fm[r.entity]||'';});
   return{flow:typeof S.flow==='string'?S.flow:'',journal:typeof S.journal==='string'?S.journal:'',outdoor:typeof S.outdoor==='string'?S.outdoor:'',blocked:bl,rooms:rooms,
+    energy:typeof S.energy==='string'?S.energy:'',forecast:typeof S.forecast==='string'?S.forecast:'',frost:n('frost_delta'),sigDays:Math.max(3,n('signature_days')), // 8.0.0-beta.4
     lower:n('lower_below')/100,ideal:n('ideal_to')/100,raise:n('raise_above')/100,tol:n('tolerance'),settle:Math.max(0.5,n('settle_days')),stepL:n('step_lower'),stepR:n('step_raise'),
     lowerP:n('lower_below'),idealP:n('ideal_to'),raiseP:n('raise_above')};
 }
@@ -208,8 +209,11 @@ function rocStExternal(series,journal){
 function rocStSummary(lang,C,e){
   const T=function(k,v){return rocStT(lang,k,v);},n=function(v){return rocHcFmt(lang,v,Math.abs(v%1)>1e-9?1:0);};
   const r=C&&e.room?C.rooms.find(function(x){return x.entity===e.room;}):null;
-  let s=e.type==='heater'?T('j_heater',{v:n(e.flow)}):(e.type==='manifold'?T('j_manifold',{r:r?r.name:String(e.room||''),v:rocHcFmt(lang,rocHcNum(e.flow_lmin),1)}):T('j_note',{x:String(e.text||'')}));
-  if(e.auto)s+=T('j_auto');
+  const deg=function(v){return rocHcFmt(lang,rocHcNum(v),1)+' °C';},dl=function(d){return rocAnDayLbl(lang,d);};
+  let s=e.type==='heater'?T('j_heater',{v:n(e.flow)}):(e.type==='manifold'?T('j_manifold',{r:r?r.name:String(e.room||''),v:rocHcFmt(lang,rocHcNum(e.flow_lmin),1)}):
+    (e.type==='point'?rocAnT(lang,'j_point',{o:deg(e.out),f:n(rocHcNum(e.flow))}):(e.type==='exclude'?rocAnT(lang,'j_excl',{d:dl(e.day)}): // 8.0.0-beta.4
+    (e.day?rocAnT(lang,'j_noted',{d:dl(e.day),x:String(e.text||'')}):T('j_note',{x:String(e.text||'')})))));
+  if(e.auto&&(e.type==='heater'||e.type==='manifold'))s+=T('j_auto');
   return s;
 }
 // Reads the history and the journal (two calls) and computes the verdict → {C, R, journal, auto}.
@@ -228,7 +232,7 @@ function rocStFetch(hass,cAll,write){
   rooms.forEach(function(r){add(r.power);add(r.emaId);add(r.sfId);add(r.flowmeter);});
   if(C.blocked)add(C.blocked.entity);add(C.outdoor);add(C.flow);
   const hist=ids.length?hass.callWS({type:'history/history_during_period',start_time:start.toISOString(),end_time:new Date(now).toISOString(),entity_ids:ids,minimal_response:true,no_attributes:true,significant_changes_only:false}):Promise.resolve({});
-  return Promise.all([hist,rocStJournal(hass,C.journal,now-120*day,now+day)]).then(function(res){
+  return Promise.all([hist,rocStJournal(hass,C.journal,now-365*day,now+day),rocAnForecast(hass,C.forecast)]).then(function(res){
     const H=res[0]||{};
     const ser=[];
     if(C.flow)ser.push({type:'heater',rows:rocStRows(H[C.flow],true)});
@@ -246,7 +250,14 @@ function rocStFetch(hass,cAll,write){
     let out=C.outdoor?rocStRows(H[C.outdoor],true):[];
     if(!out.length){const e=rooms.find(function(r){return isFinite(r.ext);});if(e)out=[[now-1,e.ext]];} // VTherm's own outdoor value, now only
     const R=rocStCompute({now:now,cfg:C,rooms:rs,blocked:C.blocked?rocStRows(H[C.blocked.entity],false):[],outdoor:out,journal:J,flow:rocStFlow(hass,C)});
-    return{C:C,R:R,journal:J,auto:ext,noJournal:!!C.journal&&!S[C.journal]};
+    // 8.0.0-beta.4: a setting that held every room is a point of the heating curve (admins write it once)
+    const pt=rocAnPointDue(R,C,J,R.flow&&R.flow.v);let pts=[];
+    if(pt&&write&&C.journal&&S[C.journal]&&hass.user&&hass.user.is_admin){
+      const d={out:pt.out,flow:pt.flow,auto:true};pts=[Object.assign({type:'point',t:now},d)];
+      Promise.resolve(hass.callService('calendar','create_event',Object.assign({entity_id:C.journal},rocStEvent('point',d,rocStSummary(rocHcLang(hass),C,Object.assign({type:'point'},d)),now)))).catch(function(){});
+    }
+    const J2=J.concat(pts),curve=rocAnCurve(J2);
+    return{C:C,R:R,journal:J2,auto:ext,noJournal:!!C.journal&&!S[C.journal],curve:curve,fc:res[2],point:pts[0]||null};
   });
 }
 // the verdict in a few words, for the house panel's button
@@ -264,7 +275,7 @@ function rocStLoad(card){
   rocStFetch(hass,card._config,true).then(function(r){
     if(card._ad!==A)return;
     if(!r){A.st={none:true};}
-    else{A.st={data:r.R,journal:r.journal,at:now,noJournal:r.noJournal};card._stSum={at:now,kind:r.R.kind,short:rocStShort(A.lang,r.R,r.C)};}
+    else{A.st={data:r.R,journal:r.journal,at:now,noJournal:r.noJournal,curve:r.curve,fc:r.fc,C:r.C};card._stSum={at:now,kind:r.R.kind,short:rocStShort(A.lang,r.R,r.C)};}
     A.sig='';rocAdUpdate(card);
   }).catch(function(e){if(card._ad!==A)return;A.st={err:String((e&&(e.message||e.code))||e),at:now};A.sig='';rocAdUpdate(card);});
 }
@@ -332,6 +343,9 @@ function rocStHtml(card){
     +'<div class="st-fl"><span>'+T('c_flow')+'</span><b>'+(isFinite(fl.v)?rocHcEsc(rocHcFmt(lang,fl.v,fl.v%1?1:0))+' °C':T('flow_unknown'))+'</b>'
     +rocStForm(card,C,fl)+'</div></div>';
   if(st.noJournal)h+='<div class="ad-msg">'+T('no_journal',{e:C.journal})+'</div>';
+  // 8.0.0-beta.4: the frost outlook (74-heat-analysis.js)
+  if(C.forecast){const o=st.curve?rocAnOutlook(lang,st.fc,C,R,st.curve,R.now):null;
+    h+='<div class="ad-card st-out'+(o?' '+o.cls:'')+'"><h4>'+rocHcEsc(rocAnT(lang,'out_h'))+'</h4><p>'+rocHcEsc(o?o.text:rocAnT(lang,'o_none'))+'</p>'+(o&&o.act?'<p><b>'+rocHcEsc(o.act)+'</b></p>':'')+'</div>';}
   const wl=R.kind==='settle'?T('w_since',{d:new Date(R.ws).toLocaleDateString(lang,{day:'numeric',month:'numeric'})}):T('w_last',{n:rocHcEsc(rocStPl(lang,'day',Math.round((R.now-R.ws)/86400000*2)/2))});
   h+='<div class="ad-cards"><div class="ad-card st-rooms"><h4>'+T('c_rooms')+'</h4><div class="st-sub">'+T('c_rooms_x',{w:wl})+'</div>'
     +R.rooms.map(function(r){

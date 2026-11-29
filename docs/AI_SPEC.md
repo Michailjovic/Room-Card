@@ -400,7 +400,7 @@ action {
   room: str | num;
   entities: str[] @7.4.0;
   name: str @7.4.0;
-  view: "controller"|"simple"|"check"|"log"|"house"|"strategy" @7.5.0;
+  view: "controller"|"simple"|"check"|"log"|"house"|"strategy"|"analysis" @7.5.0;
   section: str;
   group: str;
   confirmation: bool | map;
@@ -1076,6 +1076,10 @@ hcStrategy {
   settle_days: num = 3;
   step_lower: num = 1;
   step_raise: num = 2;
+  energy: entity;
+  forecast: entity;
+  frost_delta: num = 2;
+  signature_days: num = 21;
 }
 hcBlocked (or a bare entity string) {
   entity: entity;

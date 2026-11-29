@@ -108,7 +108,8 @@ const S={
     // 8.0.0: the heating strategy — is the heater's flow temperature right (HEATING_STRATEGY_PLAN.md)
     strategy:{t:'obj:hcStrategy',since:'8.0.0'}}},
   hcStrategy:{keys:{flow:{t:'entity'},journal:{t:'entity'},outdoor:{t:'entity'},blocked:{t:'entity|bool|obj:hcBlocked'},rooms:{t:'list:hcStratRoom'},
-    lower_below:{t:'num',d:60},ideal_to:{t:'num',d:90},raise_above:{t:'num',d:95},tolerance:{t:'num',d:0.3},settle_days:{t:'num',d:3},step_lower:{t:'num',d:1},step_raise:{t:'num',d:2}}},
+    lower_below:{t:'num',d:60},ideal_to:{t:'num',d:90},raise_above:{t:'num',d:95},tolerance:{t:'num',d:0.3},settle_days:{t:'num',d:3},step_lower:{t:'num',d:1},step_raise:{t:'num',d:2},
+    energy:{t:'entity'},forecast:{t:'entity'},frost_delta:{t:'num',d:2},signature_days:{t:'num',d:21}}}, // 8.0.0-beta.4: the analysis
   hcBlocked:{keys:{entity:{t:'entity'},state:{t:'str',d:'Stopped'}},scalar:'entity'},
   hcStratRoom:{keys:{climate:{t:'entity'},role:{t:'enum:evaluated|passive|excluded',d:'evaluated'},flowmeter:{t:'entity',since:'8.0.0'}},scalar:'climate'},
   hcLog:{keys:{days:{t:'num',d:7},cooking:{t:'list:hcEnt'},overload:{t:'list:hcEnt'},phases:{t:'list:hcEnt'},boiler_phases:{t:'list:hcEnt',since:'7.5.1'},breaker:{t:'num'},boiler_amps:{t:'num'},entities:{t:'list:hcEnt'}}},
@@ -131,7 +132,7 @@ const S={
   action:{keys:{action:{t:'enum:none|navigate|url|more-info|toggle|call-service|perform-action|browser-mod-popup|toggle-group|show-group|hide-group|switch-room|next-room|prev-room|follow-room|open-section|close-section|fire-dom-event|heating|lights|cleaning'},
     entity:{t:'entity'},entity_id:{t:'entity'},navigation_path:{t:'str'},navigation_replace:{t:'bool',since:'7.0.0'},path:{t:'str'},url:{t:'str'},url_path:{t:'str'},new_tab:{t:'bool'},
     service:{t:'str'},perform_action:{t:'str'},data:{t:'map'},service_data:{t:'map'},target:{t:'map'},
-    title:{t:'str'},size:{t:'str'},content:{t:'card'},room:{t:'str|num'},entities:{t:'list:str',since:'7.4.0'},name:{t:'str',since:'7.4.0'},view:{t:'enum:controller|simple|check|log|house|strategy',since:'7.5.0'},section:{t:'str'},group:{t:'str'},
+    title:{t:'str'},size:{t:'str'},content:{t:'card'},room:{t:'str|num'},entities:{t:'list:str',since:'7.4.0'},name:{t:'str',since:'7.4.0'},view:{t:'enum:controller|simple|check|log|house|strategy|analysis',since:'7.5.0'},section:{t:'str'},group:{t:'str'},
     confirmation:{t:'bool|map'},haptic:{t:'str'},condition:{t:'cond'},then:{t:'action'},else:{t:'action'}},open:'fire-dom-event'},
   transform:{keys:{entity:{t:'entity'},attribute:{t:'str'},origin:{t:'str'},transition:{t:'str'},perspective:{t:'len'},map:{t:'map'},from:{t:'map'},to:{t:'map'},spin:{t:'obj:spin'}}},
   spin:{keys:{min_duration:{t:'num|str'},max_duration:{t:'num|str'},axis:{t:'enum:x|y|z'},reverse:{t:'bool'},min_value:{t:'num'},max_value:{t:'num'}}},

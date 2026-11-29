@@ -1,5 +1,38 @@
 # Changelog
 
+## [8.0.0-beta.4] - 2026-11-29
+
+The heating strategy, third part: the analysis (plan:
+[`HEATING_STRATEGY_PLAN.md`](HEATING_STRATEGY_PLAN.md)). Release notes:
+[`RELEASE_NOTES_v8.0.0-beta.4.md`](docs/releases/RELEASE_NOTES_v8.0.0-beta.4.md). No configuration
+change; the analysis needs two new optional keys.
+
+### Added
+
+- **Heating administration › Analysis** (admins; `{action: heating, view: analysis}`):
+  - **The flat's energy signature** — the heater's daily energy against the day's mean outdoor
+    temperature (long-term statistics, the last 30 days; days with the heating off are greyed out
+    and not counted), as a chart with a robust line (Theil–Sen), the kWh
+    each degree of frost costs and the outdoor temperature the heating would stop at. When the
+    consumption barely grows with the frost (balance point above 25 °C) it says the heating runs at
+    its ceiling — limited by the time it may run and the water temperature, not by the flat.
+  - **Days that stand out** (more than 15 % off the line) ask *what changed that day?* — *Add a
+    note* or *Leave it out* (journal entries `note` / `exclude` with the `day`; a day left out is
+    not fitted).
+  - **Your heating curve** — when a setting held every evaluated room with the bottleneck at
+    `lower_below`–`ideal_to` %, the card writes a `point` (the window's mean outdoor temperature →
+    the flow temperature) into the journal, one per setting and per 2 °C. From 3 points spanning
+    4 °C it estimates the flow temperature for any outdoor temperature; points from before a
+    manifold change are kept but not used.
+- **The frost outlook** in the Strategy tab: the forecast's lows for the next days against the
+  outdoor temperature the setting proved itself at — warns when it gets `frost_delta` (2) °C
+  colder, with the flow temperature to set the evening before once the curve exists.
+- **Config:** `heating.strategy.energy` (an energy sensor, kWh, with long-term statistics),
+  `heating.strategy.forecast` (a weather entity), `frost_delta` (2 °C), `signature_days` (21: when
+  the signature counts as reliable). **Studio › Heating › Strategy:** the setup dialog asks for the
+  energy sensor and the forecast.
+- The Journal tab shows curve points, days left out and day notes among the changes.
+
 ## [8.0.0-beta.3] - 2026-11-29
 
 The heating strategy, second part: the journal (plan:

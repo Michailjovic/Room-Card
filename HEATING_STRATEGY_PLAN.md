@@ -193,10 +193,21 @@ The author's system: `calendar.topeni_denik` ("Topení – deník"), first entry
   verdict sits on the house panel's Strategy button (one tap from the heating lens, which opens
   that panel) instead of a chip on the lens; the "what changed?" question moves to S3 — it needs
   the energy signature to know a day was unusual.
-- **S3 — 8.0.0-beta.4: the analysis.** Energy signature from long-term statistics, deviations with
-  notes / exclusions and the "what changed that day?" question, the saturation message, the
-  forecast outlook, curve points.
-- **S4 — 8.0.0-beta.5: experiments + docs.** Experiments, curve-based numbers in the outlook,
+- ✅ **S3 — 8.0.0-beta.4: the analysis** (built 2026-11-29). The Analysis tab: the energy signature
+  (daily `change` of `energy` and `mean` of `outdoor` from `recorder/statistics_during_period`,
+  30 days — 60 mixed the start of the season with today's way of heating; days <25 % of the
+  median energy = heating off, not fitted; Theil–Sen line, flags >15 %; balance point >25 °C or a
+  slope above −0.2 kWh/°C = saturated), the days that stand out with *Add a note* / *Leave it out*
+  (`note`+`day`, `exclude`+`day`), the curve (`point` {out, flow} written by admins when the
+  verdict is *hold* with the bottleneck at lower_below–ideal_to %, one per setting and per 2 °C;
+  fit from 3 points spanning 4 °C; points before a manifold change kept as old). The frost outlook
+  (`weather.get_forecasts` daily, the next 4 days' lows against the latest curve point's outdoor
+  temperature, else the window mean; warns at `frost_delta` colder) sits in the Strategy tab and
+  already gives the curve's number — so S4 keeps experiments + docs. Real data (19.–28. 11.):
+  saturated (balance point ≈ 42 °C), 22. 11. −18 %, 28. 11. +25 %; the 30 days to 28. 11.:
+  −0.7 kWh/°C, balance point ≈ 63 °C (saturated), 31. 10. −44 %, 14. 11. −16 %, 22. 11. −20 %,
+  28. 11. +26 %.
+- **S4 — 8.0.0-beta.5: experiments + docs.** Experiments,
   `docs/HEATING.md` section, `docs/AI_SPEC.md`, screenshots, CHANGELOG and English release notes.
 
 The author releases and tags himself; bump `ROC_VERSION` + `package.json` for every new batch.

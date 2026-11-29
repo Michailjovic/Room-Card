@@ -263,7 +263,7 @@ With `action: fire-dom-event` the other keys are passed through unchecked. Guide
 | `room` | string **or** number |  |  |
 | `entities` | list of string |  | since 7.4.0 |
 | `name` | string |  | since 7.4.0 |
-| `view` | `controller` · `simple` · `check` · `log` · `house` · `strategy` |  | since 7.5.0 |
+| `view` | `controller` · `simple` · `check` · `log` · `house` · `strategy` · `analysis` |  | since 7.5.0 |
 | `section` | string |  |  |
 | `group` | string |  |  |
 | `confirmation` | boolean **or** object |  |  |
@@ -1341,6 +1341,10 @@ Guide: [HEATING.md](HEATING.md#strategy).
 | `settle_days` | number | `3` |  |
 | `step_lower` | number | `1` |  |
 | `step_raise` | number | `2` |  |
+| `energy` | entity id |  |  |
+| `forecast` | entity id |  |  |
+| `frost_delta` | number | `2` |  |
+| `signature_days` | number | `21` |  |
 
 <a id="t-hcblocked"></a>
 

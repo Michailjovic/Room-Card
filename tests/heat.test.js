@@ -401,6 +401,94 @@ const CFG={type:'custom:room-overlay-card',base_image:'/x.png',heating:{quick:[2
     const sb=e5.shadowRoot.querySelector('.roc-hp [data-hp-st]');
     t('the house panel\'s Strategy button shows the verdict in a few words',!!sb&&/Strategie/.test(sb.textContent)&&!!sb.querySelector('small'));
   }
+  // ---- 8.0.0-beta.4: the analysis — the energy signature, the curve points, the frost outlook
+  {
+    const SG=pure('rocAnSignature'),CV=pure('rocAnCurve'),PD=pure('rocAnPointDue'),OL=pure('rocAnOutlook'),CF0=pure('rocStCfg'),SM=pure('rocStSummary');
+    // the author's ten days (19.–28. 11. 2026): the heater's kWh and OpenWeatherMap's daily mean
+    const K=[39.0,38.28,44.7,35.34,43.33,46.1,46.43,47.2,47.1,59.22],O=[8.61,9.30,4.10,2.91,1.17,-0.24,-0.48,-0.16,-1.06,-0.89];
+    const days=K.map((k,i)=>({day:'2026-11-'+(19+i),kwh:k,out:O[i]}));
+    const sg=SG(days),f=sg.pts.filter(p=>p.flag).map(p=>p.day);
+    t('signature (real data): saturated — the line would stop the heating far above 25 °C',sg.sat===true&&sg.n===10&&sg.T0>25&&sg.k<0);
+    t('signature (real data): 22. 11. (−18 %) and 28. 11. (+25 %) stand out, the rest within 15 %',f.join()==='2026-11-22,2026-11-28'
+      &&Math.round(sg.pts[3].dev*100)===-18&&Math.round(sg.pts[9].dev*100)===25);
+    const pre=[{day:'2026-10-01',kwh:0.16,out:16.5},{day:'2026-10-02',kwh:2.8,out:13.7}].concat(days),sp=SG(pre);
+    t('signature: days with the heating off (before the season) are drawn, not fitted, not asked about',sp.off===2&&sp.n===10&&!sp.pts[0].flag&&sp.pts[0].off&&Math.abs(sp.k-sg.k)<1e-9);
+    const sk=SG(days.map((d,i)=>i===4?Object.assign({},d,{kwh:5*d.kwh}):d));
+    t('signature: one wild day does not tilt the line (median of slopes)',Math.abs(sk.k-sg.k)<0.5&&sk.pts[4].flag);
+    const sg2=SG(days,new w.Set(['2026-11-28']));
+    t('signature: a day left out is not fitted and not flagged again',sg2.n===9&&sg2.pts[9].excl===true&&sg2.pts[9].flag===false);
+    const lin=SG([-5,0,5,10].map((o,i)=>({day:'d'+i,out:o,kwh:2*(15-o)})));
+    t('signature: an ordinary flat — 2 kWh per degree, heating stops at 15 °C, not saturated',Math.abs(lin.k+2)<1e-9&&Math.abs(lin.T0-15)<1e-9&&lin.sat===false);
+    const D=86400000,t0=Date.UTC(2026,10,1);
+    const pts=[{type:'point',out:5,flow:33,t:t0},{type:'point',out:0,flow:35,t:t0+D},{type:'point',out:-5,flow:37.5,t:t0+2*D}];
+    const cv=CV(pts);
+    t('curve: 3 points spanning 10 °C → the flow for any outdoor temperature',cv.ok&&cv.n===3&&Math.abs(cv.k+0.45)<1e-9&&Math.round(cv.at(-7.5)*2)/2===38.5);
+    t('curve: points closer than 4 °C are not a curve yet',CV([0,1,2].map((o,i)=>({type:'point',out:o,flow:35-i,t:t0+i}))).ok===false);
+    const cvo=CV(pts.concat([{type:'manifold',room:'x',flow_lmin:1.5,t:t0+3*D}]));
+    t('curve: points from before a manifold change are old and not used',cvo.pts.every(p=>p.old)&&cvo.n===0&&cvo.ok===false);
+    const C=CF0({states:{}},{heating:{strategy:{journal:'calendar.j',flow:'input_number.f'}}});
+    const R=(o)=>Object.assign({kind:'hold',bott:'a',rooms:[{entity:'a',duty:0.75}],out:{mean:1.23}},o||{});
+    t('curve point: due when a setting holds with the bottleneck at 60–90 %',JSON.stringify(PD(R(),C,[{type:'heater',flow:35,t:t0}],35))==='{"out":1.2,"flow":35}');
+    t('curve point: not for another verdict, nor outside the ideal range',PD(R({kind:'lower'}),C,[],35)===null&&PD(R({rooms:[{entity:'a',duty:0.5}]}),C,[],35)===null);
+    t('curve point: one per setting and per 2 °C; a new setting may add another',PD(R(),C,[{type:'heater',flow:35,t:t0},{type:'point',out:2,flow:35,t:t0+D}],35)===null
+      &&!!PD(R(),C,[{type:'point',out:2,flow:35,t:t0},{type:'heater',flow:36,t:t0+D}],36));
+    const now=new w.Date(2026,10,29,12).getTime(),day=i=>new w.Date(2026,10,30+i).getTime();
+    const fc=[{t:day(0),low:-3.2},{t:day(1),low:-7.4},{t:day(2),low:-7.5},{t:day(3),low:-3.2}];
+    const o1=OL('cs',fc,C,R({kind:'raise',out:{mean:0.5}}),CV([]),now);
+    t('outlook (real forecast): a frost 8 °C colder than now → raise before then (no curve yet)',o1.cls==='cold'&&/až -7,5 °C — o 8 °C chladněji/.test(o1.text)&&o1.act==='Úzké hrdlo už teď nemá rezervu — kotel zvyš ještě předtím.');
+    const o2=OL('cs',fc,C,R({out:{mean:0.5}}),cv,now);
+    t('outlook: with a curve, the flow to set the evening before',o2.act==='Večer předtím nastav kotel asi na 38,5 °C.');
+    const o3=OL('en',[{t:day(0),low:-0.5}],C,R({out:{mean:0.5}}),CV([]),now);
+    t('outlook: no frost ahead',o3.cls==='calm'&&o3.text==='No frost ahead: the coldest of the next days is -0.5 °C.'&&OL('en',[],C,R(),cv,now)===null);
+    t('journal: the analysis\'s lines (cs)',SM('cs',C,{type:'point',out:-2.5,flow:37})==='Bod křivky · -2,5 °C → 37 °C'&&/^Vynecháno z podpisu · /.test(SM('cs',C,{type:'exclude',day:'2026-11-28'}))
+      &&/^Poznámka · .*: Návštěva$/.test(SM('cs',C,{type:'note',day:'2026-11-28',text:'Návštěva'})));
+    // the tabs, end to end
+    const n=Date.now()/1000,cl=[];
+    const mid=new w.Date();mid.setHours(0,0,0,0);
+    const E=K.map((k,i)=>({start:mid.getTime()-(10-i)*D,change:k})).concat([{start:mid.getTime(),change:22.7}]),M=O.map((o,i)=>({start:mid.getTime()-(10-i)*D,mean:o}));
+    const mk=(power,cur)=>({states:{'climate.bed':{state:'heat',attributes:{current_temperature:cur,temperature:22,friendly_name:'Bed',specific_states:{}}},
+        'select.central_mode':{state:'Heat only',attributes:{}},'input_number.flow':{state:'36.0',attributes:{}},'calendar.j':{state:'off',attributes:{}},
+        'sensor.kotel':{state:'12',attributes:{}},'sensor.owm':{state:'0.5',attributes:{}},'weather.home':{state:'cloudy',attributes:{}}},
+      entities:{'climate.bed':{device_id:'b'},'sensor.bed_power_percent':{device_id:'b'}},language:'cs',locale:{language:'cs'},user:{name:'x',is_admin:true},themes:{darkMode:true},
+      callService(d,sv,data){cl.push([d,sv,data]);return Promise.resolve();},
+      callWS(m){cl.push(['ws',m.type,m]);
+        if(m.type==='history/history_during_period')return Promise.resolve({'sensor.bed_power_percent':[{s:String(power),lu:n-4*86400}],'select.central_mode':[{s:'Heat only',lu:n-4*86400}],
+          'input_number.flow':[{s:'36.0',lu:n-20*86400}],'sensor.owm':[{s:'0.5',lu:n-4*86400}]});
+        if(m.type==='recorder/statistics_during_period')return Promise.resolve({'sensor.kotel':E,'sensor.owm':M});
+        if(m.type==='call_service'&&m.domain==='weather')return Promise.resolve({response:{'weather.home':{forecast:[1,2,3].map(i=>({datetime:new w.Date(mid.getTime()+i*D).toISOString(),templow:i===2?-7.5:-1,temperature:2}))}}});
+        if(m.type==='call_service')return Promise.resolve({response:{'calendar.j':{events:[{start:new w.Date((n-20*86400)*1000).toISOString(),summary:'Kotel',description:'roc-heating:{"v":1,"type":"heater","flow":36,"baseline":true}'}]}}});
+        return Promise.resolve({});}});
+    const CF={type:'custom:room-overlay-card',base_image:'/x.png',heating:{rooms:[{climate:'climate.bed',name:'Ložnice'}],
+      strategy:{flow:'input_number.flow',journal:'calendar.j',blocked:'select.central_mode',outdoor:'sensor.owm',energy:'sensor.kotel',forecast:'weather.home'}}};
+    const e6=w.document.createElement('room-overlay-card');e6.setConfig(JSON.parse(JSON.stringify(CF)));e6.hass=mk(100,21.4);w.document.body.appendChild(e6);await sleep(30);
+    e6._execAct({action:'heating',view:'analysis'});await sleep(40);
+    const AD=()=>e6.shadowRoot.querySelector('.roc-ad');
+    const sq=cl.find(c=>c[1]==='recorder/statistics_during_period');
+    t('Analysis tab (Analýza): daily statistics of the energy and the outdoor temperature',AD().querySelector('[data-ad="tab"][data-v="analysis"]').textContent==='Analýza'
+      &&!!sq&&sq[2].period==='day'&&sq[2].statistic_ids.join()==='sensor.kotel,sensor.owm');
+    t('…the signature chart with the ten days, saturated',AD().querySelectorAll('.an-svg circle').length===10&&!!AD().querySelector('.an-sat'));
+    t('…the two days that stand out ask what changed',AD().querySelectorAll('.an-odd .an-q').length===2&&/čekalo se/.test(AD().querySelector('.an-odd').textContent));
+    cl.length=0;
+    const day22=w.eval('rocAnDay')(E[3].start),day28=w.eval('rocAnDay')(E[9].start);
+    AD().querySelector('[data-ad="an-excl"][data-v="'+day22+'"]').click();await sleep(10);
+    const xe=cl.find(c=>c[0]==='calendar');
+    t('…"Leave it out" writes an exclude entry for the day',!!xe&&xe[2].description==='roc-heating:{"v":1,"type":"exclude","day":"'+day22+'"}'&&/^Vynecháno z podpisu/.test(xe[2].summary));
+    await sleep(900);
+    AD().querySelector('[data-ad="an-note"][data-v="'+day28+'"]').click();await sleep(5);
+    const ai=AD().querySelector('[data-an-text]');ai.value='Sušení prádla';ai.dispatchEvent(new w.Event('input',{bubbles:true}));cl.length=0;
+    AD().querySelector('[data-ad="an-save"]').click();await sleep(10);
+    const ne=cl.find(c=>c[0]==='calendar');
+    t('…"Add a note" writes a note with the day',!!ne&&ne[2].description==='roc-heating:{"v":1,"type":"note","day":"'+day28+'","text":"Sušení prádla"}');
+    await sleep(900);
+    AD().querySelector('[data-ad="tab"][data-v="strategy"]').click();await sleep(40);
+    const so=AD().querySelector('.st-out');
+    t('Strategy tab: the frost outlook (-7.5 °C, 8 °C colder) and what to do',!!so&&so.classList.contains('cold')&&/-7,5 °C/.test(so.textContent)&&/zvyš ještě předtím/.test(so.textContent));
+    t('…no curve point for a raise verdict',!cl.some(c=>c[0]==='calendar'&&/"type":"point"/.test(c[2].description)));
+    e6.hass=mk(75,21.9);cl.length=0;w.eval('rocStLoad')(e6);await sleep(40);
+    const pe=cl.find(c=>c[0]==='calendar'&&/"type":"point"/.test(c[2].description));
+    t('…a setting that holds every room with the bottleneck at 75 % writes a curve point once',!!pe&&pe[2].description==='roc-heating:{"v":1,"type":"point","out":0.5,"flow":36,"auto":true}'
+      &&pe[2].summary==='Bod křivky · 0,5 °C → 36 °C'&&cl.filter(c=>c[0]==='calendar').length===1);
+  }
   console.log(fails?'\n'+fails+' FAILED':'\nall heating controller tests passed');
   process.exit(fails?1:0);
 })().catch(e=>{console.error(e);process.exit(1);});
