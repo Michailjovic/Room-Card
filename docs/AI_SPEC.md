@@ -400,7 +400,7 @@ action {
   room: str | num;
   entities: str[] @7.4.0;
   name: str @7.4.0;
-  view: "controller"|"simple"|"check"|"log"|"house" @7.5.0;
+  view: "controller"|"simple"|"check"|"log"|"house"|"strategy" @7.5.0;
   section: str;
   group: str;
   confirmation: bool | map;
@@ -1030,6 +1030,7 @@ heating {
   away: bool = true @7.5.0;
   admin: bool = true @7.5.0;
   log: hcLog @7.5.0;
+  strategy: hcStrategy @8.0.0;
 }
 hcRoom (or a bare climate string) {
   climate: entity;
@@ -1061,6 +1062,28 @@ hcLog {
 }
 hcEnt (or a bare entity string) {
   entity: entity;
+}
+hcStrategy {
+  flow: entity;
+  journal: entity;
+  outdoor: entity;
+  blocked: entity | bool | hcBlocked;
+  rooms: hcStratRoom[];
+  lower_below: num = 60;
+  ideal_to: num = 90;
+  raise_above: num = 95;
+  tolerance: num = 0.3;
+  settle_days: num = 3;
+  step_lower: num = 1;
+  step_raise: num = 2;
+}
+hcBlocked (or a bare entity string) {
+  entity: entity;
+  state: str = "Stopped";
+}
+hcStratRoom (or a bare climate string) {
+  climate: entity;
+  role: "evaluated"|"passive"|"excluded" = "evaluated";
 }
 
 // ---- Floor plan page

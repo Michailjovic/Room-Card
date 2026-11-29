@@ -141,9 +141,62 @@ On a single action `view:` wins: `view: simple` always opens B, `view: controlle
 ## Administration
 
 *(7.5.0)* For admins only (`hass.user.is_admin`; `heating.admin: false` hides it): the house panel
-gets **Settings check** (with how many warnings) and **Event log** at the bottom; the `heating`
-action opens them with `view: check` / `view: log`. A sheet over the card with both as tabs. It
-only reads; nothing is changed from it.
+gets **Strategy** *(8.0.0)*, **Settings check** (with how many warnings) and **Event log** at the
+bottom; the `heating` action opens them with `view: strategy` / `view: check` / `view: log`. A
+sheet over the card with them as tabs. It only reads — except the strategy's *I changed the
+heater*.
+
+### Strategy
+
+*(8.0.0)* Is the heater's flow temperature right? Floor heating runs best long and evenly at the
+lowest flow temperature that keeps every room comfortable. The **Strategy** tab (first in the
+administration; `view: strategy`; a button in the house panel) says in one sentence what to do:
+
+| Verdict | When |
+|---|---|
+| **Raise the flow temperature** | the bottleneck heats ≥ 95 % of the allowed time and is still more than 0.3 °C below its target |
+| **You can lower it** | the bottleneck heats < 60 % of the allowed time and every evaluated room holds its target |
+| **Right** / **Right, but on the edge** | in between (on the edge: above 90 % while still holding) |
+| **The water is not what limits it** | a room is below its target but did not use all the allowed time — its thermostat still has reserve (safety mode, learning); a warmer heater would not help it |
+| **Wait — evaluating** | the heater was changed less than 3 days ago (the floor settles, the thermostats relearn) |
+
+- **The bottleneck decides.** One flow temperature serves every loop; rooms that need less are
+  throttled by their own thermostat. The tab names the room that needs the most heat — the one
+  the water must be warm enough for. A room switched off by hand is left out.
+- **Share of the allowed time.** How much of the time the heating *could* run a loop heated —
+  from Versatile Thermostat's *power percent* sensor of the same device; time VTherm's central
+  mode is `Stopped` (tariff block, cooking, overload) does not count, nor does time a room spent in
+  safety mode (a fixed share, not what the room asks for). The room temperature comes from its
+  *EMA temperature* sensor.
+- **"I changed the heater"** sets the flow-temperature helper and writes the change into the
+  **journal** — a Home Assistant *Local Calendar*, one event per change (the description holds
+  the card's data after `roc-heating:`; you can read and correct it in HA's Calendar). Every copy
+  of the card reads the same journal.
+- **Set up in one click:** Studio › Heating › Strategy › **Use the heating strategy** asks for the
+  flow temperature now (or a smart heater's own entity) and creates the journal calendar and the
+  flow helper itself, named in your language — what already exists is used again.
+
+```yaml
+heating:
+  strategy:
+    flow: input_number.heater_flow_temperature   # or the heater's own sensor / number
+    journal: calendar.heating_journal            # Local Calendar, created by the setup
+    outdoor: sensor.outdoor_temperature          # optional: the average beside the verdict
+    blocked: select.central_mode                 # default: VTherm's central mode (state Stopped); false = whole day
+    rooms:                                       # roles; a thermostat not listed is evaluated
+      - {climate: climate.kitchen, role: passive}   # passive: measured only · excluded: left out
+    lower_below: 60      # %
+    ideal_to: 90         # %
+    raise_above: 95      # %
+    tolerance: 0.3       # °C below the target still counts as holding it
+    settle_days: 3
+    step_lower: 1        # °C
+    step_raise: 2        # °C
+```
+
+Coming in the next betas (plan: [`HEATING_STRATEGY_PLAN.md`](../HEATING_STRATEGY_PLAN.md)): the
+journal of manifold changes (flowmeters) and notes, the flat's energy signature, the forecast
+outlook and your own heating curve, experiments.
 
 ### Settings check
 

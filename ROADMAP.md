@@ -1,6 +1,6 @@
 # Room Overlay Card — Roadmap
 
-Current release: **8.0.0-beta.1** (2026-11-29), under test; the last stable is 7.9.3 (2026-11-28). Verified against Home Assistant 2026.11.3, installed from
+Current release: **8.0.0-beta.2** (2026-11-29), under test; the last stable is 7.9.3 (2026-11-28). Verified against Home Assistant 2026.11.3, installed from
 its Marketplace.
 
 The full record of every release is [`CHANGELOG.md`](CHANGELOG.md). Finished plans live in
@@ -39,6 +39,9 @@ under the author's test; fixes found there go into further betas, the last one b
 - ✅ **The studio, put in order** (7.7.0) — one place per thing, colours by what a thing does, Czech.
 - ✅ **Cleaning through AnyVac's planner**, or with any vacuum by Home Assistant area (7.8.0).
 - ✅ **The floor plan's panels in the overview dock** and from any tap action (7.9.0).
+- 🎯 **Heating strategy** (8.0.0-beta.2 →, plan: [`HEATING_STRATEGY_PLAN.md`](HEATING_STRATEGY_PLAN.md)) —
+  is the heater's flow temperature right: the bottleneck room, a plain-sentence verdict, a
+  journal of interventions, the flat's energy signature, the heating curve, experiments.
 - ✅ **Documentation and the live demo** for 8.0: new screenshots and animations, the studio's map in
   the README.
 

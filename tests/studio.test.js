@@ -919,7 +919,7 @@ const layerBtn=(S,act)=>S._sr.querySelector('.layer [data-act="'+act+'"]');
     change(pn.querySelector('.pf-field[data-key="name"] input'),'Sleep');
     check('Tile on the overview: its own form, writes overview_tile of this room',J(S.work.rooms[1].overview_tile)===J({name:'Sleep'}));
     S.selectCard('heating');S._propsOpen.add('hc_quick');S._syncProps(true);
-    check('Heating: its own row and form, grouped (rooms, quick setting, quick mode, house panel, administration)',secs().join()==='hc_rooms,hc_quick,hc_simple,hc_house,hc_admin'&&!!pn.querySelector('.pf-scope.sc-card'),secs().join());
+    check('Heating: its own row and form, grouped (rooms, quick setting, quick mode, house panel, administration, strategy)',secs().join()==='hc_rooms,hc_quick,hc_simple,hc_house,hc_admin,hc_strategy'&&!!pn.querySelector('.pf-scope.sc-card'),secs().join());
     change(pn.querySelector('.pf-field[data-key="step"] input'),'1');
     check('…writes inside heating:',S.work.heating.step===1);
     S.deselect();await wait(10);
@@ -956,6 +956,38 @@ const layerBtn=(S,act)=>S._sr.querySelector('.layer [data-act="'+act+'"]');
     check('7.7.0: every studio string has a Czech one',!missing.length,missing.join());
   }
 
+    // 8.0.0-beta.2: the heating strategy sets itself up — its own studio, a Home Assistant that records the calls
+    {
+      const sc=[],hs2={states:{'climate.bed':{state:'heat',attributes:{friendly_name:'Bed'}}},language:'en',user:{name:'x',is_admin:true},
+        callApi(m,p,b){sc.push(['api',p,b]);if(p==='config/config_entries/flow')return Promise.resolve({type:'form',flow_id:'f1',step_id:'user'});
+          hs2.states['calendar.heating_journal']={state:'off',attributes:{friendly_name:b&&b.calendar_name}};return Promise.resolve({type:'create_entry',result:{entry_id:'e1'}});},
+        callWS(m){sc.push(['ws',m.type,m]);if(m.type==='input_number/create'){hs2.states['input_number.heater_flow_temperature']={state:'20',attributes:{friendly_name:m.name}};return Promise.resolve({id:'heater_flow_temperature'});}return Promise.reject({code:'not_found'});},
+        callService(d,sv,data){sc.push([d,sv,data]);if(d==='input_number'&&sv==='set_value')hs2.states[data.entity_id].state=String(data.value);return Promise.resolve();}};
+      const S5=await C._rocStudio.open({config:{type:'custom:room-overlay-card',base_image:IMG+'a',heating:{rooms:[{climate:'climate.bed'}]}},hass:hs2});await wait(60);
+      S5._pollHass=()=>{};S5.setHass(hs2); // the editor of an earlier test is still in the page; keep this Home Assistant
+      S5.selectCard('heating');S5._propsOpen.add('hc_strategy');S5._syncProps(true);await wait(10);
+      const p5=S5._propsPane,stb=p5.querySelector('.pf-sec[data-sec="hc_strategy"] [data-act="st-setup"]');
+      check('8.0.0: Heating › Strategy offers one button that sets the strategy up',!!stb&&/flow temperature right/.test(p5.querySelector('.pf-strat').textContent));
+      stb.click();await wait(10);
+      const lay=S5._app.querySelector('.layer:last-of-type');
+      check('…it asks only for the flow temperature now (or the heater\'s own entity)',!!lay&&!!lay.querySelector('[data-st="flow"]')&&!!lay.querySelector('[data-act="st-create"]'));
+      lay.querySelector('[data-st="flow"]').value='35';lay.querySelector('[data-act="st-create"]').click();await wait(400);
+      const flowCall=sc.find(c=>c[0]==='api'&&c[1]==='config/config_entries/flow'),calStep=sc.find(c=>c[0]==='api'&&c[1]==='config/config_entries/flow/f1');
+      const inCreate=sc.find(c=>c[1]==='input_number/create'),setV=sc.find(c=>c[0]==='input_number'&&c[1]==='set_value'),ev=sc.find(c=>c[0]==='calendar'&&c[1]==='create_event');
+      check('…creates the journal calendar through Local Calendar\'s config flow, named in the user\'s language',!!flowCall&&flowCall[2].handler==='local_calendar'&&!!calStep&&calStep[2].calendar_name==='Heating journal');
+      check('…creates the flow helper (20–60 °C, step 0.5, box) and sets it to 35',!!inCreate&&inCreate[2].min===20&&inCreate[2].max===60&&inCreate[2].step===0.5&&inCreate[2].mode==='box'&&!!setV&&setV[2].value===35&&setV[2].entity_id==='input_number.heater_flow_temperature');
+      check('…writes the baseline into the journal',!!ev&&ev[2].entity_id==='calendar.heating_journal'&&ev[2].description==='roc-heating:{"v":1,"type":"heater","flow":35,"baseline":true}'&&/^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d$/.test(ev[2].start_date_time));
+      check('…and fills heating.strategy; the dialog closes',J(S5.work.heating.strategy)===J({journal:'calendar.heating_journal',flow:'input_number.heater_flow_temperature'})&&!S5._app.querySelector('.layer [data-act="st-create"]'),J(S5.work.heating.strategy));
+      S5._syncProps(true);await wait(10);
+      check('…afterwards the section says it is set up (no button)',!S5._propsPane.querySelector('[data-act="st-setup"]')&&/Set up: journal calendar\.heating_journal/.test(S5._propsPane.querySelector('.pf-strat').textContent));
+      // run again on a card without the keys: what exists is found by name, nothing is created twice
+      sc.length=0;S5._commit(Object.assign(clone(S5.work),{heating:{rooms:[{climate:'climate.bed'}]}}),'test');S5.selectCard('heating');S5._propsOpen.add('hc_strategy');S5._syncProps(true);await wait(10);
+      S5._propsPane.querySelector('[data-act="st-setup"]').click();await wait(10);
+      const lay2=S5._app.querySelector('.layer:last-of-type');lay2.querySelector('[data-st="flow"]').value='36';lay2.querySelector('[data-act="st-create"]').click();await wait(400);
+      check('…a second run reuses the calendar and the helper (no flow, no create) and only sets the value',!sc.some(c=>c[0]==='api'||c[1]==='input_number/create')&&sc.some(c=>c[0]==='input_number'&&c[2].value===36)
+        &&J(S5.work.heating.strategy)===J({journal:'calendar.heating_journal',flow:'input_number.heater_flow_temperature'}));
+      S5.close();
+    }
   console.log(fails?('\n'+fails+' STUDIO TEST(S) FAILED'):'\nALL STUDIO TESTS PASSED');
   process.exit(fails?1:0);
 })().catch(e=>{console.error(e);process.exit(1);});

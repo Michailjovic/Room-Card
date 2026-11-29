@@ -247,7 +247,7 @@ function rocHpOpen(card){
     +'<div data-hp-modew><div class="hp-lbl">'+T('mode')+'</div><div class="hp-modes" data-hp-modes style="margin-top:14px"></div></div>'
     +'<div class="hp-facts" data-hp-facts></div>'
     +'<div class="hp-lbl">'+T('rooms')+'</div><div class="hp-rooms" data-hp-rooms></div>'
-    +(rocAdAllowed(card._hass,card._config)?'<div class="hp-ad"><button data-hp="admin" data-v="check" data-hp-ck>'+rocHcEsc(rocAdT(lang,'t_check'))+'</button><button data-hp="admin" data-v="log">'+rocHcEsc(rocAdT(lang,'t_log'))+'</button></div>':''); // 7.5.0: admins only
+    +(rocAdAllowed(card._hass,card._config)?'<div class="hp-ad"><button data-hp="admin" data-v="strategy">'+rocHcEsc(rocStT(lang,'t_strat'))+'</button><button data-hp="admin" data-v="check" data-hp-ck>'+rocHcEsc(rocAdT(lang,'t_check'))+'</button><button data-hp="admin" data-v="log">'+rocHcEsc(rocAdT(lang,'t_log'))+'</button></div>':''); // 7.5.0: admins only
   el.addEventListener('click',function(e){
     const b=e.target.closest&&e.target.closest('[data-hp]');if(!b)return;
     const k=b.getAttribute('data-hp');

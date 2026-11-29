@@ -86,7 +86,7 @@ function rocHsText(lang,st,c,mode,tgt,now){
 function rocHeatOpen(card,entity,view){
   if(!card||!card._hass)return;
   if(view==='house'){rocHpOpen(card);return;} // 7.9.0: the house panel, from anywhere (the overview dock)
-  if(view==='check'||view==='log'){if(rocAdAllowed(card._hass,card._config))rocAdOpen(card,view);else console.warn('[room-overlay-card] heating '+view+': for admins only');return;}
+  if(view==='check'||view==='log'||view==='strategy'){if(rocAdAllowed(card._hass,card._config))rocAdOpen(card,view);else console.warn('[room-overlay-card] heating '+view+': for admins only');return;}
   const rooms=rocHpRooms(card._config,rocFpCfgAny(card._config,card._roomIdx));
   if(!entity&&rooms.length)entity=rooms[0].entity;
   if(!entity)return;

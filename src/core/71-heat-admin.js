@@ -1,6 +1,8 @@
 // ---- Heating administration (7.5.0, HEATING_PLAN.md decision 8) -----------------------------------
 // For admins only (hass.user.is_admin; heating.admin: false hides it): a sheet over the card with
 // two tabs, opened from the house panel's footer or the `heating` action with view: check | log.
+//   8.0.0-beta.2: a third tab in front, Strategy — is the heater's flow temperature right
+//     (73-heat-strategy.js, HEATING_STRATEGY_PLAN.md); view: strategy.
 //   Settings check — what Versatile Thermostat reports about every room: regulation (auto-TPI),
 //     sensors, safety / heating failure detection / window, the house; then a list of findings
 //     (warnings first) worked out from the same attributes.
@@ -410,22 +412,30 @@ function rocAdOpen(card,tab){
   const lang=rocHcLang(card._hass),T=function(k,v){return rocHcEsc(rocAdT(lang,k,v));};
   const bd=document.createElement('div');bd.className='roc-ad-bd';bd.addEventListener('click',function(){rocAdClose(card);});
   const el=document.createElement('div');el.className='roc-ad';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label',rocAdT(lang,'title'));
-  el.innerHTML='<style>'+ROC_AD_CSS+'</style><div class="ad-hd"><h3>'+T('title')+'</h3><div class="ad-tabs" role="tablist"><button data-ad="tab" data-v="check" role="tab"></button><button data-ad="tab" data-v="log" role="tab">'+T('t_log')+'</button></div>'
+  el.innerHTML='<style>'+ROC_AD_CSS+ROC_ST_CSS+'</style><div class="ad-hd"><h3>'+T('title')+'</h3><div class="ad-tabs" role="tablist"><button data-ad="tab" data-v="strategy" role="tab">'+rocHcEsc(rocStT(lang,'t_strat'))+'</button><button data-ad="tab" data-v="check" role="tab"></button><button data-ad="tab" data-v="log" role="tab">'+T('t_log')+'</button></div>'
     +'<button class="ad-x" data-ad="close" aria-label="'+T('close')+'">×</button></div><div class="ad-bd" data-ad-bd></div>';
   el.addEventListener('click',function(e){
     const b=e.target.closest&&e.target.closest('[data-ad]');if(!b)return;
     const k=b.getAttribute('data-ad'),A=card._ad;if(!A)return;
     if(k==='close')rocAdClose(card);
-    else if(k==='tab'){A.tab=b.getAttribute('data-v');A.sig='';if(A.tab==='log'&&!A.log)rocHlLoad(card);rocAdUpdate(card);}
+    else if(k==='tab'){A.tab=b.getAttribute('data-v');A.sig='';if(A.tab==='log'&&!A.log)rocHlLoad(card);if(A.tab==='strategy'&&(!A.st||Date.now()-(A.st.at||0)>600000))rocStLoad(card);rocAdUpdate(card);}
+    // 8.0.0-beta.2: the heating strategy (73-heat-strategy.js)
+    else if(k==='st-reload')rocStLoad(card);
+    else if(k==='st-edit'){A.stEdit=true;A.stVal=null;A.sig='';rocAdUpdate(card);const i=A.el.querySelector('[data-st-in]');if(i)try{i.focus();i.select();}catch(_){}}
+    else if(k==='st-cancel'){A.stEdit=false;A.stVal=null;A.sig='';rocAdUpdate(card);}
+    else if(k==='st-save'){const i=A.el.querySelector('[data-st-in]');const v=i?parseFloat(String(i.value).replace(',','.')):NaN;if(isFinite(v))rocStSave(card,v);}
     else if(k==='filter'){A.filter=b.getAttribute('data-v');A.sig='';rocAdUpdate(card);}
     else if(k==='ev'){A.sel=b.getAttribute('data-v');A.detail=true;A.sig='';rocAdUpdate(card);rocHlPhases(card);}
     else if(k==='back'){A.detail=false;A.sig='';rocAdUpdate(card);}
     else if(k==='reload'){A.log=null;A.ph={};rocHlLoad(card);}
   });
+  el.addEventListener('input',function(e){if(e.target&&e.target.hasAttribute&&e.target.hasAttribute('data-st-in')&&card._ad)card._ad.stVal=e.target.value;});
+  el.addEventListener('keydown',function(e){if(e.key==='Enter'&&e.target&&e.target.hasAttribute&&e.target.hasAttribute('data-st-in')){const v=parseFloat(String(e.target.value).replace(',','.'));if(isFinite(v))rocStSave(card,v);}});
   rocPanelAttach(card,wrap,bd,el); // 7.9.3: pinned to the screen in portrait
-  card._ad={el:el,bd:bd,lang:lang,tab:tab==='log'?'log':'check',filter:'all',sel:'',detail:false,log:null,err:'',ph:{},sig:''};
+  card._ad={el:el,bd:bd,lang:lang,tab:tab==='log'?'log':(tab==='strategy'?'strategy':'check'),filter:'all',sel:'',detail:false,log:null,err:'',ph:{},sig:''};
   if(!card._adKey){card._adKey=function(e){if(e.key==='Escape'&&card._ad)rocAdClose(card);};document.addEventListener('keydown',card._adKey);}
   if(card._ad.tab==='log')rocHlLoad(card);
+  if(card._ad.tab==='strategy')rocStLoad(card);
   rocAdUpdate(card);
   const x=el.querySelector('[data-ad="close"]');if(x)try{x.focus();}catch(_){}
 }
@@ -479,7 +489,8 @@ function rocAdUpdate(card){
   const th=T('t_check')+(nw?'<b>'+nw+'</b>':'');if(tb.innerHTML!==th)tb.innerHTML=th;
   [].forEach.call(A.el.querySelectorAll('[data-ad="tab"]'),function(b){const on=b.getAttribute('data-v')===A.tab;b.classList.toggle('on',on);b.setAttribute('aria-selected',on?'true':'false');});
   let h='';
-  if(A.tab==='check'){
+  if(A.tab==='strategy')h=rocStHtml(card);
+  else if(A.tab==='check'){
     h='<div class="ad-cards">'+ck.cards.map(function(c){return'<div class="ad-card"><h4>'+rocHcEsc(c.title)+'</h4>'+c.rows.map(function(r){return'<div class="ad-row"><span>'+rocHcEsc(r.k)+'</span><b class="'+r.c+'">'+rocHcEsc(r.v)+'</b></div>';}).join('')+'</div>';}).join('')+'</div>'
       +'<div class="ad-lbl">'+T('findings')+'</div><div>'+ck.checks.map(function(c){return'<div class="ad-ck '+c.lvl+'"><i>'+c.icon+'</i><div><b>'+rocHcEsc(c.title)+'</b>'+(c.text?'<span>'+rocHcEsc(c.text)+'</span>':'')+'</div></div>';}).join('')+'</div>';
   }else h=rocHlHtml(card);

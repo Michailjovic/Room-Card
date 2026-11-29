@@ -994,6 +994,7 @@ class RocStudio{
       },
       rename:function(nid){self._propsRename(tg,nid);},
       rerender:function(){self._syncProps(true);},
+      panel:function(title,body,buttons){return self._panel(title,body,buttons);}, // 8.0.0-beta.2: the strategy's setup dialog
       focusNest:function(k){self._focusNest=k;},
     };
   }

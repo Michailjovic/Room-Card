@@ -1,5 +1,43 @@
 # Changelog
 
+## [8.0.0-beta.2] - 2026-11-29
+
+The heating strategy, first part (plan: [`HEATING_STRATEGY_PLAN.md`](HEATING_STRATEGY_PLAN.md)).
+Release notes: [`RELEASE_NOTES_v8.0.0-beta.2.md`](docs/releases/RELEASE_NOTES_v8.0.0-beta.2.md).
+No configuration change — the strategy is new and off until you set it up.
+
+### Added
+
+- **Heating administration › Strategy** (admins; `{action: heating, view: strategy}`, a button in
+  the house panel): is the heater's flow temperature right? One sentence — *raise it by 2 °C, from
+  35 to 37 °C* / *you can lower it* / *right* / *right, but on the edge* / *wait — evaluating* —
+  worked out from the **bottleneck**, the evaluated room that heats the largest **share of the
+  time the heating could run** (VTherm's power-percent sensor; time the central mode is `Stopped`
+  and time in safety mode do not count). A room below its target that did not use all the allowed
+  time gets *the water is not what limits it* — its thermostat still has reserve. Per-room bars with the 60 / 90 % marks, room vs target, the outdoor average,
+  the last change and the settle days.
+- **"I changed the heater"** — the new flow temperature goes into its helper and one event into
+  the **journal**, a Home Assistant Local Calendar shared by every copy of the card (the card's
+  data after `roc-heating:` in the description).
+- **Studio › Heating › Strategy › Use the heating strategy** — one dialog asks for the flow
+  temperature now (or a smart heater's own entity) and creates the journal calendar (Local
+  Calendar config flow) and the flow helper (`input_number`, 20–60 °C) itself, named in the user's
+  language, then writes the baseline. What already exists is found and used again.
+- Config: `heating.strategy` — `flow`, `journal`, `outdoor`, `blocked`, `rooms` (roles: evaluated /
+  passive / excluded), `lower_below`, `ideal_to`, `raise_above`, `tolerance`, `settle_days`,
+  `step_lower`, `step_raise`; the `heating` action's `view: strategy`.
+- Strings in English and Czech; plural forms through `Intl.PluralRules`.
+
+### Tests
+
+- `tests/heat.test.js`: the verdict on the author's real data (the bedroom heats 100 % of the
+  allowed time, 0.4 °C short → *raise*; its last three days, polluted by safety mode → *the water
+  is not what limits it*), every verdict branch, safety-mode time left out, the allowed-time arithmetic, the
+  journal format, the tab end to end (history + calendar read, saving writes the helper and the
+  event).
+- `tests/studio.test.js`: the one-click setup creates the calendar and the helper, writes the
+  baseline and fills `heating.strategy`; a second run creates nothing twice.
+
 ## [8.0.0-beta.1] - 2026-11-29
 
 The first beta of **8.0.0** — everything since 7.0.0 (7.1.0 – 7.9.3 below) as one release: floor

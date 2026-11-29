@@ -23,7 +23,7 @@ every room. Every element type also accepts its own keys under `portrait:` / `la
 - **Navigation:** [`nav`](#t-nav) · [`navMini`](#t-navmini) · [`navChip`](#t-navchip)
 - **Sections (cockpit tiles):** [`section`](#t-section) · [`tile`](#t-tile) · [`quick`](#t-quick) · [`tileOverlay`](#t-tileoverlay)
 - **Overview page:** [`overview`](#t-overview) · [`ovSignals`](#t-ovsignals) · [`ovHeader`](#t-ovheader) · [`ovHeaderItem`](#t-ovheaderitem) · [`ovPill`](#t-ovpill) · [`ovSide`](#t-ovside) · [`ovSideCard`](#t-ovsidecard) · [`ovGrid`](#t-ovgrid) · [`ovDock`](#t-ovdock) · [`overviewTile`](#t-overviewtile) · [`ovChip`](#t-ovchip)
-- **Heating controller:** [`heating`](#t-heating) · [`hcRoom`](#t-hcroom) · [`hcTariff`](#t-hctariff) · [`hcSupply`](#t-hcsupply) · [`hcLog`](#t-hclog) · [`hcEnt`](#t-hcent)
+- **Heating controller:** [`heating`](#t-heating) · [`hcRoom`](#t-hcroom) · [`hcTariff`](#t-hctariff) · [`hcSupply`](#t-hcsupply) · [`hcLog`](#t-hclog) · [`hcEnt`](#t-hcent) · [`hcStrategy`](#t-hcstrategy) · [`hcBlocked`](#t-hcblocked) · [`hcStratRoom`](#t-hcstratroom)
 - **Floor plan page:** [`floorplan`](#t-floorplan) · [`fpRoom`](#t-fproom) · [`fpLight`](#t-fplight) · [`fpOpening`](#t-fpopening) · [`fpItem`](#t-fpitem) · [`fpVacuum`](#t-fpvacuum) · [`fpTransform`](#t-fptransform) · [`fpHeating`](#t-fpheating) · [`fpPass`](#t-fppass) · [`fpLayers`](#t-fplayers) · [`fpEntity`](#t-fpentity) · [`fpBackground`](#t-fpbackground) · [`fpThemeBy`](#t-fpthemeby) · [`fpWall`](#t-fpwall) · [`fpSource`](#t-fpsource) · [`fpTrace`](#t-fptrace)
 
 ## Card and rooms
@@ -263,7 +263,7 @@ With `action: fire-dom-event` the other keys are passed through unchecked. Guide
 | `room` | string **or** number |  |  |
 | `entities` | list of string |  | since 7.4.0 |
 | `name` | string |  | since 7.4.0 |
-| `view` | `controller` · `simple` · `check` · `log` · `house` |  | since 7.5.0 |
+| `view` | `controller` · `simple` · `check` · `log` · `house` · `strategy` |  | since 7.5.0 |
 | `section` | string |  |  |
 | `group` | string |  |  |
 | `confirmation` | boolean **or** object |  |  |
@@ -1253,6 +1253,7 @@ Guide: [HEATING.md](HEATING.md).
 | `away` | boolean | `true` | since 7.5.0 |
 | `admin` | boolean | `true` | since 7.5.0 |
 | `log` | [`hcLog`](#t-hclog) |  | since 7.5.0 |
+| `strategy` | [`hcStrategy`](#t-hcstrategy) |  | since 8.0.0 |
 
 <a id="t-hcroom"></a>
 
@@ -1319,6 +1320,49 @@ A bare `entity` string is accepted as the short form (`- light.kitchen`). Guide:
 | Key | Type | Default | Notes |
 |---|---|---|---|
 | `entity` | entity id |  |  |
+
+<a id="t-hcstrategy"></a>
+
+### `heating.strategy` — is the heater's flow temperature right (8.0.0, admins) — `hcStrategy`
+
+Guide: [HEATING.md](HEATING.md#strategy).
+
+| Key | Type | Default | Notes |
+|---|---|---|---|
+| `flow` | entity id |  |  |
+| `journal` | entity id |  |  |
+| `outdoor` | entity id |  |  |
+| `blocked` | entity id **or** boolean **or** [`hcBlocked`](#t-hcblocked) |  |  |
+| `rooms` | list of [`hcStratRoom`](#t-hcstratroom) |  |  |
+| `lower_below` | number | `60` |  |
+| `ideal_to` | number | `90` |  |
+| `raise_above` | number | `95` |  |
+| `tolerance` | number | `0.3` |  |
+| `settle_days` | number | `3` |  |
+| `step_lower` | number | `1` |  |
+| `step_raise` | number | `2` |  |
+
+<a id="t-hcblocked"></a>
+
+### `heating.strategy.blocked` — when the heating may not run — `hcBlocked`
+
+A bare `entity` string is accepted as the short form (`- light.kitchen`). Guide: [HEATING.md](HEATING.md#strategy).
+
+| Key | Type | Default | Notes |
+|---|---|---|---|
+| `entity` | entity id |  |  |
+| `state` | string | `"Stopped"` |  |
+
+<a id="t-hcstratroom"></a>
+
+### A room's role in the strategy (`heating.strategy.rooms` item) — `hcStratRoom`
+
+A bare `climate` string is accepted as the short form (`- light.kitchen`). Guide: [HEATING.md](HEATING.md#strategy).
+
+| Key | Type | Default | Notes |
+|---|---|---|---|
+| `climate` | entity id |  |  |
+| `role` | `evaluated` · `passive` · `excluded` | `"evaluated"` |  |
 
 ## Floor plan page
 

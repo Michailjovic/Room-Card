@@ -262,6 +262,91 @@ const CFG={type:'custom:room-overlay-card',base_image:'/x.png',heating:{quick:[2
     e2._execAct({action:'heating',entity:'climate.bed',view:'controller'});await sleep(10);
     t('view: controller wins over heating.simple',!HS()&&!!e2.shadowRoot.querySelector('.roc-hc'));
   }
+  // ---- the heating strategy (8.0.0-beta.2, HEATING_STRATEGY_PLAN.md)
+  {
+    const C=pure('rocStCfg'),K=pure('rocStCompute'),X=pure('rocStText'),PL=pure('rocStPl'),PA=pure('rocStParse');
+    const H0={states:{'select.central_mode':{state:'Heat only',attributes:{options:['Auto','Stopped','Heat only']}}},entities:{}};
+    const SC={heating:{rooms:[{climate:'climate.liv',name:'Obývák'},{climate:'climate.bed',name:'Ložnice'},{climate:'climate.kit',name:'Kuchyň'}],
+      strategy:{flow:'input_number.flow',journal:'calendar.j',blocked:'select.central_mode',rooms:[{climate:'climate.kit',role:'passive'}]}}};
+    const cfg=C(H0,SC);
+    t('strategy: no heating.strategy → not set up',C(H0,{heating:{}})===null);
+    t('strategy: defaults 60 / 90 / 95 %, 0.3 °C, 3 days, steps 1 / 2; roles; the blocked state',cfg.lower===0.6&&cfg.ideal===0.9&&cfg.raise===0.95&&cfg.tol===0.3&&cfg.settle===3&&cfg.stepL===1&&cfg.stepR===2
+      &&cfg.rooms.map(r=>r.role).join()==='evaluated,evaluated,passive'&&cfg.blocked.entity==='select.central_mode'&&cfg.blocked.state==='Stopped');
+    const now=Date.UTC(2026,10,29,6,30),H=3600000,D=24*H;
+    // the author's flat on 2026-11-29: the tariff block takes 2.4 h a day here, the bedroom heats all the allowed time and is 0.4 °C short
+    const bl=[];for(let d=3;d>=0;d--){const b=now-d*D;bl.push([b-10*H,'Heat only'],[b-8*H,'Stopped'],[b-7*H,'Heat only'],[b-3*H,'Stopped'],[b-1.6*H,'Heat only']);}
+    const pw=v=>bl.map(p=>[p[0],p[1]==='Stopped'?0:v]); // VTherm is off while the central mode stops it
+    const rooms=(bed,liv,bedT)=>[
+      {entity:'climate.liv',name:'Obývák',role:'evaluated',target:23,cur:23.1,power:pw(liv),ema:[[now-4*D,23.1]]},
+      {entity:'climate.bed',name:'Ložnice',role:'evaluated',target:22,cur:bedT,power:pw(bed),ema:[[now-4*D,bedT]]},
+      {entity:'climate.kit',name:'Kuchyň',role:'passive',target:19,cur:21.3,power:pw(0),ema:[[now-4*D,21.3]]}];
+    const base=[{t:now-10*D,type:'heater',flow:35}];
+    const run=(rs,j,b)=>K({now:now,cfg:cfg,rooms:rs,blocked:b||bl,outdoor:[[now-4*D,-5]],journal:j||base,flow:{v:35}});
+    const R=run(rooms(100,47,21.6));
+    const bed=R.rooms.find(r=>r.entity==='climate.bed'),liv=R.rooms.find(r=>r.entity==='climate.liv');
+    t('strategy: only the allowed time counts — the bedroom heats 100 % of it, the living room 47 %',Math.abs(bed.duty-1)<1e-9&&Math.abs(liv.duty-0.47)<1e-9&&Math.abs(R.allowedH-64.8)<1e-6);
+    t('strategy: the author\'s data → raise; the bedroom is the bottleneck (the passive kitchen never is)',R.kind==='raise'&&R.bott==='climate.bed');
+    const tx=X('cs',R,cfg);
+    t('strategy: the sentence in Czech, with the flow temperature from → to',tx.title==='Zvyš výstupní teplotu'&&tx.action==='Zvyš ji o 2,0 °C — z 35 na 37 °C.'&&/Ložnice topila 100 %/.test(tx.text)&&/0,4 °C pod cílem/.test(tx.text));
+    t('strategy: …and in English',X('en',R,cfg).action==='Raise it by 2.0 °C — from 35 to 37 °C.');
+    t('strategy: every room holds its target, the bottleneck heats under 60 % → lower',run(rooms(52,40,22)).kind==='lower'&&X('cs',run(rooms(52,40,22)),cfg).action==='Sniž ji o 1,0 °C — z 35 na 34 °C.');
+    t('strategy: 60–90 % and holding → right; above 90 % and holding → on the edge',run(rooms(75,40,22)).kind==='hold'&&run(rooms(93,40,22)).kind==='edge');
+    t('strategy: 100 % but holding its target → on the edge, not raise',run(rooms(100,40,21.8)).kind==='edge');
+    t('strategy: a heater change a day ago → wait (settle) whatever the numbers say',run(rooms(100,47,21.6),base.concat([{t:now-D,type:'heater',flow:37}])).kind==='settle');
+    const sR=run(rooms(100,47,21.6),base.concat([{t:now-D,type:'heater',flow:37}]));
+    t('strategy: the settle verdict names the day the verdict comes',/verdikt bude/.test(X('cs',sR,cfg).text)&&sR.settleEnd===now+2*D);
+    const sh=run(rooms(76,27,21.44));
+    t('strategy: a room below target that did not use all the allowed time → the water is not the limit (real data, 26.–29. 11.)',sh.kind==='short'&&sh.short==='climate.bed'
+      &&/Ložnice je 0,6 °C pod cílem, ale topila jen 76 %/.test(X('cs',sh,cfg).text)&&X('cs',sh,cfg).action==='Nic neměň.');
+    const rs2=rooms(100,47,21.6);rs2[1].power=bl.concat([[now-D,'Heat only']]).sort((x,y)=>x[0]-y[0]).map(p=>[p[0],p[1]==='Stopped'?0:(p[0]<now-D?25:100)]);rs2[1].safety=[[now-4*D,'on'],[now-D,'off']];
+    const R2=run(rs2),b2=R2.rooms.find(r=>r.entity==='climate.bed');
+    t('strategy: time in safety mode (a fixed 25 %) is left out of the room\'s share',Math.abs(b2.duty-1)<1e-9&&R2.kind==='raise');
+    t('strategy: the setup\'s baseline starts no wait',run(rooms(100,47,21.6),[{t:now-3600000,type:'heater',flow:35,baseline:true}]).kind==='raise');
+    t('strategy: less than half a day allowed → not enough data',run(rooms(100,47,21.6),base,[[now-4*D,'Stopped'],[now-5*H,'Heat only']]).kind==='nodata');
+    t('strategy: plural forms (1 den / 2 dny / 5 dní, 1 day / 2 days)',PL('cs','day',1)==='1 den'&&PL('cs','day',2)==='2 dny'&&PL('cs','day',5)==='5 dní'&&PL('en','day',1)==='1 day'&&PL('en','day',2)==='2 days');
+    const pe=PA({start:'2026-11-29T07:50:00+01:00',summary:'Kotel',description:'roc-heating:{"v":1,"type":"heater","flow":35}'});
+    t('strategy: a journal event is read; someone else\'s event is ignored',pe&&pe.type==='heater'&&pe.flow===35&&pe.t===Date.parse('2026-11-29T07:50:00+01:00')&&PA({start:'2026-11-29',description:'party'})===null);
+    const ev=pure('rocStEvent')('heater',{flow:37},'Kotel · výstup 37 °C',new w.Date(2026,10,29,8,5).getTime());
+    t('strategy: a journal event is written with the prefix and local times',ev.description==='roc-heating:{"v":1,"type":"heater","flow":37}'&&ev.start_date_time==='2026-11-29 08:05:00'&&ev.end_date_time==='2026-11-29 08:06:00');
+  }
+  // ---- the Strategy tab in the administration
+  {
+    const n=Date.now()/1000,calls2=[];
+    const st={'climate.bed':{state:'heat',attributes:{current_temperature:21.6,temperature:22,friendly_name:'Bed',specific_states:{ext_current_temperature:-5}}},
+      'climate.liv':{state:'heat',attributes:{current_temperature:23.1,temperature:23,friendly_name:'Liv',specific_states:{}}},
+      'select.central_mode':{state:'Heat only',attributes:{options:['Auto','Stopped','Heat only']}},
+      'input_number.flow':{state:'35.0',attributes:{}},'calendar.j':{state:'off',attributes:{}}};
+    const ent={'climate.bed':{device_id:'b'},'sensor.bed_power_percent':{device_id:'b'},'sensor.bed_ema_temperature':{device_id:'b'},
+      'climate.liv':{device_id:'l'},'sensor.liv_power_percent':{device_id:'l'},'sensor.liv_ema_temperature':{device_id:'l'}};
+    const hs={states:st,entities:ent,language:'cs',locale:{language:'cs'},user:{name:'x',is_admin:true},themes:{darkMode:true},
+      callService(d,s,data){calls2.push([d,s,data]);return Promise.resolve();},
+      callWS(m){calls2.push(['ws',m.type,m]);
+        if(m.type==='history/history_during_period')return Promise.resolve({'sensor.bed_power_percent':[{s:'100',lu:n-4*86400}],'sensor.liv_power_percent':[{s:'47',lu:n-4*86400}],
+          'sensor.bed_ema_temperature':[{s:'21.6',lu:n-4*86400}],'sensor.liv_ema_temperature':[{s:'23.1',lu:n-4*86400}],'select.central_mode':[{s:'Heat only',lu:n-4*86400}]});
+        if(m.type==='call_service')return Promise.resolve({response:{'calendar.j':{events:[{start:new w.Date((n-10*86400)*1000).toISOString(),summary:'Kotel',description:'roc-heating:{"v":1,"type":"heater","flow":35}'}]}}});
+        return Promise.resolve({});}};
+    const SCFG={type:'custom:room-overlay-card',base_image:'/x.png',heating:{rooms:[{climate:'climate.bed',name:'Ložnice'},{climate:'climate.liv',name:'Obývák'}],strategy:{flow:'input_number.flow',journal:'calendar.j',blocked:'select.central_mode'}}};
+    const e3=w.document.createElement('room-overlay-card');e3.setConfig(JSON.parse(JSON.stringify(SCFG)));e3.hass=hs;w.document.body.appendChild(e3);await sleep(30);
+    e3._execAct({action:'heating',view:'strategy'});await sleep(40);
+    const AD=()=>e3.shadowRoot.querySelector('.roc-ad');
+    t('view: strategy opens the administration on the Strategy tab',!!AD()&&AD().querySelector('[data-v="strategy"]').classList.contains('on'));
+    t('the tab reads the power-percent and EMA sensors of the same device and the journal calendar',calls2.some(c=>c[1]==='history/history_during_period'&&c[2].entity_ids.indexOf('sensor.bed_power_percent')>=0&&c[2].entity_ids.indexOf('select.central_mode')>=0)
+      &&calls2.some(c=>c[1]==='call_service'&&c[2].domain==='calendar'&&c[2].service==='get_events'&&c[2].return_response===true));
+    const V=AD().querySelector('.st-v');
+    t('the verdict: raise, with the bedroom as the bottleneck and the flow 35 °C',!!V&&V.classList.contains('raise')&&/Zvyš ji o 2,0 °C — z 35 na 37 °C/.test(V.textContent)&&/35 °C/.test(AD().querySelector('.st-fl b').textContent)
+      &&AD().querySelectorAll('.st-r').length===2&&/úzké hrdlo/.test(AD().querySelector('.st-r').textContent));
+    AD().querySelector('[data-ad="st-edit"]').click();await sleep(5);
+    const inp=AD().querySelector('[data-st-in]');
+    t('"I changed the heater" asks for the new flow temperature',!!inp&&inp.value==='35');
+    inp.value='37';inp.dispatchEvent(new w.Event('input',{bubbles:true}));calls2.length=0;
+    AD().querySelector('[data-ad="st-save"]').click();await sleep(10);
+    const sv=calls2.find(c=>c[0]==='input_number'),ce=calls2.find(c=>c[0]==='calendar');
+    t('…saving sets the helper and writes one journal event',!!sv&&sv[1]==='set_value'&&sv[2].value===37&&sv[2].entity_id==='input_number.flow'
+      &&!!ce&&ce[1]==='create_event'&&ce[2].entity_id==='calendar.j'&&ce[2].summary==='Kotel · výstup 37 °C'&&ce[2].description==='roc-heating:{"v":1,"type":"heater","flow":37}');
+    const e4=w.document.createElement('room-overlay-card');e4.setConfig({type:'custom:room-overlay-card',base_image:'/x.png',heating:{rooms:[{climate:'climate.bed'}]}});e4.hass=hs;w.document.body.appendChild(e4);await sleep(20);
+    e4._execAct({action:'heating',view:'strategy'});await sleep(10);
+    t('without heating.strategy the tab says where to set it up',/Použít strategii topení/.test(e4.shadowRoot.querySelector('.roc-ad .ad-bd').textContent));
+  }
   console.log(fails?'\n'+fails+' FAILED':'\nall heating controller tests passed');
   process.exit(fails?1:0);
 })().catch(e=>{console.error(e);process.exit(1);});
