@@ -28,6 +28,15 @@ const ROC_AD_STR={
     w_learn:'{r}: auto-TPI learning stands still',w_learn_x:'The loop runs at full power ({s}); such cycles do not count. It moves on once the room gets close to its target.',
     w_learn0:'{r}: auto-TPI learning stands still',w_learn0_x:'The loop stays closed (target {t} °C, the room {c} °C); cycles without heating do not count. It moves on once the room needs heat.',
     w_hf:'{r}: heating failure detection is off',w_hf_x:'For floor heating turn it on with a delay of 2–3 h — it also catches a heater that dropped out.',
+    i_hf:'{r}: heating failure detection off on purpose',i_hf_x:'heating.failure_detection: false — a stopped heater is not reported.',
+    spi_boot:'SmartPI · learning {p} % · on/off',spi_wait:'SmartPI · waiting for a first response · on/off',spi_pulse:'SmartPI · measurement pulses',spi_cal:'SmartPI · calibration',
+    spi_learn:'SmartPI · learning the room',spi_ok:'SmartPI · learned',spi_deg:'SmartPI · model unreliable',spi_none:'SmartPI · no diagnostics',spi_off:'learning off',spi_dt:'dead time {d}',
+    i_spi:'{r}: SmartPI is still learning',i_spi_x:'Until it has a model of the room it heats on / off (hysteresis).',
+    w_spi_off:'{r}: SmartPI learning is off',w_spi_off_x:'It stays with the model it has.',
+    i_spi_blk:'{r}: SmartPI learning paused',i_spi_blk_x:'Reason: {b}.',spi_b_unav:'heating unavailable',spi_b_dist:'a disturbance',spi_b_paused:'paused by hand',
+    w_spi_deg:'{r}: SmartPI model unreliable',w_spi_deg_x:'Its history is full but the time constant of the room is not reliable.',
+    w_boil0:'The heater draws no current',w_boil0_x:'VTherm has called it for {d}, its phases have been near 0 A for {m}. Check its breaker.',
+    open_ha:'Open in Home Assistant:',
     a_hf:'{r}: heating failure',a_hf_x:'The room did not warm up although it heated. Check the heater, the pump and the loop\'s valve.',
     w_sf:'{r}: no safety mode',w_sf_x:'Without it a silent sensor leaves the loop as it was.',
     a_sf:'{r}: running in safety mode',a_sf_x:'The thermometer is silent; the loop runs at {p} % until it reports again.',
@@ -61,6 +70,15 @@ const ROC_AD_STR={
     w_learn:'{r}: učení auto-TPI stojí',w_learn_x:'Okruh jede na plný výkon ({s}); takové cykly se nepočítají. Pohne se, až se místnost přiblíží k cíli.',
     w_learn0:'{r}: učení auto-TPI stojí',w_learn0_x:'Okruh zůstává zavřený (cíl {t} °C, v místnosti {c} °C); cykly bez topení se nepočítají. Pohne se, až bude místnost potřebovat teplo.',
     w_hf:'{r}: detekce poruchy topení je vypnutá',w_hf_x:'Pro podlahovku zapnout se zpožděním 2–3 h – chytí i vypadlý kotel.',
+    i_hf:'{r}: detekce poruchy topení vědomě vypnutá',i_hf_x:'heating.failure_detection: false – vypadlý kotel se nehlásí.',
+    spi_boot:'SmartPI · učí se {p} % · zap/vyp',spi_wait:'SmartPI · čeká na první odezvu · zap/vyp',spi_pulse:'SmartPI · měřicí pulzy',spi_cal:'SmartPI · kalibrace',
+    spi_learn:'SmartPI · učí se místnost',spi_ok:'SmartPI · naučeno',spi_deg:'SmartPI · model nespolehlivý',spi_none:'SmartPI · bez diagnostiky',spi_off:'učení vypnuté',spi_dt:'mrtvá doba {d}',
+    i_spi:'{r}: SmartPI se teprve učí',i_spi_x:'Dokud nemá model místnosti, topí jen zap/vyp (hystereze).',
+    w_spi_off:'{r}: učení SmartPI je vypnuté',w_spi_off_x:'Zůstane u modelu, který má.',
+    i_spi_blk:'{r}: učení SmartPI pozastaveno',i_spi_blk_x:'Důvod: {b}.',spi_b_unav:'topení nedostupné',spi_b_dist:'rušení',spi_b_paused:'pozastaveno ručně',
+    w_spi_deg:'{r}: model SmartPI je nespolehlivý',w_spi_deg_x:'Historie je plná, ale časová konstanta místnosti není spolehlivá.',
+    w_boil0:'Kotel nebere proud',w_boil0_x:'VTherm ho volá {d} a jeho fáze mají už {m} skoro 0 A. Zkontroluj jistič kotle.',
+    open_ha:'Otevřít v Home Assistantu:',
     a_hf:'{r}: porucha topení',a_hf_x:'Místnost se neohřála, přestože topila. Zkontroluj kotel, čerpadlo a ventil okruhu.',
     w_sf:'{r}: chybí nouzový režim',w_sf_x:'Bez něj nechá umlklé čidlo okruh tak, jak byl.',
     a_sf:'{r}: běží nouzový režim',a_sf_x:'Teploměr mlčí; okruh jede na {p} %, dokud se znovu neozve.',
@@ -107,7 +125,18 @@ function rocAdAgo(lang,ms,now){
 function rocAdDur(lang,min){return min>0?rocHcDur(lang,min):rocHcT(lang,'min',{n:0});}
 // One room's VTherm facts the check needs (pure). auto_tpi_learning sits in specific_states on
 // VTherm 10.6, at the top on older ones.
-function rocAdRoom(st,now){
+// 8.0.0-beta.6: SmartPI (VTherm's regulation plugin) — its diagnostics sensor (state: bootstrap_hysteresis /
+// calibration / stable / learning_pulses; live.learning.stage: bootstrap / measurement pulses / learning / monitoring /
+// degraded), named by the thermostat's specific_states.regulation_diagnostics
+function rocAdSpi(ds){
+  if(!ds)return{diag:false};
+  const o=function(v){return v&&typeof v==='object'?v:{};};
+  const lv=o(o(ds.attributes).live),le=o(lv.learning),md=o(lv.model);
+  const dt=rocHcNum(md.deadtime_heat_s);
+  return{diag:true,state:String(ds.state||''),stage:String(le.stage||''),on:le.enabled!==false,block:le.block_reason?String(le.block_reason):'',
+    prog:rocHcNum(le.bootstrap_progress_percent),wait:/^step1/.test(String(le.bootstrap_status||'')),dt:md.deadtime_heat_reliable===true&&dt>0?dt/60:NaN};
+}
+function rocAdRoom(st,now,S){
   const a=(st&&st.attributes)||{},ss=a.specific_states&&typeof a.specific_states==='object'?a.specific_states:{};
   const cf=a.configuration&&typeof a.configuration==='object'?a.configuration:{};
   const o=function(v){return v&&typeof v==='object'?v:{};};
@@ -115,7 +144,8 @@ function rocAdRoom(st,now){
   const at=o(ss.auto_tpi_learning&&typeof ss.auto_tpi_learning==='object'?ss.auto_tpi_learning:a.auto_tpi_learning);
   const pt=o(a.preset_temperatures);
   const lt=Date.parse(ss.last_temperature_datetime||'');
-  return{vt:!!a.specific_states,cur:rocHcNum(a.current_temperature),target:rocHcNum(a.temperature),pw:rocHcNum(a.power_percent),
+  const spi=cf.proportional_function==='smartpi'?rocAdSpi(S&&ss.regulation_diagnostics?S[ss.regulation_diagnostics]:null):null;
+  return{vt:!!a.specific_states,spi:spi,cur:rocHcNum(a.current_temperature),target:rocHcNum(a.temperature),pw:rocHcNum(a.power_percent),
     cycle:rocHcNum(cf.cycle_min),central:cf.is_controlled_by_central_mode,
     tpiOn:ss.auto_tpi_state==='on'||at.autolearn_enabled===true,ci:rocHcNum(at.coeff_indoor_heat),co:rocHcNum(at.coeff_outdoor_heat),cycles:rocHcNum(at.total_cycles),
     learnFrom:Date.parse(at.learning_start_date||''),learn:String(at.last_learning_status||''),ti:rocHcNum(sw.tpi_coef_int),te:rocHcNum(sw.tpi_coef_ext),
@@ -128,12 +158,15 @@ function rocAdRoom(st,now){
     presets:['frost','eco','comfort','boost'].map(function(k){return rocHcNum(pt[k+'_temp']);}),now:now||Date.now()};
 }
 // The settings check (pure): cards of facts and the findings, alert > warn > ok > info.
+const ROC_AD_IDLE_MIN=45,ROC_AD_IDLE_A=0.3;
 function rocAdCheck(hass,cAll,lang,now){
   now=now||Date.now();
   const S=(hass&&hass.states)||{},rooms=rocHpRooms(cAll,null),house=rocHpHouse(hass,cAll),L=rocAdLog(cAll);
   const T=function(k,v){return rocAdT(lang,k,v);},F=function(v,d){return rocHcFmt(lang,v,d);};
-  const R=rooms.map(function(r){return{name:rocHpName(hass,r),entity:r.entity,f:rocAdRoom(S[r.entity],now),st:S[r.entity]};});
+  const R=rooms.map(function(r){return{name:rocHpName(hass,r),entity:r.entity,f:rocAdRoom(S[r.entity],now,S),st:S[r.entity],dev:((hass&&hass.entities)||{})[r.entity]&&hass.entities[r.entity].device_id||''};});
   const V=R.filter(function(x){return x.f.vt;});
+  // 8.0.0-beta.6: heating.failure_detection: false — off on purpose: a note, not a warning
+  const hfNo=!!(cAll&&cAll.heating&&cAll.heating.failure_detection===false);
   const ok='ok',warn='warn',n='';
   const reg=[],sens=[],safe=[];
   R.forEach(function(x){
@@ -141,13 +174,17 @@ function rocAdCheck(hass,cAll,lang,now){
     if(!f.vt){reg.push({k:x.name,v:T('no_vt'),c:n});return;}
     if(f.tpiOn&&isFinite(f.ci))reg.push({k:x.name,v:isFinite(f.learnFrom)&&f.cycles<20?T('tpi_learn',{d:new Date(f.learnFrom).toLocaleDateString(lang,{day:'numeric',month:'numeric'}),n:f.cycles||0}):T('tpi_v',{i:F(f.ci,2),e:F(f.co,3),n:isFinite(f.cycles)?f.cycles:0}),c:/^power_out_of_range/.test(f.learn)?warn:n});
     else if(isFinite(f.ti))reg.push({k:x.name,v:T('tpi_fix',{i:F(f.ti,2),e:F(f.te,3)}),c:n});
+    else if(f.spi){
+      const q=f.spi,v=!q.diag?T('spi_none'):(q.state==='learning_pulses'||q.stage==='measurement pulses'?T('spi_pulse'):(q.state==='calibration'?T('spi_cal'):(q.stage==='bootstrap'?(q.wait?T('spi_wait'):T('spi_boot',{p:isFinite(q.prog)?Math.round(q.prog):0})):(q.stage==='learning'?T('spi_learn'):(q.stage==='monitoring'?T('spi_ok'):(q.stage==='degraded'?T('spi_deg'):'SmartPI'))))));
+      reg.push({k:x.name,v:[v].concat(q.diag&&!q.on?[T('spi_off')]:[],isFinite(q.dt)?[T('spi_dt',{d:rocAdDur(lang,Math.round(q.dt))})]:[]).join(' · '),c:q.diag&&(!q.on||q.stage==='degraded')?warn:n});
+    }
     const lim=(isFinite(f.sfDelay)&&f.sfDelay>0?f.sfDelay:60)*60000;
     sens.push({k:x.name,v:rocAdAgo(lang,f.tempAt,now),c:!isFinite(f.tempAt)?n:(now-f.tempAt>lim?warn:ok)});
     const p=[];
     p.push(f.sfOn?T('sf_on'):(f.sfCfg?T('sf_v',{d:isFinite(f.sfDelay)?f.sfDelay:'?',p:isFinite(f.sfPct)?Math.round(f.sfPct*100):'?'}):T('sf_none')));
     p.push(f.hfOn?T('hf_on'):(f.hfCfg?T('hf_v',{d:rocAdDur(lang,f.hfDelay)}):T('hf_none')));
     if(f.winCfg)p.push(T(f.winOpen?'win_open':'win'));
-    safe.push({k:x.name,v:p.join(' · '),c:f.sfOn||f.hfOn?'alert':(f.sfCfg&&f.hfCfg?ok:warn)});
+    safe.push({k:x.name,v:p.join(' · '),c:f.sfOn||f.hfOn?'alert':(f.sfCfg&&(f.hfCfg||hfNo)?ok:warn)});
   });
   // the cycle: the usual one, the rooms with another named
   const cy=V.filter(function(x){return isFinite(x.f.cycle);});
@@ -172,7 +209,7 @@ function rocAdCheck(hass,cAll,lang,now){
   const add=function(lvl,k,test,vals){
     const hit=V.filter(function(x){return test(x.f,x);});if(!hit.length)return false;
     const v=Object.assign({r:hit.map(function(x){return x.name;}).join(', ')},vals?vals(hit[0].f,hit[0]):{});
-    out.push({lvl:lvl,title:T(k,v),text:T(k+'_x',v)});return true;
+    out.push({lvl:lvl,title:T(k,v),text:T(k+'_x',v),links:hit.filter(function(x){return x.dev;}).map(function(x){return{name:x.name,dev:x.dev};})});return true;
   };
   const icon={alert:'!',warn:'!',ok:'✓',info:'i'};
   add('alert','a_hf',function(f){return f.hfOn;});
@@ -183,15 +220,31 @@ function rocAdCheck(hass,cAll,lang,now){
   const lp=function(f){const m=/^power_out_of_range\((\d+(?:\.\d+)?)%/.exec(f.learn);return m?+m[1]:NaN;};
   add('warn','w_learn',function(f){return f.tpiOn&&lp(f)>=50;},function(f){return{s:isFinite(f.target)?F(f.cur)+' → '+F(f.target)+' °C':'100 %'};});
   add('warn','w_learn0',function(f){return f.tpiOn&&lp(f)<50;},function(f){return{t:F(f.target),c:F(f.cur)};});
-  const hfOff=add('warn','w_hf',function(f){return f.hfCfg===false;});
+  const hfOff=add(hfNo?'info':'warn',hfNo?'i_hf':'w_hf',function(f){return f.hfCfg===false;});
   const sfOff=add('warn','w_sf',function(f){return f.sfCfg===false;});
   const cOff=house.mode?add('warn','w_central',function(f){return f.central===false;}):true;
   add('warn','w_under',function(f){return f.under.length>0;},function(f){return{e:f.under.join(', ')};});
+  add('warn','w_spi_off',function(f){return!!(f.spi&&f.spi.diag&&!f.spi.on);});
+  add('warn','w_spi_deg',function(f){return!!(f.spi&&f.spi.diag&&f.spi.on&&f.spi.stage==='degraded');});
+  // the heater called but drawing nothing (a tripped breaker): VTherm's central boiler on and every phase of
+  // heating.log.boiler_phases near 0 A, both unchanged for ROC_AD_IDLE_MIN (an electric heater idles on its own
+  // thermostat for a while — hence the long window)
+  const bS=house.boiler&&S[house.boiler];
+  if(bS&&bS.state==='on'&&L.boilerPhases.length){
+    const ph=L.boilerPhases.map(function(id){return S[id];});
+    const since=function(x){const t=Date.parse(x&&(x.last_changed||x.last_updated)||'');return isFinite(t)?(now-t)/60000:NaN;};
+    const pm=Math.min.apply(null,ph.map(since)),bm=since(bS);
+    if(ph.every(function(x){const v=x&&rocHcNum(x.state);return isFinite(v)&&Math.abs(v)<ROC_AD_IDLE_A;})&&pm>=ROC_AD_IDLE_MIN&&bm>=ROC_AD_IDLE_MIN)
+      out.push({lvl:warn,title:T('w_boil0'),text:T('w_boil0_x',{d:rocAdDur(lang,Math.round(bm)),m:rocAdDur(lang,Math.round(pm))})});
+  }
   if(V.length&&!hfOff&&V.every(function(x){return x.f.hfCfg;}))out.push({lvl:ok,title:T('o_hf'),text:T('o_hf_x',{d:rocAdDur(lang,V[0].f.hfDelay)})});
   if(V.length&&!sfOff&&V.every(function(x){return x.f.sfCfg;}))out.push({lvl:ok,title:T('o_sf'),text:T('o_sf_x',{d:isFinite(V[0].f.sfDelay)?V[0].f.sfDelay:'?',p:isFinite(V[0].f.sfPct)?Math.round(V[0].f.sfPct*100):'?'})});
   if(V.length&&!cOff&&V.every(function(x){return x.f.central===true;}))out.push({lvl:ok,title:T('o_central'),text:T('o_central_x')});
   if(V.length&&!old&&V.every(function(x){return isFinite(x.f.tempAt);}))out.push({lvl:ok,title:T('o_sens'),text:T('o_sens_x')});
   add('info','i_boost',function(f,x){return!rocHcBoost(hass,x.entity);});
+  const spiB={'heating unavailable':'spi_b_unav','disturbance':'spi_b_dist','paused':'spi_b_paused'};
+  add('info','i_spi',function(f){return!!(f.spi&&f.spi.diag&&f.spi.on&&!f.spi.block&&(f.spi.stage==='bootstrap'||f.spi.stage==='measurement pulses'));});
+  add('info','i_spi_blk',function(f){return!!(f.spi&&f.spi.diag&&f.spi.on&&f.spi.block);},function(f){return{b:spiB[f.spi.block]?T(spiB[f.spi.block]):f.spi.block};});
   add('info','i_win',function(f){return f.winCfg===false;});
   add('info','i_pow',function(f){return isFinite(f.devPow)&&f.devPow>0&&f.devPow<=0.05;},function(f){return{p:F(f.devPow,2)};});
   V.forEach(function(x){x.f.msgs.forEach(function(m){out.push({lvl:'info',title:T('i_msg',{r:x.name,m:m}),text:''});});});
@@ -393,6 +446,7 @@ const ROC_AD_CSS='.roc-ad-bd{position:absolute;inset:0;z-index:412;background:rg
   +'.ad-ck{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px solid rgba(255,255,255,.06)}.ad-ck i{flex:none;width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-style:normal;font-weight:700;font-size:13px}'
   +'.ad-ck.alert i{background:rgba(255,107,92,.2);color:#ff7a6c}.ad-ck.warn i{background:rgba(255,162,76,.18);color:#ffb877}.ad-ck.ok i{background:rgba(90,200,120,.18);color:#8fd9a6}.ad-ck.info i{background:rgba(255,255,255,.08);color:#9aa3ad}'
   +'.ad-ck b{display:block;font-weight:600}.ad-ck span{font-size:13px;color:var(--secondary-text-color,#9aa3ad)}'
+  +'.ad-lk{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px;font-size:12px;color:var(--secondary-text-color,#9aa3ad)}.ad-lk button{min-height:28px;border-radius:14px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.04);color:inherit;font:inherit;font-size:12px;padding:0 10px;cursor:pointer}'
   +'.hl-kpi{display:flex;gap:10px;flex-wrap:wrap}.hl-kpi div{flex:1 1 90px;border-radius:12px;background:rgba(255,255,255,.04);padding:8px 12px}.hl-kpi span{display:block;font-size:11px;color:var(--secondary-text-color,#9aa3ad)}.hl-kpi b{font-size:20px;font-weight:600;font-variant-numeric:tabular-nums}'
   +'.hl-f{display:flex;gap:6px;flex-wrap:wrap}.ad-chip{min-height:32px;padding:0 12px}.ad-chip small{opacity:.7;margin-left:4px}'
   +'.hl-main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:14px;align-items:start}.hl-main.one{grid-template-columns:minmax(0,1fr)}'
@@ -446,6 +500,7 @@ function rocAdOpen(card,tab){
     else if(k==='filter'){A.filter=b.getAttribute('data-v');A.sig='';rocAdUpdate(card);}
     else if(k==='ev'){A.sel=b.getAttribute('data-v');A.detail=true;A.sig='';rocAdUpdate(card);rocHlPhases(card);}
     else if(k==='back'){A.detail=false;A.sig='';rocAdUpdate(card);}
+    else if(k==='dev'){const id=b.getAttribute('data-v');rocAdClose(card);if(id&&typeof card._execAct==='function')card._execAct({action:'navigate',navigation_path:'/config/devices/device/'+encodeURIComponent(id)});}
     else if(k==='reload'){A.log=null;A.ph={};rocHlLoad(card);}
   });
   // 8.0.0-beta.3: the strategy's forms keep what was typed across re-renders; a loop picked shows its flowmeter
@@ -521,7 +576,7 @@ function rocAdUpdate(card){
   else if(A.tab==='analysis')h=rocAnHtml(card);
   else if(A.tab==='check'){
     h='<div class="ad-cards">'+ck.cards.map(function(c){return'<div class="ad-card"><h4>'+rocHcEsc(c.title)+'</h4>'+c.rows.map(function(r){return'<div class="ad-row"><span>'+rocHcEsc(r.k)+'</span><b class="'+r.c+'">'+rocHcEsc(r.v)+'</b></div>';}).join('')+'</div>';}).join('')+'</div>'
-      +'<div class="ad-lbl">'+T('findings')+'</div><div>'+ck.checks.map(function(c){return'<div class="ad-ck '+c.lvl+'"><i>'+c.icon+'</i><div><b>'+rocHcEsc(c.title)+'</b>'+(c.text?'<span>'+rocHcEsc(c.text)+'</span>':'')+'</div></div>';}).join('')+'</div>';
+      +'<div class="ad-lbl">'+T('findings')+'</div><div>'+ck.checks.map(function(c){return'<div class="ad-ck '+c.lvl+'"><i>'+c.icon+'</i><div><b>'+rocHcEsc(c.title)+'</b>'+(c.text?'<span>'+rocHcEsc(c.text)+'</span>':'')+(c.links&&c.links.length&&c.lvl!=='ok'?'<div class="ad-lk">'+T('open_ha')+c.links.map(function(l){return'<button data-ad="dev" data-v="'+rocHcEsc(l.dev)+'">'+rocHcEsc(l.name)+' ↗</button>';}).join('')+'</div>':'')+'</div></div>';}).join('')+'</div>';
   }else h=rocHlHtml(card);
   if(h!==A.sig){A.sig=h;A.el.querySelector('[data-ad-bd]').innerHTML=h;}
   if(A.tab==='log')rocHlPhases(card);

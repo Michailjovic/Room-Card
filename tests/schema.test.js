@@ -139,6 +139,8 @@ const HA_NAMES=new Set(['navigation_replace','browser_id','browser_mod','color_t
   // …the 24 h chart (7.4.1): VTherm's requested target and its safety preset
   'preset_mode','target_temperature',
   // …the settings check and the event log (7.5.0): VTherm's diagnostic attributes, the logbook's context
+  // 8.0.0-beta.6: SmartPI's diagnostics sensor and the VTherm keys that point to it
+  'proportional_function','regulation_diagnostics','block_reason','bootstrap_progress_percent','bootstrap_status','deadtime_heat_s','deadtime_heat_reliable',
   'auto_tpi_learning','auto_tpi_state','autolearn_enabled','coeff_indoor_heat','coeff_outdoor_heat','cycle_min','detection_delay_min','device_power','ext_current_temperature',
   'is_controlled_by_central_mode','is_heating_failure_detection_configured','is_safety_configured','is_window_configured','last_learning_status','last_temperature_datetime',
   'learning_start_date','power_manager','preset_temperatures','safety_default_on_percent','safety_delay_min','total_cycles','tpi_coef_ext','tpi_coef_int',

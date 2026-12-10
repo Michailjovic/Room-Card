@@ -49,7 +49,7 @@
  */
 (function(){
 'use strict';
-const ROC_STUDIO_VERSION='8.0.0-beta.5';
+const ROC_STUDIO_VERSION='8.0.0-beta.6';
 // The schema registry (src/schema/roc-schema.js) is bundled here for the validation status. Its
 // UMD footer exports to `module.exports` when `module` exists — this wrapper provides one, so the
 // registry stays private to the studio instead of becoming window globals.
@@ -161,6 +161,8 @@ const S={
     // 7.5.0: the quick mode (B) and the administration (admins only: settings check, event log)
     simple:{t:'enum:never|phone|always',d:'never',since:'7.5.0'},normal:{t:'num',d:21.5,since:'7.5.0'},guard:{t:'num',d:16,since:'7.5.0'},away:{t:'bool',d:true,since:'7.5.0'},
     admin:{t:'bool',d:true,since:'7.5.0'},log:{t:'obj:hcLog',since:'7.5.0'},
+    // 8.0.0-beta.6: false = VTherm's heating failure detection is off on purpose — the check notes it, does not warn
+    failure_detection:{t:'bool',d:true,since:'8.0.0'},
     // 8.0.0: the heating strategy — is the heater's flow temperature right (HEATING_STRATEGY_PLAN.md)
     strategy:{t:'obj:hcStrategy',since:'8.0.0'}}},
   hcStrategy:{keys:{flow:{t:'entity'},journal:{t:'entity'},outdoor:{t:'entity'},blocked:{t:'entity|bool|obj:hcBlocked'},rooms:{t:'list:hcStratRoom'},
@@ -917,6 +919,7 @@ en:{
   'heating.simple':'Quick mode (B)|never · on phones (under 600 px) · always','heating.normal':'Usual temperature (°C)|The quick mode\'s "usual"',
   'heating.guard':'Guarding temperature (°C)|"No heating, only guarding"','heating.away':'"We are leaving" button|Frost protection for the whole home',
   'heating.admin':'Administration|Settings check and event log for admins','heating.log':'Event log',
+  'heating.failure_detection':'Heating failure detection|Off = VTherm\'s detection is off on purpose; the settings check only notes it',
   'hcRoom.climate':'Thermostat','hcRoom.normal':'Usual temperature (°C)',
   'heating.strategy':'Heating strategy|Is the heater\'s flow temperature right — the verdict is in the administration',
   'hcStrategy.flow':'Flow temperature|A helper you set by hand, or the heater\'s own sensor','hcStrategy.journal':'Journal|A local calendar: every change of the heater',
@@ -1029,8 +1032,9 @@ cs:{
   'heating.supply':'Hlavní přívod|Senzory v panelu domu, každý na řádku','heating.simple':'Rychlý režim (B)|never nikdy · phone na telefonu (pod 600 px) · always vždy',
   'heating.normal':'Obvyklá teplota (°C)|„Obvyklá“ v rychlém režimu','heating.guard':'Temperování (°C)|„Netopit, jen hlídat“',
   'heating.away':'Tlačítko „Odcházíme“|Protimrazová ochrana pro celý byt','heating.admin':'Administrace|Kontrola nastavení a záznam událostí pro adminy','heating.log':'Záznam událostí',
+  'heating.failure_detection':'Detekce poruchy topení|Vypnuto = detekce ve VTherm je vědomě vypnutá; kontrola nastavení ji jen poznamená',
   evening:'Večer v',morning:'Ráno v',durations:'Jak dlouho',central_mode:'Centrální režim',water_heater:'Ohřívač vody',boiler:'Kotel',tariff:'Tarif (HDO)',
-  supply:'Hlavní přívod',simple:'Rychlý režim',normal:'Obvyklá teplota (°C)',guard:'Temperování (°C)',away:'Tlačítko „Odcházíme“',admin:'Administrace',log:'Záznam událostí',
+  supply:'Hlavní přívod',simple:'Rychlý režim',normal:'Obvyklá teplota (°C)',guard:'Temperování (°C)',away:'Tlačítko „Odcházíme“',admin:'Administrace',failure_detection:'Detekce poruchy topení',log:'Záznam událostí',
   high_state:'Stav vysokého tarifu','hcRoom.climate':'Termostat',climate:'Termostat',
   'heating.strategy':'Strategie topení|Je výstupní teplota kotle správně — verdikt je v administraci',
   'hcStrategy.flow':'Výstupní teplota|Helper, který nastavuješ ručně, nebo vlastní senzor kotle','hcStrategy.journal':'Deník|Místní kalendář: každá změna kotle',
@@ -2115,7 +2119,7 @@ const RS_SUBS={
     ['nav_chips',['chips']],['nav_cards',['cards']],['nav_mini',['mini']]]},
   heating:{owner:'card',key:'heating',schema:'heating',icon:'mdi:radiator',title:'hc_form',fn:'heat',groups:[
     ['hc_rooms',['rooms']],['hc_quick',['quick','step','range','durations','evening','morning']],['hc_simple',['simple','normal','guard','away']],
-    ['hc_house',['central_mode','water_heater','boiler','tariff','supply']],['hc_admin',['admin','log']],['hc_strategy',['strategy']]]},
+    ['hc_house',['central_mode','water_heater','boiler','tariff','supply']],['hc_admin',['admin','failure_detection','log']],['hc_strategy',['strategy']]]},
   lights:{owner:'room',key:'light_controls',schema:'lightControls',icon:'mdi:tune-vertical',title:'lc_form',fn:'ctl',groups:[
     ['lc_lights',['entities']],['look',['style','columns','height','color_low','color_high','bg_off']],['lc_lux',['lux_sensor','lux_max']]]},
   // the overview page's own settings, one outline row per part (7.7.0)

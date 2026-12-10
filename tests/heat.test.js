@@ -150,6 +150,36 @@ const CFG={type:'custom:room-overlay-card',base_image:'/x.png',heating:{quick:[2
     const reg=ck.cards[0].rows.map(r=>r.k+'='+r.v).join('|');
     t('check: the cards — auto-TPI per room (learning since…), the cycle, sensors, safety, the house',/Ložnice=učí se od .* · 6 cyklů/.test(reg)&&/Obývák=0,79 \/ 0,013 · 44 cyklů/.test(reg)&&/Cyklus=45 min/.test(reg)
       &&ck.cards[1].rows.some(r=>r.k==='Venku'&&r.v==='-1,1 °C'||r.v==='−1,1 °C')&&ck.cards[2].rows[0].v==='60 min → 25 % · bez detekce poruchy · okno'&&ck.cards[3].rows[0].v==='Jen topení');
+    const ckNo=pure('rocAdCheck')({states:st,entities:ent,user:{is_admin:true}},Object.assign({},C2,{heating:Object.assign({},C2.heating,{failure_detection:false})}),'cs',now);
+    const tNo=ckNo.checks.map(c=>c.lvl+':'+c.title);
+    t('check: heating.failure_detection: false — the detection off on purpose is a note, not a warning; no ok line either',
+      tNo.includes('info:Ložnice: detekce poruchy topení vědomě vypnutá')&&!tNo.some(x=>/detekce poruchy topení je vypnutá|Detekce poruchy topení všude/.test(x))
+      &&ckNo.cards[2].rows[0].c==='ok'&&ck.cards[2].rows[0].c==='warn');
+    // 8.0.0-beta.6: SmartPI from its diagnostics sensor, the links to the rooms' devices, the heater drawing nothing
+    const ago=m=>iso(now-m*60000);
+    const spiSt=Object.assign({},st,{
+      'climate.liv':vtx({friendly_name:'Living',is_heating_failure_detection_configured:true,configuration:{cycle_min:20,is_controlled_by_central_mode:true,proportional_function:'smartpi'},
+        specific_states:Object.assign({},vtx().attributes.specific_states,{auto_tpi_state:'off',auto_tpi_learning:undefined,regulation_diagnostics:'sensor.liv_spi'})}),
+      'sensor.liv_spi':{state:'bootstrap_hysteresis',attributes:{live:{learning:{enabled:true,block_reason:null,stage:'bootstrap',bootstrap_progress_percent:0,bootstrap_status:'step1 - waiting response model'},
+        model:{deadtime_heat_s:5194.8,deadtime_heat_reliable:true}}}},
+      'binary_sensor.boiler':{state:'on',attributes:{},last_changed:ago(70)},
+      'sensor.b1':{state:'0',attributes:{},last_changed:ago(50)},'sensor.b2':{state:'0.0',attributes:{},last_changed:ago(55)},'sensor.b3':{state:'0',attributes:{},last_changed:ago(60)}});
+    const C3=Object.assign({},C2,{heating:Object.assign({},C2.heating,{boiler:'binary_sensor.boiler'})});
+    const ckS=pure('rocAdCheck')({states:spiSt,entities:ent,user:{is_admin:true}},C3,'cs',now);
+    const tS=ckS.checks.map(c=>c.lvl+':'+c.title),regS=ckS.cards[0].rows.map(r=>r.k+'='+r.v).join('|');
+    t('check: SmartPI — its stage and the dead time in the regulation card, a note while it bootstraps',
+      /Obývák=SmartPI · čeká na první odezvu · zap\/vyp · mrtvá doba 1 h 27 min/.test(regS)&&tS.includes('info:Obývák: SmartPI se teprve učí'));
+    const spiOff=Object.assign({},spiSt,{'sensor.liv_spi':{state:'stable',attributes:{live:{learning:{enabled:false,stage:'monitoring'},model:{}}}}});
+    const tO=pure('rocAdCheck')({states:spiOff,entities:ent,user:{is_admin:true}},C3,'cs',now).checks.map(c=>c.lvl+':'+c.title);
+    t('check: SmartPI learning turned off is a warning; a learned one says nothing',tO.includes('warn:Obývák: učení SmartPI je vypnuté')&&!tO.some(x=>/SmartPI se teprve/.test(x)));
+    const fw=ckS.checks.find(c=>c.title==='Ložnice: detekce poruchy topení je vypnutá');
+    t('check: a room finding links to the room\'s device',!!fw&&fw.links.length===1&&fw.links[0].dev==='d1'&&fw.links[0].name==='Ložnice');
+    t('check: the heater called for 70 min with its phases at 0 A for 50 min — no current',tS.includes('warn:Kotel nebere proud'));
+    const warm=Object.assign({},spiSt,{'sensor.b1':{state:'0',attributes:{},last_changed:ago(20)}});
+    const busy=Object.assign({},spiSt,{'sensor.b2':{state:'4.1',attributes:{},last_changed:ago(55)}});
+    const off=Object.assign({},spiSt,{'binary_sensor.boiler':{state:'off',attributes:{},last_changed:ago(70)}});
+    const nb=x=>!pure('rocAdCheck')({states:x,entities:ent,user:{is_admin:true}},C3,'cs',now).checks.some(c=>c.title==='Kotel nebere proud');
+    t('check: …not while the heater idled only 20 min, draws current on a phase, or is not called',nb(warm)&&nb(busy)&&nb(off));
     t('admins only; heating.admin: false hides it',pure('rocAdAllowed')({user:{is_admin:true}},C2)&&!pure('rocAdAllowed')({user:{is_admin:false}},C2)&&!pure('rocAdAllowed')({user:{is_admin:true}},{heating:{admin:false}}));
     // the event log from logbook entries (the shape of logbook/get_events)
     const s0=now/1000-7200,src=e=>({context_event_type:'automation_triggered',context_source:'state of '+e,context_entity_id:'automation.x'});

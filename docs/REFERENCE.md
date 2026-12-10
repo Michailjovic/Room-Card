@@ -1253,6 +1253,7 @@ Guide: [HEATING.md](HEATING.md).
 | `away` | boolean | `true` | since 7.5.0 |
 | `admin` | boolean | `true` | since 7.5.0 |
 | `log` | [`hcLog`](#t-hclog) |  | since 7.5.0 |
+| `failure_detection` | boolean | `true` | since 8.0.0 |
 | `strategy` | [`hcStrategy`](#t-hcstrategy) |  | since 8.0.0 |
 
 <a id="t-hcroom"></a>

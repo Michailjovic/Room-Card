@@ -286,7 +286,9 @@ cold is over: about 33.5 °C is enough now*.
 ### Settings check
 
 What Versatile Thermostat reports about every room, in cards — regulation (auto-TPI coefficients
-and cycles, or *learning since …*; the cycle), sensors (how old each room's last temperature is;
+and cycles, or *learning since …*; *(8.0.0-beta.6)* with the SmartPI plugin its stage — *learning 40 %*,
+*waiting for a first response*, *learned* … — and the measured dead time of the heating, read from
+SmartPI's diagnostics sensor; the cycle), sensors (how old each room's last temperature is;
 outside), safety (safety delay → power, heating failure detection, window), the house (central
 mode, heater, tariff, the cooking / overload sensors) — and the findings worked out from them,
 warnings first:
@@ -296,12 +298,22 @@ warnings first:
 - every preset at the same temperature (the time-limited temperature runs through *boost*, the
   frost protection holds *frost*);
 - auto-TPI learning standing still (`power_out_of_range`: the loop runs at full power);
+- *(8.0.0-beta.6)* SmartPI learning turned off or its model unreliable (warnings), still
+  learning (on / off until it has a model) or paused, with the reason (notes);
+- *(8.0.0-beta.6)* **the heater draws no current**: VTherm's central boiler has called it for 45 min
+  and every phase of `log.boiler_phases` has stayed under 0.3 A for 45 min — a tripped breaker, say.
+  The window is long because an electric heater idles on its own thermostat for a while;
 - no heating failure detection, no safety mode, a room not following the central mode, an
-  unavailable switch;
+  unavailable switch; *(8.0.0-beta.6)* `heating.failure_detection: false` says the detection is off
+  on purpose — then it is only a note (Studio: *Heating → Administration → Heating failure
+  detection*);
 - what is fine (failure detection / safety mode everywhere, every room follows the central mode,
   every thermometer reports);
 - notes: no slot for a time-limited temperature, no window detection, a device power that is only
   a statistic, VTherm's own messages.
+
+*(8.0.0-beta.6)* A finding about rooms ends with *Open in Home Assistant:* and a button per room,
+which opens the thermostat's device page (its *Configure* is VTherm's settings).
 
 ### Event log
 

@@ -1,5 +1,34 @@
 # Changelog
 
+## [8.0.0-beta.6] - 2026-12-10
+
+Release notes: [`RELEASE_NOTES_v8.0.0-beta.6.md`](docs/releases/RELEASE_NOTES_v8.0.0-beta.6.md).
+The settings check grows; one new optional key.
+
+### Added
+
+- **`heating.failure_detection`** (bool, default `true`; Studio: *Heating → Administration*):
+  `false` says Versatile Thermostat's heating failure detection is off on purpose. The settings
+  check then lists it as a note (*heating failure detection off on purpose*) instead of a warning,
+  and the room's row in the safety card is no longer marked. Nothing changes in VTherm.
+- **Settings check · SmartPI:** with VTherm's SmartPI regulation the regulation card shows each
+  room's stage (*learning 40 %*, *waiting for a first response*, *measurement pulses*, *calibration*,
+  *learning the room*, *learned*, *model unreliable*), *learning off*, and the measured dead time of
+  the heating once SmartPI trusts it — from the diagnostics sensor the thermostat names
+  (`regulation_diagnostics`). Findings: learning off, model unreliable (warnings); still learning,
+  learning paused with its reason (notes). Before, a SmartPI room showed nothing there.
+- **Settings check · the heater draws no current:** VTherm's central boiler `on` for 45 min while
+  every phase of `heating.log.boiler_phases` has stayed under 0.3 A for 45 min is a warning
+  (*check its breaker*). Needs `log.boiler_phases`; no new key.
+- **Settings check · links:** a finding about rooms has a button per room that opens the
+  thermostat's device page in Home Assistant.
+
+### Changed
+
+- **The house panel's facts** (heater · hot water · tariff · main supply) each sit in a pill of
+  their own: in one row separated only by space, *Heater running* ran into *Hot water 50 °C* and
+  read as the heater's temperature.
+
 ## [8.0.0-beta.5] - 2026-11-29
 
 The heating strategy, fourth part: experiments (plan:
