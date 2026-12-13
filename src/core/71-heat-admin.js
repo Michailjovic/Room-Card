@@ -534,6 +534,8 @@ function rocAdOpen(card,tab){
     else if(k==='reload'){A.log=null;A.ph={};rocHlLoad(card);}
   });
   // 8.0.0-beta.3: the strategy's forms keep what was typed across re-renders; a loop picked shows its flowmeter
+  // 8.0.0-beta.7: the consumption charts' tip follows the pointer (a tap on a touch screen)
+  el.addEventListener('pointermove',function(e){rocAnTip(el,e.target);});el.addEventListener('pointerdown',function(e){rocAnTip(el,e.target);});el.addEventListener('pointerleave',function(){rocAnTip(el,null);});
   el.addEventListener('input',function(e){const t=e.target,A=card._ad;if(!A||!t||!t.hasAttribute)return;
     if(t.hasAttribute('data-ex-change'))A.exChange=t.value;else if(t.hasAttribute('data-ex-room'))A.exRoom=t.value;else if(t.hasAttribute('data-ex-days'))A.exDays=t.value;
     else if(t.hasAttribute('data-an-text'))A.anText=t.value;else if(t.hasAttribute('data-st-in'))A.stVal=t.value;else if(t.hasAttribute('data-st-note'))A.stNote=t.value;

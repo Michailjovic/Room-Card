@@ -197,6 +197,11 @@ const CFG={type:'custom:room-overlay-card',base_image:'/x.png',heating:{quick:[2
     const UH=pure('rocAnUseHtml')('cs',{use:U,journal:[{type:'heater',t:new Date(dayOf(3)+'T10:00').getTime(),summary:'Kotel 35 °C'}],sig:{sat:true}});
     t('use: the card — KPIs, the two charts, the outdoor line on its own scale, the journal mark, the saturation note',
       /Včera<\/span><b>50,0 kWh/.test(UH)&&(UH.match(/<svg/g)||[]).length===2&&/class="r"/.test(UH)&&/Kotel 35 °C/.test(UH)&&/jede na strop/.test(UH));
+    {const box=w.document.createElement('div');box.innerHTML=UH;const hits=box.querySelectorAll('.an-hit');
+      pure('rocAnTip')(box,hits[9]);const tip=box.querySelector('.an-ch .an-tip');
+      const ok1=hits.length===20&&!tip.hidden&&/50,0 kWh/.test(tip.textContent)&&/venku 8,0 °C/.test(tip.textContent)&&box.querySelector('.an-gd').getAttribute('visibility')==='visible'&&!box.querySelectorAll('.an-tip')[1].hidden===false;
+      pure('rocAnTip')(box,null);
+      t('use: hovering a day column shows its values (day, kWh, outside) and the guide line; leaving hides them',ok1&&box.querySelector('.an-tip').hidden);}
     t('admins only; heating.admin: false hides it',pure('rocAdAllowed')({user:{is_admin:true}},C2)&&!pure('rocAdAllowed')({user:{is_admin:false}},C2)&&!pure('rocAdAllowed')({user:{is_admin:true}},{heating:{admin:false}}));
     // the event log from logbook entries (the shape of logbook/get_events)
     const s0=now/1000-7200,src=e=>({context_event_type:'automation_triggered',context_source:'state of '+e,context_entity_id:'automation.x'});

@@ -33,7 +33,7 @@ const ROC_AN_STR={
     use:'Consumption',use_x:'The heater\'s energy (its meter) · the last {n}',u_y:'Yesterday',u_7:'Last 7 days',u_30:'Last 30 days',u_dd:'Per degree-day (7 days)',
     u_a:'kWh a day',u_b:'kWh per degree-day: the day\'s energy ÷ ({b} °C − the day\'s mean outdoor temperature)',u_day:'day',u_ma:'7-day mean',u_out:'outside (°C, right scale)',u_mk:'journal entry',
     u_sat:'The heating runs at its ceiling now, so frosty days come out lower per degree-day: compare days of a similar outdoor temperature.',
-    u_tip:'{d} · {e} · outside {o}',u_tip2:'{d} · {i} kWh/°C·day · outside {o}'},
+    u_tip:'{d} · {e} · outside {o}',u_tip2:'{d} · {i} kWh/°C·day · 7-day mean {m} · outside {o}'},
   cs:{t_an:'Analýza',loading:'Načítám statistiky…',err:'Statistiky se nepodařilo načíst: {e}',
     need:'Energetický podpis potřebuje senzor energie kotle (kWh) a venkovní teplotu — ve Studiu: Topení › Strategie.',
     sig:'Energetický podpis bytu',sig_x:'Energie kotle za den proti průměrné venkovní teplotě dne · posledních {n}',sig_off:'Dny s vypnutým topením (šedě) se nepočítají: {n}.',
@@ -53,7 +53,7 @@ const ROC_AN_STR={
     use:'Spotřeba',use_x:'Energie kotle (jeho elektroměr) · posledních {n}',u_y:'Včera',u_7:'Posledních 7 dní',u_30:'Posledních 30 dní',u_dd:'Na denostupeň (7 dní)',
     u_a:'kWh za den',u_b:'kWh na denostupeň: energie dne ÷ ({b} °C − průměrná venkovní teplota dne)',u_day:'den',u_ma:'průměr 7 dní',u_out:'venku (°C, pravá osa)',u_mk:'záznam v deníku',
     u_sat:'Topení teď jede na strop, proto mrazivé dny vycházejí na denostupeň níž: srovnávej dny s podobnou venkovní teplotou.',
-    u_tip:'{d} · {e} · venku {o}',u_tip2:'{d} · {i} kWh/°C·den · venku {o}'}
+    u_tip:'{d} · {e} · venku {o}',u_tip2:'{d} · {i} kWh/°C·den · průměr 7 dní {m} · venku {o}'}
 };
 function rocAnT(lang,k,v){const t=ROC_AN_STR[lang]||ROC_AN_STR.en;let s=t[k]!=null?t[k]:(ROC_AN_STR.en[k]!=null?ROC_AN_STR.en[k]:k);if(v)for(const x in v)s=s.split('{'+x+'}').join(v[x]);return s;}
 function rocAnDay(t){const d=new Date(t),p=function(x){return(x<10?'0':'')+x;};return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate());}
@@ -218,16 +218,31 @@ function rocAnDaySvg(lang,labels,o){
     o.right.Y=RY;
   }
   (o.marks||[]).forEach(function(m){g+='<line x1="'+X(m.i).toFixed(1)+'" x2="'+X(m.i).toFixed(1)+'" y1="'+Tp+'" y2="'+(Tp+ph)+'" stroke="#c39bff" stroke-opacity=".7" stroke-dasharray="3 3"><title>'+rocHcEsc(m.title)+'</title></line><circle cx="'+X(m.i).toFixed(1)+'" cy="'+(Tp+2)+'" r="3" fill="#c39bff"><title>'+rocHcEsc(m.title)+'</title></circle>';});
-  if(o.bars)o.bars.forEach(function(v,i){if(!isFinite(v))return;const w=Math.min(14,bw*0.7),y=Y(Math.max(0,v));g+='<rect x="'+(X(i)-w/2).toFixed(1)+'" y="'+y.toFixed(1)+'" width="'+w.toFixed(1)+'" height="'+Math.max(0,Y(0)-y).toFixed(1)+'" rx="2" fill="'+(o.barC&&o.barC[i]||'#6aa8ff')+'"><title>'+rocHcEsc(o.tip(i))+'</title></rect>';});
+  if(o.bars)o.bars.forEach(function(v,i){if(!isFinite(v))return;const w=Math.min(14,bw*0.7),y=Y(Math.max(0,v));g+='<rect x="'+(X(i)-w/2).toFixed(1)+'" y="'+y.toFixed(1)+'" width="'+w.toFixed(1)+'" height="'+Math.max(0,Y(0)-y).toFixed(1)+'" rx="2" fill="'+(o.barC&&o.barC[i]||'#6aa8ff')+'"/>';});
   const path=function(v,Yf){let d='',on=false;v.forEach(function(x,i){if(!isFinite(x)){on=false;return;}d+=(on?'L':'M')+X(i).toFixed(1)+' '+Yf(x).toFixed(1);on=true;});return d;};
   if(o.right)g+='<path d="'+path(o.right.v,o.right.Y)+'" fill="none" stroke="'+o.right.c+'" stroke-width="1.5" stroke-dasharray="'+(o.right.dash||'')+'"/>';
   (o.lines||[]).forEach(function(l){
     g+='<path d="'+path(l.v,Y)+'" fill="none" stroke="'+l.c+'" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="'+(l.dash||'')+'"/>';
-    if(l.dots)l.v.forEach(function(x,i){if(isFinite(x))g+='<circle cx="'+X(i).toFixed(1)+'" cy="'+Y(x).toFixed(1)+'" r="3" fill="'+l.c+'"><title>'+rocHcEsc(o.tip(i))+'</title></circle>';});
+    if(l.dots)l.v.forEach(function(x,i){if(isFinite(x))g+='<circle cx="'+X(i).toFixed(1)+'" cy="'+Y(x).toFixed(1)+'" r="3" fill="'+l.c+'"/>';});
   });
   const step=Math.max(1,Math.ceil(n/8));
   labels.forEach(function(lb,i){if((n-1-i)%step===0)g+='<text x="'+X(i).toFixed(1)+'" y="'+(H-6)+'" text-anchor="middle">'+rocHcEsc(lb)+'</text>';});
-  return'<svg class="an-svg" viewBox="0 0 '+W+' '+H+'" role="img">'+g+'</svg>';
+  // 8.0.0-beta.7: hover / tap — a column per day the full height of the plot; the guide line and the tip follow it
+  g+='<line class="an-gd" x1="0" x2="0" y1="'+Tp+'" y2="'+(Tp+ph)+'" stroke="rgba(255,255,255,.45)" stroke-width="1" visibility="hidden"/>';
+  labels.forEach(function(lb,i){g+='<rect class="an-hit" data-an-x="'+X(i).toFixed(1)+'" data-an-tip="'+rocHcEsc(o.tip(i))+'" x="'+(L+i*bw).toFixed(1)+'" y="'+Tp+'" width="'+bw.toFixed(1)+'" height="'+ph+'" fill="transparent"/>';});
+  return'<div class="an-ch"><svg class="an-svg" viewBox="0 0 '+W+' '+H+'" role="img">'+g+'</svg><div class="an-tip" hidden></div></div>';
+}
+// the tip of a day chart: the column under the pointer (or the finger) → its text above the plot, the guide line on it
+function rocAnTip(root,t){
+  const hit=t&&t.closest?t.closest('.an-hit'):null;
+  [].forEach.call(root.querySelectorAll('.an-ch'),function(ch){
+    const tip=ch.querySelector('.an-tip'),gd=ch.querySelector('.an-gd');
+    if(!hit||!ch.contains(hit)){if(!tip.hidden){tip.hidden=true;gd.setAttribute('visibility','hidden');}return;}
+    const x=hit.getAttribute('data-an-x');gd.setAttribute('x1',x);gd.setAttribute('x2',x);gd.setAttribute('visibility','visible');
+    const p=hit.getAttribute('data-an-tip').split(' · ');tip.innerHTML='<b>'+rocHcEsc(p[0])+'</b>'+p.slice(1).map(function(s){return'<span>'+rocHcEsc(s)+'</span>';}).join('');tip.hidden=false;
+    const w=ch.clientWidth||640,px=+x/640*w,tw=tip.offsetWidth||0; // rocAnDaySvg's viewBox is 640 wide
+    tip.style.left=Math.max(0,Math.min(w-tw,px-tw/2))+'px';
+  });
 }
 function rocAnUseHtml(lang,D){
   const U=D.use,T=function(k,v){return rocHcEsc(rocAnT(lang,k,v));};
@@ -244,7 +259,7 @@ function rocAnUseHtml(lang,D){
     tip:function(i){return rocAnT(lang,'u_tip',{d:rocAnDayLbl(lang,P[i].day),e:kwh(P[i].kwh,1),o:deg(P[i].out)});}});
   h+='<div class="an-cap">'+T('u_b',{b:ROC_AN_DD_BASE})+'</div>'+rocAnDaySvg(lang,lb,{lines:[{v:P.map(function(d){return d.dd;}),c:'#6aa8ff',dots:true},{v:P.map(function(d){return d.ma;}),c:'#ffb35c',dash:'2 4'}],
     right:{v:P.map(function(d){return d.out;}),c:'#8fd9a6',dash:'7 4'},marks:marks,
-    tip:function(i){return rocAnT(lang,'u_tip2',{d:rocAnDayLbl(lang,P[i].day),i:isFinite(P[i].dd)?rocHcFmt(lang,P[i].dd,2):'—',o:deg(P[i].out)});}});
+    tip:function(i){return rocAnT(lang,'u_tip2',{d:rocAnDayLbl(lang,P[i].day),i:isFinite(P[i].dd)?rocHcFmt(lang,P[i].dd,2):'—',m:isFinite(P[i].ma)?rocHcFmt(lang,P[i].ma,2):'—',o:deg(P[i].out)});}});
   h+='<div class="an-lg"><span><i class="b"></i>'+T('u_day')+'</span><span><i class="m"></i>'+T('u_ma')+'</span><span><i class="o"></i>'+T('u_out')+'</span>'+(marks.length?'<span><i class="j"></i>'+T('u_mk')+'</span>':'')+'</div>';
   if(D.sig&&D.sig.sat)h+='<p class="an-sat">'+T('u_sat')+'</p>';
   return h+'</div>';
@@ -309,6 +324,7 @@ function rocAnHtml(card){
 }
 const ROC_AN_CSS='.an-use,.an-sig,.an-odd,.an-cv{grid-column:1/-1}.an-use .hl-kpi{margin:8px 0 4px}.an-cap{font-size:12px;color:var(--secondary-text-color,#9aa3ad);margin-top:12px}.an-svg text.r{fill:#8fd9a6}'
   +'.an-lg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:11px;color:var(--secondary-text-color,#9aa3ad)}.an-lg i{display:inline-block;width:14px;height:0;margin-right:5px;vertical-align:middle;border-top:2px solid #6aa8ff}.an-lg i.m{border-top:2px dotted #ffb35c}.an-lg i.o{border-top:2px dashed #8fd9a6}.an-lg i.j{border-top:2px dashed #c39bff}'
+  +'.an-ch{position:relative}.an-ch .an-svg{touch-action:pan-y}.an-tip{position:absolute;top:-4px;z-index:2;pointer-events:none;background:var(--card-background-color,#1c1f24);border:1px solid rgba(255,255,255,.18);border-radius:8px;padding:5px 9px;font-size:12px;line-height:1.4;white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,.4)}.an-tip b{display:block;font-weight:600}.an-tip span{display:block;color:var(--secondary-text-color,#9aa3ad)}.an-tip[hidden]{display:none}'
   +'.an-svg{width:100%;height:auto;display:block;margin:6px 0}.an-svg text{font-size:11px;fill:var(--secondary-text-color,#9aa3ad)}'
   +'.ad-card p{margin:6px 0;font-size:13px;line-height:1.5}.an-sat{color:#ffb877}.an-d{padding:8px 0;border-top:1px solid rgba(255,255,255,.06);display:flex;flex-direction:column;gap:6px}.an-d b{font-weight:500;font-size:13px}.an-d span{font-size:12px;color:var(--secondary-text-color,#9aa3ad)}.an-d.ex b{opacity:.6}'
   +'.an-q{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.an-q span{flex:1 1 100%;color:#ffb877!important}.an-q .st-chg{width:auto}'

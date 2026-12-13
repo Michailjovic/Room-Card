@@ -1,5 +1,17 @@
 # Changelog
 
+## [8.0.0-beta.8] - 2026-12-13
+
+Release notes: [`RELEASE_NOTES_v8.0.0-beta.8.md`](docs/releases/RELEASE_NOTES_v8.0.0-beta.8.md).
+No configuration change.
+
+### Fixed
+
+- **Analysis · Consumption:** the charts showed a day's values only as the browser's native tooltip,
+  which appears late and only on the exact bar or dot. Now the pointer anywhere in a day's column
+  (a tap on a touch screen) marks the day with a guide line and shows a tip at once: the day, its
+  kWh and the outdoor temperature; on the degree-day chart also the 7-day mean.
+
 ## [8.0.0-beta.7] - 2026-12-13
 
 Release notes: [`RELEASE_NOTES_v8.0.0-beta.7.md`](docs/releases/RELEASE_NOTES_v8.0.0-beta.7.md).
