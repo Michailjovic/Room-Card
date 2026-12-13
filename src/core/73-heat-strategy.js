@@ -32,7 +32,12 @@ const ROC_ST_STR={
     c_flow:'Heater flow temperature',c_last:'Last change',none_yet:'none yet',changed:'I changed the heater',save:'Save',cancel:'Cancel',
     flow_unknown:'not entered',flow_from:'from {e}',legend:'below {l} % warmer than needed · {l}–{i} % ideal · above {r} % below target: not enough heat',
     temp_v:'{c} / {t} °C',w_since:'since {d}',w_last:'last {n}',settle_n:'day {d} of {n}',j_heater:'Heater · flow {v} °C',
-    j_manifold:'Manifold · {r} {v} l/min',j_note:'Note · {x}',j_auto:' (changed outside the card)',manifold:'I changed the manifold',note:'Note',note_ph:'What changed? (a rug, a window…)',loop:'Loop',lmin:'Flow (l/min)',
+    j_manifold:'Manifold · {r} {v} l/min',j_note:'Note · {x}',j_auto:' (changed outside the card)',
+    j_room_t:'{r}: {a} → {b} °C',j_room_on:'turned on',j_room_off:'turned off',j_room_sys:' (an automation)',
+    au_h:'Room changes in the journal',au_x:'Every change of a room\'s target temperature and every turning off / on by hand goes into the journal — from the card, the app or an automation. A Home Assistant automation does it, so nothing is missed while the card is closed.',
+    au_none:'Not set up yet.',au_ok:'On — the automation writes them.',au_stale:'The automation is out of date (the rooms or the journal changed).',au_off:'The automation is turned off in Home Assistant.',au_err:'The automation could not be saved: {e}',
+    au_make:'Set it up',au_upd:'Update it',au_busy:'Saving…',au_alias:'Room Card · heating journal · room changes',
+    au_desc:'Made by the Room Card card (Heating › Strategy). Writes every change of a room\'s target temperature and every turning off / on by hand into the heating journal. Do not edit it — the card rewrites it when the rooms change.',manifold:'I changed the manifold',note:'Note',note_ph:'What changed? (a rug, a window…)',loop:'Loop',lmin:'Flow (l/min)',
     s_raise:'raise {s}',s_lower:'lower {s}',s_hold:'right',s_edge:'on the edge',s_settle:'evaluating',s_short:'check a room',no_journal:'The journal calendar {e} is missing — repair it in the Studio.'},
   cs:{t_strat:'Strategie',setup:'Strategie topení není nastavená. Ve Studiu: Topení › Strategie › Použít strategii topení.',
     loading:'Načítám poslední dny…',err:'Historii se nepodařilo načíst: {e}',reload:'Načíst znovu',
@@ -52,7 +57,12 @@ const ROC_ST_STR={
     c_flow:'Výstupní teplota kotle',c_last:'Poslední změna',none_yet:'zatím žádná',changed:'Změnil jsem kotel',save:'Uložit',cancel:'Zrušit',
     flow_unknown:'nezadáno',flow_from:'z {e}',legend:'pod {l} % zbytečně teplá voda · {l}–{i} % ideál · nad {r} % a pod cílem: málo tepla',
     temp_v:'{c} / {t} °C',w_since:'od {d}',w_last:'posledních {n}',settle_n:'den {d} z {n}',j_heater:'Kotel · výstup {v} °C',
-    j_manifold:'Rozdělovač · {r} {v} l/min',j_note:'Poznámka · {x}',j_auto:' (změněno mimo kartu)',manifold:'Změnil jsem rozdělovač',note:'Poznámka',note_ph:'Co se změnilo? (koberec, okno…)',loop:'Okruh',lmin:'Průtok (l/min)',
+    j_manifold:'Rozdělovač · {r} {v} l/min',j_note:'Poznámka · {x}',j_auto:' (změněno mimo kartu)',
+    j_room_t:'{r}: {a} → {b} °C',j_room_on:'zapnuto',j_room_off:'vypnuto',j_room_sys:' (automatizace)',
+    au_h:'Změny místností v deníku',au_x:'Každá změna cílové teploty místnosti a každé ruční vypnutí / zapnutí se zapíše do deníku — z karty, z aplikace i z automatizace. Zapisuje to automatizace v Home Assistantu, takže se nic neztratí, ani když je karta zavřená.',
+    au_none:'Zatím není nastaveno.',au_ok:'Zapnuto — zapisuje automatizace.',au_stale:'Automatizace je zastaralá (změnily se místnosti nebo deník).',au_off:'Automatizace je v Home Assistantu vypnutá.',au_err:'Automatizaci se nepodařilo uložit: {e}',
+    au_make:'Nastavit',au_upd:'Aktualizovat',au_busy:'Ukládám…',au_alias:'Room Card · deník topení · změny místností',
+    au_desc:'Vytvořila karta Room Card (Topení › Strategie). Zapisuje do deníku topení každou změnu cílové teploty místnosti a každé ruční vypnutí / zapnutí. Neupravuj ji — karta ji při změně místností přepíše.',manifold:'Změnil jsem rozdělovač',note:'Poznámka',note_ph:'Co se změnilo? (koberec, okno…)',loop:'Okruh',lmin:'Průtok (l/min)',
     s_raise:'zvyš o {s}',s_lower:'sniž o {s}',s_hold:'správně',s_edge:'na hraně',s_settle:'hodnotím',s_short:'zkontroluj místnost',no_journal:'Kalendář deníku {e} chybí — oprav to ve Studiu.'}
 };
 // plural forms through Intl.PluralRules (1 den / 2 dny / 5 dní)
@@ -220,7 +230,8 @@ function rocStSummary(lang,C,e){
   let s=e.type==='heater'?T('j_heater',{v:n(e.flow)}):(e.type==='manifold'?T('j_manifold',{r:r?r.name:String(e.room||''),v:rocHcFmt(lang,rocHcNum(e.flow_lmin),1)}):
     (e.type==='point'?rocAnT(lang,'j_point',{o:deg(e.out),f:n(rocHcNum(e.flow))}):(e.type==='exclude'?rocAnT(lang,'j_excl',{d:dl(e.day)}): // 8.0.0-beta.4
     (e.type==='experiment'?rocExSummary(lang,e): // 8.0.0-beta.5
-    (e.day?rocAnT(lang,'j_noted',{d:dl(e.day),x:String(e.text||'')}):T('j_note',{x:String(e.text||'')}))))));
+    (e.type==='room'?(r?r.name:String(e.room||''))+': '+(e.on!=null?T(e.on?'j_room_on':'j_room_off'):rocHcFmt(lang,rocHcNum(e.from),1)+' → '+rocHcFmt(lang,rocHcNum(e.to),1)+' °C')+(e.by==='system'?T('j_room_sys'):''): // 8.0.0-beta.7
+    (e.day?rocAnT(lang,'j_noted',{d:dl(e.day),x:String(e.text||'')}):T('j_note',{x:String(e.text||'')})))))));
   if(e.auto&&(e.type==='heater'||e.type==='manifold'))s+=T('j_auto');
   return s;
 }
@@ -297,6 +308,7 @@ function rocStLoad(card){
   const hass=card._hass;
   if(!rocStCfg(hass,card._config)){A.st={none:true};rocAdUpdate(card);return;}
   const now=Date.now();A.st={loading:true,at:now};rocAdUpdate(card);
+  rocStAutoCheck(card); // 8.0.0-beta.7
   rocStFetch(hass,card._config,true).then(function(r){
     if(card._ad!==A)return;
     if(!r){A.st={none:true};}
@@ -331,6 +343,72 @@ function rocStWrite(card,type,d){
   Promise.all(calls).then(function(){setTimeout(function(){if(card._ad===A)rocStLoad(card);},800);},function(e){if(card._ad!==A)return;A.st={err:String((e&&e.message)||e),at:Date.now()};A.sig='';rocAdUpdate(card);});
 }
 function rocStSave(card,v){rocStWrite(card,'heater',{flow:v});}
+// ---- 8.0.0-beta.7: room changes into the journal, by a Home Assistant automation ----------------------------
+// The card makes one automation (id ROC_ST_AUTO_ID, by the config API — admins) that writes a `room` entry
+// {room, from, to} or {room, on} with by: user | system for every change of the rooms' requested_state:
+// VTherm's requested target / mode, which a central-mode pause, the window and the safety mode leave alone.
+// Left out: a restart (is_ready false, attributes missing) and the time-limited target (preset boost — the
+// card's "for 2 h / until the evening"). The card rewrites the automation when its rooms or journal change
+// (the signature `roc:<hash>` at the end of its description).
+const ROC_ST_AUTO_ID='roc_heating_journal_rooms';
+const ROC_ST_AUTO_E="{%- set f = trigger.from_state -%}{%- set t = trigger.to_state -%}"
+  +"{%- set fr = (f.attributes.requested_state if f is not none else none) or {} -%}{%- set rq = t.attributes.requested_state or {} -%}"
+  +"{%- set ok = f is not none and f.attributes.get('is_ready') == true and t.attributes.get('is_ready') == true and fr.get('preset') != 'boost' and rq.get('preset') != 'boost' and fr.get('hvac_mode') and rq.get('hvac_mode') -%}"
+  +"{%- set by = 'user' if t.context.user_id else 'system' -%}"
+  +"{%- if not ok -%}{{ none }}"
+  +"{%- elif (fr.get('hvac_mode') == 'off') != (rq.get('hvac_mode') == 'off') -%}{{ {'type':'room','room':trigger.entity_id,'on':rq.get('hvac_mode') != 'off','by':by} }}"
+  +"{%- elif rq.get('target_temperature') is number and fr.get('target_temperature') is number and (rq.get('target_temperature') - fr.get('target_temperature'))|abs > 0.01 -%}"
+  +"{{ {'type':'room','room':trigger.entity_id,'from':fr.get('target_temperature'),'to':rq.get('target_temperature'),'by':by} }}"
+  +"{%- else -%}{{ none }}{%- endif -%}";
+const ROC_ST_AUTO_S="{%- set n = names.get(e.room, e.room) -%}{%- set d = '%.1f' -%}"
+  +"{{ n }}: {% if e.on is defined %}{{ l_on if e.on else l_off }}{% else %}{{ (d|format(e['from'])).replace('.', dec) }} → {{ (d|format(e['to'])).replace('.', dec) }} °C{% endif %}{{ l_sys if e.by == 'system' else '' }}";
+function rocStHash(x){let h=5381;const s=JSON.stringify(x);for(let i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))|0;return(h>>>0).toString(36);}
+// the automation's config (pure)
+function rocStAutoCfg(C,lang){
+  const T=function(k){return rocStT(lang,k);},names={};C.rooms.forEach(function(r){names[r.entity]=r.name;});
+  const dec=rocHcFmt(lang,1.5,1).indexOf(',')>=0?',':'.';
+  const ids=C.rooms.map(function(r){return r.entity;}),sig=rocStHash({v:1,j:C.journal,ids:ids,names:names,lang:lang});
+  return{id:ROC_ST_AUTO_ID,alias:T('au_alias'),description:T('au_desc')+' roc:'+sig,mode:'queued',max:25,
+    variables:{names:names,l_on:T('j_room_on'),l_off:T('j_room_off'),l_sys:T('j_room_sys'),dec:dec},
+    triggers:[{trigger:'state',entity_id:ids,attribute:'requested_state'}],conditions:[],
+    actions:[{variables:{e:ROC_ST_AUTO_E}},{condition:'template',value_template:'{{ e is mapping }}'},
+      {action:'calendar.create_event',target:{entity_id:C.journal},data:{summary:ROC_ST_AUTO_S,description:ROC_ST_PFX+"{{ dict(e, v=1) | to_json }}",
+        start_date_time:"{{ now().strftime('%Y-%m-%d %H:%M:%S') }}",end_date_time:"{{ (now() + timedelta(minutes=1)).strftime('%Y-%m-%d %H:%M:%S') }}"}}]};
+}
+// the automation's entity, by its id (state attributes carry it)
+function rocStAutoEnt(hass){
+  const S=(hass&&hass.states)||{};
+  return Object.keys(S).find(function(id){return id.indexOf('automation.')===0&&S[id].attributes&&S[id].attributes.id===ROC_ST_AUTO_ID;})||'';
+}
+// none / ok / stale / off — reads the stored config (admins) to compare its signature
+function rocStAutoCheck(card){
+  const A=card._ad,hass=card._hass,C=rocStCfg(hass,card._config);if(!A||!C||!C.journal)return;
+  const ent=rocStAutoEnt(hass);
+  if(!ent){A.stAuto={state:'none'};return;}
+  if(typeof hass.callApi!=='function'){A.stAuto={state:hass.states[ent].state==='off'?'off':'ok'};return;}
+  const want=rocStAutoCfg(C,A.lang).description;
+  Promise.resolve(hass.callApi('GET','config/automation/config/'+ROC_ST_AUTO_ID)).then(function(cfg){
+    if(card._ad!==A)return;
+    const sig=function(d){const m=/roc:(\w+)\s*$/.exec(String(d||''));return m?m[1]:'';};
+    A.stAuto={state:sig(cfg&&cfg.description)!==sig(want)?'stale':(card._hass.states[ent]&&card._hass.states[ent].state==='off'?'off':'ok')};A.sig='';rocAdUpdate(card);
+  },function(){if(card._ad!==A)return;A.stAuto={state:'ok'};A.sig='';rocAdUpdate(card);});
+}
+// set up / update (admins): HA saves it and reloads the automations
+function rocStAutoSave(card){
+  const A=card._ad,hass=card._hass,C=rocStCfg(hass,card._config);if(!A||!C||!C.journal||typeof hass.callApi!=='function')return;
+  A.stAuto={state:'busy'};A.sig='';rocAdUpdate(card);
+  Promise.resolve(hass.callApi('POST','config/automation/config/'+ROC_ST_AUTO_ID,rocStAutoCfg(C,A.lang))).then(function(){
+    if(card._ad!==A)return;A.stAuto={state:'ok'};A.sig='';rocAdUpdate(card);
+  },function(e){if(card._ad!==A)return;A.stAuto={state:'err',e:String((e&&(e.body&&e.body.message||e.message))||e)};A.sig='';rocAdUpdate(card);});
+}
+function rocStAutoHtml(card,C){
+  const A=card._ad,lang=A.lang,T=function(k,v){return rocHcEsc(rocStT(lang,k,v));},a=A.stAuto||{state:'none'};
+  if(!C.journal||!card._hass.states[C.journal])return'';
+  const msg=a.state==='busy'?T('au_busy'):(a.state==='err'?T('au_err',{e:a.e||''}):T('au_'+a.state));
+  const btn=a.state==='none'||a.state==='err'?T('au_make'):(a.state==='stale'?T('au_upd'):'');
+  return'<div class="ad-card st-au"><h4>'+T('au_h')+'</h4><p class="'+(a.state==='ok'?'ok':(a.state==='busy'?'':'warn'))+'">'+msg+'</p>'
+    +(btn?'<button class="st-chg" data-ad="st-auto">'+btn+'</button>':'')+'<div class="st-sub">'+T('au_x')+'</div></div>';
+}
 // the open form of the sheet → rocStWrite
 function rocStSubmit(card){
   const A=card._ad;if(!A||!A.stEdit)return;
@@ -387,7 +465,7 @@ function rocStHtml(card){
     +'<div class="ad-row"><span>'+T('mean')+' · '+wl+'</span><b>'+(isFinite(R.out.mean)?rocHcEsc(rocHcFmt(lang,R.out.mean,1))+' °C':'—')+'</b></div></div>';
   const L=R.last;
   h+='<div class="ad-card"><h4>'+T('c_last')+'</h4>'+(L?'<div class="ad-row"><span>'+rocHcEsc(new Date(L.t).toLocaleDateString(lang,{weekday:'short',day:'numeric',month:'numeric'}))+'</span><b>'+rocHcEsc(rocStSummary(lang,C,L))+'</b></div>'
-      +(R.kind==='settle'?'<div class="ad-row"><span></span><b class="warn">'+T('settle_n',{d:Math.min(Math.ceil(C.settle),Math.floor((R.now-L.t)/86400000)+1),n:Math.ceil(C.settle)})+'</b></div>':''):'<div class="ad-row"><span>'+T('none_yet')+'</span></div>')+'</div></div>';
+      +(R.kind==='settle'?'<div class="ad-row"><span></span><b class="warn">'+T('settle_n',{d:Math.min(Math.ceil(C.settle),Math.floor((R.now-L.t)/86400000)+1),n:Math.ceil(C.settle)})+'</b></div>':''):'<div class="ad-row"><span>'+T('none_yet')+'</span></div>')+'</div>'+rocStAutoHtml(card,C)+'</div>';
   return h;
 }
 const ROC_ST_CSS='.st-v{display:flex;gap:16px;flex-wrap:wrap;border:1px solid rgba(255,255,255,.12);border-radius:14px;padding:14px 16px;background:rgba(255,255,255,.03)}'
@@ -395,6 +473,7 @@ const ROC_ST_CSS='.st-v{display:flex;gap:16px;flex-wrap:wrap;border:1px solid rg
   +'.st-vt{flex:1 1 300px;min-width:0}.st-vt b{display:block;font-size:20px;font-weight:700;margin-bottom:4px}.st-vt p{margin:4px 0;font-size:14px;line-height:1.5;color:var(--secondary-text-color,#c3c9d1)}.st-vt p.st-a{color:inherit;font-weight:600}.st-v.raise .st-a{color:#ffb35c}.st-v.lower .st-a{color:#8fd9a6}'
   +'.st-fl{flex:0 0 190px;display:flex;flex-direction:column;gap:6px;border-left:1px solid rgba(255,255,255,.1);padding-left:16px}.st-fl span{font-size:11px;color:var(--secondary-text-color,#9aa3ad);text-transform:uppercase;letter-spacing:.04em}.st-fl b{font-size:28px;font-weight:700;font-variant-numeric:tabular-nums}.st-fl small{font-size:12px;color:var(--secondary-text-color,#9aa3ad);word-break:break-all}'
   +'.st-chg,.st-ed button{min-height:40px;border-radius:10px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.05);color:inherit;font:inherit;font-size:13px;padding:0 12px;cursor:pointer}'
+  +'.st-au .st-chg{width:auto;margin:4px 0 6px}.st-au p.ok{color:#8fd9a6}.st-au p.warn{color:#ffb877}' // 8.0.0-beta.7
   +'.st-fl .st-chg{width:100%}.st-ed small{align-self:center;font-size:12px}.st-ed select{width:100%;min-height:40px;border-radius:10px;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.25);color:inherit;font:inherit;font-size:14px;padding:0 8px}.st-ed input[type=text]{width:100%}'
   +'.st-ed{display:flex;gap:6px;flex-wrap:wrap}.st-ed input{width:80px;min-height:40px;box-sizing:border-box;border-radius:10px;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.25);color:inherit;font:inherit;font-size:16px;padding:0 8px}.st-ed button[data-ad="st-save"]{background:#6aa8ff;border-color:#6aa8ff;color:#0b1220;font-weight:600}'
   +'.st-rooms{grid-column:1/-1}.st-sub{font-size:12px;color:var(--secondary-text-color,#9aa3ad)}.st-r{padding:8px 0;border-top:1px solid rgba(255,255,255,.06)}.st-rh{display:flex;justify-content:space-between;gap:10px;font-size:14px}.st-rh em{font-style:normal;font-size:11px;color:var(--secondary-text-color,#9aa3ad);border:1px solid rgba(255,255,255,.15);border-radius:8px;padding:0 6px;margin-left:4px}'

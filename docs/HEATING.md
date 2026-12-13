@@ -219,7 +219,16 @@ before then* when the bottleneck has no reserve, otherwise *keep an eye on the b
 ### Analysis
 
 *(8.0.0-beta.4, admins; `{action: heating, view: analysis}`)* Four cards — the signature, the days
-that stand out, the curve and *(8.0.0-beta.5)* the experiments:
+that stand out, the curve and *(8.0.0-beta.5)* the experiments — under *(8.0.0-beta.7)* the
+consumption:
+
+- **Consumption.** The heater's energy (`energy`) yesterday, over the last 7 and 30 days, and per
+  degree-day over the last 7. Two charts over the 30 days: **kWh a day** (a day with the heating
+  off grey), and **kWh per degree-day** — the day's energy ÷ (18 °C − the day's mean outdoor
+  temperature), which takes the weather out, so weeks of different weather compare — with its
+  7-day mean and the day's mean outdoor temperature on a scale of its own (right). Journal entries
+  that change the heating (`heater`, `manifold`, an experiment's start) are marked on both. While
+  the heating is saturated (below), frosty days come out lower per degree-day — the card says so.
 
 - **The flat's energy signature.** The heater's energy per day (`energy`, the daily change of its
   long-term statistics) against the day's mean outdoor temperature (`outdoor`), the last 30 days —
@@ -244,8 +253,24 @@ that stand out, the curve and *(8.0.0-beta.5)* the experiments:
 
 Journal entry types, all in the calendar's event description (`roc-heating:{"v":1,…}`): `heater`
 {flow}, `manifold` {room, flow_lmin}, `note` {text, day?}, `exclude` {day}, `point` {out, flow},
-`experiment` (below);
+`experiment` (below), *(8.0.0-beta.7)* `room` {room, from, to} or {room, on} with `by: user | system`;
 `baseline: true` for the starting values, `auto: true` for what the card wrote itself.
+
+#### Room changes in the journal
+
+*(8.0.0-beta.7)* Every change of a room's target temperature and every turning a room off / on by
+hand belongs in the journal — it changes what the heating uses. The Strategy tab's card **Room
+changes in the journal** sets up a Home Assistant automation that writes them (*Set it up*; the
+card saves it by the config API, id `roc_heating_journal_rooms`, and you find it under Settings ›
+Automations). It writes whatever made the change — this card, the app, another automation (then
+*(an automation)*) — and it runs while the card is closed.
+
+It reacts to VTherm's `requested_state` (the target and mode asked for), which a central-mode
+pause, an open window and the safety mode leave alone, so those are not written. Left out too: a
+time-limited target (VTherm's boost preset — *for 2 h*, *until the evening*) and a restart of the
+integration. When the strategy's rooms or the journal change, the card says the automation is out
+of date and offers *Update it*; the settings check notes when it is missing or turned off. The
+consumption charts mark these entries like the heater's.
 
 ### Experiments
 
@@ -301,8 +326,10 @@ warnings first:
 - *(8.0.0-beta.6)* SmartPI learning turned off or its model unreliable (warnings), still
   learning (on / off until it has a model) or paused, with the reason (notes);
 - *(8.0.0-beta.6)* **the heater draws no current**: VTherm's central boiler has called it for 45 min
-  and every phase of `log.boiler_phases` has stayed under 0.3 A for 45 min — a tripped breaker, say.
-  The window is long because an electric heater idles on its own thermostat for a while;
+  and no phase of `log.boiler_phases` has reached 0.3 A for 45 min — a tripped breaker, say. *(8.0.0-beta.7)* Read
+  from the phases' last hour of history (at most every 5 min while the heater is called), because
+  a meter's noise of a few hundredths of an ampere keeps changing their state. The window is long
+  because an electric heater idles on its own thermostat for a while;
 - no heating failure detection, no safety mode, a room not following the central mode, an
   unavailable switch; *(8.0.0-beta.6)* `heating.failure_detection: false` says the detection is off
   on purpose — then it is only a note (Studio: *Heating → Administration → Heating failure

@@ -37,6 +37,7 @@ const ROC_AD_STR={
     w_spi_deg:'{r}: SmartPI model unreliable',w_spi_deg_x:'Its history is full but the time constant of the room is not reliable.',
     w_boil0:'The heater draws no current',w_boil0_x:'VTherm has called it for {d}, its phases have been near 0 A for {m}. Check its breaker.',
     open_ha:'Open in Home Assistant:',
+    i_au:'Room changes are not written into the journal',i_au_off:'The automation writing room changes into the journal is off',i_au_x:'Heating › Strategy › Room changes in the journal.',
     a_hf:'{r}: heating failure',a_hf_x:'The room did not warm up although it heated. Check the heater, the pump and the loop\'s valve.',
     w_sf:'{r}: no safety mode',w_sf_x:'Without it a silent sensor leaves the loop as it was.',
     a_sf:'{r}: running in safety mode',a_sf_x:'The thermometer is silent; the loop runs at {p} % until it reports again.',
@@ -79,6 +80,7 @@ const ROC_AD_STR={
     w_spi_deg:'{r}: model SmartPI je nespolehlivý',w_spi_deg_x:'Historie je plná, ale časová konstanta místnosti není spolehlivá.',
     w_boil0:'Kotel nebere proud',w_boil0_x:'VTherm ho volá {d} a jeho fáze mají už {m} skoro 0 A. Zkontroluj jistič kotle.',
     open_ha:'Otevřít v Home Assistantu:',
+    i_au:'Změny místností se nezapisují do deníku',i_au_off:'Automatizace zápisu změn místností do deníku je vypnutá',i_au_x:'Topení › Strategie › Změny místností v deníku.',
     a_hf:'{r}: porucha topení',a_hf_x:'Místnost se neohřála, přestože topila. Zkontroluj kotel, čerpadlo a ventil okruhu.',
     w_sf:'{r}: chybí nouzový režim',w_sf_x:'Bez něj nechá umlklé čidlo okruh tak, jak byl.',
     a_sf:'{r}: běží nouzový režim',a_sf_x:'Teploměr mlčí; okruh jede na {p} %, dokud se znovu neozve.',
@@ -158,8 +160,32 @@ function rocAdRoom(st,now,S){
     presets:['frost','eco','comfort','boost'].map(function(k){return rocHcNum(pt[k+'_temp']);}),now:now||Date.now()};
 }
 // The settings check (pure): cards of facts and the findings, alert > warn > ok > info.
-const ROC_AD_IDLE_MIN=45,ROC_AD_IDLE_A=0.3;
-function rocAdCheck(hass,cAll,lang,now){
+const ROC_AD_IDLE_MIN=45,ROC_AD_IDLE_A=0.3,ROC_AD_IDLE_WIN=60,ROC_AD_BZ_TTL=300000;
+// How long no phase has drawn ROC_AD_IDLE_A or more (pure): rows = history_during_period's answer, the last
+// ROC_AD_IDLE_WIN minutes (with the state at its start). A busy row stays busy until the next row of its phase.
+// {idle: minutes, full: true when no phase was busy in the whole window}
+function rocAdIdleFrom(rows,ids,now,win){
+  const w0=now-win*60000;let last=-Infinity;
+  ids.forEach(function(id){
+    const R=((rows&&rows[id])||[]).map(function(x){const t=x.lu!=null?x.lu*1000:Date.parse(x.last_updated||x.last_changed||'');return{t:isFinite(t)?Math.max(t,w0):w0,v:rocHcNum(x.s!=null?x.s:x.state)};}).sort(function(a,b){return a.t-b.t;});
+    R.forEach(function(r,i){if(isFinite(r.v)&&Math.abs(r.v)>=ROC_AD_IDLE_A){const e=i+1<R.length?R[i+1].t:now;if(e>last)last=e;}});
+  });
+  return last===-Infinity?{idle:win,full:true}:{idle:Math.max(0,(now-last)/60000),full:false};
+}
+// reads the boiler phases' last hour when the heater is called (at most every 5 min); the result waits in card._adBz
+function rocAdBoilerLoad(card){
+  const hass=card&&card._hass,cAll=card&&card._config;if(!hass||typeof hass.callWS!=='function')return;
+  const house=rocHpHouse(hass,cAll),L=rocAdLog(cAll),bS=house.boiler&&hass.states[house.boiler];
+  if(!bS||bS.state!=='on'||!L.boilerPhases.length)return;
+  const now=Date.now(),z=card._adBz;if(z&&(z.loading||now-z.at<ROC_AD_BZ_TTL))return;
+  card._adBz=Object.assign({},z||{},{loading:true});
+  Promise.resolve(hass.callWS({type:'history/history_during_period',start_time:new Date(now-ROC_AD_IDLE_WIN*60000).toISOString(),end_time:new Date(now).toISOString(),
+    entity_ids:L.boilerPhases,minimal_response:true,no_attributes:true,significant_changes_only:false})).then(function(r){
+    card._adBz=Object.assign({at:now},rocAdIdleFrom(r,L.boilerPhases,now,ROC_AD_IDLE_WIN));
+    if(card._ad){card._ad.sig='';rocAdUpdate(card);}if(card._hp)rocHpUpdate(card);
+  }).catch(function(){card._adBz={at:now,idle:NaN};});
+}
+function rocAdCheck(hass,cAll,lang,now,bz){
   now=now||Date.now();
   const S=(hass&&hass.states)||{},rooms=rocHpRooms(cAll,null),house=rocHpHouse(hass,cAll),L=rocAdLog(cAll);
   const T=function(k,v){return rocAdT(lang,k,v);},F=function(v,d){return rocHcFmt(lang,v,d);};
@@ -226,22 +252,25 @@ function rocAdCheck(hass,cAll,lang,now){
   add('warn','w_under',function(f){return f.under.length>0;},function(f){return{e:f.under.join(', ')};});
   add('warn','w_spi_off',function(f){return!!(f.spi&&f.spi.diag&&!f.spi.on);});
   add('warn','w_spi_deg',function(f){return!!(f.spi&&f.spi.diag&&f.spi.on&&f.spi.stage==='degraded');});
-  // the heater called but drawing nothing (a tripped breaker): VTherm's central boiler on and every phase of
-  // heating.log.boiler_phases near 0 A, both unchanged for ROC_AD_IDLE_MIN (an electric heater idles on its own
-  // thermostat for a while — hence the long window)
+  // the heater called but drawing nothing (a tripped breaker): VTherm's central boiler on for ROC_AD_IDLE_MIN and no
+  // phase of heating.log.boiler_phases at ROC_AD_IDLE_A or more for as long — from their history (bz, rocAdBoilerLoad:
+  // a meter's noise of a few hundredths of an ampere keeps changing the state, so its last_changed says nothing).
+  // An electric heater idles on its own thermostat for a while — hence the long window.
   const bS=house.boiler&&S[house.boiler];
-  if(bS&&bS.state==='on'&&L.boilerPhases.length){
+  if(bS&&bS.state==='on'&&L.boilerPhases.length&&bz&&isFinite(bz.idle)&&now-bz.at<ROC_AD_BZ_TTL*2){
+    const bt=Date.parse(bS.last_changed||bS.last_updated||''),bm=isFinite(bt)?(now-bt)/60000:NaN;
     const ph=L.boilerPhases.map(function(id){return S[id];});
-    const since=function(x){const t=Date.parse(x&&(x.last_changed||x.last_updated)||'');return isFinite(t)?(now-t)/60000:NaN;};
-    const pm=Math.min.apply(null,ph.map(since)),bm=since(bS);
-    if(ph.every(function(x){const v=x&&rocHcNum(x.state);return isFinite(v)&&Math.abs(v)<ROC_AD_IDLE_A;})&&pm>=ROC_AD_IDLE_MIN&&bm>=ROC_AD_IDLE_MIN)
-      out.push({lvl:warn,title:T('w_boil0'),text:T('w_boil0_x',{d:rocAdDur(lang,Math.round(bm)),m:rocAdDur(lang,Math.round(pm))})});
+    if(ph.every(function(x){const v=x&&rocHcNum(x.state);return isFinite(v)&&Math.abs(v)<ROC_AD_IDLE_A;})&&bz.idle>=ROC_AD_IDLE_MIN&&bm>=ROC_AD_IDLE_MIN)
+      out.push({lvl:warn,title:T('w_boil0'),text:T('w_boil0_x',{d:rocAdDur(lang,Math.round(bm)),m:rocAdDur(lang,Math.round(bz.idle))+(bz.full?'+':'')})});
   }
   if(V.length&&!hfOff&&V.every(function(x){return x.f.hfCfg;}))out.push({lvl:ok,title:T('o_hf'),text:T('o_hf_x',{d:rocAdDur(lang,V[0].f.hfDelay)})});
   if(V.length&&!sfOff&&V.every(function(x){return x.f.sfCfg;}))out.push({lvl:ok,title:T('o_sf'),text:T('o_sf_x',{d:isFinite(V[0].f.sfDelay)?V[0].f.sfDelay:'?',p:isFinite(V[0].f.sfPct)?Math.round(V[0].f.sfPct*100):'?'})});
   if(V.length&&!cOff&&V.every(function(x){return x.f.central===true;}))out.push({lvl:ok,title:T('o_central'),text:T('o_central_x')});
   if(V.length&&!old&&V.every(function(x){return isFinite(x.f.tempAt);}))out.push({lvl:ok,title:T('o_sens'),text:T('o_sens_x')});
   add('info','i_boost',function(f,x){return!rocHcBoost(hass,x.entity);});
+  // 8.0.0-beta.7: the room changes are not written into the strategy's journal
+  const SC=rocStCfg(hass,cAll);
+  if(SC&&SC.journal&&S[SC.journal]){const ae=rocStAutoEnt(hass);if(!ae||S[ae].state==='off')out.push({lvl:'info',title:T(ae?'i_au_off':'i_au'),text:T('i_au_x')});}
   const spiB={'heating unavailable':'spi_b_unav','disturbance':'spi_b_dist','paused':'spi_b_paused'};
   add('info','i_spi',function(f){return!!(f.spi&&f.spi.diag&&f.spi.on&&!f.spi.block&&(f.spi.stage==='bootstrap'||f.spi.stage==='measurement pulses'));});
   add('info','i_spi_blk',function(f){return!!(f.spi&&f.spi.diag&&f.spi.on&&f.spi.block);},function(f){return{b:spiB[f.spi.block]?T(spiB[f.spi.block]):f.spi.block};});
@@ -483,6 +512,7 @@ function rocAdOpen(card,tab){
     else if(k==='tab'){A.tab=b.getAttribute('data-v');A.sig='';if(A.tab==='log'&&!A.log)rocHlLoad(card);if(A.tab==='strategy'&&(!A.st||Date.now()-(A.st.at||0)>600000))rocStLoad(card);if(A.tab==='analysis'&&(!A.an||Date.now()-(A.an.at||0)>600000))rocAnLoad(card);rocAdUpdate(card);}
     // 8.0.0-beta.2: the heating strategy (73-heat-strategy.js)
     else if(k==='st-reload')rocStLoad(card);
+    else if(k==='st-auto')rocStAutoSave(card); // 8.0.0-beta.7
     else if(k==='st-edit'){A.stEdit=b.getAttribute('data-v')||'heater';A.stVal=null;A.stNote=null;A.sig='';rocAdUpdate(card);const i=A.el.querySelector('[data-st-in],[data-st-note]');if(i)try{i.focus();if(i.select)i.select();}catch(_){}}
     else if(k==='st-cancel'){A.stEdit=false;A.stVal=null;A.stNote=null;A.sig='';rocAdUpdate(card);}
     else if(k==='st-save')rocStSubmit(card);
@@ -566,7 +596,8 @@ function rocAdUpdate(card){
   const A=card._ad;if(!A)return;
   if(!A.el.isConnected){rocAdClose(card);return;}
   const hass=card._hass,lang=A.lang,cAll=card._config,T=function(k,v){return rocHcEsc(rocAdT(lang,k,v));};
-  const ck=rocAdCheck(hass,cAll,lang);
+  rocAdBoilerLoad(card);
+  const ck=rocAdCheck(hass,cAll,lang,null,card._adBz);
   const nw=ck.checks.filter(function(c){return c.lvl==='warn'||c.lvl==='alert';}).length;
   const tb=A.el.querySelector('[data-v="check"]');
   const th=T('t_check')+(nw?'<b>'+nw+'</b>':'');if(tb.innerHTML!==th)tb.innerHTML=th;

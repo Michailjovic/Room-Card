@@ -29,7 +29,11 @@ const ROC_AN_STR={
     out_h:'Outlook',o_cold:'{d}: down to {t} — {x} colder than the temperature the setting proved itself at.',o_set:'Set the heater to about {f} °C the evening before.',
     o_raise:'The bottleneck has no reserve already — raise the heater before then.',o_watch:'Keep an eye on the bottleneck; the verdict will say if it runs out.',
     o_calm:'No frost ahead: the coldest of the next days is {t}.',o_back:'The cold is over: your curve says about {f} °C is enough now (the heater is at {c} °C).',o_none:'No forecast — pick a weather entity in the Studio: Heating › Strategy.',
-    j_point:'Curve point · {o} → {f} °C',j_excl:'Left out of the signature · {d}',j_noted:'Note · {d}: {x}'},
+    j_point:'Curve point · {o} → {f} °C',j_excl:'Left out of the signature · {d}',j_noted:'Note · {d}: {x}',
+    use:'Consumption',use_x:'The heater\'s energy (its meter) · the last {n}',u_y:'Yesterday',u_7:'Last 7 days',u_30:'Last 30 days',u_dd:'Per degree-day (7 days)',
+    u_a:'kWh a day',u_b:'kWh per degree-day: the day\'s energy ÷ ({b} °C − the day\'s mean outdoor temperature)',u_day:'day',u_ma:'7-day mean',u_out:'outside (°C, right scale)',u_mk:'journal entry',
+    u_sat:'The heating runs at its ceiling now, so frosty days come out lower per degree-day: compare days of a similar outdoor temperature.',
+    u_tip:'{d} · {e} · outside {o}',u_tip2:'{d} · {i} kWh/°C·day · outside {o}'},
   cs:{t_an:'Analýza',loading:'Načítám statistiky…',err:'Statistiky se nepodařilo načíst: {e}',
     need:'Energetický podpis potřebuje senzor energie kotle (kWh) a venkovní teplotu — ve Studiu: Topení › Strategie.',
     sig:'Energetický podpis bytu',sig_x:'Energie kotle za den proti průměrné venkovní teplotě dne · posledních {n}',sig_off:'Dny s vypnutým topením (šedě) se nepočítají: {n}.',
@@ -45,7 +49,11 @@ const ROC_AN_STR={
     out_h:'Výhled',o_cold:'{d}: až {t} — o {x} chladněji než teplota, při které se nastavení osvědčilo.',o_set:'Večer předtím nastav kotel asi na {f} °C.',
     o_raise:'Úzké hrdlo už teď nemá rezervu — kotel zvyš ještě předtím.',o_watch:'Sleduj úzké hrdlo; verdikt řekne, kdyby nestačilo.',
     o_calm:'Mráz nehrozí: nejchladnější z příštích dnů bude {t}.',o_back:'Zima polevila: podle tvé křivky teď stačí asi {f} °C (kotel je na {c} °C).',o_none:'Chybí předpověď — vyber entitu počasí ve Studiu: Topení › Strategie.',
-    j_point:'Bod křivky · {o} → {f} °C',j_excl:'Vynecháno z podpisu · {d}',j_noted:'Poznámka · {d}: {x}'}
+    j_point:'Bod křivky · {o} → {f} °C',j_excl:'Vynecháno z podpisu · {d}',j_noted:'Poznámka · {d}: {x}',
+    use:'Spotřeba',use_x:'Energie kotle (jeho elektroměr) · posledních {n}',u_y:'Včera',u_7:'Posledních 7 dní',u_30:'Posledních 30 dní',u_dd:'Na denostupeň (7 dní)',
+    u_a:'kWh za den',u_b:'kWh na denostupeň: energie dne ÷ ({b} °C − průměrná venkovní teplota dne)',u_day:'den',u_ma:'průměr 7 dní',u_out:'venku (°C, pravá osa)',u_mk:'záznam v deníku',
+    u_sat:'Topení teď jede na strop, proto mrazivé dny vycházejí na denostupeň níž: srovnávej dny s podobnou venkovní teplotou.',
+    u_tip:'{d} · {e} · venku {o}',u_tip2:'{d} · {i} kWh/°C·den · venku {o}'}
 };
 function rocAnT(lang,k,v){const t=ROC_AN_STR[lang]||ROC_AN_STR.en;let s=t[k]!=null?t[k]:(ROC_AN_STR.en[k]!=null?ROC_AN_STR.en[k]:k);if(v)for(const x in v)s=s.split('{'+x+'}').join(v[x]);return s;}
 function rocAnDay(t){const d=new Date(t),p=function(x){return(x<10?'0':'')+x;};return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate());}
@@ -159,7 +167,7 @@ function rocAnFetch(hass,cAll){
     const excl=new Set(J.filter(function(j){return j.type==='exclude'&&j.day;}).map(function(j){return String(j.day);}));
     const notes={};J.filter(function(j){return j.type==='note'&&j.day;}).forEach(function(j){notes[j.day]=String(j.text||'');});
     const sig=rocAnSignature(days,excl,fitFrom);sig.pts.forEach(function(p){p.note=notes[p.day]||'';});
-    return{C:C,sig:sig,curve:rocAnCurve(J),fc:res[2],journal:J,need:!(C.energy&&C.outdoor),at:now,exLive:res[1]};
+    return{C:C,sig:sig,use:rocAnUse(days,fitFrom),curve:rocAnCurve(J),fc:res[2],journal:J,need:!(C.energy&&C.outdoor),at:now,exLive:res[1]};
   });
   });
   });
@@ -170,6 +178,76 @@ function rocAnLoad(card){
   const now=Date.now();A.an={loading:true,at:now};rocAdUpdate(card);
   rocAnFetch(card._hass,card._config).then(function(r){if(card._ad!==A)return;A.an=r?Object.assign({data:r},{at:now}):{none:true};A.sig='';rocAdUpdate(card);})
     .catch(function(e){if(card._ad!==A)return;A.an={err:String((e&&(e.message||e.code))||e),at:now};A.sig='';rocAdUpdate(card);});
+}
+// 8.0.0-beta.6: CONSUMPTION — the heater's energy per day and per DEGREE-DAY: the day's kWh ÷ (ROC_AN_DD_BASE −
+// the day's mean outdoor temperature, at least 1). Days with the heating off (under a quarter of the median) have no
+// degree-day value. ma: the mean of the last 7 days that have one (4 at least). (pure)
+const ROC_AN_DD_BASE=18;
+function rocAnUse(days,from){
+  const D=(days||[]).filter(function(d){return d.day>=from;}).sort(function(a,b){return a.day<b.day?-1:1;});
+  const med=rocAnMed(D.map(function(d){return d.kwh;}));
+  D.forEach(function(d,i){
+    d.dd=d.kwh>=med*0.25?d.kwh/Math.max(1,ROC_AN_DD_BASE-d.out):NaN;
+    const w=D.slice(Math.max(0,i-6),i+1).map(function(x){return x.dd;}).filter(isFinite);
+    d.ma=w.length>=4?w.reduce(function(a,b){return a+b;},0)/w.length:NaN;
+  });
+  const sum=function(a){return a.reduce(function(x,d){return x+d.kwh;},0);};
+  const y=new Date();y.setHours(0,0,0,0);y.setDate(y.getDate()-1);
+  const last=D[D.length-1];
+  return{days:D,y:last&&last.day===rocAnDay(y.getTime())?last.kwh:NaN,w7:D.length>=7?sum(D.slice(-7)):NaN,m30:sum(D),
+    dd7:last?last.ma:NaN};
+}
+// a chart over the days (pure SVG): bars (kWh) or lines on the left scale, an optional series on a right scale,
+// journal entries as dashed marks. o: {bars, lines:[{v, c, dash, dots}], right:{v, c, dash, unit}, marks:[{i, title}], tip(i)}
+function rocAnDaySvg(lang,labels,o){
+  const n=labels.length;if(!n)return'';
+  const W=640,H=200,L=40,Rr=o.right?40:12,Tp=10,Bt=24,pw=W-L-Rr,ph=H-Tp-Bt,bw=pw/n;
+  const X=function(i){return L+(i+0.5)*bw;};
+  const vals=[].concat(o.bars||[],...(o.lines||[]).map(function(l){return l.v;})).filter(isFinite);
+  let y0=o.bars?0:Math.floor(Math.min.apply(null,vals)*2)/2,y1=Math.max.apply(null,vals);
+  const nice=function(v){const p=Math.pow(10,Math.floor(Math.log10(v||1))),m=v/p;return(m<=1?1:m<=2?2:m<=5?5:10)*p;};
+  const st=nice((y1-y0)/4||1);y0=Math.floor(y0/st)*st;y1=Math.ceil(y1*1.05/st)*st||st;
+  const Y=function(v){return Tp+(1-(v-y0)/(y1-y0))*ph;};
+  let g='';
+  for(let v=y0;v<=y1+1e-9;v+=st)g+='<line x1="'+L+'" x2="'+(W-Rr)+'" y1="'+Y(v).toFixed(1)+'" y2="'+Y(v).toFixed(1)+'" stroke="rgba(255,255,255,.07)"/><text x="'+(L-6)+'" y="'+(Y(v)+4).toFixed(1)+'" text-anchor="end">'+rocHcEsc(rocHcFmt(lang,v,st<1?1:0))+'</text>';
+  if(o.right){
+    const rv=o.right.v.filter(isFinite);let r0=Math.floor(Math.min.apply(null,rv)/2)*2,r1=Math.ceil(Math.max.apply(null,rv)/2)*2;if(r1-r0<4)r1=r0+4;
+    const RY=function(v){return Tp+(1-(v-r0)/(r1-r0))*ph;},rs=Math.max(2,Math.ceil((r1-r0)/4/2)*2);
+    for(let v=r0;v<=r1;v+=rs)g+='<text x="'+(W-Rr+6)+'" y="'+(RY(v)+4).toFixed(1)+'" class="r">'+rocHcEsc(rocHcFmt(lang,v,0))+'</text>';
+    if(r0<0&&r1>0)g+='<line x1="'+L+'" x2="'+(W-Rr)+'" y1="'+RY(0).toFixed(1)+'" y2="'+RY(0).toFixed(1)+'" stroke="'+o.right.c+'" stroke-opacity=".25" stroke-dasharray="2 3"/>';
+    o.right.Y=RY;
+  }
+  (o.marks||[]).forEach(function(m){g+='<line x1="'+X(m.i).toFixed(1)+'" x2="'+X(m.i).toFixed(1)+'" y1="'+Tp+'" y2="'+(Tp+ph)+'" stroke="#c39bff" stroke-opacity=".7" stroke-dasharray="3 3"><title>'+rocHcEsc(m.title)+'</title></line><circle cx="'+X(m.i).toFixed(1)+'" cy="'+(Tp+2)+'" r="3" fill="#c39bff"><title>'+rocHcEsc(m.title)+'</title></circle>';});
+  if(o.bars)o.bars.forEach(function(v,i){if(!isFinite(v))return;const w=Math.min(14,bw*0.7),y=Y(Math.max(0,v));g+='<rect x="'+(X(i)-w/2).toFixed(1)+'" y="'+y.toFixed(1)+'" width="'+w.toFixed(1)+'" height="'+Math.max(0,Y(0)-y).toFixed(1)+'" rx="2" fill="'+(o.barC&&o.barC[i]||'#6aa8ff')+'"><title>'+rocHcEsc(o.tip(i))+'</title></rect>';});
+  const path=function(v,Yf){let d='',on=false;v.forEach(function(x,i){if(!isFinite(x)){on=false;return;}d+=(on?'L':'M')+X(i).toFixed(1)+' '+Yf(x).toFixed(1);on=true;});return d;};
+  if(o.right)g+='<path d="'+path(o.right.v,o.right.Y)+'" fill="none" stroke="'+o.right.c+'" stroke-width="1.5" stroke-dasharray="'+(o.right.dash||'')+'"/>';
+  (o.lines||[]).forEach(function(l){
+    g+='<path d="'+path(l.v,Y)+'" fill="none" stroke="'+l.c+'" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="'+(l.dash||'')+'"/>';
+    if(l.dots)l.v.forEach(function(x,i){if(isFinite(x))g+='<circle cx="'+X(i).toFixed(1)+'" cy="'+Y(x).toFixed(1)+'" r="3" fill="'+l.c+'"><title>'+rocHcEsc(o.tip(i))+'</title></circle>';});
+  });
+  const step=Math.max(1,Math.ceil(n/8));
+  labels.forEach(function(lb,i){if((n-1-i)%step===0)g+='<text x="'+X(i).toFixed(1)+'" y="'+(H-6)+'" text-anchor="middle">'+rocHcEsc(lb)+'</text>';});
+  return'<svg class="an-svg" viewBox="0 0 '+W+' '+H+'" role="img">'+g+'</svg>';
+}
+function rocAnUseHtml(lang,D){
+  const U=D.use,T=function(k,v){return rocHcEsc(rocAnT(lang,k,v));};
+  if(!U||!U.days.length)return'';
+  const P=U.days,lb=P.map(function(d){const m=/^(\d+)-(\d+)-(\d+)$/.exec(d.day);return m?(+m[3])+'. '+(+m[2])+'.':d.day;});
+  const kwh=function(v,d){return isFinite(v)?rocHcFmt(lang,v,d)+' kWh':'—';},deg=function(v){return rocHcFmt(lang,v,1)+' °C';};
+  const idx={};P.forEach(function(d,i){idx[d.day]=i;});
+  const marks=(D.journal||[]).filter(function(j){return j.type==='heater'||j.type==='manifold'||j.type==='room'||(j.type==='experiment'&&j.state==='start');}).map(function(j){
+    const i=idx[rocAnDay(j.t)];return i==null?null:{i:i,title:rocAnDayLbl(lang,rocAnDay(j.t))+' · '+(j.summary||j.type)};}).filter(Boolean);
+  const kp=function(l,v){return'<div><span>'+T(l)+'</span><b>'+rocHcEsc(v)+'</b></div>';};
+  let h='<div class="ad-card an-use"><h4>'+T('use')+'</h4><div class="st-sub">'+T('use_x',{n:rocHcEsc(rocStPl(lang,'day',P.length))})+'</div>'
+    +'<div class="hl-kpi">'+kp('u_y',kwh(U.y,1))+kp('u_7',kwh(U.w7,0))+kp('u_30',kwh(U.m30,0))+kp('u_dd',kwh(U.dd7,2))+'</div>';
+  h+='<div class="an-cap">'+T('u_a')+'</div>'+rocAnDaySvg(lang,lb,{bars:P.map(function(d){return d.kwh;}),barC:P.map(function(d){return isFinite(d.dd)?'#6aa8ff':'#5b636d';}),marks:marks,
+    tip:function(i){return rocAnT(lang,'u_tip',{d:rocAnDayLbl(lang,P[i].day),e:kwh(P[i].kwh,1),o:deg(P[i].out)});}});
+  h+='<div class="an-cap">'+T('u_b',{b:ROC_AN_DD_BASE})+'</div>'+rocAnDaySvg(lang,lb,{lines:[{v:P.map(function(d){return d.dd;}),c:'#6aa8ff',dots:true},{v:P.map(function(d){return d.ma;}),c:'#ffb35c',dash:'2 4'}],
+    right:{v:P.map(function(d){return d.out;}),c:'#8fd9a6',dash:'7 4'},marks:marks,
+    tip:function(i){return rocAnT(lang,'u_tip2',{d:rocAnDayLbl(lang,P[i].day),i:isFinite(P[i].dd)?rocHcFmt(lang,P[i].dd,2):'—',o:deg(P[i].out)});}});
+  h+='<div class="an-lg"><span><i class="b"></i>'+T('u_day')+'</span><span><i class="m"></i>'+T('u_ma')+'</span><span><i class="o"></i>'+T('u_out')+'</span>'+(marks.length?'<span><i class="j"></i>'+T('u_mk')+'</span>':'')+'</div>';
+  if(D.sig&&D.sig.sat)h+='<p class="an-sat">'+T('u_sat')+'</p>';
+  return h+'</div>';
 }
 // the signature as a small SVG chart (the line, the days, the ones that stand out)
 function rocAnSvg(lang,sig){
@@ -200,6 +278,7 @@ function rocAnHtml(card){
   let h='';
   if(D.need)h+='<div class="ad-msg">'+T('need')+'</div>';
   else{
+    h+=rocAnUseHtml(lang,D); // 8.0.0-beta.6
     h+='<div class="ad-card an-sig"><h4>'+T('sig')+'</h4><div class="st-sub">'+T('sig_x',{n:rocHcEsc(rocStPl(lang,'day',ROC_AN_DAYS))})+'</div>'+rocAnSvg(lang,S);
     if(isFinite(S.k)&&!S.sat)h+='<p>'+T('sig_k',{k:rocHcFmt(lang,-S.k,1),t:rocHcFmt(lang,S.T0,0)})+'</p>';
     if(S.sat&&isFinite(S.k))h+='<p class="an-sat">'+T('sat')+'</p>';
@@ -228,7 +307,9 @@ function rocAnHtml(card){
   h+='<div class="st-sub">'+T('curve_x',{l:C.lowerP,i:C.idealP})+'</div></div>';
   return h+rocExHtml(card,D); // 8.0.0-beta.5
 }
-const ROC_AN_CSS='.an-sig,.an-odd,.an-cv{grid-column:1/-1}.an-svg{width:100%;height:auto;display:block;margin:6px 0}.an-svg text{font-size:11px;fill:var(--secondary-text-color,#9aa3ad)}'
+const ROC_AN_CSS='.an-use,.an-sig,.an-odd,.an-cv{grid-column:1/-1}.an-use .hl-kpi{margin:8px 0 4px}.an-cap{font-size:12px;color:var(--secondary-text-color,#9aa3ad);margin-top:12px}.an-svg text.r{fill:#8fd9a6}'
+  +'.an-lg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:11px;color:var(--secondary-text-color,#9aa3ad)}.an-lg i{display:inline-block;width:14px;height:0;margin-right:5px;vertical-align:middle;border-top:2px solid #6aa8ff}.an-lg i.m{border-top:2px dotted #ffb35c}.an-lg i.o{border-top:2px dashed #8fd9a6}.an-lg i.j{border-top:2px dashed #c39bff}'
+  +'.an-svg{width:100%;height:auto;display:block;margin:6px 0}.an-svg text{font-size:11px;fill:var(--secondary-text-color,#9aa3ad)}'
   +'.ad-card p{margin:6px 0;font-size:13px;line-height:1.5}.an-sat{color:#ffb877}.an-d{padding:8px 0;border-top:1px solid rgba(255,255,255,.06);display:flex;flex-direction:column;gap:6px}.an-d b{font-weight:500;font-size:13px}.an-d span{font-size:12px;color:var(--secondary-text-color,#9aa3ad)}.an-d.ex b{opacity:.6}'
   +'.an-q{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.an-q span{flex:1 1 100%;color:#ffb877!important}.an-q .st-chg{width:auto}'
   +'.an-pts{display:flex;gap:6px;flex-wrap:wrap}.an-pts span{border:1px solid rgba(255,255,255,.14);border-radius:12px;padding:3px 10px;font-size:12px;font-variant-numeric:tabular-nums}.an-pts span.old{opacity:.5;text-decoration:line-through}'

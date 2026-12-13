@@ -309,7 +309,7 @@ function rocHpUpdate(card){
   if(q('[data-hp-rooms]').innerHTML!==rh)q('[data-hp-rooms]').innerHTML=rh;
   // 7.5.0: how many findings the settings check has (admins)
   const ckb=q('[data-hp-ck]');
-  if(ckb){const n=rocAdCheck(hass,cAll,lang).checks.filter(function(c){return c.lvl==='warn'||c.lvl==='alert';}).length,ch=rocHcEsc(rocAdT(lang,'t_check'))+(n?'<b>'+n+'</b>':'');if(ckb.innerHTML!==ch)ckb.innerHTML=ch;}
+  if(ckb){rocAdBoilerLoad(card);const n=rocAdCheck(hass,cAll,lang,null,card._adBz).checks.filter(function(c){return c.lvl==='warn'||c.lvl==='alert';}).length,ch=rocHcEsc(rocAdT(lang,'t_check'))+(n?'<b>'+n+'</b>':'');if(ckb.innerHTML!==ch)ckb.innerHTML=ch;}
   // 8.0.0-beta.3: the strategy's verdict in a few words (rocStBadge reads it at most every 30 min)
   const stb=q('[data-hp-st]');
   if(stb){const sm=card._stSum,sh=rocHcEsc(rocStT(lang,'t_strat'))+(sm&&sm.short?'<small class="st-'+sm.kind+'">'+rocHcEsc(sm.short)+'</small>':'');if(stb.innerHTML!==sh)stb.innerHTML=sh;}

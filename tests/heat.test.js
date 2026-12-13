@@ -174,12 +174,29 @@ const CFG={type:'custom:room-overlay-card',base_image:'/x.png',heating:{quick:[2
     t('check: SmartPI learning turned off is a warning; a learned one says nothing',tO.includes('warn:Obývák: učení SmartPI je vypnuté')&&!tO.some(x=>/SmartPI se teprve/.test(x)));
     const fw=ckS.checks.find(c=>c.title==='Ložnice: detekce poruchy topení je vypnutá');
     t('check: a room finding links to the room\'s device',!!fw&&fw.links.length===1&&fw.links[0].dev==='d1'&&fw.links[0].name==='Ložnice');
-    t('check: the heater called for 70 min with its phases at 0 A for 50 min — no current',tS.includes('warn:Kotel nebere proud'));
-    const warm=Object.assign({},spiSt,{'sensor.b1':{state:'0',attributes:{},last_changed:ago(20)}});
+    // the heater drawing nothing: from the phases' history (a meter's noise keeps changing the state — 0.056 A)
+    const nowS=now/1000,H=(rows)=>rows.map(([m,v])=>({s:String(v),lu:nowS-m*60}));
+    const idle=pure('rocAdIdleFrom')({'sensor.b1':H([[60,0],[40,0.05]]),'sensor.b2':H([[60,4.2],[52,0.056],[30,0.02]]),'sensor.b3':H([[60,0]])},['sensor.b1','sensor.b2','sensor.b3'],now,60);
+    t('idle: no phase at 0.3 A since 52 min ago (noise under it does not count)',Math.round(idle.idle)===52&&!idle.full);
+    const full=pure('rocAdIdleFrom')({'sensor.b1':H([[60,0.01]])},['sensor.b1','sensor.b2'],now,60);
+    t('idle: none busy in the whole window → the window, marked full',full.idle===60&&full.full);
+    const ckB=(st,bz)=>pure('rocAdCheck')({states:st,entities:ent,user:{is_admin:true}},C3,'cs',now,bz).checks.some(c=>c.title==='Kotel nebere proud');
+    const noisy=Object.assign({},spiSt,{'sensor.b2':{state:'0.056',attributes:{},last_changed:ago(1)}});
+    t('check: the heater called for 70 min, no phase busy for 52 min — no current, though the meter\'s noise changed the state a minute ago',
+      ckB(noisy,{at:now,idle:52})&&ckB(spiSt,{at:now,idle:60,full:true}));
     const busy=Object.assign({},spiSt,{'sensor.b2':{state:'4.1',attributes:{},last_changed:ago(55)}});
     const off=Object.assign({},spiSt,{'binary_sensor.boiler':{state:'off',attributes:{},last_changed:ago(70)}});
-    const nb=x=>!pure('rocAdCheck')({states:x,entities:ent,user:{is_admin:true}},C3,'cs',now).checks.some(c=>c.title==='Kotel nebere proud');
-    t('check: …not while the heater idled only 20 min, draws current on a phase, or is not called',nb(warm)&&nb(busy)&&nb(off));
+    t('check: …not after only 20 idle min, with current on a phase now, not called, without the history or with an old one',
+      !ckB(spiSt,{at:now,idle:20})&&!ckB(busy,{at:now,idle:60})&&!ckB(off,{at:now,idle:60})&&!ckB(spiSt,undefined)&&!ckB(spiSt,{at:now-3600000,idle:60}));
+    // consumption: per day and per degree-day, the 7-day mean, yesterday / 7 / 30 days
+    const dayOf=k=>{const d=new Date(now);d.setHours(12,0,0,0);d.setDate(d.getDate()-k);return pure('rocAnDay')(d.getTime());};
+    const ud=[];for(let k=10;k>=1;k--)ud.push({day:dayOf(k),kwh:k===5?2:50,out:8});
+    const U=pure('rocAnUse')(ud,dayOf(30));
+    t('use: yesterday, 7 and 30 days; a day with the heating off has no degree-day value; per degree-day = kWh ÷ (18 − outside)',
+      U.y===50&&U.w7===302&&U.m30===452&&!isFinite(U.days[5].dd)&&U.days[0].dd===5&&U.dd7===5);
+    const UH=pure('rocAnUseHtml')('cs',{use:U,journal:[{type:'heater',t:new Date(dayOf(3)+'T10:00').getTime(),summary:'Kotel 35 °C'}],sig:{sat:true}});
+    t('use: the card — KPIs, the two charts, the outdoor line on its own scale, the journal mark, the saturation note',
+      /Včera<\/span><b>50,0 kWh/.test(UH)&&(UH.match(/<svg/g)||[]).length===2&&/class="r"/.test(UH)&&/Kotel 35 °C/.test(UH)&&/jede na strop/.test(UH));
     t('admins only; heating.admin: false hides it',pure('rocAdAllowed')({user:{is_admin:true}},C2)&&!pure('rocAdAllowed')({user:{is_admin:false}},C2)&&!pure('rocAdAllowed')({user:{is_admin:true}},{heating:{admin:false}}));
     // the event log from logbook entries (the shape of logbook/get_events)
     const s0=now/1000-7200,src=e=>({context_event_type:'automation_triggered',context_source:'state of '+e,context_entity_id:'automation.x'});
@@ -375,7 +392,30 @@ const CFG={type:'custom:room-overlay-card',base_image:'/x.png',heating:{quick:[2
       &&!!ce&&ce[1]==='create_event'&&ce[2].entity_id==='calendar.j'&&ce[2].summary==='Kotel · výstup 37 °C'&&ce[2].description==='roc-heating:{"v":1,"type":"heater","flow":37}');
     const e4=w.document.createElement('room-overlay-card');e4.setConfig({type:'custom:room-overlay-card',base_image:'/x.png',heating:{rooms:[{climate:'climate.bed'}]}});e4.hass=hs;w.document.body.appendChild(e4);await sleep(20);
     e4._execAct({action:'heating',view:'strategy'});await sleep(10);
-    t('without heating.strategy the tab says where to set it up',/Použít strategii topení/.test(e4.shadowRoot.querySelector('.roc-ad .ad-bd').textContent));
+    t('without heating.strategy the tab says where to set it up',/Použít strategii topení/.test(e4.shadowRoot.querySelector('.roc-ad .ad-bd').textContent));    // 8.0.0-beta.7: room changes into the journal by an automation the card makes
+    const api=[];hs.callApi=(m,p,b)=>{api.push([m,p,b]);return Promise.resolve(m==='GET'?{description:'Made by the card. roc:old'}:{});};
+    e3._execAct({action:'heating',view:'strategy'});await sleep(40);
+    const au=()=>AD().querySelector('.st-au');
+    t('room changes: not set up yet — a button sets it up',!!au()&&/Zatím není nastaveno/.test(au().textContent)&&!!au().querySelector('[data-ad="st-auto"]'));
+    au().querySelector('[data-ad="st-auto"]').click();await sleep(10);
+    const po=api.find(a=>a[0]==='POST');
+    t('…it saves the automation by the config API: the rooms\' requested_state → a calendar event in the journal',!!po&&po[1]==='config/automation/config/roc_heating_journal_rooms'
+      &&po[2].triggers[0].attribute==='requested_state'&&po[2].triggers[0].entity_id.join()==='climate.bed,climate.liv'&&po[2].actions[2].action==='calendar.create_event'
+      &&po[2].actions[2].target.entity_id==='calendar.j'&&po[2].actions[2].data.description.indexOf('roc-heating:')===0&&/ roc:\w+$/.test(po[2].description)
+      &&po[2].variables.names['climate.liv']==='Obývák'&&po[2].variables.dec===','&&po[2].mode==='queued'&&/Zapnuto/.test(au().textContent));
+    st['automation.rc_rooms']={state:'on',attributes:{id:'roc_heating_journal_rooms'}};api.length=0;
+    e3._execAct({action:'heating',view:'strategy'});await sleep(40);
+    t('…an automation with another signature (rooms changed) is out of date — "Aktualizovat"',api.some(a=>a[0]==='GET')&&/zastaralá/.test(au().textContent)&&/Aktualizovat/.test(au().textContent));
+    const SC=pure('rocStCfg')(hs,SCFG),want=pure('rocStAutoCfg')(SC,'cs').description;hs.callApi=(m)=>Promise.resolve(m==='GET'?{description:want}:{});
+    e3._execAct({action:'heating',view:'strategy'});await sleep(40);
+    t('…the same signature: on, no button',/Zapnuto/.test(au().textContent)&&!au().querySelector('[data-ad="st-auto"]'));
+    const SCx=Object.assign({},SC,{rooms:SC.rooms.slice(0,1)});
+    t('…the signature follows the rooms',pure('rocStAutoCfg')(SCx,'cs').description!==want);
+    t('the journal line of a room change',pure('rocStSummary')('cs',SC,{type:'room',room:'climate.bed',from:22.5,to:23,by:'system'})==='Ložnice: 22,5 → 23,0 °C (automatizace)'
+      &&pure('rocStSummary')('cs',SC,{type:'room',room:'climate.liv',on:false,by:'user'})==='Obývák: vypnuto');
+    const chk=x=>pure('rocAdCheck')(Object.assign({},hs,{states:x}),SCFG,'cs').checks.map(c=>c.lvl+':'+c.title);
+    const noA=Object.assign({},st);delete noA['automation.rc_rooms'];
+    t('settings check: journal without the automation is a note; with it on, nothing',chk(noA).includes('info:Změny místností se nezapisují do deníku')&&!chk(st).some(x=>/Změny místností|zápisu změn/.test(x)));
   }
   // ---- 8.0.0-beta.3: the journal — manifold, notes, changes made outside the card, the Journal tab, the house panel
   {
@@ -498,7 +538,8 @@ const CFG={type:'custom:room-overlay-card',base_image:'/x.png',heating:{quick:[2
     const sq=cl.find(c=>c[1]==='recorder/statistics_during_period');
     t('Analysis tab (Analýza): daily statistics of the energy and the outdoor temperature',AD().querySelector('[data-ad="tab"][data-v="analysis"]').textContent==='Analýza'
       &&!!sq&&sq[2].period==='day'&&sq[2].statistic_ids.join()==='sensor.kotel,sensor.owm');
-    t('…the signature chart with the ten days, saturated',AD().querySelectorAll('.an-svg circle').length===10&&!!AD().querySelector('.an-sat'));
+    t('…the signature chart with the ten days, saturated',AD().querySelectorAll('.an-sig .an-svg circle').length===10&&!!AD().querySelector('.an-sig .an-sat'));
+    t('…and above it the consumption card (8.0.0-beta.6): KPIs and two day charts',!!AD().querySelector('.an-use .hl-kpi')&&AD().querySelectorAll('.an-use .an-svg').length===2&&AD().querySelector('.an-use').compareDocumentPosition(AD().querySelector('.an-sig'))===4);
     t('…the two days that stand out ask what changed',AD().querySelectorAll('.an-odd .an-q').length===2&&/čekalo se/.test(AD().querySelector('.an-odd').textContent));
     cl.length=0;
     const day22=w.eval('rocAnDay')(E[3].start),day28=w.eval('rocAnDay')(E[9].start);

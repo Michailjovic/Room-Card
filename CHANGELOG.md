@@ -1,5 +1,34 @@
 # Changelog
 
+## [8.0.0-beta.7] - 2026-12-13
+
+Release notes: [`RELEASE_NOTES_v8.0.0-beta.7.md`](docs/releases/RELEASE_NOTES_v8.0.0-beta.7.md).
+No configuration change; the room-changes automation is set up from the card.
+
+### Added
+
+- **Analysis · Consumption** (the first card): the heater's energy yesterday, over 7 and 30 days
+  and per degree-day; *kWh a day* and *kWh per degree-day* (the day's energy ÷ (18 °C − the day's
+  mean outdoor temperature)) over the 30 days, with its 7-day mean, the mean outdoor temperature on
+  a right scale, and the journal's heater / manifold / experiment entries marked. Uses
+  `strategy.energy` and `strategy.outdoor`.
+- **Room changes in the journal** (Strategy tab): a button sets up a Home Assistant automation
+  (`roc_heating_journal_rooms`, saved by the config API) that writes a `room` entry for every change
+  of a strategy room's target temperature and every turning off / on by hand — from the card, the
+  app or another automation (`by: system`, *(an automation)*). It follows VTherm's
+  `requested_state`, so central-mode pauses, windows and the safety mode are not written; the
+  time-limited target (boost preset) and restarts are left out. The card offers *Update it* when
+  the rooms or the journal change (a signature in the automation's description). The settings check
+  notes a journal without it; the consumption charts mark the entries.
+- Journal entry type **`room`** {room, from, to} / {room, on}, `by`.
+
+### Fixed
+
+- **Settings check · the heater draws no current** (8.0.0-beta.6) never fired on a meter that
+  reports noise (a few hundredths of an ampere): it read the phases' `last_changed`, which the noise
+  keeps resetting. It now reads the phases' last hour of history (at most every 5 min, only while
+  the heater is called): no phase at 0.3 A or more for 45 min.
+
 ## [8.0.0-beta.6] - 2026-12-10
 
 Release notes: [`RELEASE_NOTES_v8.0.0-beta.6.md`](docs/releases/RELEASE_NOTES_v8.0.0-beta.6.md).
