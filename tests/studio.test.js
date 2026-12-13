@@ -1006,6 +1006,158 @@ const layerBtn=(S,act)=>S._sr.querySelector('.layer [data-act="'+act+'"]');
       check('…the energy sensor and the forecast go into heating.strategy',S5.work.heating.strategy.energy==='sensor.kotel'&&S5.work.heating.strategy.forecast==='weather.home',J(S5.work.heating.strategy));
       S5.close();
     }
+  // ---- 8.0.0: every embedded card in its own visual editor -----------------------------------
+  {
+    // a fake <home-assistant> (the dialog is mounted in its shadow root, for HA's Lit context) and
+    // a fake <hui-root> whose lovelace.config the editors get (LovelaceConfig, as HA passes it)
+    const haEl=d.createElement('home-assistant');haEl.attachShadow({mode:'open'});haEl.hass=hass;d.body.appendChild(haEl);
+    const llCfg={views:[{cards:[]}]};
+    const hr=d.createElement('hui-root');hr.lovelace={config:llCfg,mode:'storage'};d.body.appendChild(hr);
+    const edCfgs=[];let lastEd=null;
+    class FakeTickEd extends w.HTMLElement{setConfig(c){edCfgs.push(clone(c));this._c=c;lastEd=this;}}
+    w.customElements.define('fake-tick-card-editor',FakeTickEd);
+    class FakeTick extends w.HTMLElement{static getConfigElement(){return d.createElement('fake-tick-card-editor');}setConfig(){}}
+    w.customElements.define('fake-tick-card',FakeTick);
+    class FakePlain extends w.HTMLElement{setConfig(){}}
+    w.customElements.define('fake-plain-card',FakePlain);
+    class FakeStackEd extends w.HTMLElement{setConfig(c){this._c=c;}}
+    w.customElements.define('fake-stack-editor',FakeStackEd);
+    class FakeStack extends w.HTMLElement{static getConfigElement(){return d.createElement('fake-stack-editor');}setConfig(){}}
+    w.customElements.define('hui-vertical-stack-card',FakeStack);
+    let picker=null;
+    class FakePicker extends w.HTMLElement{connectedCallback(){picker=this;}}
+    w.customElements.define('hui-card-picker',FakePicker);
+    w.loadCardHelpers=()=>Promise.resolve({createCardElement:c=>{const e=d.createElement('div');e.dataset.preview=c.type;return e;}});
+    const TICK={type:'custom:fake-tick-card',speed:1};
+    const POP={condition:{entity:'light.x',state:'on'},then:{action:'browser-mod-popup',title:'TV',size:'normal',
+      content:{type:'vertical-stack',cards:[{type:'custom:fake-tick-card',name:'Remote'},{type:'custom:fake-plain-card'},{type:'custom:fake-tick-card',name:'Timer'}]}},else:{action:'none'}};
+    const NC=()=>({type:'custom:room-overlay-card',card_id:'nc',test_mode:true,
+      nav:{style:'tabs',cards:[{card:clone(TICK),media:'landscape'},{type:'custom:fake-tick-card',speed:5,height:'40px'}]},
+      rooms:[{id:'a',name:'A',base_image:IMG+'a',
+        elements:[{id:'win',top:'10%',left:'10%',width:'20%',height:'20%',card:{type:'custom:fake-plain-card'}},
+          {id:'win2',top:'40%',left:'10%',width:'20%',height:'20%',card:{type:'custom:fake-tick-card',speed:3}},
+          {id:'stk',top:'40%',left:'40%',width:'20%',height:'20%',card:{type:'vertical-stack',cards:[{type:'custom:fake-tick-card',name:'A1'},{type:'custom:fake-plain-card'}]}},
+          {id:'empty',top:'70%',left:'40%',width:'20%',height:'20%'}],
+        zones:[{id:'tv',top:'1%',left:'1%',width:'9%',height:'9%',tap_action:clone(POP),hold_action:{action:'perform-action',perform_action:'browser_mod.popup',data:{title:'x',content:{type:'custom:fake-tick-card',speed:7}}}},
+          {id:'zn',top:'20%',left:'1%',width:'9%',height:'9%'}]},{id:'b',name:'B',base_image:IMG+'b'}]});
+    const E12=d.createElement('room-overlay-card-editor');E12.setConfig(NC());E12.hass=hass;d.body.appendChild(E12);
+    const S12=await C._rocStudio.open({from:'editor',editor:E12,hass});await wait(80);
+    let got=null;haEl.addEventListener('context-request',e=>{got=e;});
+    const cb=()=>{};const ce=new w.Event('context-request',{bubbles:true,composed:true});ce.context='hass-x';ce.callback=cb;ce.subscribe=true;
+    S12._card.dispatchEvent(ce);
+    check('8.0.0: a Lit context request from a card on the studio\'s canvas reaches <home-assistant> (same context, callback, consumer)',!!got&&got.context==='hass-x'&&got.callback===cb&&got.subscribe===true&&got.contextTarget===S12._card);
+    const pn=S12._propsPane,f=k=>pn.querySelector('.pf-field[data-key="'+k+'"]');
+    const rows=k=>[...f(k).querySelectorAll('.pf-nc-row')];
+    const hostNow=()=>haEl.shadowRoot.querySelector('[data-roc-native-card]');
+    const dlgNow=()=>hostNow()&&hostNow().shadowRoot.querySelector('dialog');
+    const btn=a=>dlgNow().querySelector('[data-act="'+a+'"]');
+    const fire=(el,cfg)=>el.dispatchEvent(new w.CustomEvent('config-changed',{detail:{config:cfg},bubbles:true,composed:true}));
+    S12.selectCard('nav');S12._propsOpen.add('nav_cards');S12._syncProps(true);
+    check('8.0.0: the room strip\'s cards are listed under the field, each with its type and place',rows('cards').length===2&&rows('cards')[0].querySelector('.ty').textContent==='fake-tick-card'&&rows('cards')[1].querySelector('.ix').textContent==='#2',rows('cards').map(x=>x.textContent).join('|'));
+    rows('cards')[0].click();await wait(30);
+    check('…a click opens a dialog in <home-assistant>\'s shadow root (not on <body> with the studio), open',!!dlgNow()&&dlgNow().hasAttribute('open')&&!d.body.querySelector('[data-roc-native-card]'));
+    const ed=lastEd;
+    check('…with the card\'s own editor: hass, the dashboard\'s LovelaceConfig, only the card (not our media key)',!!ed&&ed.hass===hass&&ed.lovelace===llCfg&&J(edCfgs[0])===J(TICK),J(edCfgs));
+    check('…Apply is disabled until something changes',btn('nc-apply').disabled===true);
+    const w0=J(S12.work);
+    fire(ed,{type:'custom:fake-tick-card',speed:2});await wait(10);
+    check('…a change from the editor: Apply enabled, the editor gets the config back, the studio untouched',btn('nc-apply').disabled===false&&J(edCfgs[edCfgs.length-1])===J({type:'custom:fake-tick-card',speed:2})&&J(S12.work)===w0);
+    const nEd=edCfgs.length;fire(ed,{type:'custom:fake-tick-card',speed:2});await wait(10);
+    check('…the same config echoed back does not loop',edCfgs.length===nEd);
+    dlgNow().dispatchEvent(new w.Event('cancel',{cancelable:true}));
+    check('…Esc with unapplied changes keeps the dialog open',!!hostNow());
+    await wait(350);
+    check('…the preview shows the card as edited',!!hostNow().shadowRoot.querySelector('[data-preview="custom:fake-tick-card"]'));
+    btn('nc-apply').click();
+    check('…Apply writes only that card back (its media kept), closes the dialog',J(S12.work.nav.cards[0])===J({card:{type:'custom:fake-tick-card',speed:2},media:'landscape'})&&J(S12.work.nav.cards[1])===J(NC().nav.cards[1])&&!hostNow(),J(S12.work.nav.cards));
+    S12.undo();
+    check('…one undo step',J(S12.work.nav.cards)===J(NC().nav.cards));
+    S12._syncProps(true);edCfgs.length=0;rows('cards')[1].click();await wait(30);
+    check('…an item that is the card itself: the editor gets it without our height',J(edCfgs[0])===J({type:'custom:fake-tick-card',speed:5}));
+    fire(lastEd,{type:'custom:fake-tick-card',speed:6});await wait(5);btn('nc-apply').click();
+    check('…and gets it back after Apply',J(S12.work.nav.cards[1])===J({type:'custom:fake-tick-card',speed:6,height:'40px'}),J(S12.work.nav.cards[1]));
+    S12._syncProps(true);rows('cards')[0].click();await wait(30);
+    fire(lastEd,{type:'custom:fake-tick-card',speed:9});
+    const w1=J(S12.work);btn('nc-cancel').click();
+    check('…Cancel drops the changes and closes',J(S12.work)===w1&&!hostNow());
+    rows('cards')[0].click();await wait(30);dlgNow().dispatchEvent(new w.Event('cancel',{cancelable:true}));
+    check('…Esc with nothing changed closes',!hostNow());
+    // YAML in the dialog, and back to the visual editor
+    rows('cards')[0].click();await wait(30);
+    btn('nc-mode').click();
+    const ta=()=>dlgNow().querySelector('textarea[data-nc="yaml"]');
+    check('…YAML switches the dialog to the card\'s YAML',!!ta()&&/speed: 1/.test(ta().value));
+    ta().value='type: custom:fake-tick-card\nspeed: 11\n';ta().dispatchEvent(new w.Event('input'));await wait(300);
+    check('…a valid edit is taken (Apply enabled)',btn('nc-apply').disabled===false);
+    edCfgs.length=0;btn('nc-mode').click();await wait(30);
+    check('…back to the visual editor: rebuilt from the YAML',J(edCfgs[0])===J({type:'custom:fake-tick-card',speed:11}));
+    btn('nc-mode').click();ta().value='speed: 3';ta().dispatchEvent(new w.Event('input'));await wait(300);
+    check('…YAML without a type is refused (Apply disabled, said why)',btn('nc-apply').disabled===true&&/type/.test(dlgNow().querySelector('.yerr').textContent));
+    btn('nc-cancel').click();
+    // + Add a card… → Home Assistant's card picker → the card's editor → Apply appends {card: …}
+    S12._syncProps(true);
+    f('cards').querySelector('[data-act="native-card-add"]').click();await wait(40);
+    check('…"Add a card…" opens Home Assistant\'s card picker (given hass and the LovelaceConfig)',!!picker&&dlgNow().contains(picker)&&picker.hass===hass&&picker.lovelace===llCfg&&btn('nc-apply').disabled===true);
+    fire(picker,{type:'custom:fake-tick-card',speed:0});await wait(40);
+    check('…a picked card opens in its editor; Apply enabled at once (a new card)',!!lastEd&&J(lastEd._c)===J({type:'custom:fake-tick-card',speed:0})&&btn('nc-apply').disabled===false);
+    btn('nc-apply').click();
+    check('…and is appended to the list as {card: …}',S12.work.nav.cards.length===3&&J(S12.work.nav.cards[2])===J({card:{type:'custom:fake-tick-card',speed:0}}));
+    S12.undo();S12._syncProps(true);
+    f('cards').querySelector('[data-act="native-card-add"]').click();await wait(40);
+    fire(picker,{type:''});await wait(10);
+    check('…"Manual" in the picker → YAML to write the card',!!ta()&&btn('nc-apply').disabled===true);
+    btn('nc-cancel').click();
+    // elements: one card, a card without an editor, a stack and its cards, no card yet
+    S12._select('element','win2','outline');S12._propsOpen.add('shows');S12._syncProps(true);
+    check('an embedded card\'s `card` field lists it',!!f('card')&&rows('card').length===1&&rows('card')[0].querySelector('.ty').textContent==='fake-tick-card');
+    S12._select('element','win','outline');S12._syncProps(true);
+    check('…a loaded card without a visual editor is marked so, and opens as YAML in the dialog',rows('card')[0].classList.contains('off')&&/no visual editor/.test(rows('card')[0].textContent));
+    rows('card')[0].click();await wait(40);
+    check('…(the dialog says why and shows the YAML; no switch to a visual editor it does not have)',!!ta()&&/type: custom:fake-plain-card/.test(ta().value)&&/no visual editor/.test(dlgNow().querySelector('.note').textContent)&&btn('nc-mode').disabled===true);
+    ta().value='type: custom:fake-plain-card\ncolor: red\n';ta().dispatchEvent(new w.Event('input'));await wait(300);btn('nc-apply').click();
+    check('…and its YAML is written back from there',J(S12.work.rooms[0].elements[0].card)===J({type:'custom:fake-plain-card',color:'red'}));
+    S12._select('element','stk','outline');S12._syncProps(true);
+    const sr=rows('card');
+    check('a stack lists itself and the cards it holds, indented',sr.length===3&&sr[0].querySelector('.ty').textContent==='vertical-stack'&&sr[1].querySelector('.nm').textContent==='A1'&&sr[2].querySelector('.ix').textContent==='#2'&&parseInt(sr[1].style.paddingLeft)>parseInt(sr[0].style.paddingLeft));
+    sr[1].click();await wait(30);fire(lastEd,{type:'custom:fake-tick-card',name:'A2'});await wait(5);btn('nc-apply').click();
+    check('…a card in the stack is written into its place, the stack and its other cards stay',J(S12.work.rooms[0].elements[2].card)===J({type:'vertical-stack',cards:[{type:'custom:fake-tick-card',name:'A2'},{type:'custom:fake-plain-card'}]}));
+    S12._syncProps(true);rows('card')[0].click();await wait(40);
+    check('…the stack itself opens in its own editor (the stack editor), given the LovelaceConfig',!!dlgNow().querySelector('fake-stack-editor')&&dlgNow().querySelector('fake-stack-editor').lovelace===llCfg);
+    btn('nc-cancel').click();
+    S12._select('element','empty','outline');S12._syncProps(true);
+    const ch=f('card').querySelector('[data-act="native-card-add"]');
+    check('a card field with no card offers "Choose a card…"',!!ch&&/Choose a card/.test(ch.textContent));
+    ch.click();await wait(40);fire(picker,{type:'custom:fake-tick-card',speed:4});await wait(40);btn('nc-apply').click();
+    check('…the picked and edited card becomes the element\'s card',J(S12.work.rooms[0].elements[3].card)===J({type:'custom:fake-tick-card',speed:4}));
+    // actions: a popup inside condition / then / else, and perform-action browser_mod.popup
+    S12._select('zone','tv','outline');S12._propsOpen.add('actions');S12._syncProps(true);
+    const ar=rows('tap_action');
+    check('a popup inside a conditional action: its stack and cards are listed, marked "if true"',ar.length===4&&ar[0].querySelector('.br').textContent==='if true'&&ar[0].querySelector('.ty').textContent==='vertical-stack'&&ar[1].querySelector('.nm').textContent==='Remote'&&ar[3].querySelector('.nm').textContent==='Timer',ar.map(x=>x.textContent).join('|'));
+    ar[3].click();await wait(30);
+    check('…a card opens in its editor',J(lastEd._c)===J({type:'custom:fake-tick-card',name:'Timer'}));
+    fire(lastEd,{type:'custom:fake-tick-card',name:'Timer',speed:2});await wait(5);btn('nc-apply').click();
+    const exp=clone(POP);exp.then.content.cards[2]={type:'custom:fake-tick-card',name:'Timer',speed:2};
+    check('…Apply changes only that card: condition, title, size, else and the other cards stay',J(S12.work.rooms[0].zones[0].tap_action)===J(exp),J(S12.work.rooms[0].zones[0].tap_action));
+    S12._syncProps(true);rows('tap_action')[1].click();await wait(30);
+    fire(lastEd,{name:'Remote',speed:1,type:'custom:fake-tick-card'});await wait(5);btn('nc-apply').click();
+    check('…a card the editor hands back with `type` last is written with `type` first',Object.keys(S12.work.rooms[0].zones[0].tap_action.then.content.cards[0]).join()==='type,name,speed');
+    S12.undo();S12._syncProps(true);
+    check('perform-action browser_mod.popup: its data.content is listed too',rows('hold_action').length===1&&rows('hold_action')[0].querySelector('.ty').textContent==='fake-tick-card');
+    rows('hold_action')[0].click();await wait(30);fire(lastEd,{type:'custom:fake-tick-card',speed:8});await wait(5);btn('nc-apply').click();
+    check('…and written back into data.content (the service and title stay)',J(S12.work.rooms[0].zones[0].hold_action)===J({action:'perform-action',perform_action:'browser_mod.popup',data:{title:'x',content:{type:'custom:fake-tick-card',speed:8}}}));
+    // a popup as an action type of its own: title, size, a card chosen in the picker
+    S12._select('zone','zn','outline');S12._syncProps(true);
+    const sel=f('tap_action').querySelector('select');
+    check('the action builder offers "Popup (browser_mod)"',[...sel.options].some(o=>o.value==='browser-mod-popup'));
+    sel.value='browser-mod-popup';sel.dispatchEvent(new w.Event('change'));
+    check('…choosing it makes {action: browser-mod-popup} with title, size and content fields',J(S12.work.rooms[0].zones[1].tap_action)===J({action:'browser-mod-popup'})&&[...f('tap_action').querySelectorAll('.pf-sub2 .pf-l')].map(x=>x.textContent).join()==='Title,Size,Content (a card)');
+    const tin=f('tap_action').querySelector('.pf-sub2 input');tin.value='Lights';tin.dispatchEvent(new w.Event('change'));
+    S12._syncProps(true);
+    f('tap_action').querySelector('[data-act="native-card-add"]').click();await wait(40);
+    fire(picker,{type:'vertical-stack',cards:[]});await wait(40);btn('nc-apply').click();
+    check('…"Choose a card…" puts the picked card in as the content',J(S12.work.rooms[0].zones[1].tap_action)===J({action:'browser-mod-popup',title:'Lights',content:{type:'vertical-stack',cards:[]}}),J(S12.work.rooms[0].zones[1].tap_action));
+    S12.requestClose();if(layerBtn(S12,'discard'))layerBtn(S12,'discard').click();E12.remove();haEl.remove();hr.remove();delete w.loadCardHelpers;
+  }
   console.log(fails?('\n'+fails+' STUDIO TEST(S) FAILED'):'\nALL STUDIO TESTS PASSED');
   process.exit(fails?1:0);
 })().catch(e=>{console.error(e);process.exit(1);});

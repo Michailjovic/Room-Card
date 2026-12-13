@@ -21,7 +21,13 @@ const RS_DOMAINS={blind:['cover'],glow:['light'],gauge:['sensor','number','input
 const RS_ROOM_KEYS=['name','id','icon','base_image','base_camera','camera_refresh','area_match'];
 const RS_CARD_KEYS=['base_image','base_camera','camera_refresh'];
 const RS_ACT_FALLBACK=[['','— not set —'],['custom','Custom (YAML)']];
-function rsActTypes(ctx){return(ctx.I&&Array.isArray(ctx.I.actTypes)&&ctx.I.actTypes.length)?ctx.I.actTypes:RS_ACT_FALLBACK;}
+function rsActTypes(ctx){
+  const l=(ctx.I&&Array.isArray(ctx.I.actTypes)&&ctx.I.actTypes.length)?ctx.I.actTypes:RS_ACT_FALLBACK;
+  // 8.0.0: a browser_mod popup is a type of its own (the card has always run it), before "none"
+  if(l.some(function(x){return x[0]==='browser-mod-popup';}))return l;
+  const i=l.findIndex(function(x){return x[0]==='none'||x[0]==='custom';});
+  const o=l.slice();o.splice(i<0?o.length:i,0,['browser-mod-popup','Popup (browser_mod)']);return o;
+}
 
 function rsLabel(k){const s=String(k).replace(/_/g,' ');return s.charAt(0).toUpperCase()+s.slice(1);}
 // 7.7.0: a field's label and its one-line hint, in the studio's language ('schema.key' first, then
@@ -326,7 +332,18 @@ function rsActionWidget(ctx,value,onChange,o){
       const ids=[];[].concat(ctx.scope.groups||[],ctx.work.groups||[]).forEach(function(g){if(g&&g.id&&ids.indexOf(g.id)<0)ids.push(g.id);});
       field(ctx.t('f_group'),opts(ids.map(function(g){return[g,g];}),same?a.group:'',function(v){set(t,'group',v);}));
     }
-    else if(t==='custom')field('YAML',rsYamlWidget(ctx,cur,function(v){commit(v);},3));
+    else if(t==='browser-mod-popup'){ // 8.0.0: title, size and the content — a card, in its own editor
+      const ti=rsSimpleWidget(ctx,'str',same?a.title:'',function(v){set(t,'title',v);});field(ctx.t('f_title'),ti);
+      field(ctx.t('f_size'),opts(RS_NC_SIZES.map(function(x){return[x,x];}),same?a.size:'',function(v){set(t,'size',v);}));
+      const ct=same?a.content:undefined;
+      field(ctx.t('f_content'),rsYamlWidget(ctx,ct,function(v){const n=base(t);if(v===undefined)delete n.content;else n.content=v;commit(n);ctx.rerender();},3));
+    }
+    else if(t==='custom')field('YAML',rsYamlWidget(ctx,cur,function(v){commit(v);ctx.rerender();},3));
+    // the cards of a popup anywhere in this action (then / else, perform-action browser_mod.popup…)
+    const ncs=[];rsNcWalkAction(A(),[],ncs,null);
+    const pop=t==='browser-mod-popup'&&same&&!rsNcIsCard(a.content)&&a.content===undefined;
+    const ncb=rsNcBox(ctx,ncs,A(),function(v){commit(v);},pop?{add:function(n){const nn=base(t);nn.content=n;commit(nn);},addLabel:ctx.t('nc_choose')}:null);
+    if(ncb)body.appendChild(ncb);
   };
   sel.addEventListener('change',function(){
     const t=sel.value;
@@ -512,6 +529,7 @@ function rsKeyField(ctx,key,def,value,onChange,o){
   const structured=!simple||(value!==undefined&&value!==null&&typeof value==='object');
   if(structured){
     box.appendChild(rsYamlWidget(ctx,value,onChange,Array.isArray(value)&&value.length>2?4:3));
+    const ncb=rsNcField(ctx,t,value,onChange);if(ncb)box.appendChild(ncb); // 8.0.0: embedded cards → their own visual editor
     if(yamlMode&&(objName||listName)&&canDeep)link(ctx.t('as_form'),function(){ctx.yamlKeys.delete(rel);ctx.rerender();},'as-form');
     else if(alts.some(rsIsSimple)&&hasStruct)link(ctx.t('as_simple'),function(){onChange(undefined);ctx.rerender();},'as-simple');
     return done(false);

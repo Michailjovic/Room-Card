@@ -1,5 +1,57 @@
 # Changelog
 
+## [8.0.0] - 2026-12-13
+
+**The stable release of 8.0: heating, the plan as the hub, the studio in order — and every
+embedded card in its own editor.** Everything since 7.0.0 in one release: 7.1.0 – 7.9.3 and
+8.0.0-beta.1 – beta.8 below, plus the change described here (it was prepared as 8.0.0-beta.9,
+which was never published). The [release notes](docs/releases/RELEASE_NOTES_v8.0.0.md) sum it up.
+No configuration change — every card made with 7.x works as it is.
+
+### Added
+
+- **Studio · embedded cards in their own editors.** Every Lovelace card Room Card holds is listed
+  under its field — *Cards here — click to open in their own editor* — with its type, its name and
+  its place: an embedded card's `card`, a section's `content` / `card`, `nav.cards`,
+  `cards_above` / `cards_below`, the overview's side cards (`overview.left` / `right`) and header
+  cards, the cards a stack holds (indented, any depth), and **the content of a browser_mod popup
+  in any action** — `browser-mod-popup`, inside `condition` / `then` / `else` (marked *if true* /
+  *otherwise*), `perform-action: browser_mod.popup` (`data.content`) and `fire-dom-event` with
+  `browser_mod`. A click opens the card's **own** visual editor — the one Home Assistant shows for
+  it on a dashboard (`getConfigElement()`, or `getConfigForm()` through `<ha-form>`) — in a
+  dialog above the studio with a live preview. A stack opens in Home Assistant's stack editor:
+  tabs per card, reorder, add from the card picker.
+- **New cards without YAML:** *Choose a card…* on an empty card field and a popup without content,
+  *Add a card…* under `nav.cards`, `cards_above` / `cards_below` and the overview's side cards —
+  Home Assistant's **card picker** (search, community cards), then the chosen card's editor.
+  *Manual* in the picker, and any card without a visual editor of its own (e.g. `button-card`, said
+  beside the field), open as **YAML in the dialog**; *YAML* / *Visual editor* switches any card
+  between the two.
+- **Popup as an action type** in the action builder: *Popup (browser_mod)* with *Title*, *Size*
+  (`normal`, `classic`, `wide`, `fullscreen`) and *Content (a card)*. The card has always run
+  `browser-mod-popup`; the studio showed it as custom YAML.
+- **Apply** writes only that card, back where it was found — a strip item keeps its `media` /
+  `height`, a popup its condition, title, size and other cards; `type` goes first — as one undo
+  step. **Cancel** drops it; Esc closes the dialog only while nothing has changed (Esc also closes
+  a picker inside an editor). A card type that is not loaded says so in the dialog.
+
+### Fixed
+
+- **The studio's canvas showed Home Assistant's newer cards empty** (in the author's cockpit eight
+  button cards; `Cannot read properties of undefined (reading 'formatEntityName')` in the console):
+  they take states, translations and formatters from Lit context that `<home-assistant>` provides,
+  and the studio — a `<dialog>` on `document.body` — is outside it. The studio now passes their
+  context requests on to `<home-assistant>` (same callback and consumer, so updates keep coming).
+
+### Notes
+
+- The card editor dialog is mounted in `<home-assistant>`'s shadow root for the same reason; it is
+  modal, so it stacks above the studio, and the studio's shortcuts never see its keys. Editors get
+  `lovelace` = the dashboard's config (`LovelaceConfig`), as Home Assistant's own element editor
+  passes it — the card picker inside a stack editor needs it.
+- An editor may add its own defaults to a card (e.g. `clear_message: ""`), as it does in Home
+  Assistant.
+
 ## [8.0.0-beta.8] - 2026-12-13
 
 Release notes: [`RELEASE_NOTES_v8.0.0-beta.8.md`](docs/releases/RELEASE_NOTES_v8.0.0-beta.8.md).

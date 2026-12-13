@@ -1,6 +1,6 @@
 # Room Overlay Card — Roadmap
 
-Current release: **8.0.0-beta.8** (2026-12-13), under test; the last stable is 7.9.3 (2026-11-28). Verified against Home Assistant 2026.11.3, installed from
+Current release: **8.0.0** (2026-12-13). Verified against Home Assistant 2026.11.3, installed from
 its Marketplace.
 
 The full record of every release is [`CHANGELOG.md`](CHANGELOG.md). Finished plans live in
@@ -26,10 +26,10 @@ Left over from Phase 10:
   by name in the default catalog, all three files installed, the dashboard resource added by
   itself, *⋮ → Install another version* lists every release)
 
-## 🎯 8.0.0 — heating, the plan as the hub, the studio in order
-Everything since 7.0.0 in one release (7.1.0–7.9.3 were the steps; release notes:
-[`RELEASE_NOTES_v8.0.0-beta.1.md`](docs/releases/RELEASE_NOTES_v8.0.0-beta.1.md)). 8.0.0-beta.1 is
-under the author's test; fixes found there go into further betas, the last one becomes 8.0.0.
+## ✅ 8.0.0 — heating, the plan as the hub, the studio in order (2026-12-13)
+Everything since 7.0.0 in one release (7.1.0–7.9.3 and 8.0.0-beta.1–beta.8 were the steps; release
+notes: [`RELEASE_NOTES_v8.0.0.md`](docs/releases/RELEASE_NOTES_v8.0.0.md)). Tested live by the
+author through the betas; 8.0.0 adds the embedded cards' own editors.
 
 - ✅ **Floor heating and the plan as the hub** (7.1–7.5, plan:
   [`HEATING_PLAN.md`](docs/archive/HEATING_PLAN.md)) — loops and feeds on the plan, the heating
@@ -42,6 +42,9 @@ under the author's test; fixes found there go into further betas, the last one b
 - ✅ **Heating strategy** (8.0.0-beta.2 – beta.5, plan: [`HEATING_STRATEGY_PLAN.md`](HEATING_STRATEGY_PLAN.md)) —
   is the heater's flow temperature right: the bottleneck room, a plain-sentence verdict, a
   journal of interventions, the flat's energy signature, the heating curve, experiments.
+- ✅ **Embedded cards in their own editors** (8.0.0) — every card Room Card holds, popups in
+  actions and stacks included, opens in its own visual editor from the studio; new cards from Home
+  Assistant's card picker; popups as an action type.
 - ✅ **Documentation and the live demo** for 8.0: new screenshots and animations, the studio's map in
   the README.
 

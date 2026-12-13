@@ -183,6 +183,7 @@ class RocStudio{
     this._bu=function(e){if(self._dirty()){e.preventDefault();e.returnValue='';}};
     window.addEventListener('beforeunload',this._bu);
 
+    rsCtxBridge(dlg); // 8.0.0: HA's Lit context for the cards on the canvas (47-native-card.js)
     document.body.appendChild(dlg);
     if(typeof dlg.showModal==='function')dlg.showModal();else dlg.setAttribute('open','');
     this.C._rocStudioOpen=true;

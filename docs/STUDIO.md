@@ -51,6 +51,7 @@ The tabbed editor of 6.x ("Classic editor", the studio's *All settings* tab) was
 | `card_id`, `grid_options`, `view_layout`, `card_mod` | **Whole card → Dashboard & advanced** |
 | Haptics | The launcher's *Haptic feedback*, or Whole card → Behaviour |
 | YAML of one element | Its form → *Advanced (YAML)*, or *Edit as YAML* on a field |
+| An embedded card's own editor | The *Cards here* box under its field — also popups in actions (8.0.0) |
 | Untagged devices scan | Not carried over — the wizard's contents step offers the devices of each area |
 
 ## The wizard
@@ -188,6 +189,23 @@ with a short hint under it where the name alone does not say what it does:
 - **YAML** for conditions and embedded card configs. Invalid YAML is shown and not saved. Keys
   that take one value or a list of conditions (`color`, `icon`, `label`…) have a link to switch
   between the two.
+- **Embedded cards in their own editors** (8.0.0). Under every field that holds a Lovelace card —
+  an embedded card's `card`, a section's `content`, the room strip's cards, cards above / below the
+  image, the overview's side and header cards, and **the content of a browser_mod popup in any
+  action** (also inside *if / then / else*, marked *if true* / *otherwise*) — the box *Cards here*
+  lists each card with its type, name and place; the cards inside a stack are indented under it.
+  A click opens the card's **own** visual editor, the one Home Assistant shows for it on a
+  dashboard, in a dialog with a live preview; a stack opens in Home Assistant's stack editor (a tab
+  per card, reorder, add).
+  - **Apply** writes only that card back where it was (a strip item keeps its `media` / `height`, a
+    popup its condition and title) as one undo step; **Cancel** drops the changes, and so does Esc
+    while nothing has changed.
+  - **Choose a card…** (an empty card field, a popup without content) and **Add a card…** (card
+    lists) open Home Assistant's card picker, then the chosen card's editor. *Manual* in the picker
+    writes the card as YAML.
+  - **YAML / Visual editor** in the dialog switches between the two. A card without a visual editor
+    of its own (e.g. `button-card`, marked *no visual editor* in the list) opens as YAML.
+- **Popup (browser_mod)** is an action type of its own: *Title*, *Size* and *Content (a card)*.
 - **Inherited settings:** a room field left empty shows the shared value from All rooms as its
   placeholder.
 - **Advanced (YAML)** shows profile overrides (`portrait:` / `landscape:`) and any key the form
