@@ -170,5 +170,5 @@ ROC_STUDIO_STR.cs={
   st_flow_now:'Výstupní teplota kotle teď (°C)',st_flow_ent:'…nebo vlastní entita kotle',st_create:'Nastavit',st_need:'Zadej výstupní teplotu, nebo vyber entitu kotle.',
   st_working:'Nastavuji…',st_failed:'Nepovedlo se: {e}',st_err_cal:'Kalendář deníku se nepodařilo založit (Místní kalendář).',st_j_base:'Kotel · výstup {v} °C (výchozí stav)',
   st_more:'Průtokoměry, analýza a oprava…',st_body3:'Volitelné, pro záložku Analýza: elektroměr kotle nakreslí energetický podpis bytu, předpověď počasí varuje před mrazem.',st_energy:'Energie kotle (kWh)',st_fc:'Předpověď počasí',st_fm:'Průtokoměry na rozdělovači',st_fm_x:'Zaškrtni okruhy, jejichž průtokoměr odečítáš, a zadej, co teď ukazuje. Každý dostane helper (l/min).',st_j_fm:'Rozdělovač · {r} {v} l/min (výchozí stav)',
-  cv_strip:'Pruh místností',cv_lights:'Pilulky světel',cv_cards:'Karty nad / pod',cv_blind:'Ovladač rolety',
+  cv_strip:'Pruh místností',cv_lights:'Pilulky světel',cv_cards:'Karty nad / pod',cv_blind:'Ovladač rolety',cv_card:'Karta — otevře se ve vlastním editoru',
 };

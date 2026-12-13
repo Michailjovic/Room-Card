@@ -1187,6 +1187,51 @@ const layerBtn=(S,act)=>S._sr.querySelector('.layer [data-act="'+act+'"]');
     check('…percent tracks still add up: the strip\'s 8 % row goes to the largest row, columns become fr',J(S13.work.layout.landscape)===J({columns:['100fr','auto'],rows:[7,93],place:{nav:{row:'1/3',col:2},lights:{row:1},image:{row:2}}}),J(S13.work.layout.landscape));
     S13.requestClose();if(layerBtn(S13,'discard'))layerBtn(S13,'discard').click();E13.remove();
   }
+  // ---- 8.0.2: a click on an embedded card on the canvas opens its form and its own editor ---------
+  {
+    const haEl=d.createElement('home-assistant');haEl.attachShadow({mode:'open'});haEl.hass=hass;d.body.appendChild(haEl);
+    let lastEd=null;
+    class FakeTick2Ed extends w.HTMLElement{setConfig(c){this._c=c;lastEd=this;}}
+    w.customElements.define('fake-tick2-card-editor',FakeTick2Ed);
+    class FakeTick2 extends w.HTMLElement{static getConfigElement(){return d.createElement('fake-tick2-card-editor');}setConfig(){}}
+    w.customElements.define('fake-tick2-card',FakeTick2);
+    const TK={type:'custom:fake-tick2-card',speed:1};
+    const CC=()=>({type:'custom:room-overlay-card',card_id:'cc',test_mode:true,
+      nav:{style:'thumbnails',cards:[{card:clone(TK)}]},
+      rooms:[{id:'ov',name:'Overview',overview:{header:{items:[{nav_cards:true},{card:{type:'custom:fake-tick2-card',speed:2},width:'200px'}]},left:{cards:[{card:{type:'custom:fake-tick2-card',speed:3},height:'300px'}]}}},
+        {id:'a',name:'A',base_image:IMG+'a',cards_above:[{type:'custom:fake-tick2-card',speed:4,height:'50px'}]},{id:'b',name:'B',base_image:IMG+'b'}]});
+    const E14=d.createElement('room-overlay-card-editor');E14.setConfig(CC());E14.hass=hass;d.body.appendChild(E14);
+    const S14=await C._rocStudio.open({from:'editor',editor:E14,hass});await wait(80);
+    S14._setRoom(0,false,'toolbar');await wait(80);
+    const host=()=>haEl.shadowRoot.querySelector('[data-roc-native-card]');
+    const dlg=()=>host()&&host().shadowRoot.querySelector('dialog');
+    const fire=(el,cfg)=>el.dispatchEvent(new w.CustomEvent('config-changed',{detail:{config:cfg}}));
+    const hit=sel=>{const el=S14._card.shadowRoot.querySelector(sel);if(el)el.dispatchEvent(new w.MouseEvent('click',{bubbles:true,composed:true}));return el;};
+    const t1=hit('[data-ovc-card="hd0_0"]');await wait(40);
+    check('8.0.2: on the overview page a click on the strip\'s ticker in the header opens its own editor and the room strip\'s cards',!!t1&&!!dlg()&&J(lastEd&&lastEd._c)===J(TK)&&S14.cardSel&&S14.cardSel.kind==='nav'&&!!S14._propsPane.querySelector('.pf-field[data-key="cards"] .pf-nc-row'));
+    fire(lastEd,{type:'custom:fake-tick2-card',speed:9});await wait(5);dlg().querySelector('[data-act="nc-apply"]').click();
+    check('…Apply writes it into nav.cards',J(S14.work.nav.cards)===J([{card:{type:'custom:fake-tick2-card',speed:9}}]));
+    S14._setRoom(0,false,'toolbar');await wait(60);
+    hit('[data-ovc-card="hd1"]');await wait(40);
+    check('…a header card: its own editor (without our width), the header\'s form',J(lastEd._c)===J({type:'custom:fake-tick2-card',speed:2})&&S14.cardSel.kind==='ovpage'&&S14.cardSel.id==='ov_header');
+    fire(lastEd,{type:'custom:fake-tick2-card',speed:8});await wait(5);dlg().querySelector('[data-act="nc-apply"]').click();
+    check('…written back into the header item, its width kept',J(S14.work.rooms[0].overview.header.items[1])===J({card:{type:'custom:fake-tick2-card',speed:8},width:'200px'}));
+    S14._setRoom(0,false,'toolbar');await wait(60);
+    hit('[data-ovc-card="left0"]');await wait(40);
+    check('…a side card: its own editor, the side cards\' form',J(lastEd._c)===J({type:'custom:fake-tick2-card',speed:3})&&S14.cardSel.id==='ov_sides');
+    dlg().querySelector('[data-act="nc-cancel"]').click();
+    S14._setRoom(1,false,'toolbar');await wait(80);
+    const t4=hit('[data-above-card="0"]');await wait(40);
+    check('…in a room: a card above the image opens in its editor without our height, the cards form',!!t4&&J(lastEd._c)===J({type:'custom:fake-tick2-card',speed:4})&&S14.cardSel.kind==='cards');
+    fire(lastEd,{type:'custom:fake-tick2-card',speed:5});await wait(5);dlg().querySelector('[data-act="nc-apply"]').click();
+    check('…written back into the room\'s cards_above, its height kept',J(S14.work.rooms[1].cards_above)===J([{type:'custom:fake-tick2-card',speed:5,height:'50px'}]));
+    S14._setRoom(1,false,'toolbar');await wait(80);
+    hit('[data-nav-card="0"]');await wait(40);
+    check('…and the strip\'s card in the room strip',!!dlg()&&J(lastEd._c)===J({type:'custom:fake-tick2-card',speed:9}));
+    dlg().querySelector('[data-act="nc-cancel"]').click();
+    S14.setMode&&S14.setMode('live');
+    S14.requestClose();if(layerBtn(S14,'discard'))layerBtn(S14,'discard').click();E14.remove();haEl.remove();
+  }
   console.log(fails?('\n'+fails+' STUDIO TEST(S) FAILED'):'\nALL STUDIO TESTS PASSED');
   process.exit(fails?1:0);
 })().catch(e=>{console.error(e);process.exit(1);});

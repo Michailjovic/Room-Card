@@ -185,7 +185,7 @@ const ROC_STUDIO_STR={en:{
   d_ov_header:'The row at the top: pills (weather, the heater…) and cards.',d_ov_sides:'Cards beside the tiles, left and right.',
   d_ov_dock:'The buttons at the bottom — the floor plan\'s panels (heating, cleaning, lights) and the section panels — and the signals on the tiles (presence, attention, the vacuum).',
   d_ov_look:'The page\'s background, the gaps and the transition into a room.',
-  cv_strip:'Room strip',cv_lights:'Light pills',cv_cards:'Cards above / below',cv_blind:'Blind control',
+  cv_strip:'Room strip',cv_lights:'Light pills',cv_cards:'Cards above / below',cv_blind:'Blind control',cv_card:'Card — opens in its own editor',
 }};
 function rocT(lang,key,vars){
   const tb=ROC_STUDIO_STR[lang]||ROC_STUDIO_STR.en;

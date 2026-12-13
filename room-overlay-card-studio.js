@@ -49,7 +49,7 @@
  */
 (function(){
 'use strict';
-const ROC_STUDIO_VERSION='8.0.1';
+const ROC_STUDIO_VERSION='8.0.2';
 // The schema registry (src/schema/roc-schema.js) is bundled here for the validation status. Its
 // UMD footer exports to `module.exports` when `module` exists — this wrapper provides one, so the
 // registry stays private to the studio instead of becoming window globals.
@@ -649,7 +649,7 @@ const ROC_STUDIO_STR={en:{
   d_ov_header:'The row at the top: pills (weather, the heater…) and cards.',d_ov_sides:'Cards beside the tiles, left and right.',
   d_ov_dock:'The buttons at the bottom — the floor plan\'s panels (heating, cleaning, lights) and the section panels — and the signals on the tiles (presence, attention, the vacuum).',
   d_ov_look:'The page\'s background, the gaps and the transition into a room.',
-  cv_strip:'Room strip',cv_lights:'Light pills',cv_cards:'Cards above / below',cv_blind:'Blind control',
+  cv_strip:'Room strip',cv_lights:'Light pills',cv_cards:'Cards above / below',cv_blind:'Blind control',cv_card:'Card — opens in its own editor',
 }};
 function rocT(lang,key,vars){
   const tb=ROC_STUDIO_STR[lang]||ROC_STUDIO_STR.en;
@@ -876,7 +876,7 @@ ROC_STUDIO_STR.cs={
   st_flow_now:'Výstupní teplota kotle teď (°C)',st_flow_ent:'…nebo vlastní entita kotle',st_create:'Nastavit',st_need:'Zadej výstupní teplotu, nebo vyber entitu kotle.',
   st_working:'Nastavuji…',st_failed:'Nepovedlo se: {e}',st_err_cal:'Kalendář deníku se nepodařilo založit (Místní kalendář).',st_j_base:'Kotel · výstup {v} °C (výchozí stav)',
   st_more:'Průtokoměry, analýza a oprava…',st_body3:'Volitelné, pro záložku Analýza: elektroměr kotle nakreslí energetický podpis bytu, předpověď počasí varuje před mrazem.',st_energy:'Energie kotle (kWh)',st_fc:'Předpověď počasí',st_fm:'Průtokoměry na rozdělovači',st_fm_x:'Zaškrtni okruhy, jejichž průtokoměr odečítáš, a zadej, co teď ukazuje. Každý dostane helper (l/min).',st_j_fm:'Rozdělovač · {r} {v} l/min (výchozí stav)',
-  cv_strip:'Pruh místností',cv_lights:'Pilulky světel',cv_cards:'Karty nad / pod',cv_blind:'Ovladač rolety',
+  cv_strip:'Pruh místností',cv_lights:'Pilulky světel',cv_cards:'Karty nad / pod',cv_blind:'Ovladač rolety',cv_card:'Karta — otevře se ve vlastním editoru',
 };
 // ---- Field labels and hints (7.7.0) ---------------------------------------------------------
 // What a form field is called, in words, and a one-line hint where the name alone does not say
@@ -3380,6 +3380,9 @@ class RocStudio{
   _onRegionClick(e){
     if(this.mode!=='arrange'||this._placeType)return;
     const path=e.composedPath?e.composedPath():[];
+    // 8.0.2: an embedded card around the image or on the overview page opens in its own editor
+    const cc=this._cardAt(path);
+    if(cc){e.preventDefault();e.stopPropagation();this._openCanvasCard(cc);return;}
     const reg=path.find(function(n){return n&&n.classList&&n.classList.contains('roc-reg');});
     const r=reg&&reg.dataset?reg.dataset.reg:null;
     if(!r||r==='image')return;
@@ -3392,6 +3395,47 @@ class RocStudio{
     e.preventDefault();e.stopPropagation();
     this.selectCard(kind,id);
   }
+  // 8.0.2: which embedded card a click on the canvas hit — the room strip's cards, the cards
+  // above / below the image, the overview page's header and side cards (also the strip's cards
+  // its header shows): where its list is in the config, its schema and index, and its form
+  _cardAt(path){
+    const self=this,rooms=this._rooms(),ri=this.roomIdx;
+    const r=!this.global&&rooms[ri]&&typeof rooms[ri]==='object'?rooms[ri]:null;
+    const attr=function(a){const n=path.find(function(x){return x&&x.getAttribute&&x.getAttribute(a)!=null;});return n?n.getAttribute(a):null;};
+    const navForm=function(){self.selectCard('nav');self._propsOpen.add('nav_cards');self._syncProps(true);};
+    let v=attr('data-nav-card');
+    if(v!=null)return{t:'list:companion',where:['nav','cards'],i:parseInt(v,10),form:navForm};
+    for(const k of['above','below']){
+      v=attr('data-'+k+'-card');
+      if(v!=null){const key='cards_'+k;return{t:'list:companion',where:r&&r[key]!==undefined?['rooms',ri,key]:[key],i:parseInt(v,10),form:function(){self.selectCard('cards');}};}
+    }
+    v=attr('data-ovc-card');
+    if(v!=null&&r&&r.overview&&typeof r.overview==='object'){
+      let m=/^hd\d+_(\d+)$/.exec(v);
+      if(m)return{t:'list:companion',where:['nav','cards'],i:parseInt(m[1],10),form:navForm};
+      m=/^hd(\d+)$/.exec(v);
+      if(m)return{t:'list:ovHeaderItem',where:['rooms',ri,'overview','header','items'],i:parseInt(m[1],10),form:function(){self.selectCard('ovpage','ov_header');}};
+      m=/^(left|right)(\d+)$/.exec(v);
+      if(m)return{t:'list:ovSideCard',where:['rooms',ri,'overview',m[1],'cards'],i:parseInt(m[2],10),form:function(){self.selectCard('ovpage','ov_sides');}};
+    }
+    return null;
+  }
+  // its form, and the card's own editor over it; Apply writes only that card (one undo step)
+  _openCanvasCard(cc){
+    const self=this;
+    const s=rsNcSlots(cc.t,rsAt(this.work,cc.where)).filter(function(x){return x.depth===0&&x.path[0]===cc.i;})[0];
+    cc.form();
+    if(!s)return;
+    rsNcOpen({t:function(k,v){return self.t(k,v);},I:this.I,get hass(){return self.hass;}},s.cfg,function(n){
+      const c=JSON.parse(rsJ(self.work));
+      let o=c;for(let k=0;k<cc.where.length-1;k++){o=o&&o[cc.where[k]];}
+      if(!o||typeof o!=='object')return;
+      const last=cc.where[cc.where.length-1];
+      o[last]=rsNcPut(o[last],s,n);
+      self._commit(c,'props','card:'+cc.where.join('.')+'['+cc.i+']');
+      self._syncProps(true);
+    });
+  }
   _applyLayerCss(){
     const card=this._card;if(!card)return;
     let css='';
@@ -3399,6 +3443,12 @@ class RocStudio{
     if(this.mode==='arrange'){
       const lab=function(k){return'"'+String(k).replace(/["\\]/g,'')+'"';};
       const R=[['nav','cv_strip','#4c9df0'],['lights','cv_lights','#f0a43a'],['cards_above','cv_cards','#2fb58f'],['cards_below','cv_cards','#2fb58f'],['cover','cv_blind','#f0a43a']];
+      // 8.0.2: an embedded card says it opens in its own editor
+      // …and a shield over it: a click must not reach the card itself (a ticker's tap navigates away)
+      css+='[data-nav-card],[data-above-card],[data-below-card],[data-ovc-card]{position:relative;}'
+        +'[data-nav-card]::before,[data-above-card]::before,[data-below-card]::before,[data-ovc-card]::before{content:"";position:absolute;inset:0;z-index:450;cursor:pointer;}'
+        +'[data-nav-card]:hover,[data-above-card]:hover,[data-below-card]:hover,[data-ovc-card]:hover{outline:2px dashed #2fb58f!important;outline-offset:-2px;cursor:pointer;}'
+        +'[data-nav-card]:hover::after,[data-above-card]:hover::after,[data-below-card]:hover::after,[data-ovc-card]:hover::after{content:'+lab(this.t('cv_card'))+';position:absolute;right:4px;top:2px;z-index:451;font:600 11px/1.6 sans-serif;padding:0 7px;border-radius:5px;background:#2fb58f;color:#111;pointer-events:none;}';
       css+=R.map(function(x){return'.roc-reg[data-reg="'+x[0]+'"]:hover{outline:2px dashed '+x[2]+'!important;outline-offset:-2px;cursor:pointer;}.roc-reg[data-reg="'+x[0]+'"]:hover::after{content:'+lab(this.t(x[1]))+';position:absolute;right:4px;top:2px;z-index:450;font:600 11px/1.6 sans-serif;padding:0 7px;border-radius:5px;background:'+x[2]+';color:#111;pointer-events:none;}';},this).join('');
     }
     this.hidden.forEach(function(t){const q=RS_LAYER_SEL[t];if(q)css+=q.map(function(x){return'.content '+x;}).join(',')+'{display:none!important;}';});

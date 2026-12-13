@@ -1,5 +1,21 @@
 # Changelog
 
+## [8.0.2] - 2026-12-13
+
+Release notes: [`RELEASE_NOTES_v8.0.2.md`](docs/releases/RELEASE_NOTES_v8.0.2.md). No configuration
+change.
+
+### Changed
+
+- **Studio · a click on an embedded card on the canvas** (*Arrange*) opens it in its own editor at
+  once, with its form beside it: the room strip's cards (also where the overview page's header
+  shows them), the overview page's header cards and side cards (`overview.left` / `right`), and
+  the cards above / below a room's image. Before, a click on the overview page opened only the
+  page's form, and around the image only the strip's or the cards' form. On hover the card is
+  outlined and says *Card — opens in its own editor*. Apply writes only that card back where it is
+  (`width`, `height`, `media` kept). In *Arrange* a click no longer reaches the card itself (the
+  author's ticker navigated to its tap target under the Studio); *Live* still passes clicks to it.
+
 ## [8.0.1] - 2026-12-13
 
 Release notes: [`RELEASE_NOTES_v8.0.1.md`](docs/releases/RELEASE_NOTES_v8.0.1.md). No configuration

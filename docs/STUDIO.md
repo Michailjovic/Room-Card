@@ -205,6 +205,9 @@ with a short hint under it where the name alone does not say what it does:
     writes the card as YAML.
   - **YAML / Visual editor** in the dialog switches between the two. A card without a visual editor
     of its own (e.g. `button-card`, marked *no visual editor* in the list) opens as YAML.
+- **On the canvas** (*Arrange*, 8.0.2) a click on an embedded card — the room strip's cards, the
+  overview page's header and side cards, the cards above / below the image — opens it in its own
+  editor straight away, with its form beside it. Hovering outlines it.
 - **Popup (browser_mod)** is an action type of its own: *Title*, *Size* and *Content (a card)*.
 - **Inherited settings:** a room field left empty shows the shared value from All rooms as its
   placeholder.
