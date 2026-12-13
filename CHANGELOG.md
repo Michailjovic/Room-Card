@@ -1,5 +1,23 @@
 # Changelog
 
+## [8.0.1] - 2026-12-13
+
+Release notes: [`RELEASE_NOTES_v8.0.1.md`](docs/releases/RELEASE_NOTES_v8.0.1.md). No configuration
+change — the Studio rewrites the layout when you change the strip's position.
+
+### Fixed
+
+- **Studio · Room strip › Position:** since v4 the layout grid places the strip and `nav.position`
+  alone only turns it, so *bottom* changed nothing and *left* / *right* stood a tall column of
+  thumbnails in the top row, pushing the photo down. Changing Position now also moves the strip in
+  every layout profile that has it: its own row or column is taken out and a new one is added at
+  that edge — a row across every column (*top* / *bottom*) or an `auto` column down every row
+  (*left* / *right*); the other regions keep their places, renumbered (spans included). Percent
+  rows still add up to 100 % (the strip's share goes to / comes from the largest row) and percent
+  columns become `fr` when a column is added or removed. One undo step; *top* again puts it back.
+  A card without a `layout` is unchanged (the card still generates one from the position).
+- The field says so: *Where the strip sits — the Studio moves it in the layout*.
+
 ## [8.0.0] - 2026-12-13
 
 **The stable release of 8.0: heating, the plan as the hub, the studio in order — and every

@@ -1017,6 +1017,7 @@ class RocStudio{
     if(!it||typeof it!=='object')return;
     const oldRoomId=tg.kind==='room'&&it.id!=null&&it.id!==''?String(it.id):null;
     mut(it);
+    if(tg.kind==='nav'&&key==='position')rsNavPlace(c,it.position); // 8.0.1: Position moves the strip in the layout
     const reRoom=oldRoomId!==null&&it.id!=null&&it.id!==''&&String(it.id)!==oldRoomId;
     if(reRoom)this._roomIdRefs(c,oldRoomId,it);
     if(subOwner&&!Object.keys(it).length){ // emptied: no `nav: {}` left behind (the overview page stays one)

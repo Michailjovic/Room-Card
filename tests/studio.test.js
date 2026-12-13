@@ -1158,6 +1158,35 @@ const layerBtn=(S,act)=>S._sr.querySelector('.layer [data-act="'+act+'"]');
     check('…"Choose a card…" puts the picked card in as the content',J(S12.work.rooms[0].zones[1].tap_action)===J({action:'browser-mod-popup',title:'Lights',content:{type:'vertical-stack',cards:[]}}),J(S12.work.rooms[0].zones[1].tap_action));
     S12.requestClose();if(layerBtn(S12,'discard'))layerBtn(S12,'discard').click();E12.remove();haEl.remove();hr.remove();delete w.loadCardHelpers;
   }
+  // ---- 8.0.1: the room strip's Position moves it in the layout --------------------------------
+  {
+    const LAY={height:'fill',portrait:{rows:['auto','auto','auto','auto','1fr'],place:{nav:{row:1},image:{row:3},lights:{row:2},cover:{row:4}}},
+      landscape:{rows:['auto','auto','1fr','auto','auto'],columns:['1fr','auto'],place:{nav:{row:1,col:'1/3'},image:{row:3},lights:{row:2,col:'1/3'},cover:{row:'3/6',col:2}}}};
+    const NP=()=>({type:'custom:room-overlay-card',card_id:'np',test_mode:true,layout:clone(LAY),nav:{style:'thumbnails',height:'75px'},
+      rooms:[{id:'a',name:'A',base_image:IMG+'a'},{id:'b',name:'B',base_image:IMG+'b'}]});
+    const E13=d.createElement('room-overlay-card-editor');E13.setConfig(NP());E13.hass=hass;d.body.appendChild(E13);
+    const S13=await C._rocStudio.open({from:'editor',editor:E13,hass});await wait(60);
+    S13.selectCard('nav');S13._syncProps(true);
+    const ps=()=>S13._propsPane.querySelector('.pf-field[data-key="position"] select');
+    const pick=v=>{const s=ps();s.value=v;s.dispatchEvent(new w.Event('change'));};
+    pick('bottom');
+    const L=S13.work.layout;
+    check('8.0.1: Position bottom moves the strip to a new last row in both profiles, the rest renumbered',S13.work.nav.position==='bottom'
+      &&J(L.portrait)===J({rows:['auto','auto','auto','1fr','auto'],place:{nav:{row:5},image:{row:2},lights:{row:1},cover:{row:3}}})
+      &&J(L.landscape)===J({rows:['auto','1fr','auto','auto','auto'],columns:['1fr','auto'],place:{nav:{row:5,col:'1/3'},image:{row:2},lights:{row:1,col:'1/3'},cover:{row:'2/5',col:2}}}),J(L));
+    await wait(850);S13._syncProps(true);pick('left');
+    const L2=S13.work.layout.landscape;
+    check('…left: an auto column spanning every row, the other regions one column to the right',S13.work.nav.position==='left'&&J(L2.columns)===J(['auto','1fr','auto'])
+      &&J(L2.place.nav)===J({row:'1/5',col:1})&&J(L2.place.lights)===J({row:1,col:'2/4'})&&J(L2.place.cover)===J({row:'2/5',col:3})&&J(L2.place.image)===J({row:2,col:2}),J(L2));
+    await wait(850);S13._syncProps(true);pick('top');
+    check('…back to top: the strip is in its first row again, the regions where they were',J(S13.work.layout.landscape.rows)===J(LAY.landscape.rows)&&J(S13.work.layout.landscape.place.nav)===J({row:1,col:'1/3'})&&J(S13.work.layout.portrait.rows)===J(LAY.portrait.rows)&&J(S13.work.layout.portrait.place.nav)===J({row:1})&&S13.work.layout.landscape.place.cover.row==='3/6');
+    S13.undo();
+    check('…each change is one undo step (position and layout together)',S13.work.nav.position==='left'&&J(S13.work.layout.landscape.place.nav)===J({row:'1/5',col:1}));
+    const gen={type:'custom:room-overlay-card',card_id:'np2',test_mode:true,nav:{style:'tabs'},layout:{landscape:{columns:[100],rows:[8,7,85],place:{nav:{row:1},lights:{row:2},image:{row:3}}}},rooms:[{id:'a',name:'A',base_image:IMG+'a'},{id:'b',name:'B',base_image:IMG+'b'}]};
+    S13._commit(gen,'test');S13.selectCard('nav');S13._syncProps(true);pick('right');
+    check('…percent tracks still add up: the strip\'s 8 % row goes to the largest row, columns become fr',J(S13.work.layout.landscape)===J({columns:['100fr','auto'],rows:[7,93],place:{nav:{row:'1/3',col:2},lights:{row:1},image:{row:2}}}),J(S13.work.layout.landscape));
+    S13.requestClose();if(layerBtn(S13,'discard'))layerBtn(S13,'discard').click();E13.remove();
+  }
   console.log(fails?('\n'+fails+' STUDIO TEST(S) FAILED'):'\nALL STUDIO TESTS PASSED');
   process.exit(fails?1:0);
 })().catch(e=>{console.error(e);process.exit(1);});

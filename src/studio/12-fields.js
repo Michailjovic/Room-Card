@@ -57,6 +57,7 @@ en:{
   'lightControls.entities':'Lights','lightControls.lux_sensor':'Lux sensor|The pills\' colour follows the light in the room','lightControls.lux_max':'Lux for full',
   'lightControls.color_low':'Colour in the dark','lightControls.color_high':'Colour in full light','lightControls.bg_off':'Background when off',
   'overviewTile.focus':'Focus|Which part of the photo the tile shows','overviewTile.hidden':'Hide the tile',
+  'nav.position':'Position|Where the strip sits — the Studio moves it in the layout (Whole card → Layout)',
   'nav.live':'Live thumbnails|off · composite · full · custom','nav.wheel':'Mouse wheel switches rooms','nav.follow_button':'Follow button',
   'nav.dim_inactive':'Dim the other rooms','nav.cards_position':'Cards position|side or below','nav.mobile_height':'Height on a phone',
   // 7.8.0: cleaning
@@ -128,7 +129,7 @@ cs:{
   threshold:'Práh',breakpoints:'Zlomy',auto_breakpoint:'Automatický zlom',mobile_breakpoint:'Zlom pro telefon',portrait:'Na výšku',landscape:'Na šířku',
   mobile:'Telefon',tablet:'Tablet',desktop:'Počítač',ultrawide:'Široký monitor',place:'Umístění oblastí',nav_cards:'Karty v pruhu',lights:'Pilulky světel',cover:'Ovladač rolet',
   // nav
-  'nav.style':'Styl','nav.position':'Umístění','nav.live':'Živé miniatury|off · composite · full · custom','nav.wheel':'Kolečko myši přepíná místnosti',
+  'nav.style':'Styl','nav.position':'Umístění|Kde lišta je — Studio ji přesune v rozvržení (Celá karta → Rozvržení)','nav.live':'Živé miniatury|off · composite · full · custom','nav.wheel':'Kolečko myši přepíná místnosti',
   'nav.follow_button':'Tlačítko sledování','nav.dim_inactive':'Ztlumit ostatní místnosti','nav.cards_position':'Umístění karet|side vedle · below pod',
   'nav.mobile_height':'Výška na telefonu','nav.mini':'Miniatury',mini:'Miniatury',mobile_height:'Výška na telefonu',cards_position:'Umístění karet',
   wheel:'Kolečko myši',follow_button:'Tlačítko sledování',dim_inactive:'Ztlumit ostatní',width_ref:'Referenční šířka',templates:'Šablony',

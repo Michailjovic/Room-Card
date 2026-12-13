@@ -987,3 +987,64 @@ function rsMarkNests(root){
     d.classList.toggle('has-err',e);d.classList.toggle('has-warn',!e&&!!d.querySelector('.pf-msg.v.warn'));
   });
 }
+
+// ---- 8.0.1: the room strip's Position moves it in the layout ----------------------------------
+// Since v4 the layout grid places the strip; `nav.position` alone only turned it (left / right =
+// a column of thumbnails). So in the studio *bottom* changed nothing and *left* / *right* stood a
+// tall column in the top row. Now a change of Position also moves the strip in every layout
+// profile that has it: its own row or column (one nothing else shares) is taken out, a new one is
+// added at that edge — a row spanning every column (top / bottom), or an `auto` column spanning
+// every row (left / right). The other regions keep their places, renumbered; percent columns
+// become `fr` when a column is added or removed, so the widths still add up.
+function rsLn(v){const p=String(v==null?1:v).split('/');const s=parseInt(p[0],10)||1;return[s,p.length>1?(parseInt(p[1],10)||s+1):s+1];}
+function rsLnStr(a,b){return b-a===1?a:(a+'/'+b);}
+function rsNavMove(lp,pos){
+  if(!lp||typeof lp!=='object'||!lp.place||!lp.place.nav||!Array.isArray(lp.rows)||!lp.rows.length)return false;
+  const rows=lp.rows.slice();
+  let cols=Array.isArray(lp.columns)&&lp.columns.length?lp.columns.slice():null;
+  const nC=function(){return cols?cols.length:1;};
+  const nav=lp.place.nav;
+  const others=Object.keys(lp.place).filter(function(k){return k!=='nav'&&lp.place[k]&&typeof lp.place[k]==='object';});
+  // a region placed without a row is left to the grid (auto): it is not renumbered
+
+  const span=function(k,axis){const pl=lp.place[k];return rsLn(axis==='row'?pl.row:(pl.col!=null?pl.col:1));};
+  const set=function(k,axis,a,b){if(axis==='row'&&lp.place[k].row==null)return;lp.place[k][axis]=rsLnStr(a,b);};
+  const nr=rsLn(nav.row),nc=rsLn(nav.col!=null?nav.col:1);
+  const shares=function(axis,i){return others.some(function(k){if(axis==='row'&&lp.place[k].row==null)return false;const s=span(k,axis);return s[0]<=i&&i<s[1];});};
+  const frCols=function(){if(cols)cols=cols.map(function(v){return typeof v==='number'?v+'fr':(v==='100%'?'1fr':v);});};
+  let size='auto';
+  // take out the strip's own track
+  if(nr[1]-nr[0]===1&&nc[0]===1&&nc[1]===nC()+1&&!shares('row',nr[0])&&rows.length>1){
+    size=rows[nr[0]-1];rows.splice(nr[0]-1,1);
+    others.forEach(function(k){const s=span(k,'row');let a=s[0],b=s[1];if(a>nr[0])a--;if(b>nr[0])b--;set(k,'row',a,b);});
+  }else if(cols&&nc[1]-nc[0]===1&&nr[0]===1&&nr[1]===rows.length+1&&!shares('col',nc[0])&&cols.length>1){
+    cols.splice(nc[0]-1,1);frCols();
+    others.forEach(function(k){const s=span(k,'col');let a=s[0],b=s[1];if(a>nc[0])a--;if(b>nc[0])b--;set(k,'col',a,b);});
+  }
+  // percent rows (layouts the card generated from a v3 config) must still add up to 100 %: a row
+  // taken out gives its share to the largest row, a new one takes 8 % from it
+  const pct=rows.length&&rows.every(function(v){return typeof v==='number';});
+  const big=function(){let m=0;rows.forEach(function(v,i){if(v>rows[m])m=i;});return m;};
+  const n=Object.assign({},nav);
+  if(pct&&typeof size==='number'&&(pos==='left'||pos==='right')){rows[big()]+=size;}
+  if(pct&&(pos==='top'||pos==='bottom')&&typeof size!=='number'){const m=big();size=Math.min(8,Math.max(0,rows[m]-20));rows[m]-=size;}
+  if(pos==='left'||pos==='right'){
+    if(!cols)cols=['1fr'];frCols();
+    if(pos==='left'){cols.unshift('auto');others.forEach(function(k){const s=span(k,'col');set(k,'col',s[0]+1,s[1]+1);});n.col=1;}
+    else{cols.push('auto');n.col=cols.length;}
+    n.row=rsLnStr(1,rows.length+1);
+  }else{
+    if(pos==='bottom'){rows.push(size);n.row=rows.length;}
+    else{rows.unshift(size);others.forEach(function(k){const s=span(k,'row');set(k,'row',s[0]+1,s[1]+1);});n.row=1;}
+    if(nC()>1)n.col=rsLnStr(1,nC()+1);else delete n.col;
+  }
+  lp.rows=rows;lp.place.nav=n;
+  // back to one column: no columns, no `col: 1` left behind
+  if(cols&&cols.length===1){delete lp.columns;Object.keys(lp.place).forEach(function(k){const pl=lp.place[k];if(pl&&typeof pl==='object'&&String(pl.col)==='1')delete pl.col;});}
+  else if(cols)lp.columns=cols;
+  return true;
+}
+function rsNavPlace(c,pos){
+  const L=c&&c.layout;if(!L||typeof L!=='object')return; // no layout yet: the card generates one from the position
+  ['portrait','landscape'].forEach(function(p){if(L[p])rsNavMove(L[p],pos||'top');});
+}

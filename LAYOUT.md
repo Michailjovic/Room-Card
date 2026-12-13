@@ -13,7 +13,8 @@ Implementation deviations from this spec:
   property.
 - Editor previews (`_roc_preview`) render at a fixed 420 px height.
 - `nav.position` survives as *strip orientation only* (`left`/`right` = column
-  list); its placement comes from the grid.
+  list); its placement comes from the grid. Since 8.0.1 the Studio's *Position* field also moves the
+  strip in the grid (a row at the top / bottom, or an `auto` column on the left / right).
 
 ## Goal
 
