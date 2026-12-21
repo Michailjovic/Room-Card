@@ -597,6 +597,23 @@ t('rejected template subscription is caught, not unhandled',unhandled===0);
   t('7.0.5: an icon blinks / pulses in its animation_color like a label',/roc-blink/.test(i1)&&/roc-glow/.test(i2)&&/--roc-ac:\s*#f00/.test(i2));
   t('7.0.5: a gauge with animation: none does not pulse',!el._gaugeEls.g.style.animation);
   el.remove();
+  // 8.0.3: embedded cards survive a re-render (one element per config, moved into the new DOM)
+  {
+  let made=0;
+  w.customElements.define('x-pool-card',class extends w.HTMLElement{constructor(){super();made++;}setConfig(c){this.cfg=c;}});
+  const E=function(id,v){return{id:id,top:'1%',left:'1%',width:'10%',card:{type:'custom:x-pool-card',v:v}};};
+  const cfg1={base_image:'/local/x.webp',layout:{},elements:[E('a',1),E('b',2)]};
+  el=mkCard(cfg1,S);await tick();await tick();
+  const a1=el._cardEls.a,b1=el._cardEls.b;
+  t('8.0.3: two embedded cards are created once each',made===2&&!!a1&&!!b1);
+  el.setConfig(Object.assign({},cfg1,{icons:[{id:'i',icon:'mdi:x',top:'1%',left:'1%'}]}));await tick();await tick();
+  t('8.0.3: a re-render reuses both card elements and puts them in the new DOM ('+made+')',made===2&&el._cardEls.a===a1&&el._cardEls.b===b1&&el.shadowRoot.contains(a1)&&el.shadowRoot.contains(b1));
+  el.setConfig({base_image:'/local/x.webp',layout:{},elements:[E('a',1),E('b',3),E('c',1)]});await tick();await tick();
+  t('8.0.3: a changed card config gets a new element, a second identical one gets its own ('+made+')',made===4&&el._cardEls.a===a1&&el._cardEls.b!==b1&&el._cardEls.c&&el._cardEls.c!==a1);
+  el.setConfig({base_image:'/local/x.webp',layout:{},elements:[E('a',1),E('b',3),E('c',1)],icons:[]});await tick();await tick();
+  t('8.0.3: …and the next render reuses all three ('+made+')',made===4&&el.shadowRoot.contains(el._cardEls.c));
+  el.remove();
+  }
   }
 
 console.log(fails?('FAILURES: '+fails):'ALL LIFECYCLE TESTS PASSED');

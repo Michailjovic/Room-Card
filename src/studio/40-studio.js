@@ -1197,7 +1197,6 @@ class RocStudio{
     const rooms=this._rooms(),multi=rooms.length>0,cs=this.cardSel;
     if(this._curRoomSpecial()||this._fpIdx()>=0){box.style.display='none';return;}
     box.style.display='';
-    const place=this._placeLabel();
     this._olHead(box,'mdi:image-frame',this.t('ol_around_s'));
     const cur=function(k){return!!(cs&&!self.sel&&cs.kind===k);};
     const owner=rsRoom(this.work,this.roomIdx,this.global)||this.work;

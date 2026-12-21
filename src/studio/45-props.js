@@ -16,10 +16,6 @@ const RS_PROF_KEYS=['portrait','landscape','mobile','tablet','desktop','ultrawid
 const RS_DOMAINS={blind:['cover'],glow:['light'],gauge:['sensor','number','input_number','cover','light','climate'],
   label:['sensor','binary_sensor','climate','weather','input_number'],icon:['light','switch','binary_sensor','cover','fan','lock','media_player','climate'],
   zone:['light','switch','cover','scene','script'],vacuum_widget:['vacuum']};
-// Room form (no element selected in a multi-room card); the card form (single-room card, or
-// Global) edits the shared defaults the rooms fall back to
-const RS_ROOM_KEYS=['name','id','icon','base_image','base_camera','camera_refresh','area_match'];
-const RS_CARD_KEYS=['base_image','base_camera','camera_refresh'];
 const RS_ACT_FALLBACK=[['','— not set —'],['custom','Custom (YAML)']];
 function rsActTypes(ctx){
   const l=(ctx.I&&Array.isArray(ctx.I.actTypes)&&ctx.I.actTypes.length)?ctx.I.actTypes:RS_ACT_FALLBACK;
@@ -566,8 +562,6 @@ function rsAutoPh(ctx,k){
   const id=Object.keys(E).find(function(x){return E[x]&&S[x]&&f(x,S[x],E[x]);});
   return id?ctx.t('auto_ph',{v:id}):ctx.t('auto_none');
 }
-const RS_LAYOUT_KEYS=['layout','aspect_ratio','lock_aspect','border_radius','image_fit','image_align']; // 7.6.0
-const RS_CARD_ONLY=['aspect_ratio','border_radius','image_fit','image_align','filter_transition','room_entity','room_state_entity','follow_mode','follow_hold','url_sync','zoom','parallax','haptic','hold_feedback','hold_color','weather_nav_mini'];
 // ---- 7.7.0: one place per thing ----------------------------------------------------------
 // An element's keys in the same groups, in the same order, for every type: what drives it, how it
 // looks, the control beside the image (blinds), where it is, what a tap does, when it shows, what

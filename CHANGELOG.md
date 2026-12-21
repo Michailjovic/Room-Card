@@ -1,5 +1,37 @@
 # Changelog
 
+## [8.0.3] - 2026-12-21
+
+Release notes: [`RELEASE_NOTES_v8.0.3.md`](docs/releases/RELEASE_NOTES_v8.0.3.md). No configuration
+change. Fixes from an architecture review of 8.0.2.
+
+### Changed
+
+- **Embedded cards survive a re-render.** A room switch, the overview and every configuration
+  change rebuild the card's DOM, and every embedded card — the strip's cards, the cards above /
+  below the image, `elements`, section cards, the overview's header and side cards, the light
+  controls' sliders — was created again from scratch each time. Measured on the author's
+  dashboard: about 11 new card instances per room switch, and with card-mod installed one more
+  `cm_update` document listener each, which card-mod never removes (104 after 9 switches). The
+  previous render's card elements are now kept, keyed by their configuration, and moved into the
+  new DOM when the same configuration is mounted again; a changed configuration still gets a new
+  card. A reused light slider gets its colours restyled in place.
+- **The house panel** (heating) runs the settings check for its *Check* badge at most every 15 s
+  instead of on every state update while the panel is open, and writes its fragments (modes,
+  facts, rooms, badges, banner) only when their HTML changed. It used to compare against
+  `innerHTML`, which reads the DOM back each time and never matched markup the browser
+  re-serialises differently (an escaped apostrophe in a room name), so such a fragment was rebuilt
+  on every update. The administration's *Check* tab title does the same.
+
+### Internal
+
+- Duplicate keys removed from the Studio's strings (ten older English entries that a later
+  definition already overrode, and a second Czech `placement`); four unused constants and an
+  unused variable removed. No visible text changes.
+- ROADMAP: the Lit context bridge, how the card picker is loaded and what `lovelace` it needs, and
+  card-mod's listeners are on the maintenance watch-list; splitting the heating administration
+  into its own file is a candidate.
+
 ## [8.0.2] - 2026-12-13
 
 Release notes: [`RELEASE_NOTES_v8.0.2.md`](docs/releases/RELEASE_NOTES_v8.0.2.md). No configuration

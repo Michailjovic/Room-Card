@@ -49,7 +49,7 @@
  */
 (function(){
 'use strict';
-const ROC_STUDIO_VERSION='8.0.2';
+const ROC_STUDIO_VERSION='8.0.3';
 // The schema registry (src/schema/roc-schema.js) is bundled here for the validation status. Its
 // UMD footer exports to `module.exports` when `module` exists — this wrapper provides one, so the
 // registry stays private to the studio instead of becoming window globals.
@@ -518,27 +518,27 @@ const ROC_STUDIO_STR={en:{
   room_paste:'Paste room “{r}”',
   layer_hide:'Hide on the canvas (studio only)',layer_show:'Show on the canvas',layer_lock:'Lock — cannot be selected or dragged',layer_unlock:'Unlock',
   // Phase 4a (v6.44.0) — the Properties form
-  card_form:'Card',
+  
   props_multi:'{n} selected — the form edits “{id}”',
-  props_card_hint:'Select an element on the canvas or in the outline to edit it here. The layout, the navigation and the sections are in the outline under Card.',
-  props_global_hint:'These are the defaults every room falls back to. Select an element, or a room in the outline, to edit it here.',
+  
+  
   ent_missing:'Not found in Home Assistant',dflt:'default',not_set:'not set',choose:'choose',
   f_entity:'Entity',f_room:'Room (its light controls)',f_view:'Opens',hv_controller:'the controller (A)',hv_simple:'the quick mode (B)',hv_check:'the settings check (admins)',hv_log:'the event log (admins)',f_path:'Path',f_service:'Action',f_target:'Target entity',f_data:'Data (YAML)',f_section:'Section',f_group:'Group',
   one_value:'One value for both profiles',as_simple:'Use a single value',per_profile:'Different per profile (portrait / landscape)',as_conditions:'Depends on a state…',
-  g_main:'General',g_position:'Position & size',g_actions:'Actions',g_visibility:'Visibility',g_advanced:'Advanced (YAML)',g_room_more:'More (YAML)',
+  g_position:'Position & size',g_actions:'Actions',g_visibility:'Visibility',g_advanced:'Advanced (YAML)',g_room_more:'More (YAML)',
   adv_hint:'Profile overrides (portrait / landscape) and keys the form does not list — kept exactly as they are',
   adv_room_hint:'Room keys the schema does not know — kept exactly as they are',
-  room_more_hint:'The room\'s elements are on the canvas and in the outline; the card layout (rows, columns, regions) is in Card settings → Layout.',
+  
   mark_err:'Has errors',mark_warn:'Has warnings',
   // Phase 4b (v6.45.0) — card-level forms, sub-forms and lists
-  card_h:'Card',card_settings:'Card settings',g_heating:'Heating controller',nav_form:'Navigation',sections_h:'Sections',t_section:'Section',
+  card_h:'Card',card_settings:'Card settings',g_heating:'Heating controller',t_section:'Section',
   sec_add:'Add a section',sec_add_body:'A section is a panel that opens over the card (appliances, media, heating…). Start blank or from a recipe — the same ones as the editor\'s.',
   sec_blank:'Blank',sec_needs:'Needs its card to be installed',sec_del:'Delete this section (Undo brings it back)',
   sec_members:'In this section: {n}',sec_members_none:'Nothing yet — set an element\'s Section field (Links) to this id.',
   move_up:'Move up',move_down:'Move down',remove:'Remove',add_item:'Add',add_value:'Add…',
   n_options:'Options ({n})',as_yaml:'Edit as YAML',nc_edit:'Visual editor',nc_edit_hint:'Open in the card\'s own editor, as on a dashboard',nc_cards:'Cards here — click to open in their own editor',nc_no:'no visual editor',nc_no_hint:'This card has no visual editor of its own — opens as YAML',nc_add:'Add a card…',nc_choose:'Choose a card…',nc_title:'Card editor',nc_new:'new card',nc_preview:'Preview',nc_apply:'Apply',nc_cancel:'Cancel',nc_yaml:'YAML',nc_visual:'Visual editor',nc_loading:'Loading the card\'s editor…',nc_then:'if true',nc_else:'otherwise',nc_none:'{type} has no visual editor — its YAML:',nc_missing:'{type} is not loaded in Home Assistant — is its resource installed?',nc_bad:'The card\'s editor cannot show this configuration ({e}) — its YAML:',nc_nopicker:'Home Assistant\'s card picker is not available — write the card here:',nc_yaml_err:'YAML: {e}',nc_yaml_type:'A card needs its type: (e.g. type: tile)',nc_changed:'Unapplied changes — Apply writes them into the card, Cancel drops them.',nc_new_ready:'Apply adds the card.',nc_same:'No changes yet.',f_title:'Title',f_size:'Size',f_content:'Content (a card)',as_form:'Edit as a form',more_options:'More options…',other_keys:'Other keys (kept as they are)',
   shared_ph:'shared: {v}',auto_ph:'found: {v}',auto_none:'none found — set one',inh_shared:'Uses the shared setting from All rooms.',inh_edit:'Edit it in All rooms',inh_copy:'Give this room its own copy',
-  g_defaults:'Room defaults',g_image:'Image & weather',g_lights:'Light controls',g_cards:'Cards above / below',g_room_tap:'Tap on the image',
+  g_defaults:'Room defaults',g_lights:'Light controls',g_cards:'Cards above / below',
   g_room_nav:'Navigation',g_overview:'Overview page',g_card:'Card',g_layout:'Layout',g_ha:'Dashboard & advanced',g_panel:'Panel',g_content:'Content',g_behaviour:'Behaviour',
   g_nav_chips:'Chips',g_nav_cards:'Cards in the nav',g_nav_mini:'Mini previews',
   // Phase 4c (v6.46.0) — the new-card wizard
@@ -619,7 +619,7 @@ const ROC_STUDIO_STR={en:{
   d_glow:'Light that spills from a lamp onto the photo, in its colour and brightness.',d_blind:'Draws a blind by the position of a cover; beside the image it can have its control.',
   d_element:'Any Home Assistant card placed on the photo.',d_vacuum_widget:'The state of your vacuums in one round button.',
   d_badge:'A small pill in a corner of the photo.',d_overlay:'An image laid over the photo — by state, condition or movement.',d_group:'Elements that show and hide together.',
-  d_room:'The room: its name, its area in Home Assistant and its photo.',d_ovpage:'The overview page: the room tiles, the header, the side cards and the dock.',
+  d_room:'The room: its name, its area in Home Assistant and its photo.',
   d_fppage:'A floor plan page; its rooms, doors and markers are drawn on the canvas.',d_global:'What every room gets unless it has its own.',
   d_card:'The card\'s photo. Elements on the image are in the outline.',d_section:'A panel that opens from an icon or the overview dock.',
   d_nav:'The strip that switches the rooms — its look, its chips and the minis.',d_heating:'The heating controller: its rooms, the quick setting, the house panel and the log for admins.',
@@ -1014,7 +1014,7 @@ cs:{
   'nav.mobile_height':'Výška na telefonu','nav.mini':'Miniatury',mini:'Miniatury',mobile_height:'Výška na telefonu',cards_position:'Umístění karet',
   wheel:'Kolečko myši',follow_button:'Tlačítko sledování',dim_inactive:'Ztlumit ostatní',width_ref:'Referenční šířka',templates:'Šablony',
   // sections & tiles
-  placement:'Umístění',placement_portrait:'Umístění na výšku',backdrop:'Ztmavit pozadí',badge:'Odznak s počtem|auto ukazuje, kolik toho běží',
+  placement_portrait:'Umístění na výšku',backdrop:'Ztmavit pozadí',badge:'Odznak s počtem|auto ukazuje, kolik toho běží',
   tiles:'Dlaždice',quick:'Rychlá tlačítka',progress:'Průběh',progress_always:'Průběh vždy',state_class:'Druh stavu',active_state:'Aktivní stav|Kdy dlaždice „běží“',
   // overview
   header:'Hlavička',grid:'Mřížka',dock:'Dok',signals:'Signály',pill:'Pilulka',media:'Orientace',focus:'Výřez|Kterou část fotky dlaždice ukazuje',show_name:'Ukázat název',
@@ -1567,10 +1567,6 @@ const RS_PROF_KEYS=['portrait','landscape','mobile','tablet','desktop','ultrawid
 const RS_DOMAINS={blind:['cover'],glow:['light'],gauge:['sensor','number','input_number','cover','light','climate'],
   label:['sensor','binary_sensor','climate','weather','input_number'],icon:['light','switch','binary_sensor','cover','fan','lock','media_player','climate'],
   zone:['light','switch','cover','scene','script'],vacuum_widget:['vacuum']};
-// Room form (no element selected in a multi-room card); the card form (single-room card, or
-// Global) edits the shared defaults the rooms fall back to
-const RS_ROOM_KEYS=['name','id','icon','base_image','base_camera','camera_refresh','area_match'];
-const RS_CARD_KEYS=['base_image','base_camera','camera_refresh'];
 const RS_ACT_FALLBACK=[['','— not set —'],['custom','Custom (YAML)']];
 function rsActTypes(ctx){
   const l=(ctx.I&&Array.isArray(ctx.I.actTypes)&&ctx.I.actTypes.length)?ctx.I.actTypes:RS_ACT_FALLBACK;
@@ -2117,8 +2113,6 @@ function rsAutoPh(ctx,k){
   const id=Object.keys(E).find(function(x){return E[x]&&S[x]&&f(x,S[x],E[x]);});
   return id?ctx.t('auto_ph',{v:id}):ctx.t('auto_none');
 }
-const RS_LAYOUT_KEYS=['layout','aspect_ratio','lock_aspect','border_radius','image_fit','image_align']; // 7.6.0
-const RS_CARD_ONLY=['aspect_ratio','border_radius','image_fit','image_align','filter_transition','room_entity','room_state_entity','follow_mode','follow_hold','url_sync','zoom','parallax','haptic','hold_feedback','hold_color','weather_nav_mini'];
 // ---- 7.7.0: one place per thing ----------------------------------------------------------
 // An element's keys in the same groups, in the same order, for every type: what drives it, how it
 // looks, the control beside the image (blinds), where it is, what a tap does, when it shows, what
@@ -4201,7 +4195,6 @@ class RocStudio{
     const rooms=this._rooms(),multi=rooms.length>0,cs=this.cardSel;
     if(this._curRoomSpecial()||this._fpIdx()>=0){box.style.display='none';return;}
     box.style.display='';
-    const place=this._placeLabel();
     this._olHead(box,'mdi:image-frame',this.t('ol_around_s'));
     const cur=function(k){return!!(cs&&!self.sel&&cs.kind===k);};
     const owner=rsRoom(this.work,this.roomIdx,this.global)||this.work;

@@ -1,6 +1,6 @@
 # Room Overlay Card — Roadmap
 
-Current release: **8.0.2** (2026-12-13). Verified against Home Assistant 2026.11.3, installed from
+Current release: **8.0.3** (2026-12-21). Verified against Home Assistant 2026.11.3, installed from
 its Marketplace.
 
 The full record of every release is [`CHANGELOG.md`](CHANGELOG.md). Finished plans live in
@@ -47,6 +47,9 @@ author through the betas; 8.0.0 adds the embedded cards' own editors.
   Assistant's card picker; popups as an action type.
 - ✅ **Documentation and the live demo** for 8.0: new screenshots and animations, the studio's map in
   the README.
+- ✅ **8.0.1–8.0.3** — the strip's position in the layout, a click on an embedded card on the
+  canvas, and the fixes from an architecture review: embedded cards kept across re-renders, the house
+  panel's checks no longer run on every update.
 
 ## 🎯 Next — 8.x
 - **A walk through the studio together** — is everything where one looks for it; the map in the
@@ -65,6 +68,11 @@ author through the betas; 8.0.0 adds the embedded cards' own editors.
   `tap_action` / `hold_action` / `double_tap_action` (the inner card has its own taps), a
   navigation chip's `template` / `icon` / `active_state` / `tap_action` / `hold_action`, a vacuum
   widget vacuum's `name`.
+- **The heating administration in its own file** (review item A1) — the settings check, the
+  strategy, the analysis and the experiments (~185 kB of the main file, ~40 kB gzipped) load only
+  when an admin opens them, like the studio and the floor plan. Costs a fourth release asset and
+  splitting the house panel's two badges off the admin code; the gain is one-off download and
+  parse time, not CPU while the dashboard runs. Not decided.
 
 ## 🔭 v9 idea — furniture on the floor plan
 
@@ -106,6 +114,16 @@ The card is in HACS's default list (`hacs/default` → `plugin`), so it installs
   - `lovelace/config` (+ `/save`) WebSocket — the studio's save straight to the dashboard;
     undocumented but stable.
   - `window.browser_mod` (popup action) — third-party.
+  - Lit context (8.0.0): newer HA components (entity picker, `hui-button-card`, the card picker)
+    ask for `hass` with a `context-request` event that `<home-assistant>` answers. The studio's
+    dialog lives in `document.body`, so it re-dispatches those events to `<home-assistant>`
+    (`rsCtxBridge`); the embedded-card dialog is mounted in `home-assistant`'s shadow root.
+  - `hui-card-picker` is not loaded on its own: the studio loads the vertical stack's editor
+    first, which pulls it in. Its `lovelace` property is the dashboard's *config*
+    (`hui-root.lovelace.config`), not the Lovelace object — the wrong one crashes in `forEach`.
+  - card-mod registers a `cm_update` document listener per card instance and never removes it;
+    Room Card keeps its embedded cards across re-renders (8.0.3) so the count no longer grows with
+    every room switch.
 - **Optional migration:** `set hass` → a `context-request` states subscription (the `hass`
   property stays fully supported).
 - Minimum HA in `hacs.json` stays at 2023.9.0; newer-only features (grid options, entity

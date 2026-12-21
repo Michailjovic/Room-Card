@@ -264,6 +264,14 @@ const CFG={type:'custom:room-overlay-card',base_image:'/x.png',heating:{quick:[2
     pure('rocHpOpen')(e2);await sleep(5);
     const HP=e2.shadowRoot.querySelector('.roc-hp');
     t('the house panel: settings check (with its count) and event log for admins',!!HP.querySelector('[data-hp="admin"][data-v="log"]')&&/<b>4<\/b>/.test(HP.querySelector('[data-hp-ck]').innerHTML));
+    {
+      const orig=w.rocAdCheck;let n=0;w.rocAdCheck=function(){n++;return orig.apply(this,arguments);};
+      const room0=HP.querySelector('[data-hp-rooms] button'),ck0=HP.querySelector('[data-hp-ck] b');
+      pure('rocHpUpdate')(e2);pure('rocHpUpdate')(e2);
+      w.rocAdCheck=orig;
+      t('8.0.3: the house panel re-runs the settings check for its badge at most every 15 s ('+n+')',n===0&&/<b>4<\/b>/.test(HP.querySelector('[data-hp-ck]').innerHTML));
+      t('8.0.3: …and an unchanged fragment is not rewritten (the same nodes stay)',!!room0&&HP.querySelector('[data-hp-rooms] button')===room0&&HP.querySelector('[data-hp-ck] b')===ck0);
+    }
     HP.querySelector('[data-hp="admin"][data-v="log"]').click();await sleep(20);
     t('…which opens the administration on that tab',!e2.shadowRoot.querySelector('.roc-hp')&&AD().querySelector('[data-v="log"]').classList.contains('on'));
     AD().querySelector('[data-ad="close"]').click();

@@ -134,7 +134,7 @@ cs:{
   'nav.mobile_height':'Výška na telefonu','nav.mini':'Miniatury',mini:'Miniatury',mobile_height:'Výška na telefonu',cards_position:'Umístění karet',
   wheel:'Kolečko myši',follow_button:'Tlačítko sledování',dim_inactive:'Ztlumit ostatní',width_ref:'Referenční šířka',templates:'Šablony',
   // sections & tiles
-  placement:'Umístění',placement_portrait:'Umístění na výšku',backdrop:'Ztmavit pozadí',badge:'Odznak s počtem|auto ukazuje, kolik toho běží',
+  placement_portrait:'Umístění na výšku',backdrop:'Ztmavit pozadí',badge:'Odznak s počtem|auto ukazuje, kolik toho běží',
   tiles:'Dlaždice',quick:'Rychlá tlačítka',progress:'Průběh',progress_always:'Průběh vždy',state_class:'Druh stavu',active_state:'Aktivní stav|Kdy dlaždice „běží“',
   // overview
   header:'Hlavička',grid:'Mřížka',dock:'Dok',signals:'Signály',pill:'Pilulka',media:'Orientace',focus:'Výřez|Kterou část fotky dlaždice ukazuje',show_name:'Ukázat název',

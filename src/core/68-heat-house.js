@@ -26,6 +26,13 @@ const ROC_HP_STR={
     heat_n:'Topí {n}',none_heat:'Nic netopí',warn:'Zkontroluj: {r}',
     m_Auto:'Automaticky','m_Stopped':'Zastaveno','m_Heat only':'Jen topení','m_Cool only':'Jen chlazení','m_Frost protection':'Proti mrazu'},
 };
+// 8.0.3: write a panel fragment only when its HTML changed. Comparing against innerHTML
+// serialised the DOM back on every tick, and markup the browser re-serialises differently
+// (an escaped apostrophe, say) never compared equal, so that fragment was rebuilt each time.
+function rocHtml(el,h){
+  if(!el||el._rocH===h)return;
+  el._rocH=h;el.innerHTML=h;
+}
 function rocHpT(lang,k,v){const t=ROC_HP_STR[lang]||ROC_HP_STR.en;let s=t[k]!=null?t[k]:(ROC_HP_STR.en[k]!=null?ROC_HP_STR.en[k]:k);if(v)for(const x in v)s=s.split('{'+x+'}').join(v[x]);return s;}
 // The lenses of a plan page: floorplan.lenses (known names, in order), else overview, then lights
 // (a plan room with lights), heating (a thermostat) and cleaning (AnyVac on the plan) — each when
@@ -152,7 +159,7 @@ function rocFpDockUpdate(card){
     const ms=house.mode&&hass.states[house.mode],d=sum.since?new Date(sum.since):null;
     const parts=[ms?rocHpT(lang,'ban_mode',{m:rocHpT(lang,'m_'+ms.state)}):'',d&&!isNaN(d)?rocHpT(lang,'since',{t:d.toLocaleTimeString(lang,rocTO({hour:'2-digit',minute:'2-digit'}))}):''].filter(Boolean);
     const html='<b>II</b>'+rocHcEsc(rocHpT(lang,'ban_central'))+(parts.length?'<span>· '+rocHcEsc(parts.join(' · '))+'</span>':'');
-    if(ban.innerHTML!==html)ban.innerHTML=html;
+    rocHtml(ban,html);
     ban.hidden=false;
   }
 }
@@ -268,7 +275,7 @@ function rocHpClose(card){
   const P=card&&card._hp;if(!P)return;
   if(P.el&&P.el.parentNode)P.el.parentNode.removeChild(P.el);
   if(P.bd&&P.bd.parentNode)P.bd.parentNode.removeChild(P.bd);
-  card._hp=null;
+  card._hp=null;card._hpCkN=null;
   if(card._hpKey){document.removeEventListener('keydown',card._hpKey);card._hpKey=null;}
 }
 function rocHpUpdate(card){
@@ -282,7 +289,7 @@ function rocHpUpdate(card){
   const cool=rooms.some(function(r){const st=S[r.entity];return st&&Array.isArray(st.attributes.hvac_modes)&&st.attributes.hvac_modes.indexOf('cool')>=0;});
   q('[data-hp-modew]').style.display=opts.length?'':'none';
   const mh=opts.filter(function(o){return o!=='Cool only'||cool;}).map(function(o){return'<button data-hp="mode" data-v="'+rocHcEsc(o)+'"'+(ms.state===o?' class="on" aria-pressed="true"':' aria-pressed="false"')+'>'+rocHcEsc(rocHpT(lang,'m_'+o))+'</button>';}).join('');
-  if(q('[data-hp-modes]').innerHTML!==mh)q('[data-hp-modes]').innerHTML=mh;
+  rocHtml(q('[data-hp-modes]'),mh);
   // boiler · tariff · main supply
   const facts=[];
   const bs=house.boiler&&S[house.boiler];
@@ -298,7 +305,7 @@ function rocHpUpdate(card){
     const n=rocHcNum(st.state),u=(st.attributes&&st.attributes.unit_of_measurement)||'';
     facts.push('<div><span>'+rocHcEsc(nm)+'</span> <b>'+rocHcEsc(isFinite(n)?n.toLocaleString(lang,{maximumFractionDigits:n<10?1:0}):st.state)+(u?' '+rocHcEsc(u):'')+'</b></div>');
   });
-  const fh=facts.join('');if(q('[data-hp-facts]').innerHTML!==fh)q('[data-hp-facts]').innerHTML=fh;
+  const fh=facts.join('');rocHtml(q('[data-hp-facts]'),fh);
   // the rooms: now, target, status — a tap opens the room's controller
   const rh=rooms.map(function(r){
     const st=S[r.entity],m=rocHcModel(st),s=rocHcStatus(lang,m,m.target);
@@ -306,11 +313,16 @@ function rocHpUpdate(card){
       +'<span class="t">'+rocHcEsc(rocHcFmt(lang,m.cur))+'°'+(isFinite(m.target)?'<small>→ '+rocHcEsc(rocHcFmt(lang,m.target))+'°</small>':'')+'</span>'
       +'<span class="s"><i></i>'+rocHcEsc(s.text)+'</span></button>';
   }).join('');
-  if(q('[data-hp-rooms]').innerHTML!==rh)q('[data-hp-rooms]').innerHTML=rh;
+  rocHtml(q('[data-hp-rooms]'),rh);
   // 7.5.0: how many findings the settings check has (admins)
   const ckb=q('[data-hp-ck]');
-  if(ckb){rocAdBoilerLoad(card);const n=rocAdCheck(hass,cAll,lang,null,card._adBz).checks.filter(function(c){return c.lvl==='warn'||c.lvl==='alert';}).length,ch=rocHcEsc(rocAdT(lang,'t_check'))+(n?'<b>'+n+'</b>':'');if(ckb.innerHTML!==ch)ckb.innerHTML=ch;}
+  if(ckb){
+    // 8.0.3: the full settings check is a badge count here, not a live view — run it at most every 15 s
+    const now=Date.now();
+    if(card._hpCkN==null||now-(card._hpCkT||0)>=15000){rocAdBoilerLoad(card);card._hpCkT=now;card._hpCkN=rocAdCheck(hass,cAll,lang,null,card._adBz).checks.filter(function(c){return c.lvl==='warn'||c.lvl==='alert';}).length;}
+    const n=card._hpCkN;rocHtml(ckb,rocHcEsc(rocAdT(lang,'t_check'))+(n?'<b>'+n+'</b>':''));
+  }
   // 8.0.0-beta.3: the strategy's verdict in a few words (rocStBadge reads it at most every 30 min)
   const stb=q('[data-hp-st]');
-  if(stb){const sm=card._stSum,sh=rocHcEsc(rocStT(lang,'t_strat'))+(sm&&sm.short?'<small class="st-'+sm.kind+'">'+rocHcEsc(sm.short)+'</small>':'');if(stb.innerHTML!==sh)stb.innerHTML=sh;}
+  if(stb){const sm=card._stSum,sh=rocHcEsc(rocStT(lang,'t_strat'))+(sm&&sm.short?'<small class="st-'+sm.kind+'">'+rocHcEsc(sm.short)+'</small>':'');rocHtml(stb,sh);}
 }

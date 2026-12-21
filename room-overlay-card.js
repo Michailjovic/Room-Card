@@ -5,7 +5,7 @@
  * GENERATED FILE — assembled from src/ by `npm run assemble` (tools/assemble.js).
  * Edit the parts under src/ and re-assemble; CI fails when this file is out of date.
  */
-const ROC_VERSION='8.0.2';
+const ROC_VERSION='8.0.3';
 // 8.0.0: the user's time format from Home Assistant's profile (12 / 24 hours, else the language's);
 // set from every card's hass, read by the panels' clock times (rocTO)
 let ROC_TIME_FMT='';
@@ -1521,6 +1521,13 @@ const ROC_HP_STR={
     heat_n:'Topí {n}',none_heat:'Nic netopí',warn:'Zkontroluj: {r}',
     m_Auto:'Automaticky','m_Stopped':'Zastaveno','m_Heat only':'Jen topení','m_Cool only':'Jen chlazení','m_Frost protection':'Proti mrazu'},
 };
+// 8.0.3: write a panel fragment only when its HTML changed. Comparing against innerHTML
+// serialised the DOM back on every tick, and markup the browser re-serialises differently
+// (an escaped apostrophe, say) never compared equal, so that fragment was rebuilt each time.
+function rocHtml(el,h){
+  if(!el||el._rocH===h)return;
+  el._rocH=h;el.innerHTML=h;
+}
 function rocHpT(lang,k,v){const t=ROC_HP_STR[lang]||ROC_HP_STR.en;let s=t[k]!=null?t[k]:(ROC_HP_STR.en[k]!=null?ROC_HP_STR.en[k]:k);if(v)for(const x in v)s=s.split('{'+x+'}').join(v[x]);return s;}
 // The lenses of a plan page: floorplan.lenses (known names, in order), else overview, then lights
 // (a plan room with lights), heating (a thermostat) and cleaning (AnyVac on the plan) — each when
@@ -1647,7 +1654,7 @@ function rocFpDockUpdate(card){
     const ms=house.mode&&hass.states[house.mode],d=sum.since?new Date(sum.since):null;
     const parts=[ms?rocHpT(lang,'ban_mode',{m:rocHpT(lang,'m_'+ms.state)}):'',d&&!isNaN(d)?rocHpT(lang,'since',{t:d.toLocaleTimeString(lang,rocTO({hour:'2-digit',minute:'2-digit'}))}):''].filter(Boolean);
     const html='<b>II</b>'+rocHcEsc(rocHpT(lang,'ban_central'))+(parts.length?'<span>· '+rocHcEsc(parts.join(' · '))+'</span>':'');
-    if(ban.innerHTML!==html)ban.innerHTML=html;
+    rocHtml(ban,html);
     ban.hidden=false;
   }
 }
@@ -1763,7 +1770,7 @@ function rocHpClose(card){
   const P=card&&card._hp;if(!P)return;
   if(P.el&&P.el.parentNode)P.el.parentNode.removeChild(P.el);
   if(P.bd&&P.bd.parentNode)P.bd.parentNode.removeChild(P.bd);
-  card._hp=null;
+  card._hp=null;card._hpCkN=null;
   if(card._hpKey){document.removeEventListener('keydown',card._hpKey);card._hpKey=null;}
 }
 function rocHpUpdate(card){
@@ -1777,7 +1784,7 @@ function rocHpUpdate(card){
   const cool=rooms.some(function(r){const st=S[r.entity];return st&&Array.isArray(st.attributes.hvac_modes)&&st.attributes.hvac_modes.indexOf('cool')>=0;});
   q('[data-hp-modew]').style.display=opts.length?'':'none';
   const mh=opts.filter(function(o){return o!=='Cool only'||cool;}).map(function(o){return'<button data-hp="mode" data-v="'+rocHcEsc(o)+'"'+(ms.state===o?' class="on" aria-pressed="true"':' aria-pressed="false"')+'>'+rocHcEsc(rocHpT(lang,'m_'+o))+'</button>';}).join('');
-  if(q('[data-hp-modes]').innerHTML!==mh)q('[data-hp-modes]').innerHTML=mh;
+  rocHtml(q('[data-hp-modes]'),mh);
   // boiler · tariff · main supply
   const facts=[];
   const bs=house.boiler&&S[house.boiler];
@@ -1793,7 +1800,7 @@ function rocHpUpdate(card){
     const n=rocHcNum(st.state),u=(st.attributes&&st.attributes.unit_of_measurement)||'';
     facts.push('<div><span>'+rocHcEsc(nm)+'</span> <b>'+rocHcEsc(isFinite(n)?n.toLocaleString(lang,{maximumFractionDigits:n<10?1:0}):st.state)+(u?' '+rocHcEsc(u):'')+'</b></div>');
   });
-  const fh=facts.join('');if(q('[data-hp-facts]').innerHTML!==fh)q('[data-hp-facts]').innerHTML=fh;
+  const fh=facts.join('');rocHtml(q('[data-hp-facts]'),fh);
   // the rooms: now, target, status — a tap opens the room's controller
   const rh=rooms.map(function(r){
     const st=S[r.entity],m=rocHcModel(st),s=rocHcStatus(lang,m,m.target);
@@ -1801,13 +1808,18 @@ function rocHpUpdate(card){
       +'<span class="t">'+rocHcEsc(rocHcFmt(lang,m.cur))+'°'+(isFinite(m.target)?'<small>→ '+rocHcEsc(rocHcFmt(lang,m.target))+'°</small>':'')+'</span>'
       +'<span class="s"><i></i>'+rocHcEsc(s.text)+'</span></button>';
   }).join('');
-  if(q('[data-hp-rooms]').innerHTML!==rh)q('[data-hp-rooms]').innerHTML=rh;
+  rocHtml(q('[data-hp-rooms]'),rh);
   // 7.5.0: how many findings the settings check has (admins)
   const ckb=q('[data-hp-ck]');
-  if(ckb){rocAdBoilerLoad(card);const n=rocAdCheck(hass,cAll,lang,null,card._adBz).checks.filter(function(c){return c.lvl==='warn'||c.lvl==='alert';}).length,ch=rocHcEsc(rocAdT(lang,'t_check'))+(n?'<b>'+n+'</b>':'');if(ckb.innerHTML!==ch)ckb.innerHTML=ch;}
+  if(ckb){
+    // 8.0.3: the full settings check is a badge count here, not a live view — run it at most every 15 s
+    const now=Date.now();
+    if(card._hpCkN==null||now-(card._hpCkT||0)>=15000){rocAdBoilerLoad(card);card._hpCkT=now;card._hpCkN=rocAdCheck(hass,cAll,lang,null,card._adBz).checks.filter(function(c){return c.lvl==='warn'||c.lvl==='alert';}).length;}
+    const n=card._hpCkN;rocHtml(ckb,rocHcEsc(rocAdT(lang,'t_check'))+(n?'<b>'+n+'</b>':''));
+  }
   // 8.0.0-beta.3: the strategy's verdict in a few words (rocStBadge reads it at most every 30 min)
   const stb=q('[data-hp-st]');
-  if(stb){const sm=card._stSum,sh=rocHcEsc(rocStT(lang,'t_strat'))+(sm&&sm.short?'<small class="st-'+sm.kind+'">'+rocHcEsc(sm.short)+'</small>':'');if(stb.innerHTML!==sh)stb.innerHTML=sh;}
+  if(stb){const sm=card._stSum,sh=rocHcEsc(rocStT(lang,'t_strat'))+(sm&&sm.short?'<small class="st-'+sm.kind+'">'+rocHcEsc(sm.short)+'</small>':'');rocHtml(stb,sh);}
 }
 // ---- The lights lens, the light controller and the cleaning lens (7.4.0) --------------------------
 // Two more lenses on the floor plan (68-heat-house.js has the lens machinery):
@@ -2982,7 +2994,7 @@ function rocAdUpdate(card){
   const ck=rocAdCheck(hass,cAll,lang,null,card._adBz);
   const nw=ck.checks.filter(function(c){return c.lvl==='warn'||c.lvl==='alert';}).length;
   const tb=A.el.querySelector('[data-v="check"]');
-  const th=T('t_check')+(nw?'<b>'+nw+'</b>':'');if(tb.innerHTML!==th)tb.innerHTML=th;
+  const th=T('t_check')+(nw?'<b>'+nw+'</b>':'');rocHtml(tb,th);
   [].forEach.call(A.el.querySelectorAll('[data-ad="tab"]'),function(b){const on=b.getAttribute('data-v')===A.tab;b.classList.toggle('on',on);b.setAttribute('aria-selected',on?'true':'false');});
   let h='';
   if(A.tab==='strategy')h=rocStHtml(card);
@@ -5922,7 +5934,7 @@ class RoomOverlayCard extends HTMLElement{
         continue;
       }
       const secId=d.id;
-      const wrap=makeHACard(d.card,function(cardEl){
+      const wrap=self._haCard(d.card,function(cardEl){
         if(self._renderGen!==gen)return; // stale render
         self._secCardEls[secId]=cardEl;
         if(self._hass)try{cardEl.hass=self._hass;}catch(_){}
@@ -6190,7 +6202,7 @@ class RoomOverlayCard extends HTMLElement{
     if(this._ovMiniRo){this._ovMiniRo.disconnect();this._ovMiniRo=null;}
     meta.cards.forEach(function(m){
       const host=sr.querySelector('[data-ovc-card="'+m.key+'"]');if(!host)return;
-      const w=makeHACard(m.cfg,function(el){
+      const w=self._haCard(m.cfg,function(el){
         if(self._renderGen!==gen)return; // a newer render replaced this DOM
         self._ovCardEls.push(el);
         if(self._hass)try{el.hass=self._hass;}catch(_){}
@@ -6652,6 +6664,8 @@ class RoomOverlayCard extends HTMLElement{
     if(this._confirmDone)this._confirmDone(false); // an open confirmation does not survive a re-render
     this._ovAnimFinish(); // a running overview zoom ends in its final state first
     const _gen=++this._renderGen; // stale async mounts (card helpers) bail via this
+    // 8.0.3: embedded cards of the previous render are offered for reuse (_haCard)
+    this._haPrev=this._haPool||null;this._haPool=new Map();
     const cAll=this._config;
     // URL deep-link: the first render honours #<key>=<room> (opt-in via url_sync);
     // otherwise reflect the starting room so the URL is immediately bookmarkable.
@@ -7271,7 +7285,7 @@ navSelf._navChipInto(chipCont,chCfg,r);
         if(!host)return;
         const cardCfg=cc&&cc.card?cc.card:cc;
         if(!cardCfg||!cardCfg.type)return;
-        const wrapEl=makeHACard(cardCfg,function(el){
+        const wrapEl=navSelf._haCard(cardCfg,function(el){
           if(navSelf._renderGen!==_gen)return; // a newer render replaced this DOM
           navSelf._navCardEls.push(el);
           if(navSelf._hass)try{el.hass=navSelf._hass;}catch(_){}
@@ -7300,7 +7314,7 @@ navSelf._navChipInto(chipCont,chCfg,r);
         if(!host)return;
         const cardCfg=cc&&cc.card?cc.card:cc;
         if(!cardCfg||!cardCfg.type)return;
-        const w=makeHACard(cardCfg,function(el){
+        const w=stSelf._haCard(cardCfg,function(el){
           if(stSelf._renderGen!==_gen)return; // stale render
           stSelf._stripCardEls.push(el);
           if(stSelf._hass)try{el.hass=stSelf._hass;}catch(_){}
@@ -7322,7 +7336,7 @@ navSelf._navChipInto(chipCont,chCfg,r);
         if(!host)return;
         const cardCfg={type:'custom:material-slider-card',entity:e.entity,control_type:'light',colorize:true,height:_lcHgt,border_width:'2px',border_style:'solid'};
         if(e.name)cardCfg.name=e.name;
-        const w=makeHACard(cardCfg,function(el){
+        const w=lcSelf._haCard(cardCfg,function(el){
           if(lcSelf._renderGen!==_gen)return;
           const _icol=(lcSelf._hass&&lcSelf._lcCfg)?lcBorderColor(lcSelf._hass.states[lcSelf._lcCfg.lux_sensor]?.state,lcSelf._lcCfg):'';
           const _stEl=lcSelf._injectLcStyle(el,_bgOff,_icol);
@@ -7508,7 +7522,7 @@ navSelf._navChipInto(chipCont,chCfg,r);
       cont.style.cssText=_elVPos+'left:'+el.left+';width:'+el.width+';'+_elH+'z-index:'+(el.z_index??4)+';overflow:'+(el.overflow??'hidden')+';border-radius:'+(el.border_radius??'0')+';'+(el.background?'background:'+el.background+';':'')+(_isMini?'pointer-events:none;':'')+(tm?'outline:2px dashed blue;':'');
       if(tm)cont.title='[element] '+el.id;
       const self=this,elId=el.id;
-      const wrap=makeHACard(el.card,function(cardEl){
+      const wrap=this._haCard(el.card,function(cardEl){
         if(self._renderGen!==_gen)return; // stale render
         self._cardEls[elId]=cardEl;
         if(self._hass)try{cardEl.hass=self._hass;}catch(_){}
@@ -9189,8 +9203,35 @@ navSelf._navChipInto(chipCont,chCfg,r);
     const h=host.offsetHeight;
     if(h>0)for(const t of this._lcToggles){try{t.el.style.height=h+'px';}catch(_){}}
   }
+  // 8.0.3: embedded HA cards survive a re-render. A room switch, the overview
+  // and every setConfig() rebuild the card's DOM; creating every embedded card
+  // again cost a full card boot each time, and card-mod registers a document
+  // listener per card instance that it never removes (measured: ~11 new cards
+  // and listeners per room switch). The previous render's elements are kept in
+  // a pool keyed by their config JSON and moved into the new DOM when an
+  // identical config is mounted again; each one is handed out at most once per
+  // render, and whatever the new render did not take is dropped with the pool.
+  _haCard(cfg,onReady){
+    if(!cfg||!cfg.type)return null;
+    let k;try{k=JSON.stringify(cfg);}catch(_){return makeHACard(cfg,onReady);}
+    if(!this._haPool)this._haPool=new Map();
+    const old=this._haPrev&&this._haPrev.get(k);
+    let e=old&&old.length?old.shift():null;
+    if(e){e.cb=onReady;if(e.el&&onReady)onReady(e.el);}
+    else{
+      e={wrap:null,el:null,cb:onReady};
+      e.wrap=makeHACard(cfg,function(el){e.el=el;if(e.cb)e.cb(el);});
+      if(!e.wrap)return null;
+    }
+    const cur=this._haPool.get(k);
+    if(cur)cur.push(e);else this._haPool.set(k,[e]);
+    return e.wrap;
+  }
   _injectLcStyle(el,bgOff,col){
     if(!el)return null;
+    // a reused slider (8.0.3) already carries the style: restyle it in place
+    const ex=el.shadowRoot&&el.shadowRoot.querySelector('style[data-roc-lc]');
+    if(ex){ex.textContent=lcSliderCss(bgOff,col);return ex;}
     const st=document.createElement('style');
     st.setAttribute('data-roc-lc','');
     st.textContent=lcSliderCss(bgOff,col);

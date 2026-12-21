@@ -1056,7 +1056,7 @@ class RoomOverlayCard extends HTMLElement{
         continue;
       }
       const secId=d.id;
-      const wrap=makeHACard(d.card,function(cardEl){
+      const wrap=self._haCard(d.card,function(cardEl){
         if(self._renderGen!==gen)return; // stale render
         self._secCardEls[secId]=cardEl;
         if(self._hass)try{cardEl.hass=self._hass;}catch(_){}
@@ -1324,7 +1324,7 @@ class RoomOverlayCard extends HTMLElement{
     if(this._ovMiniRo){this._ovMiniRo.disconnect();this._ovMiniRo=null;}
     meta.cards.forEach(function(m){
       const host=sr.querySelector('[data-ovc-card="'+m.key+'"]');if(!host)return;
-      const w=makeHACard(m.cfg,function(el){
+      const w=self._haCard(m.cfg,function(el){
         if(self._renderGen!==gen)return; // a newer render replaced this DOM
         self._ovCardEls.push(el);
         if(self._hass)try{el.hass=self._hass;}catch(_){}
@@ -1786,6 +1786,8 @@ class RoomOverlayCard extends HTMLElement{
     if(this._confirmDone)this._confirmDone(false); // an open confirmation does not survive a re-render
     this._ovAnimFinish(); // a running overview zoom ends in its final state first
     const _gen=++this._renderGen; // stale async mounts (card helpers) bail via this
+    // 8.0.3: embedded cards of the previous render are offered for reuse (_haCard)
+    this._haPrev=this._haPool||null;this._haPool=new Map();
     const cAll=this._config;
     // URL deep-link: the first render honours #<key>=<room> (opt-in via url_sync);
     // otherwise reflect the starting room so the URL is immediately bookmarkable.
@@ -2405,7 +2407,7 @@ navSelf._navChipInto(chipCont,chCfg,r);
         if(!host)return;
         const cardCfg=cc&&cc.card?cc.card:cc;
         if(!cardCfg||!cardCfg.type)return;
-        const wrapEl=makeHACard(cardCfg,function(el){
+        const wrapEl=navSelf._haCard(cardCfg,function(el){
           if(navSelf._renderGen!==_gen)return; // a newer render replaced this DOM
           navSelf._navCardEls.push(el);
           if(navSelf._hass)try{el.hass=navSelf._hass;}catch(_){}
@@ -2434,7 +2436,7 @@ navSelf._navChipInto(chipCont,chCfg,r);
         if(!host)return;
         const cardCfg=cc&&cc.card?cc.card:cc;
         if(!cardCfg||!cardCfg.type)return;
-        const w=makeHACard(cardCfg,function(el){
+        const w=stSelf._haCard(cardCfg,function(el){
           if(stSelf._renderGen!==_gen)return; // stale render
           stSelf._stripCardEls.push(el);
           if(stSelf._hass)try{el.hass=stSelf._hass;}catch(_){}
@@ -2456,7 +2458,7 @@ navSelf._navChipInto(chipCont,chCfg,r);
         if(!host)return;
         const cardCfg={type:'custom:material-slider-card',entity:e.entity,control_type:'light',colorize:true,height:_lcHgt,border_width:'2px',border_style:'solid'};
         if(e.name)cardCfg.name=e.name;
-        const w=makeHACard(cardCfg,function(el){
+        const w=lcSelf._haCard(cardCfg,function(el){
           if(lcSelf._renderGen!==_gen)return;
           const _icol=(lcSelf._hass&&lcSelf._lcCfg)?lcBorderColor(lcSelf._hass.states[lcSelf._lcCfg.lux_sensor]?.state,lcSelf._lcCfg):'';
           const _stEl=lcSelf._injectLcStyle(el,_bgOff,_icol);
@@ -2642,7 +2644,7 @@ navSelf._navChipInto(chipCont,chCfg,r);
       cont.style.cssText=_elVPos+'left:'+el.left+';width:'+el.width+';'+_elH+'z-index:'+(el.z_index??4)+';overflow:'+(el.overflow??'hidden')+';border-radius:'+(el.border_radius??'0')+';'+(el.background?'background:'+el.background+';':'')+(_isMini?'pointer-events:none;':'')+(tm?'outline:2px dashed blue;':'');
       if(tm)cont.title='[element] '+el.id;
       const self=this,elId=el.id;
-      const wrap=makeHACard(el.card,function(cardEl){
+      const wrap=this._haCard(el.card,function(cardEl){
         if(self._renderGen!==_gen)return; // stale render
         self._cardEls[elId]=cardEl;
         if(self._hass)try{cardEl.hass=self._hass;}catch(_){}
@@ -4323,8 +4325,35 @@ navSelf._navChipInto(chipCont,chCfg,r);
     const h=host.offsetHeight;
     if(h>0)for(const t of this._lcToggles){try{t.el.style.height=h+'px';}catch(_){}}
   }
+  // 8.0.3: embedded HA cards survive a re-render. A room switch, the overview
+  // and every setConfig() rebuild the card's DOM; creating every embedded card
+  // again cost a full card boot each time, and card-mod registers a document
+  // listener per card instance that it never removes (measured: ~11 new cards
+  // and listeners per room switch). The previous render's elements are kept in
+  // a pool keyed by their config JSON and moved into the new DOM when an
+  // identical config is mounted again; each one is handed out at most once per
+  // render, and whatever the new render did not take is dropped with the pool.
+  _haCard(cfg,onReady){
+    if(!cfg||!cfg.type)return null;
+    let k;try{k=JSON.stringify(cfg);}catch(_){return makeHACard(cfg,onReady);}
+    if(!this._haPool)this._haPool=new Map();
+    const old=this._haPrev&&this._haPrev.get(k);
+    let e=old&&old.length?old.shift():null;
+    if(e){e.cb=onReady;if(e.el&&onReady)onReady(e.el);}
+    else{
+      e={wrap:null,el:null,cb:onReady};
+      e.wrap=makeHACard(cfg,function(el){e.el=el;if(e.cb)e.cb(el);});
+      if(!e.wrap)return null;
+    }
+    const cur=this._haPool.get(k);
+    if(cur)cur.push(e);else this._haPool.set(k,[e]);
+    return e.wrap;
+  }
   _injectLcStyle(el,bgOff,col){
     if(!el)return null;
+    // a reused slider (8.0.3) already carries the style: restyle it in place
+    const ex=el.shadowRoot&&el.shadowRoot.querySelector('style[data-roc-lc]');
+    if(ex){ex.textContent=lcSliderCss(bgOff,col);return ex;}
     const st=document.createElement('style');
     st.setAttribute('data-roc-lc','');
     st.textContent=lcSliderCss(bgOff,col);

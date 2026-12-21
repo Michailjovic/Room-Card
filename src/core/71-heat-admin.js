@@ -602,7 +602,7 @@ function rocAdUpdate(card){
   const ck=rocAdCheck(hass,cAll,lang,null,card._adBz);
   const nw=ck.checks.filter(function(c){return c.lvl==='warn'||c.lvl==='alert';}).length;
   const tb=A.el.querySelector('[data-v="check"]');
-  const th=T('t_check')+(nw?'<b>'+nw+'</b>':'');if(tb.innerHTML!==th)tb.innerHTML=th;
+  const th=T('t_check')+(nw?'<b>'+nw+'</b>':'');rocHtml(tb,th);
   [].forEach.call(A.el.querySelectorAll('[data-ad="tab"]'),function(b){const on=b.getAttribute('data-v')===A.tab;b.classList.toggle('on',on);b.setAttribute('aria-selected',on?'true':'false');});
   let h='';
   if(A.tab==='strategy')h=rocStHtml(card);
