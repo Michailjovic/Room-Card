@@ -49,7 +49,7 @@
  */
 (function(){
 'use strict';
-const ROC_STUDIO_VERSION='8.0.5';
+const ROC_STUDIO_VERSION='8.1.0';
 // The schema registry (src/schema/roc-schema.js) is bundled here for the validation status. Its
 // UMD footer exports to `module.exports` when `module` exists — this wrapper provides one, so the
 // registry stays private to the studio instead of becoming window globals.
@@ -176,7 +176,8 @@ const S={
   hcSupply:{keys:{entity:{t:'entity'},name:{t:'str'}},scalar:'entity'},
   hcRoom:{keys:{climate:{t:'entity'},name:{t:'str'},quick:{t:'list:num'},step:{t:'num'},range:{t:'list:num'},evening:{t:'str'},morning:{t:'str'},normal:{t:'num',since:'7.5.0'}},scalar:'climate'},
   baseImageCond:{keys:{condition:{t:'cond'},image:{t:'url'}}}, // 7.0.5: `value` was never read — the image is `image`
-  filterCond:{keys:{condition:{t:'cond'},filter:{t:'str'}}},
+  filterCond:{keys:{condition:{t:'cond'},filter:{t:'str'},
+    daylight:{t:'entity',since:'8.1.0'},night:{t:'str',since:'8.1.0'},day:{t:'str',since:'8.1.0'},cover:{t:'entity',since:'8.1.0'}}}, // 8.1.0: blends night ↔ day by the light outside
   weather:{keys:{entity:{t:'entity'},effect:{t:'enum:auto|rain|snow|fog|lightning'},opacity:{t:'num'},z_index:{t:'num'},angle:{t:'num|str'}}},
   brightnessModel:{keys:{source:{t:'list:bmSource'},filter_gradient:{t:'list:bmStop'}}}, // 7.0.0-beta.2: source is a list (the card reads the first that has a value)
   bmSource:{keys:{entity:{t:'entity'},attribute:{t:'str'},min_input:{t:'num',d:0},max_input:{t:'num',d:100},condition:{t:'cond'}}},
@@ -501,7 +502,7 @@ const ROC_STUDIO_STR={en:{
   add:'Add',add_hint:'Add an element — then click or drag on the image to place it',add_title:'Add an element',
   add_body:'Pick a type. Elements that sit on the image are placed with a click (or a drag for a box); the others are added to the inspector.',
   add_body_room:'Pick a type. It is added to the room shown — for an element every room shares, open All rooms first. Elements on the image are placed with a click (or a drag for a box).',
-  t_zone:'Zone',t_icon:'Icon',t_label:'Label',t_gauge:'Gauge',t_glow:'Light glow',t_blind:'Blind',t_element:'Embedded card',
+  t_zone:'Zone',t_icon:'Icon',t_label:'Label',t_gauge:'Gauge',t_glow:'Light glow',t_blind:'Blind',t_weather_window:'Weather window',t_element:'Embedded card',
   t_vacuum_widget:'Vacuum widget',t_badge:'Badge',t_overlay:'Overlay image',t_group:'Group',
   place_hint:'{t}: click on the image, or drag a box — Esc cancels',
   dup:'Duplicate',dup_hint:'Duplicate (Ctrl+D)',copy_hint:'Copy (Ctrl+C) — paste into any room or card',
@@ -734,7 +735,7 @@ ROC_STUDIO_STR.cs={
   add:'Přidat',add_hint:'Přidá prvek — pak klikni nebo táhni na obrázku, kam ho umístit',add_title:'Přidat prvek',
   add_body:'Vyber druh. Prvky na obrázku umístíš kliknutím (nebo tažením obdélníku); ostatní se přidají do vlastností.',
   add_body_room:'Vyber druh. Přidá se do zobrazené místnosti — prvek společný všem místnostem přidáš ve Všech místnostech. Prvky na obrázku umístíš kliknutím (nebo tažením obdélníku).',
-  t_zone:'Zóna',t_icon:'Ikona',t_label:'Popisek',t_gauge:'Ukazatel',t_glow:'Záře světla',t_blind:'Roleta',t_element:'Vložená karta',
+  t_zone:'Zóna',t_icon:'Ikona',t_label:'Popisek',t_gauge:'Ukazatel',t_glow:'Záře světla',t_blind:'Roleta',t_weather_window:'Okno s počasím',t_element:'Vložená karta',
   t_vacuum_widget:'Vysavač',t_badge:'Odznak',t_overlay:'Překryvný obrázek',t_group:'Skupina',
   place_hint:'{t}: klikni na obrázek nebo táhni obdélník — Esc zruší',
   dup:'Duplikovat',dup_hint:'Duplikovat (Ctrl+D)',copy_hint:'Kopírovat (Ctrl+C) — vložíš do kterékoli místnosti nebo karty',del:'Smazat',del_hint:'Smazat (Del)',
@@ -1481,6 +1482,10 @@ function rsRecipe(kind){
   if(kind==='electricity'&&!customElements.get('electricity-panel-card'))return null;
   const r=RS_RECIPES[kind];return r?JSON.parse(JSON.stringify(r)):null;
 }
+// "+ Add" entries that are one of the types above with its content filled in (8.1.0)
+const RS_PRESETS={
+  weather_window:{is:'element',after:'blind',key:'elements',icon:'mdi:weather-partly-cloudy',canvas:true,draw:'box',idp:'window_',def:{width:'20%',height:'35%',card:{type:'custom:room-weather-window'}}},
+};
 const RS_TYPE_ORDER=['zone','icon','label','gauge','glow','blind','element','vacuum_widget','badge','overlay','group'];
 // 7.7.0: what an element does for the person at the wall → its colour in the studio. Controls are
 // tapped (amber, the card's own active colour), information is read (teal), atmosphere sets the
@@ -3726,16 +3731,17 @@ class RocStudio{
     const self=this;
     const grid=rsEl('div',{class:'addgrid'});
     let close=null;
+    const btn=function(type,T){grid.appendChild(rsEl('button',{class:'btn addbtn',type:'button','data-type':type,onclick:function(){if(close)close();self.add(type);}},
+      [rsIcon(T.icon),rsEl('span',{text:self.t('t_'+type)})]));};
     RS_TYPE_ORDER.forEach(function(type){
-      const T=RS_TYPES[type];
-      grid.appendChild(rsEl('button',{class:'btn addbtn',type:'button','data-type':type,onclick:function(){if(close)close();self.add(type);}},
-        [rsIcon(T.icon),rsEl('span',{text:self.t('t_'+type)})]));
+      btn(type,RS_TYPES[type]);
+      Object.keys(RS_PRESETS).forEach(function(p){if(RS_PRESETS[p].after===type)btn(p,RS_PRESETS[p]);});
     });
     close=this._panel(this.t('add_title'),[this.t(this._rooms().length&&!this.global?'add_body_room':'add_body'),grid],[{label:this.t('cancel'),id:'cancel'}]);
   }
   // canvas types: place by clicking / drawing on the image; the others are added straight away
   add(type){
-    const T=RS_TYPES[type];if(!T)return;
+    const T=RS_PRESETS[type]||RS_TYPES[type];if(!T)return;
     if(!T.canvas){this._create(type,null);return;}
     if(this.mode!=='arrange')this._setMode('arrange');
     this._startPlace(type);
@@ -3788,7 +3794,7 @@ class RocStudio{
     const px=function(x){return(x-cr.left)/cr.width*100;},py=function(y){return(y-cr.top)/cr.height*100;};
     const dragged=Math.abs(x1-x0)+Math.abs(y1-y0)>8;
     const pos={};
-    if(RS_TYPES[type].draw==='box'&&dragged){
+    if((RS_PRESETS[type]||RS_TYPES[type]).draw==='box'&&dragged){
       const l=Math.max(0,Math.min(px(x0),px(x1))),t=Math.max(0,Math.min(py(y0),py(y1)));
       const w=Math.min(100-l,Math.abs(px(x1)-px(x0))),h=Math.min(100-t,Math.abs(py(y1)-py(y0)));
       pos.top=rsPct(t);pos.left=rsPct(l);
@@ -3796,11 +3802,21 @@ class RocStudio{
       if(h>=1)pos.height=rsPct(h);
     }else{
       pos.top=rsPct(py(y1));pos.left=rsPct(px(x1));
+      if(type==='weather_window')this._overBlind(pos,px(x1),py(y1));
     }
     this._create(type,pos);
   }
+  // 8.1.0: a window that has a blind is where the blind is — a click on it takes over its box
+  _overBlind(pos,x,y){
+    const l=rsOwner(this.work,this.roomIdx,this.global,'blinds').list||[];
+    const b=l.find(function(it){
+      if(!it)return false;const t=rsPctNum(it.top),f=rsPctNum(it.left),w=rsPctNum(it.width),h=rsPctNum(it.height);
+      return x>=f&&x<=f+w&&y>=t&&y<=t+h;
+    });
+    if(b)['top','left','width','height'].forEach(function(k){pos[k]=b[k];});
+  }
   _create(type,pos){
-    const T=RS_TYPES[type];
+    const P=RS_PRESETS[type],T=P||RS_TYPES[type];
     const c=JSON.parse(rsJ(this.work));
     const list=rsListForNew(c,this.roomIdx,this.global,T.key);
     const it={id:rsUniqueId(list,T.idp)};
@@ -3809,9 +3825,10 @@ class RocStudio{
     for(const k in def)if(!(pos&&pos[k]!==undefined))it[k]=def[k];
     if(pos&&pos.width)it.width=pos.width;
     if(pos&&pos.height)it.height=pos.height;
+    if(type==='weather_window'){const h=this.hass,w=Object.keys((h&&h.states)||{}).filter(function(e){return e.indexOf('weather.')===0;}).sort()[0];if(w)it.card.entity=w;}
     list.push(it);
     this._commit(c,'studio');
-    this._select(type,it.id,'studio');
+    this._select(P?P.is:type,it.id,'studio');
   }
   _renderSelBar(){
     const self=this,b=this._selBar;if(!b)return;

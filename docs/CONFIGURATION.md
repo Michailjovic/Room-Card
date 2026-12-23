@@ -205,6 +205,24 @@ filter_conditions:
   - filter: brightness(1.0)    # default — no condition
 ```
 
+### Daylight (v8.1.0)
+
+An entry with `daylight` blends two filters by the light outside, instead of jumping from one to the
+other at sunrise. The light is the sun's height (`sun.sun`), less what the clouds take, less what a
+lowered blind keeps out:
+
+```yaml
+filter_conditions:
+  - condition: { entity: light.bedroom, state: "on" }   # a lamp still wins
+    filter: brightness(2.6) sepia(0.35) saturate(0.9)
+  - daylight: weather.home                    # a weather entity
+    cover: cover.bedroom_blind                # optional — its position dims the room
+    night: brightness(0.6) sepia(0.3)
+    day: brightness(1.7) sepia(0.12) saturate(1.05)
+```
+
+It pairs with the [weather window](#weather-window-v810): the room is as bright as the sky in it.
+
 ---
 
 ## Brightness model
@@ -864,6 +882,35 @@ elements:
       entities: [sensor.bedroom_temperature]
       hours_to_show: 6
 ```
+
+### Weather window (v8.1.0)
+
+The sky outside, drawn in the window of the photo: the sun and the moon, clouds that move with the
+wind, fog, rain, downpour, snow, hail and lightning, from a weather entity and `sun.sun`. It is a
+card of its own, `custom:room-weather-window`, in the same file — nothing to install.
+
+```yaml
+elements:
+  - id: window
+    top: "21%"
+    left: "40.6%"
+    width: "17.3%"
+    height: "35.6%"
+    z_index: 4                 # under the blind
+    visible: { entity: cover.bedroom_blind, state_not: closed }
+    card:
+      type: custom:room-weather-window
+      entity: weather.home     # left out: the first weather entity
+```
+
+In the studio: *+ Add → Weather window*, then draw the window — or click a blind, and the window
+takes over its box.
+
+It is made for phones and wall tablets. The sky is painted once, when the weather or the light
+changes; from then on the graphics chip only moves the finished pictures. While the window is hidden
+(a closed blind) or another room is shown, it stops. A tap or a swipe on it belongs to the room.
+Devices set to reduced motion get a still picture. The amount of cloud comes from the entity's
+`cloud_coverage` when it reports one, the speed of the clouds from `wind_speed`.
 
 ### Companion cards (above / below the image)
 

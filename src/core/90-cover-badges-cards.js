@@ -99,6 +99,13 @@ function makeHACard(cfg,onReady){
   // (helpers handle lazy-loaded hui-* cards and render hui-error-card on failure)
   const wrap=document.createElement('div');
   wrap.style.cssText='width:100%;height:100%;display:block;';
+  // our own card needs no helpers: it is there with the first frame of the room
+  if(cfg.type==='custom:'+ROC_WX_TAG)try{
+    const el=document.createElement(ROC_WX_TAG);el.setConfig(cfg);
+    el.style.width='100%';el.style.height='100%';wrap.appendChild(el);
+    if(onReady)onReady(el);
+    return wrap;
+  }catch(_){wrap.replaceChildren();} // a wrong configuration: Home Assistant's error card says so
   const build=function(h){
     let el=null;
     if(h&&typeof h.createCardElement==='function'){

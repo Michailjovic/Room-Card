@@ -728,16 +728,17 @@ class RocStudio{
     const self=this;
     const grid=rsEl('div',{class:'addgrid'});
     let close=null;
+    const btn=function(type,T){grid.appendChild(rsEl('button',{class:'btn addbtn',type:'button','data-type':type,onclick:function(){if(close)close();self.add(type);}},
+      [rsIcon(T.icon),rsEl('span',{text:self.t('t_'+type)})]));};
     RS_TYPE_ORDER.forEach(function(type){
-      const T=RS_TYPES[type];
-      grid.appendChild(rsEl('button',{class:'btn addbtn',type:'button','data-type':type,onclick:function(){if(close)close();self.add(type);}},
-        [rsIcon(T.icon),rsEl('span',{text:self.t('t_'+type)})]));
+      btn(type,RS_TYPES[type]);
+      Object.keys(RS_PRESETS).forEach(function(p){if(RS_PRESETS[p].after===type)btn(p,RS_PRESETS[p]);});
     });
     close=this._panel(this.t('add_title'),[this.t(this._rooms().length&&!this.global?'add_body_room':'add_body'),grid],[{label:this.t('cancel'),id:'cancel'}]);
   }
   // canvas types: place by clicking / drawing on the image; the others are added straight away
   add(type){
-    const T=RS_TYPES[type];if(!T)return;
+    const T=RS_PRESETS[type]||RS_TYPES[type];if(!T)return;
     if(!T.canvas){this._create(type,null);return;}
     if(this.mode!=='arrange')this._setMode('arrange');
     this._startPlace(type);
@@ -790,7 +791,7 @@ class RocStudio{
     const px=function(x){return(x-cr.left)/cr.width*100;},py=function(y){return(y-cr.top)/cr.height*100;};
     const dragged=Math.abs(x1-x0)+Math.abs(y1-y0)>8;
     const pos={};
-    if(RS_TYPES[type].draw==='box'&&dragged){
+    if((RS_PRESETS[type]||RS_TYPES[type]).draw==='box'&&dragged){
       const l=Math.max(0,Math.min(px(x0),px(x1))),t=Math.max(0,Math.min(py(y0),py(y1)));
       const w=Math.min(100-l,Math.abs(px(x1)-px(x0))),h=Math.min(100-t,Math.abs(py(y1)-py(y0)));
       pos.top=rsPct(t);pos.left=rsPct(l);
@@ -798,11 +799,21 @@ class RocStudio{
       if(h>=1)pos.height=rsPct(h);
     }else{
       pos.top=rsPct(py(y1));pos.left=rsPct(px(x1));
+      if(type==='weather_window')this._overBlind(pos,px(x1),py(y1));
     }
     this._create(type,pos);
   }
+  // 8.1.0: a window that has a blind is where the blind is — a click on it takes over its box
+  _overBlind(pos,x,y){
+    const l=rsOwner(this.work,this.roomIdx,this.global,'blinds').list||[];
+    const b=l.find(function(it){
+      if(!it)return false;const t=rsPctNum(it.top),f=rsPctNum(it.left),w=rsPctNum(it.width),h=rsPctNum(it.height);
+      return x>=f&&x<=f+w&&y>=t&&y<=t+h;
+    });
+    if(b)['top','left','width','height'].forEach(function(k){pos[k]=b[k];});
+  }
   _create(type,pos){
-    const T=RS_TYPES[type];
+    const P=RS_PRESETS[type],T=P||RS_TYPES[type];
     const c=JSON.parse(rsJ(this.work));
     const list=rsListForNew(c,this.roomIdx,this.global,T.key);
     const it={id:rsUniqueId(list,T.idp)};
@@ -811,9 +822,10 @@ class RocStudio{
     for(const k in def)if(!(pos&&pos[k]!==undefined))it[k]=def[k];
     if(pos&&pos.width)it.width=pos.width;
     if(pos&&pos.height)it.height=pos.height;
+    if(type==='weather_window'){const h=this.hass,w=Object.keys((h&&h.states)||{}).filter(function(e){return e.indexOf('weather.')===0;}).sort()[0];if(w)it.card.entity=w;}
     list.push(it);
     this._commit(c,'studio');
-    this._select(type,it.id,'studio');
+    this._select(P?P.is:type,it.id,'studio');
   }
   _renderSelBar(){
     const self=this,b=this._selBar;if(!b)return;

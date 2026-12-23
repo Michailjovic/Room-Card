@@ -337,6 +337,10 @@ Guide: [CONFIGURATION.md](CONFIGURATION.md#css-filter-engine).
 |---|---|---|---|
 | `condition` | [condition](#t-cond) |  |  |
 | `filter` | string |  |  |
+| `daylight` | entity id |  | since 8.1.0 |
+| `night` | string |  | since 8.1.0 |
+| `day` | string |  | since 8.1.0 |
+| `cover` | entity id |  | since 8.1.0 |
 
 <a id="t-weather"></a>
 

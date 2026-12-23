@@ -8,6 +8,7 @@
         "core/20-glow.js",
         "core/21-transform.js",
         "core/30-migrate.js",
+        "core/35-weather-window.js",
         "core/40-rooms.js",
         "core/50-sections.js",
         "core/60-overview.js",

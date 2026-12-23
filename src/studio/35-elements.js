@@ -33,6 +33,10 @@ function rsRecipe(kind){
   if(kind==='electricity'&&!customElements.get('electricity-panel-card'))return null;
   const r=RS_RECIPES[kind];return r?JSON.parse(JSON.stringify(r)):null;
 }
+// "+ Add" entries that are one of the types above with its content filled in (8.1.0)
+const RS_PRESETS={
+  weather_window:{is:'element',after:'blind',key:'elements',icon:'mdi:weather-partly-cloudy',canvas:true,draw:'box',idp:'window_',def:{width:'20%',height:'35%',card:{type:'custom:room-weather-window'}}},
+};
 const RS_TYPE_ORDER=['zone','icon','label','gauge','glow','blind','element','vacuum_widget','badge','overlay','group'];
 // 7.7.0: what an element does for the person at the wall → its colour in the studio. Controls are
 // tapped (amber, the card's own active colour), information is read (teal), atmosphere sets the

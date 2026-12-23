@@ -200,6 +200,10 @@ class RoomOverlayCard extends HTMLElement{
       attrs.add(obj.color_from+' rgb_color');
       attrs.add(obj.color_from+' color_temp_kelvin');
     }
+    if(typeof obj.daylight==='string'){ // a filter that follows the light outside (8.1.0)
+      ids.add(obj.daylight);attrs.add(obj.daylight+' cloud_coverage');ids.add('sun.sun');attrs.add('sun.sun elevation');
+      if(typeof obj.cover==='string'){ids.add(obj.cover);attrs.add(obj.cover+' current_position');}
+    }
     for(const v of Object.values(obj)){
       if(Array.isArray(v))v.forEach(i=>{
         if(typeof i==='string'&&/^[a-z_]+\.[a-z0-9_]+$/.test(i))ids.add(i); // entity-id strings in plain lists (e.g. embedded entities cards)
@@ -2655,6 +2659,8 @@ navSelf._navChipInto(chipCont,chCfg,r);
       const _elH=el.height?('height:'+el.height+';'):(el.bottom!==undefined?'height:auto;':'height:auto;');
       cont.style.cssText=_elVPos+'left:'+el.left+';width:'+el.width+';'+_elH+'z-index:'+(el.z_index??4)+';overflow:'+(el.overflow??'hidden')+';border-radius:'+(el.border_radius??'0')+';'+(el.background?'background:'+el.background+';':'')+(_isMini?'pointer-events:none;':'')+(tm?'outline:2px dashed blue;':'');
       if(tm)cont.title='[element] '+el.id;
+      // 8.1.0: the weather window is part of the picture — a tap or a swipe on it belongs to the room
+      if(rocIsWx(el)){cont.style.setProperty('--roc-window-radius','0');if(!tm)cont.style.pointerEvents='none';}
       const self=this,elId=el.id;
       const wrap=this._haCard(el.card,function(cardEl){
         if(self._renderGen!==_gen)return; // stale render
@@ -3973,10 +3979,12 @@ navSelf._navChipInto(chipCont,chCfg,r);
       // 8.0.5: only what the picture needs — the neighbour's own room without its embedded cards. It
       // lives for the length of a swipe, and it used to build every card of that room (an animated
       // weather card, say) and every section's card a second time, in the middle of the finger's move.
+      // The weather window (8.1.0) stays: it is part of the picture, and its textures are painted already.
+      const wx=function(l){return Array.isArray(l)?l.filter(rocIsWx):undefined;};
       const gcfg=rocClone(Object.assign({},cAll,{nav:Object.assign({},cAll.nav||{},{style:'none',cards:[]}), // the real card owns the nav strip
-        heating:undefined,cards_above:undefined,cards_below:undefined,light_controls:undefined,elements:undefined,
+        heating:undefined,cards_above:undefined,cards_below:undefined,light_controls:undefined,elements:wx(cAll.elements),
         sections:Array.isArray(cAll.sections)?cAll.sections.map(function(d){return d?Object.assign({},d,{card:undefined,content:undefined}):d;}):cAll.sections,
-        rooms:cAll.rooms.map(function(x,i){return !x||i!==idx?{id:x&&x.id,name:x&&x.name}:Object.assign({},x,{elements:[],cards_above:[],cards_below:[],light_controls:null});})}));
+        rooms:cAll.rooms.map(function(x,i){return !x||i!==idx?{id:x&&x.id,name:x&&x.name}:Object.assign({},x,{elements:wx(x.elements),cards_above:[],cards_below:[],light_controls:null});})}));
       gcfg.follow_mode='manual';                              // no presence jumps in the ghost
       gcfg._roc_preview=true;                                 // suppress Save button etc.
       gcfg._roc_ghost=true;                                   // skip template subscriptions & camera timers (<0.5 s lifetime)

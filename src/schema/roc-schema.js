@@ -120,7 +120,8 @@ const S={
   hcSupply:{keys:{entity:{t:'entity'},name:{t:'str'}},scalar:'entity'},
   hcRoom:{keys:{climate:{t:'entity'},name:{t:'str'},quick:{t:'list:num'},step:{t:'num'},range:{t:'list:num'},evening:{t:'str'},morning:{t:'str'},normal:{t:'num',since:'7.5.0'}},scalar:'climate'},
   baseImageCond:{keys:{condition:{t:'cond'},image:{t:'url'}}}, // 7.0.5: `value` was never read — the image is `image`
-  filterCond:{keys:{condition:{t:'cond'},filter:{t:'str'}}},
+  filterCond:{keys:{condition:{t:'cond'},filter:{t:'str'},
+    daylight:{t:'entity',since:'8.1.0'},night:{t:'str',since:'8.1.0'},day:{t:'str',since:'8.1.0'},cover:{t:'entity',since:'8.1.0'}}}, // 8.1.0: blends night ↔ day by the light outside
   weather:{keys:{entity:{t:'entity'},effect:{t:'enum:auto|rain|snow|fog|lightning'},opacity:{t:'num'},z_index:{t:'num'},angle:{t:'num|str'}}},
   brightnessModel:{keys:{source:{t:'list:bmSource'},filter_gradient:{t:'list:bmStop'}}}, // 7.0.0-beta.2: source is a list (the card reads the first that has a value)
   bmSource:{keys:{entity:{t:'entity'},attribute:{t:'str'},min_input:{t:'num',d:0},max_input:{t:'num',d:100},condition:{t:'cond'}}},

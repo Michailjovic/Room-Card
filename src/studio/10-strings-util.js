@@ -37,7 +37,7 @@ const ROC_STUDIO_STR={en:{
   add:'Add',add_hint:'Add an element — then click or drag on the image to place it',add_title:'Add an element',
   add_body:'Pick a type. Elements that sit on the image are placed with a click (or a drag for a box); the others are added to the inspector.',
   add_body_room:'Pick a type. It is added to the room shown — for an element every room shares, open All rooms first. Elements on the image are placed with a click (or a drag for a box).',
-  t_zone:'Zone',t_icon:'Icon',t_label:'Label',t_gauge:'Gauge',t_glow:'Light glow',t_blind:'Blind',t_element:'Embedded card',
+  t_zone:'Zone',t_icon:'Icon',t_label:'Label',t_gauge:'Gauge',t_glow:'Light glow',t_blind:'Blind',t_weather_window:'Weather window',t_element:'Embedded card',
   t_vacuum_widget:'Vacuum widget',t_badge:'Badge',t_overlay:'Overlay image',t_group:'Group',
   place_hint:'{t}: click on the image, or drag a box — Esc cancels',
   dup:'Duplicate',dup_hint:'Duplicate (Ctrl+D)',copy_hint:'Copy (Ctrl+C) — paste into any room or card',

@@ -147,6 +147,8 @@ const HA_NAMES=new Set(['navigation_replace','browser_id','browser_mod','color_t
   'is_controlled_by_central_mode','is_heating_failure_detection_configured','is_safety_configured','is_window_configured','last_learning_status','last_temperature_datetime',
   'learning_start_date','power_manager','preset_temperatures','safety_default_on_percent','safety_delay_min','total_cycles','tpi_coef_ext','tpi_coef_int',
   'unavailable_underlying_entities','vtherm_over_switch','window_manager','window_state','context_source','context_user_id',
+  // 8.1.0: the weather entity's attributes the weather window reads
+  'cloud_coverage','wind_speed','wind_speed_unit',
   // AnyVac's map sensor attributes (the integration's contract, V7_PLAN §7a)
   'home_frame','home_room_id','in_cleaning','schema_version','vacuum_room_name','view_layers','base_points','path_points','progress_pct','last_dry','last_wet','frame_id','home_anchors']);
 const cardCode=src.slice(0,src.indexOf('class RoomOverlayCardEditor'));

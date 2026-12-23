@@ -70,7 +70,8 @@ Select several elements with **Shift-click** to align or distribute them; **Ctrl
 ## 4. Make it react to the day
 
 The room photo can follow the house: darker at night, warmer in the evening, a rain overlay when
-it rains. In *Properties* with nothing selected (the room itself): **Image & weather** → a
+it rains. **Add → Weather window** draws the sky in the window of the photo — draw it over the
+window, or click the blind that covers it. In *Properties* with nothing selected (the room itself): **Image & weather** → a
 `brightness_model` that blends filter stops by a sensor, or `filter_conditions` per state. The
 recipes are in [PRESETS.md](../PRESETS.md#day--night-base-filters).
 

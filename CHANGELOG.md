@@ -1,5 +1,28 @@
 # Changelog
 
+## [8.1.0] - 2026-12-24
+
+Release notes: [`RELEASE_NOTES_v8.1.0.md`](docs/releases/RELEASE_NOTES_v8.1.0.md). Existing
+configurations do not change.
+
+### Added
+
+- **Weather window** — `custom:room-weather-window`, a card that draws the sky in the window of the
+  room's photo from a weather entity and `sun.sun`: sun, moon and stars, clouds that move with the
+  wind, fog, rain, downpour, snow, hail and lightning. It goes into `elements:` like any embedded
+  card, or onto a dashboard by itself. Every picture is painted once, when the weather or the light
+  changes, and only `transform` and `opacity` are animated; on an emulated phone (CPU slowed 4×) the
+  main thread stays at 0 % where an animated weather card in the same place takes 20–30 %.
+  A window that is hidden or in another room stops its motion.
+- **Studio: + Add → Weather window.** A click on a blind takes over the blind's box.
+- **`daylight` in `filter_conditions`** blends a `night` and a `day` filter by the light outside: the
+  sun's height, the clouds and, with `cover`, the position of the blind.
+
+### Internal
+
+- `src/core/35-weather-window.js`; `tests/window.spec.js` checks every weather condition, that nothing
+  but transform and opacity moves, and that a window nobody sees is at rest.
+
 ## [8.0.5] - 2026-12-23
 
 Release notes: [`RELEASE_NOTES_v8.0.5.md`](docs/releases/RELEASE_NOTES_v8.0.5.md). No configuration

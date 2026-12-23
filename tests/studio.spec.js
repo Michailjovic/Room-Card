@@ -168,6 +168,21 @@ test('Add → click places a new element where clicked; Add zone → drag draws 
   expect(await page.evaluate(C=>eval(C)._card._selectedTM.id,CUR)).toBe(z.id);
 });
 
+test('8.1.0: Add → Weather window: a click on a blind takes over its box; the entity is filled in',async({page})=>{
+  await page.goto(base+'/');await ready(page);await openFromCard(page);
+  await page.evaluate(C=>{const S=eval(C);window.__h.hass.states['weather.home']={entity_id:'weather.home',state:'sunny',attributes:{}};
+    const c=JSON.parse(JSON.stringify(S.work));c.rooms[0].blinds=[{id:'bl',top:'20%',left:'40%',width:'22%',height:'30%',entity:'cover.x'}];S._commit(c,'studio');},CUR);
+  await page.waitForTimeout(400);
+  const cr=await contentRect(page);
+  await page.evaluate(C=>eval(C)._showAdd(),CUR);
+  await page.click('dialog.roc-studio >> .addbtn[data-type="weather_window"]');
+  await page.mouse.click(cr.l+cr.w*0.5,cr.t+cr.h*0.35);await page.waitForTimeout(400);
+  const r=await page.evaluate(C=>{const S=eval(C),e=S.work.rooms[0].elements.slice(-1)[0];return{e,sel:S.sel,on:!!S._card.shadowRoot.querySelector('.content room-weather-window')};},CUR);
+  expect(r.e.card).toEqual({type:'custom:room-weather-window',entity:'weather.home'});
+  expect([r.e.top,r.e.left,r.e.width,r.e.height]).toEqual(['20%','40%','22%','30%']);
+  expect(r.sel).toEqual({type:'element',id:r.e.id});expect(r.on).toBe(true);
+});
+
 test('snap guides: a dragged icon snaps its centre to another element\'s edge',async({page})=>{
   await page.goto(base+'/');await ready(page);await openFromCard(page);
   const cr=await contentRect(page);

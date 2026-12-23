@@ -146,8 +146,8 @@ function resolveVal(conds,states,fallback){
 
 function resolveFilter(conds,states){
   if(!Array.isArray(conds))return conds==null?'none':conds;
-  for(const fc of conds){if(!fc||fc.condition===undefined)continue;if(evalCond(fc.condition,states))return fc.filter;}
-  const d=conds.find(fc=>fc&&fc.condition===undefined);return d?d.filter:'none';
+  for(const fc of conds){if(!fc||fc.condition===undefined)continue;if(evalCond(fc.condition,states))return rocFcFilter(fc,states);}
+  return rocFcFilter(conds.find(fc=>fc&&fc.condition===undefined),states);
 }
 
 function resolveFilterInverted(conds,states){
@@ -156,9 +156,9 @@ function resolveFilterInverted(conds,states){
   let curIdx=-1;
   for(let i=0;i<conds.length;i++){const fc=conds[i];if(!fc||fc.condition===undefined)continue;if(evalCond(fc.condition,states)){curIdx=i;break;}}
   // A condition matches → show the default (fallback) filter
-  if(curIdx!==-1){const d=conds.find(fc=>fc&&fc.condition===undefined);return d?d.filter:'none';}
+  if(curIdx!==-1)return rocFcFilter(conds.find(fc=>fc&&fc.condition===undefined),states);
   // The default is active → show the first conditional filter
-  const first=conds.find(fc=>fc&&fc.condition!==undefined);return first?first.filter:'none';
+  return rocFcFilter(conds.find(fc=>fc&&fc.condition!==undefined),states);
 }
 
 function parseCssColor(c){let m=c.match(/rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/);if(m)return[parseInt(m[1]),parseInt(m[2]),parseInt(m[3])];m=c.match(/^#([0-9a-f]{6})$/i);if(m)return[parseInt(m[1].slice(0,2),16),parseInt(m[1].slice(2,4),16),parseInt(m[1].slice(4,6),16)];m=c.match(/^#([0-9a-f]{3})$/i);if(m)return[parseInt(m[1][0]+m[1][0],16),parseInt(m[1][1]+m[1][1],16),parseInt(m[1][2]+m[1][2],16)];return null;}

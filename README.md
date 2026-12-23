@@ -91,6 +91,7 @@ aspect_ratio: "16/9"
 | **Base image** | Any room photo or a live camera, per-profile aspect, cover / contain fit, weather overlay |
 | **CSS filter engine** | Brightness, saturation, sepia, blur… driven by entity states, with smooth transitions; a brightness model blends filter stops (day / night / cinema) |
 | **Overlay layers** | Transparent PNG layers with conditional opacity and filters, state-driven image switching, and a transform engine — a door swinging on its hinge, a fan spinning with its speed |
+| **Weather window** | The sky outside in the window of the photo — sun, clouds, rain, snow, storms — and a photo as bright as the daylight behind it; light enough for a phone ([guide](docs/CONFIGURATION.md#weather-window-v810)) |
 | **Light glow** | Soft pools of light on the photo — colour from the light, strength from its brightness |
 | **Controls on the image** | Clickable and slider zones, state-aware icons and labels, status badges, gauges, roller / venetian / day-night blinds with a cover control, embedded HA cards, groups |
 | **Light controls** | A slider strip per light or switch, its border tracking a lux sensor |

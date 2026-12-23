@@ -28,7 +28,7 @@ ROC_STUDIO_STR.cs={
   add:'Přidat',add_hint:'Přidá prvek — pak klikni nebo táhni na obrázku, kam ho umístit',add_title:'Přidat prvek',
   add_body:'Vyber druh. Prvky na obrázku umístíš kliknutím (nebo tažením obdélníku); ostatní se přidají do vlastností.',
   add_body_room:'Vyber druh. Přidá se do zobrazené místnosti — prvek společný všem místnostem přidáš ve Všech místnostech. Prvky na obrázku umístíš kliknutím (nebo tažením obdélníku).',
-  t_zone:'Zóna',t_icon:'Ikona',t_label:'Popisek',t_gauge:'Ukazatel',t_glow:'Záře světla',t_blind:'Roleta',t_element:'Vložená karta',
+  t_zone:'Zóna',t_icon:'Ikona',t_label:'Popisek',t_gauge:'Ukazatel',t_glow:'Záře světla',t_blind:'Roleta',t_weather_window:'Okno s počasím',t_element:'Vložená karta',
   t_vacuum_widget:'Vysavač',t_badge:'Odznak',t_overlay:'Překryvný obrázek',t_group:'Skupina',
   place_hint:'{t}: klikni na obrázek nebo táhni obdélník — Esc zruší',
   dup:'Duplikovat',dup_hint:'Duplikovat (Ctrl+D)',copy_hint:'Kopírovat (Ctrl+C) — vložíš do kterékoli místnosti nebo karty',del:'Smazat',del_hint:'Smazat (Del)',

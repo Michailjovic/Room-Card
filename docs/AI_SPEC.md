@@ -22,7 +22,10 @@ card's schema. If a key is not in the grammar, the card does not know it.
   default for every room. A room can instead be a **page**: `overview:` (every room as a tile) or
   `floorplan:` (a vector plan of the home).
 - **The photo reacts:** `filter_conditions` (CSS filter per condition) and `brightness_model`
-  (filter stops blended by a sensor) dim and tint it; `glows` light up lamps in it.
+  (filter stops blended by a sensor) dim and tint it; `glows` light up lamps in it. An entry
+  `{daylight: weather.x, cover: cover.y, night: …, day: …}` in `filter_conditions` follows the sun,
+  the clouds and the blind. The sky in a window of the photo is an element with
+  `card: {type: custom:room-weather-window, entity: weather.x}` (part of this card, 8.1.0).
 - **Layout:** two profiles, `portrait` and `landscape`, chosen by the shape of the space the card
   gets. Any element can override its keys per profile (`portrait: {top: "60%"}`). The `layout:`
   block places the image, nav strip, light controls and companion cards on a % grid.
@@ -439,6 +442,10 @@ baseImageCond {
 filterCond {
   condition: cond;
   filter: str;
+  daylight: entity @8.1.0;
+  night: str @8.1.0;
+  day: str @8.1.0;
+  cover: entity @8.1.0;
 }
 weather {
   entity: entity;

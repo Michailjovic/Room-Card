@@ -131,14 +131,15 @@ function variants(t,key,type){
   return out;
 }
 // sample values where the schema type alone (str / any) gives no working value
-const VAL={
+const VAL={'filterCond.daylight':['weather.w'],'filterCond.night':['brightness(0.3)'],'filterCond.day':['brightness(1.6)'],
   animation:['pulse','blink'],format:['raw','relative'],padding:['9px'],image_ratio:['2/1'],animation_speed:['9s'],
   buttons:[['up','down']],min_brightness:[200],visible_template:['{{ false }}'],active_state:['on'],
   'transform.map':[{'40':'rotate(9deg)','*':'rotate(1deg)'}],'companion.type':['custom:fz-card'],
   'blind.entity':['cover.d'],'vacuumRef.entity':['sensor.t'],'icon.entity':['light.b'],
 };
 // keys that act only together with another key: both renders (without / with the key) get these
-const NEED={
+const DL={daylight:'weather.w',night:'brightness(0.2)',day:'brightness(1.8)'};
+const NEED={'filterCond.daylight':{night:DL.night,day:DL.day},'filterCond.night':{daylight:DL.daylight,day:DL.day},'filterCond.day':{daylight:DL.daylight,night:DL.night},'filterCond.cover':DL, // 8.1.0
   'badge.animation_color':{animation:'pulse'},
   'icon.animation_color':{animation:'pulse'},'icon.entity':{tap_action:{action:'more-info'}},'icon.section_status':{tap_action:{action:'open-section',section:'s'}},
   'overlay.state_images':{image:undefined},'tileOverlay.state_images':{image:undefined},
