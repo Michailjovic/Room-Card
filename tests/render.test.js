@@ -763,7 +763,7 @@ t('vacuum widget: absent from nav.live full/custom mini instances',!miniEl.shado
     const wrapD=elDrag.shadowRoot.querySelector('.wrap');
     const panelTile=elDrag.shadowRoot.querySelector('[data-section-panel="appliances"] .roc-tile');
     t('panel has a tile to start the drag from',!!panelTile);
-    const fire=(type,el,x)=>{const ev=new w.Event(type,{bubbles:true});ev.pointerId=1;ev.clientX=x;ev.clientY=50;el.dispatchEvent(ev);};
+    const fire=(type,el,x)=>{const ev=new w.Event(type,{bubbles:true,composed:true});ev.pointerId=1;ev.clientX=x;ev.clientY=50;el.dispatchEvent(ev);};
     fire('pointerdown',panelTile,10);
     fire('pointermove',wrapD,80); // big horizontal move — would engage room-swipe on the canvas
     t('a drag starting inside an open section sheet never engages the room-swipe',!elDrag._roomDragActive);

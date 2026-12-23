@@ -1,5 +1,37 @@
 # Changelog
 
+## [8.0.5] - 2026-12-23
+
+Release notes: [`RELEASE_NOTES_v8.0.5.md`](docs/releases/RELEASE_NOTES_v8.0.5.md). No configuration
+change.
+
+### Fixed
+
+- **Touchpad: a second swipe was swallowed.** The lock after a switch held for as long as the
+  momentum of the first swipe kept sending events, so three swipes 450 ms apart moved one room. A new
+  swipe is now recognised inside the momentum: speed that rises again, or a change of direction. One
+  long swipe is still one room, and so is a fast run of equal wheel steps.
+- **Finger: quick swipes were lost.** The drag listened on the room's own wrapper, which a switch
+  replaces, and a swipe that began while the last one was settling was ignored. It now listens on the
+  card, and a new swipe finishes the settling one at once.
+- **`image_fit: contain`: the old room jumped to the left edge** as its slide began.
+- **A card height that is not in pixels was read as pixels** (`100%` as 100, `90vh` as 90), so an
+  image in an `auto` row shrank to a strip: `layout.height: container` / `vh`, and the phone preview
+  in Studio.
+
+### Changed
+
+- **The neighbour shown while a finger drags has no embedded cards.** Its photo, overlays and states
+  are there as before. The embedded cards used to be created for the swipe and thrown away after it:
+  a swipe into a room with one weather card built two.
+- **The old room leaves sooner.** The overview's fade-out starts fast and ends slowly, where it used
+  to stay almost opaque for the first third.
+
+### Internal
+
+- `tests/gestures.spec.js`: touchpad momentum, wheel steps and real touch swipes. Five of its six
+  tests fail on 8.0.4.
+
 ## [8.0.4] - 2026-12-23
 
 Release notes: [`RELEASE_NOTES_v8.0.4.md`](docs/releases/RELEASE_NOTES_v8.0.4.md). No configuration

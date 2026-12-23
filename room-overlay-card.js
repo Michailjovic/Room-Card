@@ -5,7 +5,7 @@
  * GENERATED FILE — assembled from src/ by `npm run assemble` (tools/assemble.js).
  * Edit the parts under src/ and re-assemble; CI fails when this file is out of date.
  */
-const ROC_VERSION='8.0.4';
+const ROC_VERSION='8.0.5';
 // 8.0.0: the user's time format from Home Assistant's profile (12 / 24 hours, else the language's);
 // set from every card's hass, read by the panels' clock times (rocTO)
 let ROC_TIME_FMT='';
@@ -5324,7 +5324,7 @@ class RoomOverlayCard extends HTMLElement{
     // rect — a theme/HA transition can animate the box for ~300ms and a fit
     // computed from a mid-flight rect feeds the next mismeasurement (the
     // v4.6.1 edit-mode "breathing" loop). ha-card also gets transition:none.
-    const _ih=parseFloat(card.style.height);
+    const _ih=/^[\d.]+px$/.test(card.style.height)?parseFloat(card.style.height):NaN; // '100%' / '90vh' are not pixels
     const cardBottom=cardR.top+((isFinite(_ih)&&_ih>0)?_ih:cardR.height);
     // Height budget: from the region's top edge to the card's bottom, minus
     // rows placed BELOW the image (from the layout definition — geometry of
@@ -6567,7 +6567,7 @@ class RoomOverlayCard extends HTMLElement{
     // never leave a frozen layer behind, whatever happens to the async steps
     const safety=setTimeout(anim.finish,dur+2500);
     if(plan.kind==='fade-out'){
-      layer.style.cssText='position:absolute;inset:0;z-index:5;pointer-events:none;transition:opacity '+dur+'ms ease;';
+      layer.style.cssText='position:absolute;inset:0;z-index:5;pointer-events:none;transition:opacity '+dur+'ms cubic-bezier(.2,.8,.2,1);';
       layer.appendChild(plan.layerEl);card.appendChild(layer);
       this._ovReady(card,layer,function(){
         if(done)return;
@@ -7460,7 +7460,10 @@ navSelf._navChipInto(chipCont,chCfg,r);
     // ---- Finger-attached room drag (filmstrip feel) -------------------------
     if(Array.isArray(cAll.rooms)&&cAll.rooms.length>1&&!tm){
       const wrapSw=this.shadowRoot.querySelector('.wrap');
-      if(wrapSw)this._attachRoomDrag(wrapSw);
+      if(wrapSw){
+        this._wrapTA='pan-y';wrapSw.style.touchAction='pan-y';
+        if(!this._dragBound){this._dragBound=true;this._attachRoomDrag();} // once, on the card itself, like the wheel
+      }
       // ---- Mouse-wheel room switching (nav.wheel) -------------------------
       // One listener on the card element itself, bound once (not on the shadow
       // root: Chrome only treats wheel events as cancelable over an ELEMENT with
@@ -8424,7 +8427,7 @@ navSelf._navChipInto(chipCont,chCfg,r);
     let ghost=null;
     if(oldContent&&!noGhost&&!_ovPlan){ // swipe-commit passes noGhost — the drag preview already covers the transition (and a translated clone leaks a sliver under lock_aspect)
       ghost=rocGhostClone(oldContent);
-      ghost.style.position='absolute';ghost.style.inset='0';ghost.style.zIndex='600';
+      ghost.style.position='absolute';if(!oldContent.dataset.rocStage)ghost.style.inset='0';ghost.style.zIndex='600';
       ghost.style.pointerEvents='none';
       ghost.style.transition='transform .3s ease,opacity .3s ease';
     }
@@ -8750,8 +8753,18 @@ navSelf._navChipInto(chipCont,chCfg,r);
     const now=e.timeStamp||performance.now(),gap=now-(this._wheelLast||-1e9);
     const self=this,done=function(){self._wheelLast=Math.max(now,performance.now());};
     if(this._wheelLock){
-      if(gap<150&&now-this._wheelLock<3000){done();return;}
-      this._wheelLock=0;
+      if(gap<150&&now-this._wheelLock<3000){
+        // A new swipe inside the momentum of the last one (touchpad): the deltas only fall while a
+        // swipe runs out, so a clear rise after its peak is a finger again — two events in a row,
+        // one alone is noise. A wheel that repeats the same step never rises.
+        const m=Math.abs(d),dir=d>0?1:-1;
+        if(now-this._wheelLock<200){this._wheelMin=m;this._wheelDir=dir;this._wheelUp=0;done();return;}
+        const turn=dir!==this._wheelDir&&m>=12;
+        if(!turn&&m<this._wheelMin)this._wheelMin=m;
+        if(turn||(dir===this._wheelDir&&m>this._wheelMin*1.6+10))this._wheelUp=(this._wheelUp||0)+1;else this._wheelUp=0;
+        if(this._wheelUp<2){done();return;}
+      }
+      this._wheelLock=0;this._wheelUp=0;
     }
     if(Math.abs(d)<6){done();return;}
     this._wheelLock=now;
@@ -8760,26 +8773,31 @@ navSelf._navChipInto(chipCont,chCfg,r);
     else this._switchRoom((this._roomIdx-1+n)%n,-1,true);
     done();
   }
-  _attachRoomDrag(wrap){
-    const self=this;
-    this._wrapTA='pan-y';
-    wrap.style.touchAction='pan-y';
+  // Bound to the card element (8.0.5): a room switch replaces .wrap, and a swipe that started on the
+  // old one was lost — the second of two quick swipes did nothing.
+  _attachRoomDrag(){
+    const self=this;let wrap=null;
     let pid=null,sx=0,sy=0,active=false,engaged=false,dx=0,prev=null,dir2=0,w=0,moved=false,lastX=0,lastT=0,vx=0;
     const content=function(){return self.shadowRoot?self.shadowRoot.querySelector('.wrap .content'):null;};
-    wrap.addEventListener('pointerdown',function(e){
-      if(self._zoomScale>1)return;
+    this.addEventListener('pointerdown',function(e){
+      if(self._zoomScale>1||engaged)return;
+      const cfg=self._config;
+      if(!cfg||!Array.isArray(cfg.rooms)||cfg.rooms.length<2||cfg.test_mode)return;
       const path=e.composedPath?e.composedPath():[];
+      if(!path.some(function(n){return n&&n.classList&&n.classList.contains('wrap');}))return; // the room picture only
       // Slider zones, embedded HA cards (sliders, covers…) and an open cockpit
       // section sheet (a tile card's own percentage slider must never engage
       // the room-swipe running underneath it — v6.10.1) own their gestures.
       if(path.some(function(n){return(n.dataset&&n.dataset.rocSlider)||(n.classList&&(n.classList.contains('elcont')||n.classList.contains('roc-panel')||n.classList.contains('roc-ov-hd')||n.classList.contains('roc-ov-side')
         // 7.4.1: the heating / light controllers, the lens panels (their sliders) and the plan's dock (it scrolls sideways)
         ||n.classList.contains('roc-hc')||n.classList.contains('roc-lc')||n.classList.contains('roc-hp')||n.classList.contains('roc-xp')||n.classList.contains('roc-fp-dk')));}))return;
+      if(self._dragSettle)self._dragSettle(); // the last swipe is still settling: finish it now, this one goes on from there
+      wrap=self._elWrap();if(!wrap)return;
       pid=e.pointerId;sx=e.clientX;sy=e.clientY;active=true;engaged=false;dx=0;
       lastX=e.clientX;lastT=Date.now();vx=0;
       w=wrap.getBoundingClientRect().width||1;
     });
-    wrap.addEventListener('pointermove',function(e){
+    this.addEventListener('pointermove',function(e){
       if(!active||e.pointerId!==pid)return;
       // a mouse with no button down has no drag in progress, whatever we missed (7.4.1)
       if(e.pointerType==='mouse'&&e.buttons===0&&!engaged){active=false;return;}
@@ -8790,7 +8808,7 @@ navSelf._navChipInto(chipCont,chCfg,r);
         const dy=e.clientY-sy;
         if(Math.abs(dx)<12||Math.abs(dx)<1.5*Math.abs(dy))return; // horizontal intent only
         engaged=true;moved=true;self._roomDragActive=true;
-        try{wrap.setPointerCapture(pid);}catch(_){}
+        try{self.setPointerCapture(pid);}catch(_){}
         dir2=dx<0?1:-1;
         const n=self._config.rooms.length;
         const ni=(self._roomIdx+dir2+n)%n;
@@ -8811,8 +8829,8 @@ navSelf._navChipInto(chipCont,chCfg,r);
       if(ct)ct.style.transform='translateX('+dx+'px)';
       if(prev)prev.style.transform='translateX('+(dir2>0?w+dx:-w+dx)+'px)';
     });
-    wrap.addEventListener('pointerup',function(){
-      if(!active)return;
+    this.addEventListener('pointerup',function(e){
+      if(!active||e.pointerId!==pid)return;
       active=false;
       if(!engaged)return;
       engaged=false;self._roomDragActive=false;self._lastRoomDragEnd=Date.now();
@@ -8826,23 +8844,27 @@ navSelf._navChipInto(chipCont,chCfg,r);
         const target=dir2>0?-w:w;
         if(ct){ct.style.transition='transform .18s ease-out';ct.style.transform='translateX('+target+'px)';}
         if(pv){pv.style.transition='transform .18s ease-out';pv.style.transform='translateX(0)';}
-        setTimeout(function(){
-          self._switchRoom(ni,0,true,true); // re-render under the settled preview (no crossfade ghost — pv already covers it)
-          setTimeout(function(){if(pv)pv.remove();},80);
-        },180);
+        let tm=0;
+        self._dragSettle=function(){
+          clearTimeout(tm);self._dragSettle=null;
+          self._switchRoom(ni,0,true,true); // no crossfade ghost — the preview already showed the room
+          if(pv)pv.remove();
+        };
+        tm=setTimeout(self._dragSettle,180);
       }else{
         if(ct){ct.style.transition='transform .2s ease';ct.style.transform='';}
         if(pv){pv.style.transition='transform .2s ease';pv.style.transform='translateX('+(dir2>0?w:-w)+'px)';setTimeout(function(){pv.remove();},230);}
         setTimeout(function(){const c2=content();if(c2)c2.style.transition='';},230);
       }
     });
-    wrap.addEventListener('pointercancel',function(){
+    this.addEventListener('pointercancel',function(e){
+      if(e.pointerId!==pid)return;
       if(prev){prev.remove();prev=null;}
       const ct=content();if(ct){ct.style.transition='';ct.style.transform='';}
       active=false;engaged=false;moved=false;self._roomDragActive=false;self._lastRoomDragEnd=Date.now();
     });
     // Swallow the click that follows a drag (capture phase beats zone handlers)
-    wrap.addEventListener('click',function(e){if(moved){moved=false;e.stopImmediatePropagation();e.preventDefault();}},true);
+    this.addEventListener('click',function(e){if(moved){moved=false;e.stopImmediatePropagation();e.preventDefault();}},true);
   }
 
   // Full-room neighbour preview for the finger-drag: a real, non-interactive
@@ -8856,17 +8878,17 @@ navSelf._navChipInto(chipCont,chCfg,r);
     prevEl.style.backgroundImage='';
     try{
       const gc=document.createElement('room-overlay-card');
-      const gcfg=rocClone(cAll);
+      // 8.0.5: only what the picture needs — the neighbour's own room without its embedded cards. It
+      // lives for the length of a swipe, and it used to build every card of that room (an animated
+      // weather card, say) and every section's card a second time, in the middle of the finger's move.
+      const gcfg=rocClone(Object.assign({},cAll,{nav:Object.assign({},cAll.nav||{},{style:'none',cards:[]}), // the real card owns the nav strip
+        heating:undefined,cards_above:undefined,cards_below:undefined,light_controls:undefined,elements:undefined,
+        sections:Array.isArray(cAll.sections)?cAll.sections.map(function(d){return d?Object.assign({},d,{card:undefined,content:undefined}):d;}):cAll.sections,
+        rooms:cAll.rooms.map(function(x,i){return !x||i!==idx?{id:x&&x.id,name:x&&x.name}:Object.assign({},x,{elements:[],cards_above:[],cards_below:[],light_controls:null});})}));
       gcfg.follow_mode='manual';                              // no presence jumps in the ghost
       gcfg._roc_preview=true;                                 // suppress Save button etc.
       gcfg._roc_ghost=true;                                   // skip template subscriptions & camera timers (<0.5 s lifetime)
       gcfg.test_mode=false;
-      gcfg.nav=Object.assign({},gcfg.nav||{},{style:'none'}); // the real card owns the nav strip
-      delete gcfg.cards_above;delete gcfg.cards_below;delete gcfg.light_controls; // keep the preview to the image box…
-      // …and strip the PER-ROOM strips too — cards_above/below and light_controls are room-scoped
-      // (in ROOM_KEYS), so the previewed room pulls its own from rooms[idx];
-      // without this they render above/below the ghost image and slide in with it.
-      if(Array.isArray(gcfg.rooms))gcfg.rooms.forEach(function(_r){if(_r){delete _r.cards_above;delete _r.cards_below;delete _r.light_controls;}});
       delete gcfg.url_sync;                                   // the ghost must never touch the URL hash
       gc.style.cssText='display:block;position:absolute;top:0;left:0;width:100%;height:100%;';
       gc.setConfig(gcfg);

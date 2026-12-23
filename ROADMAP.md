@@ -1,6 +1,6 @@
 # Room Overlay Card — Roadmap
 
-Current release: **8.0.4** (2026-12-23). Verified against Home Assistant 2026.11.3, installed from
+Current release: **8.0.5** (2026-12-23). Verified against Home Assistant 2026.11.3, installed from
 its Marketplace.
 
 The full record of every release is [`CHANGELOG.md`](CHANGELOG.md). Finished plans live in
@@ -47,7 +47,7 @@ author through the betas; 8.0.0 adds the embedded cards' own editors.
   Assistant's card picker; popups as an action type.
 - ✅ **Documentation and the live demo** for 8.0: new screenshots and animations, the studio's map in
   the README.
-- ✅ **8.0.1–8.0.4** — the strip's position in the layout, a click on an embedded card on the
+- ✅ **8.0.1–8.0.5** — the strip's position in the layout, a click on an embedded card on the
   canvas, and the fixes from two architecture reviews: embedded cards kept across re-renders and
   room visits, the house panel's checks no longer run on every update.
 
