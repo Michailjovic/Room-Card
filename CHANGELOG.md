@@ -1,5 +1,46 @@
 # Changelog
 
+## [8.0.4] - 2026-12-23
+
+Release notes: [`RELEASE_NOTES_v8.0.4.md`](docs/releases/RELEASE_NOTES_v8.0.4.md). No configuration
+change.
+
+### Fixed
+
+- **The room strip lost its card after the overview** (regression of 8.0.3). The overview's header
+  (`nav_cards`) mounts the strip's card configurations; the pool of 8.0.3 handed it the element out
+  of the strip that was parked for the way back, and the strip returned empty. A room with a card
+  configured like one in the strip took it as well. The strip now owns its cards.
+- **Cards registered after Room Card.** Home Assistant answers a card type that is not registered
+  yet with an error card that fires `ll-rebuild` once it is; Room Card never listened, so the error
+  stayed until the next render — and since 8.0.3 even after it, because the error card was reused.
+  It is now built again, in place, and an error card is never reused. A section panel's *not
+  registered* notice is replaced the same way.
+- **A strip card that finished loading after a room switch never got `hass`:** the strip had been
+  kept, but the card was dropped as belonging to an older render.
+- **Empty list items** (a lone `-` in YAML) are left out with one console warning that names the
+  place. One of them used to end the page with *Cannot read properties of null*. The configs of
+  embedded cards and the order of `rooms` are not touched.
+
+### Changed
+
+- **A room's own embedded cards are parked, not dropped, when the room is left.** 8.0.3 reused only
+  the cards that the next page had too, so a card of a single room was still created on every
+  visit. A parked card is out of the document — its `disconnectedCallback` has run, it gets no
+  `hass` — and gets the current `hass` before it is attached again, the order in which Home Assistant
+  re-attaches a cached view. The 12 most recently shown are kept (`ROC_HA_PARK`); a configuration
+  change drops them. Checked with atmo-weather-card, button-card and AlertTicker Card: no frame
+  drawn while parked, and weather, clock and alerts that changed meanwhile are right on return.
+
+### Internal
+
+- `tests/switch.spec.js`: every path between an overview and three rooms must end in the same
+  embedded cards as a fresh render.
+- `release.yml` runs the browser tests before it attaches the files: 8.0.3 was published while its
+  *Tests* run was red (`tests/harness/switch-shell.html` expected every card to be built again).
+- CI installs the versions of `package-lock.json` (`npm ci`); the lock file is refreshed
+  (`npm audit`: 0). The Home Assistant tier runs on 2026.12.3. `.gitattributes` fixes line endings.
+
 ## [8.0.3] - 2026-12-21
 
 Release notes: [`RELEASE_NOTES_v8.0.3.md`](docs/releases/RELEASE_NOTES_v8.0.3.md). No configuration

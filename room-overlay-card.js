@@ -5,7 +5,7 @@
  * GENERATED FILE — assembled from src/ by `npm run assemble` (tools/assemble.js).
  * Edit the parts under src/ and re-assemble; CI fails when this file is out of date.
  */
-const ROC_VERSION='8.0.3';
+const ROC_VERSION='8.0.4';
 // 8.0.0: the user's time format from Home Assistant's profile (12 / 24 hours, else the language's);
 // set from every card's hass, read by the panels' clock times (rocTO)
 let ROC_TIME_FMT='';
@@ -238,8 +238,32 @@ const ROC_WARNED=new Set();
 // render and leave an empty card. Wrapped into a one-item list instead (with one warning), on a
 // copy — the config object Home Assistant handed in is never touched.
 const ROC_LIST_KEYS=['overlays','zones','badges','icons','labels','gauges','vacuum_widgets','glows','blinds','elements','groups','filter_conditions','base_image_conditions','cards_above','cards_below','chips'];
+// Empty list items (8.0.4): a lone `-` in YAML is a null in the list, and one of them used to take the
+// whole page down ("Cannot read properties of null"). They are left out, with one warning that says
+// where. Embedded cards' own configs are not touched, nor is `rooms` (its order is the room index).
+const ROC_FOREIGN_KEYS=new Set(['card','cards','content','data','target','card_mod']);
+function rocDropEmpty(v,where){
+  if(!v||typeof v!=='object')return v;
+  if(Array.isArray(v)){
+    let l=v;
+    if(where!=='rooms'&&v.some(function(x){return x==null;})){
+      rocWarnOnce('[room-overlay-card] '+(where||'config')+' has an empty item — left out');
+      l=v.filter(function(x){return x!=null;});
+    }
+    let ch=l!==v;const n=l.map(function(x,i){const y=rocDropEmpty(x,where+'['+i+']');if(y!==x)ch=true;return y;});
+    return ch?n:v;
+  }
+  let o=v;
+  for(const k in v){
+    if(ROC_FOREIGN_KEYS.has(k))continue;
+    const y=rocDropEmpty(v[k],where?where+'.'+k:k);
+    if(y!==v[k]){if(o===v)o=Object.assign({},v);o[k]=y;}
+  }
+  return o;
+}
 function rocNormLists(cfg){
   if(!cfg||typeof cfg!=='object')return cfg;
+  cfg=rocDropEmpty(cfg,'');
   let out=cfg;
   const fix=function(holder,key,where){
     const v=holder[key];
@@ -4851,13 +4875,15 @@ function getHelpers(){
   }
   return Promise.resolve(null);
 }
+// Embedded cards kept for the rooms that are not on screen (_haTrim)
+const ROC_HA_PARK=12;
 function makeHACard(cfg,onReady){
   if(!cfg?.type)return null;
   // Container — the real card element is created async via HA card helpers
   // (helpers handle lazy-loaded hui-* cards and render hui-error-card on failure)
   const wrap=document.createElement('div');
   wrap.style.cssText='width:100%;height:100%;display:block;';
-  (rocCardGate||Promise.resolve()).then(getHelpers).then(function(h){
+  const build=function(h){
     let el=null;
     if(h&&typeof h.createCardElement==='function'){
       try{el=h.createCardElement(cfg);}catch(e){console.error('[room-overlay-card] createCardElement failed:',cfg.type,e);}
@@ -4870,9 +4896,13 @@ function makeHACard(cfg,onReady){
       customElements.get(name)?apply():customElements.whenDefined(name).then(apply);
     }
     el.style.width='100%';el.style.height='100%';
-    wrap.appendChild(el);
+    // Home Assistant's contract: a card whose element is not registered yet comes back as an error
+    // card that fires ll-rebuild once it is — the host builds it again (as hui-card does).
+    el.addEventListener('ll-rebuild',function(ev){ev.stopPropagation();build(h);},{once:true});
+    wrap.replaceChildren(el);
     if(onReady)onReady(el);
-  });
+  };
+  (rocCardGate||Promise.resolve()).then(getHelpers).then(build);
   return wrap;
 }
 
@@ -4957,6 +4987,7 @@ class RoomOverlayCard extends HTMLElement{
       }
     }
     if(hasRooms&&this._roomIdx>=cfg.rooms.length)this._roomIdx=0;
+    this._haNewCfg=true; // cards parked for other rooms may no longer be configured (_haTrim)
     this._config=cfg;this._rendered=false;if(this._hass)this._render();
   }
 
@@ -5929,17 +5960,22 @@ class RoomOverlayCard extends HTMLElement{
       if(!host)continue;
       const type=d.card.type;
       const tag=type&&type.indexOf('custom:')===0?type.slice(7):null;
+      const secId=d.id;
+      const mount=function(){
+        const wrap=self._haCard(d.card,function(cardEl){
+          if(self._renderGen!==gen)return; // stale render
+          self._secCardEls[secId]=cardEl;
+          if(self._hass)try{cardEl.hass=self._hass;}catch(_){}
+        });
+        if(wrap)host.replaceChildren(wrap);
+      };
       if(tag&&!customElements.get(tag)){
         host.innerHTML='<div class="roc-panel-notice">Card <code>'+escA(type)+'</code> is not registered — is it installed?</div>';
+        // its script may only be loading later than this card
+        customElements.whenDefined(tag).then(function(){if(self._renderGen===gen)mount();});
         continue;
       }
-      const secId=d.id;
-      const wrap=self._haCard(d.card,function(cardEl){
-        if(self._renderGen!==gen)return; // stale render
-        self._secCardEls[secId]=cardEl;
-        if(self._hass)try{cardEl.hass=self._hass;}catch(_){}
-      });
-      if(wrap)host.appendChild(wrap);
+      mount();
     }
   }
 
@@ -6664,8 +6700,7 @@ class RoomOverlayCard extends HTMLElement{
     if(this._confirmDone)this._confirmDone(false); // an open confirmation does not survive a re-render
     this._ovAnimFinish(); // a running overview zoom ends in its final state first
     const _gen=++this._renderGen; // stale async mounts (card helpers) bail via this
-    // 8.0.3: embedded cards of the previous render are offered for reuse (_haCard)
-    this._haPrev=this._haPool||null;this._haPool=new Map();
+    this._haTrim(_gen-1); // embedded cards of earlier renders: which ones stay parked for reuse (_haCard)
     const cAll=this._config;
     // URL deep-link: the first render honours #<key>=<room> (opt-in via url_sync);
     // otherwise reflect the starting room so the URL is immediately bookmarkable.
@@ -7280,16 +7315,20 @@ navSelf._navChipInto(chipCont,chCfg,r);
         }
       }
       // Custom HA cards embedded in the nav strip
+      const _navEls=this._navCardEls;
       (navCfg.cards||[]).forEach(function(cc,ci){
         const host=navSelf.shadowRoot.querySelector('[data-nav-card="'+ci+'"]');
         if(!host)return;
         const cardCfg=cc&&cc.card?cc.card:cc;
         if(!cardCfg||!cardCfg.type)return;
+        // The strip outlives a render (kept on a room switch, parked on a page without one), so its
+        // cards belong to it: their own pool scope — a header / element with the same configuration
+        // must not take them out of the kept strip — and no render-generation check: a card that
+        // finishes after a switch still goes to the strip's own list (parked or not).
         const wrapEl=navSelf._haCard(cardCfg,function(el){
-          if(navSelf._renderGen!==_gen)return; // a newer render replaced this DOM
-          navSelf._navCardEls.push(el);
+          _navEls.push(el);
           if(navSelf._hass)try{el.hass=navSelf._hass;}catch(_){}
-        });
+        },'nav');
         if(wrapEl)host.appendChild(wrapEl);
       });
       this._navFollowEl=this.shadowRoot.querySelector('[data-nav-follow]');
@@ -9203,29 +9242,48 @@ navSelf._navChipInto(chipCont,chCfg,r);
     const h=host.offsetHeight;
     if(h>0)for(const t of this._lcToggles){try{t.el.style.height=h+'px';}catch(_){}}
   }
-  // 8.0.3: embedded HA cards survive a re-render. A room switch, the overview
-  // and every setConfig() rebuild the card's DOM; creating every embedded card
-  // again cost a full card boot each time, and card-mod registers a document
-  // listener per card instance that it never removes (measured: ~11 new cards
-  // and listeners per room switch). The previous render's elements are kept in
-  // a pool keyed by their config JSON and moved into the new DOM when an
-  // identical config is mounted again; each one is handed out at most once per
-  // render, and whatever the new render did not take is dropped with the pool.
-  _haCard(cfg,onReady){
+  // Embedded HA cards survive a re-render (8.0.3) and a visit to another room (8.0.4). A room
+  // switch, the overview and every setConfig() rebuild the card's DOM; creating every embedded card
+  // again cost a full card boot each time, and card-mod registers a document listener per card
+  // instance that it never removes. Every card is an entry {wrap, el, cb, gen, scope} in a pool keyed
+  // by its config JSON; mounting an identical config moves an entry that this render has not used yet
+  // into the new DOM and hands it the current hass BEFORE it is attached — the order in which Home
+  // Assistant re-attaches a cached dashboard view (hui-root's _viewCache), so a card that works on a
+  // dashboard with tabs works here. A parked card is out of the document: it gets no hass, and its
+  // disconnectedCallback has stopped its timers, animations and subscriptions.
+  // scope 'nav': the room strip outlives a render (kept on a switch, parked on a page without one)
+  // and owns its cards — nothing else may take them out of it.
+  _haCard(cfg,onReady,scope){
     if(!cfg||!cfg.type)return null;
-    let k;try{k=JSON.stringify(cfg);}catch(_){return makeHACard(cfg,onReady);}
+    let k;try{k=(scope||'')+JSON.stringify(cfg);}catch(_){return makeHACard(cfg,onReady);}
     if(!this._haPool)this._haPool=new Map();
-    const old=this._haPrev&&this._haPrev.get(k);
-    let e=old&&old.length?old.shift():null;
-    if(e){e.cb=onReady;if(e.el&&onReady)onReady(e.el);}
-    else{
-      e={wrap:null,el:null,cb:onReady};
-      e.wrap=makeHACard(cfg,function(el){e.el=el;if(e.cb)e.cb(el);});
-      if(!e.wrap)return null;
-    }
-    const cur=this._haPool.get(k);
-    if(cur)cur.push(e);else this._haPool.set(k,[e]);
+    let list=this._haPool.get(k);if(!list)this._haPool.set(k,list=[]);
+    const gen=this._renderGen;
+    let e=list.find(function(x){return x.gen!==gen;});
+    if(e&&e.el&&e.el.localName==='hui-error-card'){list.splice(list.indexOf(e),1);e=null;} // an error is worth another try
+    if(e){e.gen=gen;e.cb=onReady;if(e.el&&onReady)onReady(e.el);return e.wrap;}
+    e={wrap:null,el:null,cb:onReady,gen:gen,scope:scope||''};
+    e.wrap=makeHACard(cfg,function(el){e.el=el;if(e.cb)e.cb(el);});
+    if(!e.wrap)return null;
+    list.push(e);
     return e.wrap;
+  }
+  // At the start of a render; `last` is the generation of the previous one, whose cards all stay.
+  // Of the older ones the ROC_HA_PARK most recently shown stay — none after a config change, when
+  // they may not be configured any more. A parked card is taken out of the DOM it was shown in, or it
+  // would keep that whole tree in memory. The strip's cards stay as long as the strip has them.
+  _haTrim(last){
+    const P=this._haPool;if(!P)return;
+    const max=this._haNewCfg?0:ROC_HA_PARK;this._haNewCfg=false;
+    const sr=this.shadowRoot,st=this._navStash&&this._navStash.el,old=[];
+    P.forEach(function(list){list.forEach(function(e){if(e.scope!=='nav'&&e.gen<last)old.push(e);});});
+    old.sort(function(a,b){return b.gen-a.gen;});
+    const drop=new Set(old.slice(max));
+    old.forEach(function(e){if(!drop.has(e)&&e.wrap.parentNode)e.wrap.remove();});
+    P.forEach(function(list,k){
+      const l=list.filter(function(e){return e.scope==='nav'?((sr&&sr.contains(e.wrap))||(st&&st.contains(e.wrap))):!drop.has(e);});
+      if(l.length)P.set(k,l);else P.delete(k);
+    });
   }
   _injectLcStyle(el,bgOff,col){
     if(!el)return null;

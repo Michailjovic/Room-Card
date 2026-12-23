@@ -5,7 +5,7 @@
  * GENERATED FILE — assembled from src/ by `npm run assemble` (tools/assemble.js).
  * Edit the parts under src/ and re-assemble; CI fails when this file is out of date.
  */
-const ROC_VERSION='8.0.3';
+const ROC_VERSION='8.0.4';
 // 8.0.0: the user's time format from Home Assistant's profile (12 / 24 hours, else the language's);
 // set from every card's hass, read by the panels' clock times (rocTO)
 let ROC_TIME_FMT='';
@@ -238,8 +238,32 @@ const ROC_WARNED=new Set();
 // render and leave an empty card. Wrapped into a one-item list instead (with one warning), on a
 // copy — the config object Home Assistant handed in is never touched.
 const ROC_LIST_KEYS=['overlays','zones','badges','icons','labels','gauges','vacuum_widgets','glows','blinds','elements','groups','filter_conditions','base_image_conditions','cards_above','cards_below','chips'];
+// Empty list items (8.0.4): a lone `-` in YAML is a null in the list, and one of them used to take the
+// whole page down ("Cannot read properties of null"). They are left out, with one warning that says
+// where. Embedded cards' own configs are not touched, nor is `rooms` (its order is the room index).
+const ROC_FOREIGN_KEYS=new Set(['card','cards','content','data','target','card_mod']);
+function rocDropEmpty(v,where){
+  if(!v||typeof v!=='object')return v;
+  if(Array.isArray(v)){
+    let l=v;
+    if(where!=='rooms'&&v.some(function(x){return x==null;})){
+      rocWarnOnce('[room-overlay-card] '+(where||'config')+' has an empty item — left out');
+      l=v.filter(function(x){return x!=null;});
+    }
+    let ch=l!==v;const n=l.map(function(x,i){const y=rocDropEmpty(x,where+'['+i+']');if(y!==x)ch=true;return y;});
+    return ch?n:v;
+  }
+  let o=v;
+  for(const k in v){
+    if(ROC_FOREIGN_KEYS.has(k))continue;
+    const y=rocDropEmpty(v[k],where?where+'.'+k:k);
+    if(y!==v[k]){if(o===v)o=Object.assign({},v);o[k]=y;}
+  }
+  return o;
+}
 function rocNormLists(cfg){
   if(!cfg||typeof cfg!=='object')return cfg;
+  cfg=rocDropEmpty(cfg,'');
   let out=cfg;
   const fix=function(holder,key,where){
     const v=holder[key];

@@ -613,6 +613,64 @@ t('rejected template subscription is caught, not unhandled',unhandled===0);
   el.setConfig({base_image:'/local/x.webp',layout:{},elements:[E('a',1),E('b',3),E('c',1)],icons:[]});await tick();await tick();
   t('8.0.3: …and the next render reuses all three ('+made+')',made===4&&el.shadowRoot.contains(el._cardEls.c));
   el.remove();
+  // 8.0.4: the overview header's nav_cards must not take the parked strip's card out of it
+  const L={landscape:{columns:[100],rows:['20%','80%'],place:{nav:{row:1},image:{row:2}}}};
+  const R=function(id){return{id:id,name:id,base_image:'/local/'+id+'.webp'};};
+  el=mkCard({layout:L,nav:{cards:[{type:'custom:x-pool-card',v:'tick'}]},rooms:[R('a'),{id:'ov',name:'ov',overview:{header:{items:[{nav_cards:true}]}}},R('b')]},S);await tick();await tick();
+  const strip=function(){const n=el.shadowRoot.querySelector('.roc-nav [data-nav-card]');return n&&n.querySelector('x-pool-card');};
+  t('8.0.4: the strip has its card',!!strip());
+  el._switchRoom(1,1,true);await new Promise(function(r){setTimeout(r,700);});
+  t('8.0.4: …the overview header has one too',!!el.shadowRoot.querySelector('[data-ovc-card] x-pool-card'));
+  el._switchRoom(2,1,true);await new Promise(function(r){setTimeout(r,700);});
+  t('8.0.4: …and back in a room the strip still has it',!!strip());
+  el.remove();
+  // 8.0.4: a room's own cards wait for the way back, and come back with the present states
+  {
+  let born=0;const log=[];
+  w.customElements.define('x-room-card',class extends w.HTMLElement{constructor(){super();born++;}setConfig(c){this.c=c;}
+    set hass(h){this.h=h;this.textContent=h.states['weather.x'].state;log.push(this.isConnected?'in':'out');}
+    connectedCallback(){this.live=true;}disconnectedCallback(){this.live=false;}});
+  const RC=function(id){return Object.assign(R(id),{elements:[{id:'e',top:'1%',left:'1%',width:'9%',card:{type:'custom:x-room-card',of:id}}]});};
+  const W=function(v){return mkHass({'weather.x':{state:v,attributes:{}}});};
+  const go=async function(i){el._switchRoom(i,1,true);await new Promise(function(r){setTimeout(r,700);});};
+  const many=[];for(let i=0;i<16;i++)many.push(RC('m'+i));
+  el=mkCard({rooms:many},{'weather.x':{state:'sunny',attributes:{}}});await tick();await tick();
+  const c0=el._cardEls.e;
+  await go(1);
+  t('8.0.4: leaving a room parks its card: out of the document, its disconnectedCallback ran',!c0.isConnected&&c0.live===false&&born===2);
+  const n0=log.length;el.hass=W('rainy');await tick();
+  t('8.0.4: …a parked card gets no hass (the one on screen does)',log.length===n0+1&&c0.textContent==='sunny'&&el._cardEls.e.textContent==='rainy');
+  await go(0);
+  t('8.0.4: …back in the room: the same card, alive, with the weather that changed meanwhile',el._cardEls.e===c0&&c0.isConnected&&c0.live===true&&c0.textContent==='rainy'&&born===2);
+  el.hass=W('snowy');await tick();
+  t('8.0.4: …and it follows further changes',c0.textContent==='snowy');
+  for(let i=1;i<16;i++)await go(i);
+  let parked=0;el._haPool.forEach(function(l){parked+=l.length;});
+  t('8.0.4: the pool is bounded ('+parked+' cards after 16 rooms)',parked<=15&&born===16);
+  t('8.0.4: a parked card does not hold the page it came from',(function(){let ok=true;el._haPool.forEach(function(l){l.forEach(function(e){if(e.gen<el._renderGen-1&&e.wrap.parentNode)ok=false;});});return ok;})());
+  el.setConfig({rooms:many.slice(0,3)});el.setConfig({rooms:many.slice(0,2)});await tick();await tick();
+  parked=0;el._haPool.forEach(function(l){parked+=l.length;});
+  t('8.0.4: a config change drops the parked cards ('+parked+')',parked<=2);
+  el.remove();
+  }
+  // 8.0.4: an empty list item (a lone "-" in YAML) is left out instead of taking the page down
+  {
+  const src={base_image:'/local/x.webp',layout:{},icons:[null,{id:'i1',icon:'mdi:x',top:'1%',left:'1%'}],labels:[null],gauges:[null],overlays:[{id:'o',state_images:[null]}],elements:[{id:'k',top:'1%',left:'1%',width:'9%',card:{type:'custom:x-pool-card',list:[null,1]}}]};
+  el=mkCard(src,S);await tick();await tick();
+  t('8.0.4: empty items in lists are left out, the page renders',!el._rocErr&&!!el._icoEls.i1&&el._config.icons.length===1&&el._config.overlays[0].state_images.length===0);
+  t('8.0.4: …the config object handed in and an embedded card\'s own config are untouched',src.icons.length===2&&el._cardEls.k.cfg.list.length===2);
+  el.remove();
+  }
+  // 8.0.4: a card whose element is registered later than this card (HA's ll-rebuild contract)
+  const lch=w.loadCardHelpers;
+  const mkEl=function(c){const tag=c.type.slice(7);if(w.customElements.get(tag)){const x=w.document.createElement(tag);x.setConfig(c);return x;}
+    const e=w.document.createElement('hui-error-card');w.customElements.whenDefined(tag).then(function(){e.dispatchEvent(new w.Event('ll-rebuild',{bubbles:true,composed:true}));});return e;};
+  w.eval('_rocHelpers=null;_rocHelpersP=null;');w.loadCardHelpers=function(){return Promise.resolve({createCardElement:mkEl});};
+  el=mkCard({base_image:'/local/x.webp',layout:{},elements:[{id:'z',top:'1%',left:'1%',width:'9%',card:{type:'custom:x-late-card'}}]},S);await tick();await tick();
+  t('8.0.4: not registered yet: HA\'s error card',el._cardEls.z&&el._cardEls.z.localName==='hui-error-card');
+  w.customElements.define('x-late-card',class extends w.HTMLElement{setConfig(){}});await tick();await tick();
+  t('8.0.4: …registered: the real card replaces it',el._cardEls.z.localName==='x-late-card'&&el.shadowRoot.contains(el._cardEls.z)&&!el.shadowRoot.querySelector('hui-error-card'));
+  el.remove();w.loadCardHelpers=lch;w.eval('_rocHelpers=null;_rocHelpersP=null;');
   }
   }
 

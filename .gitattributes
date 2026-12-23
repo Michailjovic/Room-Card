@@ -1,0 +1,6 @@
+# One line ending everywhere: files checked out with CRLF showed up as changed without a change (8.0.4)
+* text=auto eol=lf
+*.png binary
+*.gif binary
+*.jpg binary
+*.webp binary

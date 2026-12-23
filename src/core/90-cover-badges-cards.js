@@ -91,13 +91,15 @@ function getHelpers(){
   }
   return Promise.resolve(null);
 }
+// Embedded cards kept for the rooms that are not on screen (_haTrim)
+const ROC_HA_PARK=12;
 function makeHACard(cfg,onReady){
   if(!cfg?.type)return null;
   // Container — the real card element is created async via HA card helpers
   // (helpers handle lazy-loaded hui-* cards and render hui-error-card on failure)
   const wrap=document.createElement('div');
   wrap.style.cssText='width:100%;height:100%;display:block;';
-  (rocCardGate||Promise.resolve()).then(getHelpers).then(function(h){
+  const build=function(h){
     let el=null;
     if(h&&typeof h.createCardElement==='function'){
       try{el=h.createCardElement(cfg);}catch(e){console.error('[room-overlay-card] createCardElement failed:',cfg.type,e);}
@@ -110,9 +112,13 @@ function makeHACard(cfg,onReady){
       customElements.get(name)?apply():customElements.whenDefined(name).then(apply);
     }
     el.style.width='100%';el.style.height='100%';
-    wrap.appendChild(el);
+    // Home Assistant's contract: a card whose element is not registered yet comes back as an error
+    // card that fires ll-rebuild once it is — the host builds it again (as hui-card does).
+    el.addEventListener('ll-rebuild',function(ev){ev.stopPropagation();build(h);},{once:true});
+    wrap.replaceChildren(el);
     if(onReady)onReady(el);
-  });
+  };
+  (rocCardGate||Promise.resolve()).then(getHelpers).then(build);
   return wrap;
 }
 

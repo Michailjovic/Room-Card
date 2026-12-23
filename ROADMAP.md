@@ -1,6 +1,6 @@
 # Room Overlay Card — Roadmap
 
-Current release: **8.0.3** (2026-12-21). Verified against Home Assistant 2026.11.3, installed from
+Current release: **8.0.4** (2026-12-23). Verified against Home Assistant 2026.11.3, installed from
 its Marketplace.
 
 The full record of every release is [`CHANGELOG.md`](CHANGELOG.md). Finished plans live in
@@ -47,9 +47,9 @@ author through the betas; 8.0.0 adds the embedded cards' own editors.
   Assistant's card picker; popups as an action type.
 - ✅ **Documentation and the live demo** for 8.0: new screenshots and animations, the studio's map in
   the README.
-- ✅ **8.0.1–8.0.3** — the strip's position in the layout, a click on an embedded card on the
-  canvas, and the fixes from an architecture review: embedded cards kept across re-renders, the house
-  panel's checks no longer run on every update.
+- ✅ **8.0.1–8.0.4** — the strip's position in the layout, a click on an embedded card on the
+  canvas, and the fixes from two architecture reviews: embedded cards kept across re-renders and
+  room visits, the house panel's checks no longer run on every update.
 
 ## 🎯 Next — 8.x
 - **A walk through the studio together** — is everything where one looks for it; the map in the
@@ -122,8 +122,10 @@ The card is in HACS's default list (`hacs/default` → `plugin`), so it installs
     first, which pulls it in. Its `lovelace` property is the dashboard's *config*
     (`hui-root.lovelace.config`), not the Lovelace object — the wrong one crashes in `forEach`.
   - card-mod registers a `cm_update` document listener per card instance and never removes it;
-    Room Card keeps its embedded cards across re-renders (8.0.3) so the count no longer grows with
-    every room switch.
+    Room Card keeps its embedded cards across re-renders (8.0.3) and parks those of the rooms not on
+    screen (8.0.4, the last 12), so the count no longer grows with every room switch.
+  - Embedded cards are built and re-attached the way Home Assistant does it: `ll-rebuild` on a card
+    registered late, `hass` before attaching a parked card (hui-root's `_viewCache`).
 - **Optional migration:** `set hass` → a `context-request` states subscription (the `hass`
   property stays fully supported).
 - Minimum HA in `hacs.json` stays at 2023.9.0; newer-only features (grid options, entity
