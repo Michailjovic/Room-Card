@@ -851,12 +851,16 @@ nav {
   dim_inactive: bool;
   chips: navChip[];
   cards: companion[];
+  status: bool | navStatus @8.6.0;
   mini: navMini;
 }
 navMini {
   width_ref: num;
   templates: bool;
   camera_refresh: num;
+}
+navStatus {
+  main: str = "tariff" @8.6.0;
 }
 navChip (or a bare entity string) {
   entity: entity;

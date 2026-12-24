@@ -78,7 +78,7 @@ ROC_STUDIO_STR.cs={
   inh_shared:'Používá sdílené nastavení ze Všech místností.',inh_edit:'Upravit ve Všech místnostech',inh_copy:'Dát této místnosti vlastní kopii',
   g_defaults:'Výchozí pro místnosti',g_image:'Počasí a filtry',g_lights:'Pilulky světel',g_cards:'Karty nad / pod',g_room_tap:'Ťuknutí na fotku',
   g_room_nav:'Pruh místností',g_overview:'Stránka přehledu',g_card:'Karta',g_layout:'Rozvržení',g_ha:'Dashboard a pokročilé',g_panel:'Panel',g_content:'Obsah',
-  g_behaviour:'Chování',g_nav_chips:'Čipy',g_nav_cards:'Karty v pruhu',g_nav_mini:'Miniatury',stub_img:'zástupný náčrt',
+  g_behaviour:'Chování',g_nav_chips:'Čipy',g_nav_status:'Stav domácnosti',g_nav_cards:'Karty v pruhu',g_nav_mini:'Miniatury',stub_img:'zástupný náčrt',
   wiz_btn:'Průvodce',wiz_hint:'Sestaví kartu z oblastí Home Assistantu — nebo přidá místnosti pro oblasti, které ještě nemá',
   wiz_title:'Nová karta',wiz_title_add:'Přidat místnosti z Home Assistantu',wiz_s_rooms:'Místnosti',wiz_s_images:'Obrázky',wiz_s_contents:'Obsah',
   wiz_s_nav:'Navigace',wiz_s_review:'Shrnutí',wiz_back:'Zpět',wiz_next:'Další',wiz_create:'Vytvořit kartu',wiz_add:'Přidat do karty',

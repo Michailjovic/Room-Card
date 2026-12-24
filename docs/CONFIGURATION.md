@@ -1648,6 +1648,32 @@ nav:
 - Only `style: thumbnails` in a horizontal strip; a `left`/`right` side rail ignores both keys.
 - In the studio: the **Navigation** row under *Card* in the outline → *rows*, *cards position*.
 
+### The state of the home in the strip
+
+`nav.status` (8.6.0) puts one tile at the end of the strip. It shows the main row of the overview's
+[status rows](OVERVIEW.md) and how many others have something to say (`+3`; red when one of them needs
+attention). Where the strip leaves more room it shows some of those rows as well, and the number for the rest. A tap opens a side panel with all of them, each with its own tap and hold; on a phone the panel covers
+the screen. A hold on the tile runs the main row's `hold_action`.
+
+```yaml
+nav:
+  status: true                  # or { main: heating }
+```
+
+| Key | Default | Meaning |
+|---|---|---|
+| `main` | `tariff` | The row the tile shows: a row `type`, or the `entity` of a row. When the overview has no such row, its first one |
+
+- The rows are the overview's own (`overview.status.rows`), written once. Without them there is no tile.
+- A heater that is called and does not heat takes the main row's place.
+- In a grid with a free cell (seven rooms in two rows on a phone) the tile takes that cell, otherwise the rest of
+  the strip or a row under it.
+
+**Pages as pictures (8.6.0).** The overview's thumbnail shows its own weather (`overview.weather`): the sky now
+and the temperature outside. `overview.background` still wins, and without weather it is the icon. A floor plan
+page that has a `base_image` (and `overlays`, `glows`…) shows that picture in the strip as a room does, and
+can be a tile of the overview when `overview.grid.rooms` names it. The page itself still draws the plan.
+
 **Live minis fill narrow thumbnails (v6.25.0).** A `full`/`custom` mini is scaled to the
 thumbnail's width; when the thumbnail is taller than that (narrow columns of a `rows` grid, the
 phone strip) it is now scaled to the height instead and centred, rather than leaving an empty band

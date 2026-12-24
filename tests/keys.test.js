@@ -136,7 +136,7 @@ const VAL={'filterCond.daylight':['weather.w'],'filterCond.night':['brightness(0
   animation:['pulse','blink'],format:['raw','relative'],padding:['9px'],image_ratio:['2/1'],animation_speed:['9s'],
   buttons:[['up','down']],min_brightness:[200],visible_template:['{{ false }}'],active_state:['on'],
   'transform.map':[{'40':'rotate(9deg)','*':'rotate(1deg)'}],'companion.type':['custom:fz-card'],
-  'blind.entity':['cover.d'],'vacuumRef.entity':['sensor.t'],'icon.entity':['light.b'],
+  'blind.entity':['cover.d'],'vacuumRef.entity':['sensor.t'],'icon.entity':['light.b'],'navStatus.main':['light.b'],
 };
 // keys that act only together with another key: both renders (without / with the key) get these
 const DL={daylight:'weather.w',night:'brightness(0.2)',day:'brightness(1.8)'};
@@ -200,6 +200,8 @@ const BASE={
 const LY={rows:['auto','auto','1fr','auto','auto'],columns:['100%'],place:{nav:{row:1},cards_above:{row:2},image:{row:3},lights:{row:4},cards_below:{row:5},cover:{row:5}}};
 const LAYOUT={landscape:LY,portrait:LY};
 const card=extra=>Object.assign({type:'custom:room-overlay-card',base_image:IMG,layout:LAYOUT},extra);
+// two rooms and an overview whose status has rows: nav.status reads them (8.6.0)
+const withRows=e=>{const c=two(e);c.rooms.push({id:'ovw',overview:{status:{rows:[{type:'tariff',entity:'light.a'},{entity:'light.b',name:'Bee'}]}}});return c;};
 const two=(extra,r0)=>Object.assign({type:'custom:room-overlay-card',layout:LAYOUT,rooms:[Object.assign({id:'a',name:'A',base_image:IMG},r0||{}),{id:'b',name:'B',base_image:IMG2}]},extra||{});
 const opener={id:'i',icon:'mdi:a',top:'1%',left:'1%',tap_action:{action:'open-section',section:'s'}};
 // each type inside a card; `tap` finds the element to tap (its actions are part of the result)
@@ -229,8 +231,9 @@ const HOST={
   bmStop:o=>card({brightness_model:{source:[{entity:'sensor.lux'}],filter_gradient:[{value:0,filter:'brightness(0.3)'},o]}}),
   lightControls:o=>card({light_controls:Object.assign({entities:['light.a','light.b']},o)}),
   lightEntity:o=>card({light_controls:{style:'native',entities:[o]}}),
-  nav:o=>two({nav:o}),
+  nav:o=>withRows({nav:o}),
   navMini:o=>two({nav:{live:'full',mini:o}}),
+  navStatus:o=>withRows({nav:{status:o}}),
   navChip:o=>two({},{chips:[o]}),
   section:o=>card({sections:[o],icons:[Object.assign({},opener,{tap_action:{action:'open-section',section:o.id||'s'}})]}),
   tile:o=>card({sections:[{id:'s',title:'Sec',tiles:[o]}],icons:[opener]}),

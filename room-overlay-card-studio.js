@@ -49,7 +49,7 @@
  */
 (function(){
 'use strict';
-const ROC_STUDIO_VERSION='8.5.2';
+const ROC_STUDIO_VERSION='8.6.0';
 // The schema registry (src/schema/roc-schema.js) is bundled here for the validation status. Its
 // UMD footer exports to `module.exports` when `module` exists — this wrapper provides one, so the
 // registry stays private to the studio instead of becoming window globals.
@@ -246,8 +246,9 @@ const S={
   // ---------------------------------------------------------------- nav
   nav:{keys:{style:{t:'enum:thumbnails|tabs|dots|none'},position:{t:'enum:top|bottom|left|right'},live:{t:'enum:off|composite|full|custom'},
     height:{t:'len'},width:{t:'len'},mobile_height:{t:'len'},rows:{t:'prof:num'},cards_position:{t:'prof:enum:side|below'},
-    wheel:{t:'bool|enum:horizontal|vertical|both'},follow_button:{t:'bool'},dim_inactive:{t:'bool'},chips:{t:'list:navChip'},cards:{t:'list:companion'},
+    wheel:{t:'bool|enum:horizontal|vertical|both'},follow_button:{t:'bool'},dim_inactive:{t:'bool'},chips:{t:'list:navChip'},cards:{t:'list:companion'},status:{t:'bool|obj:navStatus',since:'8.6.0'},
     mini:{t:'obj:navMini'},auto_breakpoint:{t:'any',legacy:true}}},
+  navStatus:{keys:{main:{t:'str',d:'tariff',since:'8.6.0'}}},
   navMini:{keys:{width_ref:{t:'num'},templates:{t:'bool'},camera_refresh:{t:'num'}}},
   navChip:{keys:{entity:{t:'entity'},attribute:{t:'str'},template:{t:'tmpl'},icon:{t:'str'},prefix:{t:'str'},suffix:{t:'str'},decimals:{t:'num'},format:{t:'str'},
     color:{t:'color'},color_gradient:{t:'list:gradStop'},background:{t:'color'},border_radius:{t:'len'},padding:{t:'str'},
@@ -575,7 +576,7 @@ valid_none:'The schema found nothing to report.',
   shared_ph:'shared: {v}',auto_ph:'found: {v}',auto_none:'none found — set one',inh_shared:'Uses the shared setting from All rooms.',inh_edit:'Edit it in All rooms',inh_copy:'Give this room its own copy',
   g_defaults:'Room defaults',g_lights:'Light controls',g_cards:'Cards above / below',
   g_room_nav:'Navigation',g_overview:'Overview page',g_card:'Card',g_layout:'Layout',g_ha:'Dashboard & advanced',g_panel:'Panel',g_content:'Content',g_behaviour:'Behaviour',
-  g_nav_chips:'Chips',g_nav_cards:'Cards in the nav',g_nav_mini:'Mini previews',
+  g_nav_chips:'Chips',g_nav_status:'State of the home',g_nav_cards:'Cards in the nav',g_nav_mini:'Mini previews',
   // Phase 4c (v6.46.0) — the new-card wizard
   stub_img:'the placeholder sketch',
   wiz_btn:'Wizard',wiz_hint:'Build the card from Home Assistant\'s areas — or add rooms for the areas it does not have yet',
@@ -822,7 +823,7 @@ ROC_STUDIO_STR.cs={
   inh_shared:'Používá sdílené nastavení ze Všech místností.',inh_edit:'Upravit ve Všech místnostech',inh_copy:'Dát této místnosti vlastní kopii',
   g_defaults:'Výchozí pro místnosti',g_image:'Počasí a filtry',g_lights:'Pilulky světel',g_cards:'Karty nad / pod',g_room_tap:'Ťuknutí na fotku',
   g_room_nav:'Pruh místností',g_overview:'Stránka přehledu',g_card:'Karta',g_layout:'Rozvržení',g_ha:'Dashboard a pokročilé',g_panel:'Panel',g_content:'Obsah',
-  g_behaviour:'Chování',g_nav_chips:'Čipy',g_nav_cards:'Karty v pruhu',g_nav_mini:'Miniatury',stub_img:'zástupný náčrt',
+  g_behaviour:'Chování',g_nav_chips:'Čipy',g_nav_status:'Stav domácnosti',g_nav_cards:'Karty v pruhu',g_nav_mini:'Miniatury',stub_img:'zástupný náčrt',
   wiz_btn:'Průvodce',wiz_hint:'Sestaví kartu z oblastí Home Assistantu — nebo přidá místnosti pro oblasti, které ještě nemá',
   wiz_title:'Nová karta',wiz_title_add:'Přidat místnosti z Home Assistantu',wiz_s_rooms:'Místnosti',wiz_s_images:'Obrázky',wiz_s_contents:'Obsah',
   wiz_s_nav:'Navigace',wiz_s_review:'Shrnutí',wiz_back:'Zpět',wiz_next:'Další',wiz_create:'Vytvořit kartu',wiz_add:'Přidat do karty',
@@ -1003,6 +1004,7 @@ en:{
   'overviewTile.focus':'Focus|Which part of the photo the tile shows','overviewTile.hidden':'Hide the tile',
   'nav.position':'Position|Where the strip sits — the Studio moves it in the layout (Whole card → Layout)',
   'nav.live':'Live thumbnails|off · composite · full · custom','nav.wheel':'Mouse wheel switches rooms','nav.follow_button':'Follow button',
+  'nav.status':'State of the home|One tile at the end of the strip: the main row of the overview\'s status and how many others have something to say; a tap opens all of them','navStatus.main':'Main row|tariff, heating, hot_water, appliances… or an entity of the overview\'s rows',
   'nav.dim_inactive':'Dim the other rooms','nav.cards_position':'Cards position|side or below','nav.mobile_height':'Height on a phone',
   // 7.8.0: cleaning
   'fpRoom.area':'Home Assistant area|Cleans this room without AnyVac (vacuum.clean_area); empty = the area of the same name',
@@ -1074,6 +1076,7 @@ cs:{
   mobile:'Telefon',tablet:'Tablet',desktop:'Počítač',ultrawide:'Široký monitor',place:'Umístění oblastí',nav_cards:'Karty v pruhu',lights:'Pilulky světel',cover:'Ovladač rolet',
   // nav
   'nav.style':'Styl','nav.position':'Umístění|Kde lišta je — Studio ji přesune v rozvržení (Celá karta → Rozvržení)','nav.live':'Živé miniatury|off · composite · full · custom','nav.wheel':'Kolečko myši přepíná místnosti',
+  'nav.status':'Stav domácnosti|Jedna dlaždice na konci pruhu: hlavní řádek stavu z Přehledu a kolik dalších má co říct; klepnutí otevře všechny','navStatus.main':'Hlavní řádek|tariff, heating, hot_water, appliances… nebo entita z řádků na Přehledu',
   'nav.follow_button':'Tlačítko sledování','nav.dim_inactive':'Ztlumit ostatní místnosti','nav.cards_position':'Umístění karet|side vedle · below pod',
   'nav.mobile_height':'Výška na telefonu','nav.mini':'Miniatury',mini:'Miniatury',mobile_height:'Výška na telefonu',cards_position:'Umístění karet',
   wheel:'Kolečko myši',follow_button:'Tlačítko sledování',dim_inactive:'Ztlumit ostatní',width_ref:'Referenční šířka',templates:'Šablony',
@@ -2248,7 +2251,7 @@ const RS_CARD_PARTS={
 const RS_SUBS={
   nav:{owner:'card',key:'nav',schema:'nav',icon:'mdi:dots-horizontal-circle-outline',title:'nav_form',fn:'nav',groups:[
     ['main',['style','position','live','height','width','mobile_height','rows','cards_position']],['behaviour',['wheel','follow_button','dim_inactive']],
-    ['nav_chips',['chips']],['nav_cards',['cards']],['nav_mini',['mini']]]},
+    ['nav_chips',['chips']],['nav_status',['status']],['nav_cards',['cards']],['nav_mini',['mini']]]},
   heating:{owner:'card',key:'heating',schema:'heating',icon:'mdi:radiator',title:'hc_form',fn:'heat',groups:[
     ['hc_rooms',['rooms']],['hc_quick',['quick','step','range','durations','evening','morning']],['hc_simple',['simple','normal','guard','away']],
     ['hc_house',['central_mode','water_heater','boiler','heater_alert','tariff','supply']],['hc_admin',['admin','failure_detection','log']],['hc_strategy',['strategy']]]},
@@ -2278,7 +2281,7 @@ const RS_GROUP_ICON={main:'mdi:information-outline',shows:'mdi:link-variant',loo
   actions:'mdi:gesture-tap',visibility:'mdi:eye-outline',links:'mdi:connection',calib:'mdi:wrench-outline',advanced:'mdi:code-braces',photo:'mdi:image-outline',
   image:'mdi:weather-partly-cloudy',room_tap:'mdi:gesture-tap',cards:'mdi:view-agenda-outline',strip:'mdi:view-carousel-outline',overview:'mdi:view-dashboard-outline',
   layout:'mdi:view-quilt-outline',frame:'mdi:crop-landscape',presence:'mdi:walk',shared_actions:'mdi:share-variant-outline',idle:'mdi:timer-refresh-outline',feedback:'mdi:vibrate',image_fx:'mdi:image-filter-hdr',ha:'mdi:code-braces',
-  behaviour:'mdi:cog-outline',nav_chips:'mdi:label-outline',nav_cards:'mdi:card-bulleted-outline',nav_mini:'mdi:image-outline',
+  behaviour:'mdi:cog-outline',nav_chips:'mdi:label-outline',nav_status:'mdi:home-heart',nav_cards:'mdi:card-bulleted-outline',nav_mini:'mdi:image-outline',
   ov_grid:'mdi:view-grid-outline',ov_status:'mdi:format-list-bulleted',ov_header:'mdi:page-layout-header',ov_sides:'mdi:page-layout-sidebar-left',ov_dock:'mdi:dock-bottom',ov_look:'mdi:palette-outline',
   hc_rooms:'mdi:door',hc_quick:'mdi:thermometer',hc_simple:'mdi:gesture-tap-button',hc_house:'mdi:home-thermometer-outline',hc_admin:'mdi:shield-account-outline',hc_strategy:'mdi:compass-outline',
   lc_lights:'mdi:lightbulb-outline',lc_lux:'mdi:brightness-6',panel:'mdi:dock-window',content:'mdi:view-grid-outline',floorplan:'mdi:floor-plan',room_nav:'mdi:view-carousel-outline',
@@ -2321,7 +2324,7 @@ function rsFormSpec(ctx,target){
   if(target.kind==='room'&&item.floorplan&&!item.overview){
     // v6.47.0: a floor plan page — its own settings; the plan's rooms and doors are edited on the canvas
     return{keys:Object.assign({},S.room.keys,{floorplan:{t:'bool|obj:fpPage'}}),title:String(item.name||item.id||''),icon:'mdi:floor-plan',type:ctx.t('fp_page'),rest:'room',fn:'nav',
-      crumb:[ctx.t('ol_pages')],desc:ctx.t('d_fppage'),groups:[['main',['id','name','icon']],['floorplan',['floorplan']],['room_nav',['nav_hidden']]]};
+      crumb:[ctx.t('ol_pages')],desc:ctx.t('d_fppage'),groups:[['main',['id','name','icon']],['floorplan',['floorplan']],['room_nav',['nav_hidden','base_image']]]};
   }
   if(target.kind==='fproom'){
     const lk=(ctx.work.rooms||[]).find(function(r){return r&&item.room!=null&&String(r.id)===String(item.room);});

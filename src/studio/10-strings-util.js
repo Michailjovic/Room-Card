@@ -89,7 +89,7 @@ valid_none:'The schema found nothing to report.',
   shared_ph:'shared: {v}',auto_ph:'found: {v}',auto_none:'none found — set one',inh_shared:'Uses the shared setting from All rooms.',inh_edit:'Edit it in All rooms',inh_copy:'Give this room its own copy',
   g_defaults:'Room defaults',g_lights:'Light controls',g_cards:'Cards above / below',
   g_room_nav:'Navigation',g_overview:'Overview page',g_card:'Card',g_layout:'Layout',g_ha:'Dashboard & advanced',g_panel:'Panel',g_content:'Content',g_behaviour:'Behaviour',
-  g_nav_chips:'Chips',g_nav_cards:'Cards in the nav',g_nav_mini:'Mini previews',
+  g_nav_chips:'Chips',g_nav_status:'State of the home',g_nav_cards:'Cards in the nav',g_nav_mini:'Mini previews',
   // Phase 4c (v6.46.0) — the new-card wizard
   stub_img:'the placeholder sketch',
   wiz_btn:'Wizard',wiz_hint:'Build the card from Home Assistant\'s areas — or add rooms for the areas it does not have yet',

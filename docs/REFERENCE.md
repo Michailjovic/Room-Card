@@ -20,7 +20,7 @@ every room. Every element type also accepts its own keys under `portrait:` / `la
 - **Layout:** [`layout`](#t-layout) · [`orientation`](#t-orientation) · [`layoutProfile`](#t-layoutprofile) · [`place`](#t-place) · [`region`](#t-region)
 - **Shared values:** [`cond`](#t-cond) · [`condVal`](#t-condval) · [`action`](#t-action) · [`transform`](#t-transform) · [`spin`](#t-spin) · [`gradStop`](#t-gradstop) · [`baseImageCond`](#t-baseimagecond) · [`filterCond`](#t-filtercond) · [`weather`](#t-weather) · [`brightnessModel`](#t-brightnessmodel) · [`bmSource`](#t-bmsource) · [`bmStop`](#t-bmstop) · [`companion`](#t-companion)
 - **Elements on the image:** [`overlay`](#t-overlay) · [`stateImage`](#t-stateimage) · [`overlayConds`](#t-overlayconds) · [`zone`](#t-zone) · [`slider`](#t-slider) · [`badge`](#t-badge) · [`icon`](#t-icon) · [`label`](#t-label) · [`gauge`](#t-gauge) · [`blind`](#t-blind) · [`coverControl`](#t-covercontrol) · [`coverPreset`](#t-coverpreset) · [`element`](#t-element) · [`glow`](#t-glow) · [`sharedAction`](#t-sharedaction) · [`group`](#t-group) · [`vacuumWidget`](#t-vacuumwidget) · [`vacuumRef`](#t-vacuumref) · [`lightControls`](#t-lightcontrols) · [`lightEntity`](#t-lightentity)
-- **Navigation:** [`nav`](#t-nav) · [`navMini`](#t-navmini) · [`navChip`](#t-navchip)
+- **Navigation:** [`nav`](#t-nav) · [`navMini`](#t-navmini) · [`navStatus`](#t-navstatus) · [`navChip`](#t-navchip)
 - **Sections (cockpit tiles):** [`section`](#t-section) · [`tile`](#t-tile) · [`quick`](#t-quick) · [`tileOverlay`](#t-tileoverlay)
 - **Overview page:** [`overview`](#t-overview) · [`ovSignals`](#t-ovsignals) · [`ovHeader`](#t-ovheader) · [`ovHeaderItem`](#t-ovheaderitem) · [`ovPill`](#t-ovpill) · [`ovSide`](#t-ovside) · [`ovSideCard`](#t-ovsidecard) · [`ovGrid`](#t-ovgrid) · [`ovWeather`](#t-ovweather) · [`ovStatus`](#t-ovstatus) · [`ovRow`](#t-ovrow) · [`ovAppl`](#t-ovappl) · [`ovPageDock`](#t-ovpagedock) · [`ovDock`](#t-ovdock) · [`overviewTile`](#t-overviewtile) · [`ovChip`](#t-ovchip)
 - **Heating controller:** [`heating`](#t-heating) · [`hcRoom`](#t-hcroom) · [`hcTariff`](#t-hctariff) · [`hcSupply`](#t-hcsupply) · [`hcLog`](#t-hclog) · [`hcEnt`](#t-hcent) · [`hcStrategy`](#t-hcstrategy) · [`hcBlocked`](#t-hcblocked) · [`hcStratRoom`](#t-hcstratroom)
@@ -951,6 +951,7 @@ Guide: [CONFIGURATION.md](CONFIGURATION.md#multi-room-one-card--whole-home).
 | `dim_inactive` | boolean |  |  |
 | `chips` | list of [`navChip`](#t-navchip) |  |  |
 | `cards` | list of [`companion`](#t-companion) |  |  |
+| `status` | boolean **or** [`navStatus`](#t-navstatus) |  | since 8.6.0 |
 | `mini` | [`navMini`](#t-navmini) |  |  |
 | `auto_breakpoint` | any |  | v3 — migrated on load |
 
@@ -965,6 +966,16 @@ Guide: [CONFIGURATION.md](CONFIGURATION.md#thumbnail-rows-and-the-strip-cards-v6
 | `width_ref` | number |  |  |
 | `templates` | boolean |  |  |
 | `camera_refresh` | number |  |  |
+
+<a id="t-navstatus"></a>
+
+### `nav.status` — the state of the home in the strip (8.6.0) — `navStatus`
+
+Guide: [CONFIGURATION.md](CONFIGURATION.md#the-state-of-the-home-in-the-strip).
+
+| Key | Type | Default | Notes |
+|---|---|---|---|
+| `main` | string | `"tariff"` | since 8.6.0 |
 
 <a id="t-navchip"></a>
 

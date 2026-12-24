@@ -10,13 +10,13 @@ const ROC_OV2_STR={
     wat_h:'Water {t}, heating',wat_t:'To {g}',wat:'Hot water {t}',wat_g:'Target {t}',ready:'ready at {t}',low:'Low tariff',high:'High tariff',until:'Until {t}',
     ap_0:'The appliances rest',ap_1:'{a} is running',ap_n:'{n} appliances are running',left:'{t} left',min:'{m} min',hm:'{h} h {m} min',hh:'{h} h',
     va_0:'The vacuums are docked',va_1:'{v} is cleaning',va_n:'{n} vacuums are cleaning',va_e:'A vacuum needs help',va_tap:'Pick rooms',
-    ba_1:'Low battery {p}',ba_n:'Low batteries: {n}',up_1:'An update is ready',up_n:'Updates ready: {n}',more:'+{n}'},
+    ba_1:'Low battery {p}',ba_n:'Low batteries: {n}',up_1:'An update is ready',up_n:'Updates ready: {n}',more:'+{n}',ns:'The home now'},
   cs:{feels:'pocitově {t}',wind:'vítr {w}',today:'Dnes',to:'{a} až {b}°',
     target:'cíl {t}',heat_1:'Topí {r}',heat_n:'Topí {n} místnosti',heat_n5:'Topí {n} místností',heat_0:'Topení odpočívá',heat_ok:'Všude je dost teplo',heat_p:'Topení má pauzu',since:'od {t}',
     wat_h:'Voda {t}, ohřívá se',wat_t:'Na {g}',wat:'Teplá voda {t}',wat_g:'Cíl {t}',ready:'hotovo v {t}',low:'Nízký tarif',high:'Vysoký tarif',until:'Do {t}',
     ap_0:'Spotřebiče stojí',ap_1:'{a} běží',ap_n:'Běží {n} spotřebiče',ap_n5:'Běží {n} spotřebičů',left:'Zbývá {t}',min:'{m} min',hm:'{h} h {m} min',hh:'{h} h',
     va_0:'Vysavače v doku',va_1:'{v} uklízí',va_n:'Uklízí {n} vysavače',va_n5:'Uklízí {n} vysavačů',va_e:'Vysavač potřebuje pomoc',va_tap:'Vybrat místnosti',
-    ba_1:'Slabá baterie {p}',ba_n:'Slabé baterie: {n}',up_1:'Je tu aktualizace',up_n:'Aktualizace: {n}',more:'+{n}'}
+    ba_1:'Slabá baterie {p}',ba_n:'Slabé baterie: {n}',up_1:'Je tu aktualizace',up_n:'Aktualizace: {n}',more:'+{n}',ns:'Stav domácnosti'}
 };
 const ROC_WX_NAME={
   en:{'clear-night':'Clear',cloudy:'Cloudy',fog:'Fog',hail:'Hail',lightning:'Thunder','lightning-rainy':'Thunderstorm',partlycloudy:'Partly cloudy',pouring:'Pouring',rainy:'Rain',snowy:'Snow','snowy-rainy':'Sleet',sunny:'Sunny',windy:'Windy','windy-variant':'Windy',exceptional:'Exceptional'},
@@ -285,27 +285,41 @@ function rocOvStatusIds(card,ov){
   });
   return out;
 }
+// what every row reads for one pass
+function rocOvStX(card){
+  const hass=card._hass,cAll=card._config,house=rocHgHouse(card),def=rocFpCfgAny(cAll,-1);
+  return{hass:hass,cAll:cAll,lang:rocHcLang(hass),now:Date.now(),def:def,house:house,fault:rocHgNow(card,house),avs:rocAvSensors(card,def)};
+}
+// a row as it is shown now, or null: nothing to say, or hidden (`alert`: the heater's alert is on the page above it)
+function rocOvStModel(card,v,X,alert){
+  let m=null;try{m=rocOvRow(v.r,X);}catch(e){console.warn('[room-overlay-card] status row:',e);}
+  if(!m)return null;
+  if(v.r.name&&!rocTmpl(v.r.name))m.title=v.r.name;
+  if(v.r.text!=null&&!rocTmpl(v.r.text))m.text=String(v.r.text);
+  if(v.tn!=null)m.title=v.tn;if(v.tt!=null)m.text=v.tt;
+  return(!v.r.visible||evalCond(v.r.visible,X.hass.states))&&(v.r.show!=='active'||m.active)&&m.title!==''&&!(X.fault&&v.r.type==='heating'&&alert)?m:null;
+}
+function rocOvStFill(v,m){
+  if(v.r.tap_action===undefined){for(const k in v.tap)delete v.tap[k];Object.assign(v.tap,m.tap||{action:'none'});}
+  const k=[m.title,m.text,m.color].join('\u0001');if(k===v.key)return;v.key=k;
+  v.b.textContent=m.title==null?'':m.title;v.s.textContent=m.text==null?'':m.text;
+  if(v.ic)v.ic.style.color=v.r.color||m.color||'var(--roc-text-2-c)';
+}
 function rocOvStatusPaint(card){
   const V=card._ovSt;if(!V||!card._hass)return;
-  const hass=card._hass,cAll=card._config,lang=rocHcLang(hass),def=rocFpCfgAny(cAll,-1),house=rocHgHouse(card);
-  const X={hass:hass,cAll:cAll,lang:lang,now:Date.now(),def:def,house:house,fault:rocHgNow(card,house),avs:rocAvSensors(card,def)};
-  let first=true,moved=false;
+  const X=rocOvStX(card);let first=true,moved=false;
   V.forEach(function(v){
-    let m=null;try{m=rocOvRow(v.r,X);}catch(e){console.warn('[room-overlay-card] status row:',e);}
-    if(m&&v.r.name&&!rocTmpl(v.r.name))m.title=v.r.name;
-    if(m&&v.r.text!=null&&!rocTmpl(v.r.text))m.text=String(v.r.text);
-    if(m&&v.tn!=null)m.title=v.tn;if(m&&v.tt!=null)m.text=v.tt;
-    const vis=!!m&&(!v.r.visible||evalCond(v.r.visible,hass.states))&&(v.r.show!=='active'||m.active)&&m.title!==''
-      &&!(X.fault&&v.r.type==='heating'&&card._ovWx); // the alert above says it already
+    const m=rocOvStModel(card,v,X,!!card._ovWx),vis=!!m;
     if(v.want!==vis||(vis&&v.active!==m.active)){v.want=vis;v.active=vis&&m.active;v.el.hidden=!vis;moved=true;}
     if(!vis){if(v.key!==null){v.key=null;v.el.classList.remove('first');v.b.textContent='';v.s.textContent='';if(v.ic)v.ic.style.color='var(--roc-text-2-c)';}return;}
     v.el.classList.toggle('first',first);first=false;
-    if(v.r.tap_action===undefined){for(const k in v.tap)delete v.tap[k];Object.assign(v.tap,m.tap||{action:'none'});}
-    const k=[m.title,m.text,m.color].join('\u0001');if(k===v.key)return;v.key=k;
-    v.b.textContent=m.title==null?'':m.title;v.s.textContent=m.text==null?'':m.text;
-    if(v.ic)v.ic.style.color=v.r.color||m.color||'var(--roc-text-2-c)';
+    rocOvStFill(v,m);
   });
   if(moved&&card._profile==='portrait')rocOvLayout(card);
+}
+// the attributes a row (or the weather) reads, beside the state
+function rocOvStAttrs(id){
+  return id.indexOf('climate.')===0?['hvac_action','current_temperature','temperature','specific_states']:(id.indexOf('weather.')===0?['temperature','apparent_temperature','wind_speed','cloud_coverage']:(id.indexOf('water_heater.')===0?['current_temperature','temperature','hvac_action']:(id.indexOf('_map')>0?['in_cleaning','vacuum_room_name','vacuum_error','dock_status']:[])));
 }
 function rocOvWxPaint(card){
   const w=card._ovWx;if(!w||!card._hass)return;

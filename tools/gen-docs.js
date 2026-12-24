@@ -70,6 +70,7 @@ const CHAPTERS=[
   ['Navigation',[
     ['nav','`nav:` — the room strip',CFG+'#multi-room-one-card--whole-home'],
     ['navMini','`nav.mini`',CFG+'#thumbnail-rows-and-the-strip-cards-v6250'],
+    ['navStatus','`nav.status` — the state of the home in the strip (8.6.0)',CFG+'#the-state-of-the-home-in-the-strip'],
     ['navChip','A nav chip (`chips:` item)',CFG+'#multi-room-one-card--whole-home'],
   ]],
   ['Sections (cockpit tiles)',[

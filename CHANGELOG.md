@@ -1,5 +1,20 @@
 # Changelog
 
+## [8.6.0] - 2026-12-24
+
+Release notes: [`RELEASE_NOTES_v8.6.0.md`](docs/releases/RELEASE_NOTES_v8.6.0.md). Without the new keys two things
+look different: the overview's thumbnail when the overview has `weather`, and a floor plan page that has a `base_image`.
+
+### Added
+- **The state of the home in the room strip:** `nav.status`. One tile at the end of the strip with the main row
+  of the overview's status (the tariff by default, `main` picks another) and the number of other rows that have
+  something to say. A wide strip shows some of them as well. A tap opens a side panel with all of them, each with
+  its own tap and hold. A heater that is called and does not heat comes first.
+- **The overview's thumbnail is a sky** with the temperature outside, from `overview.weather`.
+- **A floor plan page can have a picture:** `base_image`, `overlays`, `glows`… on its room are its thumbnail in the
+  strip, and its tile on the overview when `overview.grid.rooms` names it. The page still draws the plan.
+- **Studio:** *State of the home* in the navigation's form, the picture in the floor plan page's form.
+
 ## [8.5.2] - 2026-12-24
 
 Release notes: [`RELEASE_NOTES_v8.5.2.md`](docs/releases/RELEASE_NOTES_v8.5.2.md). No configuration change.

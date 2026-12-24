@@ -81,3 +81,20 @@ test('the launchers with their names stay in one row, in even rows when they do 
   await page.setViewportSize({width:412,height:840});await page.waitForTimeout(600);
   r=await dock(412,840,5,'bottom');expect(r).toMatchObject({rows:[5],out:false,cut:false});
 });
+
+test('the state of the home in the strip: more of it where there is room, the free cell on a phone, the panel (8.6.0)',async({page})=>{
+  const err=await open(page,1842,960);
+  const go=(w,rows)=>page.evaluate(async rows=>{
+    const c=JSON.parse(JSON.stringify(C._config));c.nav={status:true,height:'75px',rows:{portrait:2}};c.layout={height:'fill',portrait:{rows:['auto','1fr'],place:{nav:{row:1},image:{row:2}}},landscape:{rows:['auto','1fr'],place:{nav:{row:1},image:{row:2}}}};
+    C.setConfig(c);C.hass=H();await sleep(200);if(C._roomIdx!==1)C._switchRoom(1,1,true);await sleep(900);
+    const e=C.shadowRoot.querySelector('[data-nav-status]'),r=e.getBoundingClientRect(),n=C.shadowRoot.querySelector('.roc-nav').getBoundingClientRect(),th=[...C.shadowRoot.querySelectorAll('.roc-thumb')].map(t=>t.getBoundingClientRect());
+    return{items:[...e.querySelectorAll('.it')].filter(x=>!x.hidden).length,n:e.querySelector('.n').textContent,title:e.querySelector('b').textContent,in:r.left>=n.left&&r.right<=n.right+1,free:!th.some(t=>t.left<r.right-1&&t.right>r.left+1&&t.top<r.bottom-1&&t.bottom>r.top+1),row:Math.round(r.top)===Math.round(th[th.length-1].top),sky:!!C.shadowRoot.querySelector('[data-nav-sky]')};
+  },rows);
+  let r=await go();expect(r).toMatchObject({items:3,n:'',title:'Nízký tarif',in:true,free:true,row:true,sky:true}); // the tariff, the heating, the washer
+  await page.setViewportSize({width:1500,height:800});await page.waitForTimeout(500);
+  r=await go();expect(r).toMatchObject({in:true,free:true,row:true});expect(r.items).toBeLessThan(3);expect(r.n).toBe('+'+(3-r.items));
+  await page.setViewportSize({width:412,height:840});await page.waitForTimeout(500);
+  r=await go();expect(r).toMatchObject({items:1,n:'+2',in:true,free:true,row:true}); // seven pages in two rows: the eighth cell
+  const p=await page.evaluate(async()=>{C.shadowRoot.querySelector('[data-nav-status]').click();await sleep(500);const e=C.shadowRoot.querySelector('[data-section-panel="__status"]'),b=e.getBoundingClientRect();return{open:e.classList.contains('open'),w:b.width,rows:[...e.querySelectorAll('.roc-ovs-r')].filter(x=>!x.hidden).length};});
+  expect(p).toEqual({open:true,w:412,rows:5});expect(err).toEqual([]);
+});

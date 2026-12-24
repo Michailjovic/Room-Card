@@ -19,10 +19,11 @@ function rocOvPV(v,prof,def){
   return v===undefined||v===null||v===''?def:v;
 }
 // Room indices shown in the grid: `grid.rooms` (ids, in that order) or every
-// room in config order. Overview and floor plan pages and overview_tile.hidden are never tiles.
+// room in config order. Overview pages and overview_tile.hidden are never tiles; a floor plan page only when
+// `grid.rooms` names it and it has a picture of its own (`base_image`, 8.6.0).
 function rocOvRooms(cAll,ov){
-  const rooms=(cAll&&cAll.rooms)||[];
-  const ok=function(i){const r=rooms[i];return!!r&&!r.overview&&!r.floorplan&&!(r.overview_tile&&r.overview_tile.hidden===true);};
+  const rooms=(cAll&&cAll.rooms)||[],named=!!(ov&&ov.grid&&Array.isArray(ov.grid.rooms));
+  const ok=function(i){const r=rooms[i];return!!r&&!r.overview&&(!r.floorplan||(named&&!!r.base_image))&&!(r.overview_tile&&r.overview_tile.hidden===true);};
   const g=(ov&&ov.grid)||{};
   const out=[];
   if(Array.isArray(g.rooms)){
@@ -98,7 +99,8 @@ function rocOvChipDefaultTap(id){
 function rocOvChips(cAll,ri,max){
   const r=(cAll.rooms||[])[ri];if(!r)return[];
   const t=r.overview_tile||{};
-  const mode=t.chips===undefined||t.chips===null||t.chips==='auto'?'auto':(Array.isArray(t.chips)?'custom':'none');
+  // a floor plan page (8.6.0): the players on its plan are not the room's own
+  const mode=t.chips===undefined&&r.floorplan?'none':t.chips===undefined||t.chips===null||t.chips==='auto'?'auto':(Array.isArray(t.chips)?'custom':'none');
   const out=[];
   if(mode==='custom'){
     t.chips.forEach(function(ch,k){

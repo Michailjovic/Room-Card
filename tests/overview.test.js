@@ -293,6 +293,34 @@ const sr=el=>el.shadowRoot;
     const c2=clone(c);c2.rooms[0].overview.grid.labels='over';const e2=w.document.createElement('room-overlay-card');e2.setConfig(c2);e2.hass=h;w.document.body.appendChild(e2);await sleep(40);
     t('labels: over — on the photo, no strip under it',!sr(e2).querySelector('.roc-ovt-bar')&&!!sr(e2).querySelector('.roc-ov-whole .roc-ovt-top .roc-ovt-name'));
     e2.remove();
+    // 8.6.0: the state of the home in the strip, the overview's sky and a floor plan with its own picture
+    {
+      const cs=clone(c);cs.nav={style:'thumbnails',status:{main:'hot_water'}};cs.rooms.push({id:'plan',name:'Plan',floorplan:{rooms:[]},base_image:'/plan.png',overlays:[{id:'o',image:'/warm.png'}]});
+      const ri=cs.rooms.findIndex(r=>!r.overview),mkS=(cf,st)=>{const x=w.document.createElement('room-overlay-card');x.setConfig(clone(cf));x._roomIdx=ri;x.hass=st||h;w.document.body.appendChild(x);return x;};
+      const s1=mkS(cs);await sleep(60);
+      const T=()=>sr(s1).querySelector('[data-nav-status]'),say=()=>[T().querySelector('b').textContent,T().querySelector('.s span').textContent,T().querySelector('.n').textContent,T().querySelector('.n').classList.contains('bad')].join('|');
+      t('nav.status: the main row and how many others have something to say (a low battery in red)',say()==='Teplá voda 48°|Cíl 53°|+2|true',say());
+      T().dispatchEvent(new w.MouseEvent('click',{bubbles:true}));await sleep(30);
+      const P=()=>sr(s1).querySelector('[data-section-panel="__status"]'),pr=()=>[...P().querySelectorAll('.roc-ovs-r')].filter(x=>!x.hidden).map(x=>x.querySelector('b').textContent).join(';');
+      t('…a tap opens the panel with every row of the overview',P().classList.contains('open')&&pr()==='Teplá voda 48°;Slabá baterie 12 %;Svoz',pr());
+      t('…what the rows read is watched from any room, in the cheap set',['water_heater.w','sensor.b1','sensor.p','weather.home'].every(x=>(s1._navEntities||[]).concat(s1._relevantEntities).indexOf(x)>=0));
+      s1.hass=h3;await sleep(60);
+      t('…both follow the states; nothing more to say: no number',say()==='Teplá voda 48°|Cíl 53°||false'&&pr()==='Teplá voda 48°',say()+' / '+pr());
+      let m2='';s1.addEventListener('hass-more-info',ev=>{m2=ev.detail.entityId;});P().querySelector('[data-nvs="0"]').dispatchEvent(new w.MouseEvent('click',{bubbles:true}));await sleep(20);
+      t('…a row there does what it does on the overview',m2==='water_heater.w');
+      const tile=T();s1._switchRoom(cs.rooms.findIndex((r,i)=>i>ri&&!r.overview&&!r.floorplan),1,true);await sleep(900);
+      t('…another room: the panel closes, the strip and its tile stay and still work',s1._sectionOpen===null&&T()===tile&&(T().dispatchEvent(new w.MouseEvent('click',{bubbles:true})),s1._sectionOpen==='__status'),String(s1._sectionOpen)+(T()===tile));
+      const th=i=>sr(s1).querySelector('[data-thumb="'+i+'"]'),pi=cs.rooms.length-1,oi=cs.rooms.findIndex(r=>r.overview);
+      t('the overview\'s thumbnail is its weather',!!th(oi).querySelector('room-weather-window')&&th(oi).querySelector('[data-nav-skyt]').textContent==='4,6°');
+      t('a floor plan with a picture of its own is a thumbnail like a room, a live mini without the plan',!th(pi).classList.contains('roc-thumb-ov')&&g('rocBuildMiniConfig')(cs,pi).rooms[pi].floorplan===undefined&&!!g('rocBuildMiniConfig')(cs,ri).rooms[pi].floorplan);
+      const names=g('rocOvRooms');
+      t('…and an overview tile only when grid.rooms names it',names(cs,{}).indexOf(pi)<0&&names(cs,{grid:{rooms:['plan']}}).join()===String(pi)&&names({rooms:[{id:'p',floorplan:{}}]},{grid:{rooms:['p']}}).length===0);
+      t('…without buttons made up from what is on the plan',g('rocOvChips')({rooms:[{id:'p',base_image:'/p.png',floorplan:{rooms:[{room:'a',media_player:'media_player.tv'}]}}]},0,4).length===0);
+      s1.remove();
+      const cn=clone(cs);cn.nav={style:'thumbnails'};const s2=mkS(cn);await sleep(30);
+      t('without nav.status the strip has no tile and the card no panel',!sr(s2).querySelector('[data-nav-status]')&&!sr(s2).querySelector('[data-section-panel="__status"]')&&g('rocNsCfg')({nav:{status:true},rooms:[{id:'a'}]})===null);
+      s2.remove();
+    }
     const e3=mk(clone(BASE));await sleep(30);
     t('a config without the new keys renders the page as before',!sr(e3).querySelector('.roc-ov-whole')&&!sr(e3).querySelector('[data-ov-wx]')&&!sr(e3).querySelector('.roc-ovt-bar')&&!e3._ovSt);
     e3.remove();

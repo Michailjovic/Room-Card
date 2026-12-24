@@ -604,7 +604,7 @@ const RS_CARD_PARTS={
 const RS_SUBS={
   nav:{owner:'card',key:'nav',schema:'nav',icon:'mdi:dots-horizontal-circle-outline',title:'nav_form',fn:'nav',groups:[
     ['main',['style','position','live','height','width','mobile_height','rows','cards_position']],['behaviour',['wheel','follow_button','dim_inactive']],
-    ['nav_chips',['chips']],['nav_cards',['cards']],['nav_mini',['mini']]]},
+    ['nav_chips',['chips']],['nav_status',['status']],['nav_cards',['cards']],['nav_mini',['mini']]]},
   heating:{owner:'card',key:'heating',schema:'heating',icon:'mdi:radiator',title:'hc_form',fn:'heat',groups:[
     ['hc_rooms',['rooms']],['hc_quick',['quick','step','range','durations','evening','morning']],['hc_simple',['simple','normal','guard','away']],
     ['hc_house',['central_mode','water_heater','boiler','heater_alert','tariff','supply']],['hc_admin',['admin','failure_detection','log']],['hc_strategy',['strategy']]]},
@@ -634,7 +634,7 @@ const RS_GROUP_ICON={main:'mdi:information-outline',shows:'mdi:link-variant',loo
   actions:'mdi:gesture-tap',visibility:'mdi:eye-outline',links:'mdi:connection',calib:'mdi:wrench-outline',advanced:'mdi:code-braces',photo:'mdi:image-outline',
   image:'mdi:weather-partly-cloudy',room_tap:'mdi:gesture-tap',cards:'mdi:view-agenda-outline',strip:'mdi:view-carousel-outline',overview:'mdi:view-dashboard-outline',
   layout:'mdi:view-quilt-outline',frame:'mdi:crop-landscape',presence:'mdi:walk',shared_actions:'mdi:share-variant-outline',idle:'mdi:timer-refresh-outline',feedback:'mdi:vibrate',image_fx:'mdi:image-filter-hdr',ha:'mdi:code-braces',
-  behaviour:'mdi:cog-outline',nav_chips:'mdi:label-outline',nav_cards:'mdi:card-bulleted-outline',nav_mini:'mdi:image-outline',
+  behaviour:'mdi:cog-outline',nav_chips:'mdi:label-outline',nav_status:'mdi:home-heart',nav_cards:'mdi:card-bulleted-outline',nav_mini:'mdi:image-outline',
   ov_grid:'mdi:view-grid-outline',ov_status:'mdi:format-list-bulleted',ov_header:'mdi:page-layout-header',ov_sides:'mdi:page-layout-sidebar-left',ov_dock:'mdi:dock-bottom',ov_look:'mdi:palette-outline',
   hc_rooms:'mdi:door',hc_quick:'mdi:thermometer',hc_simple:'mdi:gesture-tap-button',hc_house:'mdi:home-thermometer-outline',hc_admin:'mdi:shield-account-outline',hc_strategy:'mdi:compass-outline',
   lc_lights:'mdi:lightbulb-outline',lc_lux:'mdi:brightness-6',panel:'mdi:dock-window',content:'mdi:view-grid-outline',floorplan:'mdi:floor-plan',room_nav:'mdi:view-carousel-outline',
@@ -677,7 +677,7 @@ function rsFormSpec(ctx,target){
   if(target.kind==='room'&&item.floorplan&&!item.overview){
     // v6.47.0: a floor plan page — its own settings; the plan's rooms and doors are edited on the canvas
     return{keys:Object.assign({},S.room.keys,{floorplan:{t:'bool|obj:fpPage'}}),title:String(item.name||item.id||''),icon:'mdi:floor-plan',type:ctx.t('fp_page'),rest:'room',fn:'nav',
-      crumb:[ctx.t('ol_pages')],desc:ctx.t('d_fppage'),groups:[['main',['id','name','icon']],['floorplan',['floorplan']],['room_nav',['nav_hidden']]]};
+      crumb:[ctx.t('ol_pages')],desc:ctx.t('d_fppage'),groups:[['main',['id','name','icon']],['floorplan',['floorplan']],['room_nav',['nav_hidden','base_image']]]};
   }
   if(target.kind==='fproom'){
     const lk=(ctx.work.rooms||[]).find(function(r){return r&&item.room!=null&&String(r.id)===String(item.room);});

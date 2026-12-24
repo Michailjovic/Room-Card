@@ -68,6 +68,8 @@ function rocBuildMiniConfig(cAll,ri){
   // camera_refresh — clamp >= 30s for a persistent mini (room-scoped key;
   // resolved the same way _startCamera already falls back top-level -> 10).
   const _room=Array.isArray(gcfg.rooms)?gcfg.rooms[ri]:null;
+  // 8.6.0: a floor plan page with a picture of its own (base_image, overlays…) shows that picture
+  if(_room&&_room.floorplan&&!_room.overview&&_room.base_image)delete _room.floorplan;
   if(_room&&_room.base_camera)_room.camera_refresh=Math.max(30,Number(_room.camera_refresh??gcfg.camera_refresh??10)||10);
   return gcfg;
 }
