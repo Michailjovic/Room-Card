@@ -244,6 +244,60 @@ const sr=el=>el.shadowRoot;
     e.remove();
   }
 
+  // ---- 12. 8.4.0: whole photos, the weather, the status rows, launchers with names ----------------
+  {
+    const g=n=>w.eval(n),J=g('rocOvJustify');
+    const ars=[2.12,1.88,1.88,2.12,2.36,1.78],a=J(ars,730,720,14,52,0,true);
+    const okAr=j=>j.rows.every(r=>r.tiles.every(q=>Math.abs(q.w/r.h-ars[q.i])<1e-6));
+    t('8.4.0: whole photos — every tile has its photo\'s ratio, the page fits the height, rows are equally wide',a.cols===2&&okAr(a)&&a.h<=720.001&&a.rows.every(r=>Math.abs(r.tiles.reduce((s,q)=>s+q.w,0)+14-a.w)<1e-6));
+    const b=J(ars,900,720,14,0,2,true),b2=J(ars,900,720,14,52,2,true);
+    t('…without a label strip the photos are bigger; a wide low page gets more tiles a row',b.rows[0].h>b2.rows[0].h&&J(ars,1300,500,14,52,0,true).cols===3);
+    const c5=J(ars.slice(0,5),700,2000,14,52,2,true);
+    t('…an unfinished last row keeps the size of the others',c5.rows.length===3&&c5.rows[2].tiles.length===1&&c5.rows[2].h<=c5.rows[0].h*1.05);
+    t('…a phone page is as high as it needs (width decides)',J(ars,390,300,8,76,2,false).h>300&&J([],1,1,1,1,0,true)===null);
+    const L=g('rocO2Left');
+    t('time left: a finish timestamp, h:mm:ss, hours, seconds; nothing for unknown',Math.round(L({state:'2026-01-01T10:30:00Z'},Date.parse('2026-01-01T10:00:00Z')))===30&&L({state:'1:05:00'})===65&&L({state:'0.75',attributes:{unit_of_measurement:'h'}})===45&&L({state:'90',attributes:{unit_of_measurement:'s'}})===1.5&&isNaN(L({state:'unknown'}))&&isNaN(L(undefined)));
+    const S={'water_heater.w':{state:'eco',attributes:{current_temperature:47.6,temperature:53}},'binary_sensor.h':{state:'on',attributes:{}},'sensor.r':{state:'2026-01-01T05:08:00Z',attributes:{}},'switch.hdo':{state:'on',attributes:{}},
+      'sensor.wm':{state:'run',attributes:{}},'sensor.wl':{state:'0.75',attributes:{unit_of_measurement:'h'}},'sensor.dw':{state:'ready',attributes:{}},
+      'vacuum.a':{state:'docked',attributes:{friendly_name:'Robo'}},'sensor.b1':{state:'12',attributes:{device_class:'battery',friendly_name:'Door Battery'}},'sensor.b2':{state:'90',attributes:{device_class:'battery'}},'sensor.b3':{state:'5',attributes:{device_class:'battery'}},
+      'update.x':{state:'on',attributes:{title:'Core'}},'sensor.p':{state:'Zítra papír',attributes:{friendly_name:'Papír'}}};
+    const X=(lang,h)=>({hass:{states:S,language:lang},cAll:{rooms:[]},lang:lang,now:Date.now(),def:null,house:Object.assign({water:'water_heater.w',tariff:{entity:'switch.hdo',high:'off'}},h),fault:null,avs:[]}),R=(r,l)=>g('rocOvRow')(r,X(l||'cs'));
+    const hw=R({type:'hot_water',active_entity:'binary_sensor.h',ready:'sensor.r'});
+    t('status rows: hot water found by the house, heating by its own sensor, with the target and the time',hw.title==='Voda 48°, ohřívá se'&&/^Na 53°, hotovo v /.test(hw.text)&&hw.active&&hw.tap.entity==='water_heater.w'&&R({type:'hot_water'}).title==='Teplá voda 48°');
+    t('…tariff; an entity that is missing says nothing',R({type:'tariff'}).title==='Nízký tarif'&&!R({type:'tariff'}).active&&R({type:'hot_water',entity:'water_heater.no'})===null&&R({type:'entity',entity:'sensor.no'})===null);
+    const ap=[{entity:'sensor.wm',name:'Pračka',active_state:'run',remaining:'sensor.wl'},{entity:'sensor.dw',name:'Myčka',active_state:'run'}];
+    t('…appliances: who runs and how long still; at rest by name',R({type:'appliances',entities:ap}).title==='Pračka běží'&&R({type:'appliances',entities:ap}).text==='Zbývá 45 min'&&R({type:'appliances',entities:[ap[1]]}).title==='Spotřebiče stojí'&&R({type:'appliances',entities:[ap[1]]}).text==='Myčka');
+    t('…vacuums at rest; low batteries without the left-out ones; updates',R({type:'vacuums',entities:['vacuum.a']}).title==='Vysavače v doku'&&R({type:'battery',exclude:['sensor.b3']}).title==='Slabá baterie 12 %'&&R({type:'battery',exclude:['sensor.b3']}).text==='Door'&&R({type:'battery',below:3})===null&&R({type:'updates'}).text==='Core'&&R({type:'updates',exclude:['update.x']})===null);
+    t('…and in English, with plurals in Czech',R({type:'appliances',entities:ap},'en').title==='Pračka is running'&&g('rocO2T')('cs','ap_n',{n:2})==='Běží 2 spotřebiče'&&g('rocO2T')('cs','ap_n',{n:5})==='Běží 5 spotřebičů');
+
+    const c=clone(BASE);c.language='cs';
+    c.rooms[0].overview={transition:'none',weather:{entity:'weather.home'},grid:{photo:'whole'},dock:{place:'side',labels:true},
+      status:{rows:[{type:'hot_water',entity:'water_heater.w'},{type:'battery',exclude:['sensor.b3']},{entity:'sensor.p',icon:'mdi:trash-can',name:'Svoz',visible:{entity:'sensor.p',state:'Zítra papír'}}]}};
+    const h=hass();Object.assign(h.states,JSON.parse(JSON.stringify(S)),{'weather.home':{state:'rainy',attributes:{temperature:4.6,apparent_temperature:0.2,wind_speed:23,wind_speed_unit:'km/h'}}});
+    let fcCb=null;const conn=h.connection;h.connection=Object.assign({},conn,{subscribeMessage(cb,m){if(m.type==='weather/subscribe_forecast'){fcCb=cb;fcCb.m=m;}return conn&&conn.subscribeMessage?conn.subscribeMessage(cb,m):Promise.resolve(()=>{});}});
+    const e=w.document.createElement('room-overlay-card');e.setConfig(clone(c));e.hass=h;w.document.body.appendChild(e);await sleep(60);
+    const R0=sr(e),root=R0.querySelector('[data-ov-root]'),rows=()=>[...R0.querySelectorAll('.roc-ovs-r')].filter(x=>!x.hidden).map(x=>x.querySelector('b').textContent+'|'+x.querySelector('.s span').textContent);
+    t('the page: the weather, the rows and the dock share the left column; the labels are under the photos',!!root.querySelector('.roc-ov-left [data-ov-wx]')&&!!root.querySelector('.roc-ov-left [data-ov-st]')&&!!root.querySelector('.roc-ov-left .roc-ov-dock.lab .lb')&&root.querySelectorAll('.roc-ov-dock').length===1&&!!root.querySelector('.roc-ov-under .roc-ovt-bar .roc-ovt-name'));
+    t('…in the card\'s language, not Home Assistant\'s',R0.querySelector('[data-wx-t]').textContent==='4,6°'&&/Déšť, pocitově 0°/.test(R0.querySelector('[data-wx-s]').textContent)&&/vítr 23 km\/h/.test(R0.querySelector('[data-wx-s]').textContent));
+    t('…the rows that have something to say',rows().join(';')==='Teplá voda 48°|Cíl 53°;Slabá baterie 12 %|Door;Svoz|Zítra papír');
+    t('…every row\'s entities drive full updates',['water_heater.w','sensor.b1','weather.home','sensor.p'].every(x=>e._relevantEntities.indexOf(x)>=0));
+    fcCb({forecast:[{datetime:new Date().toISOString(),temperature:8,templow:5},{datetime:new Date(Date.now()+864e5).toISOString(),temperature:7,templow:3}]});
+    t('…the forecast is one subscription; today first',fcCb.m.forecast_type==='daily'&&/^Dnes8° 5°/.test(R0.querySelector('[data-wx-f]').textContent));
+    const h3=Object.assign({},h,{states:Object.assign({},h.states,{'sensor.b1':{state:'80',attributes:{device_class:'battery'}},'sensor.p':{state:'Papír za 5 dní',attributes:{}}})});e.hass=h3;await sleep(60);
+    t('…a row goes when it has nothing to say or its condition fails',rows().join(';')==='Teplá voda 48°|Cíl 53°');
+    let mi='';e.addEventListener('hass-more-info',ev=>{mi=ev.detail.entityId;});
+    R0.querySelector('[data-ovs="0"]').dispatchEvent(new w.MouseEvent('click',{bubbles:true}));await sleep(20);
+    const mi1=mi;R0.querySelector('[data-ov-wx]').dispatchEvent(new w.MouseEvent('click',{bubbles:true}));await sleep(20);
+    t('…a tap opens what the row is about, on the weather its entity',mi1==='water_heater.w'&&mi==='weather.home');
+    e.remove();
+    const c2=clone(c);c2.rooms[0].overview.grid.labels='over';const e2=w.document.createElement('room-overlay-card');e2.setConfig(c2);e2.hass=h;w.document.body.appendChild(e2);await sleep(40);
+    t('labels: over — on the photo, no strip under it',!sr(e2).querySelector('.roc-ovt-bar')&&!!sr(e2).querySelector('.roc-ov-whole .roc-ovt-top .roc-ovt-name'));
+    e2.remove();
+    const e3=mk(clone(BASE));await sleep(30);
+    t('a config without the new keys renders the page as before',!sr(e3).querySelector('.roc-ov-whole')&&!sr(e3).querySelector('[data-ov-wx]')&&!sr(e3).querySelector('.roc-ovt-bar')&&!e3._ovSt);
+    e3.remove();
+  }
+
   console.log(fails?('FAILURES: '+fails):'ALL OVERVIEW TESTS PASSED');
   process.exit(fails?1:0);
 })();

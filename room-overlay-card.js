@@ -5,7 +5,7 @@
  * GENERATED FILE — assembled from src/ by `npm run assemble` (tools/assemble.js).
  * Edit the parts under src/ and re-assemble; CI fails when this file is out of date.
  */
-const ROC_VERSION='8.3.0';
+const ROC_VERSION='8.4.0';
 // 8.0.0: the user's time format from Home Assistant's profile (12 / 24 hours, else the language's);
 // set from every card's hass, read by the panels' clock times (rocTO)
 let ROC_TIME_FMT='';
@@ -1518,6 +1518,360 @@ const ROC_SIG_CSS='.roc-ovt.roc-ovt-here::after{content:"";position:absolute;ins
   +'.roc-ovt-sig:empty{display:none;}'
   +'.roc-sig-b{display:inline-flex;align-items:center;gap:2px;height:24px;min-width:24px;justify-content:center;padding:0 6px;box-sizing:border-box;border-radius:12px;background:var(--roc-chip-bg-c);color:var(--roc-text-c);font-size:11px;font-weight:700;--mdc-icon-size:15px;}'
   +'.roc-sig-att{background:var(--roc-active-c);color:#1a1206;}.roc-sig-vac{background:#03a9f4;color:#fff;}.roc-sig-here{background:#7ee0b5;color:#06281a;}';
+// ----- Overview: whole photos, the weather and the home's state in words (v8.4.0) ----------------
+// Three opt-in parts of the overview page; a config without them renders as before:
+//   grid.photo: whole — no photo is cropped: the tiles of a row share one height and each is as wide as its
+//     photo needs; the column beside them takes what is left. grid.labels: under | over the photo.
+//   weather — the card's own sky (room-weather-window) with the temperature, the wind and the next days.
+//   status — rows that say how the home is doing; a row can be there only while it has something to say.
+const ROC_OV2_STR={
+  en:{feels:'feels like {t}',wind:'wind {w}',today:'Today',to:'{a} to {b}°',
+    target:'target {t}',heat_1:'{r} is heating',heat_n:'{n} rooms are heating',heat_0:'The heating rests',heat_ok:'Every room is warm enough',heat_p:'The heating is paused',since:'since {t}',
+    wat_h:'Water {t}, heating',wat_t:'To {g}',wat:'Hot water {t}',wat_g:'Target {t}',ready:'ready at {t}',low:'Low tariff',high:'High tariff',until:'Until {t}',
+    ap_0:'The appliances rest',ap_1:'{a} is running',ap_n:'{n} appliances are running',left:'{t} left',min:'{m} min',hm:'{h} h {m} min',hh:'{h} h',
+    va_0:'The vacuums are docked',va_1:'{v} is cleaning',va_n:'{n} vacuums are cleaning',va_e:'A vacuum needs help',va_tap:'Pick rooms',
+    ba_1:'Low battery {p}',ba_n:'Low batteries: {n}',up_1:'An update is ready',up_n:'Updates ready: {n}',more:'+{n}'},
+  cs:{feels:'pocitově {t}',wind:'vítr {w}',today:'Dnes',to:'{a} až {b}°',
+    target:'cíl {t}',heat_1:'Topí {r}',heat_n:'Topí {n} místnosti',heat_n5:'Topí {n} místností',heat_0:'Topení odpočívá',heat_ok:'Všude je dost teplo',heat_p:'Topení má pauzu',since:'od {t}',
+    wat_h:'Voda {t}, ohřívá se',wat_t:'Na {g}',wat:'Teplá voda {t}',wat_g:'Cíl {t}',ready:'hotovo v {t}',low:'Nízký tarif',high:'Vysoký tarif',until:'Do {t}',
+    ap_0:'Spotřebiče stojí',ap_1:'{a} běží',ap_n:'Běží {n} spotřebiče',ap_n5:'Běží {n} spotřebičů',left:'Zbývá {t}',min:'{m} min',hm:'{h} h {m} min',hh:'{h} h',
+    va_0:'Vysavače v doku',va_1:'{v} uklízí',va_n:'Uklízí {n} vysavače',va_n5:'Uklízí {n} vysavačů',va_e:'Vysavač potřebuje pomoc',va_tap:'Vybrat místnosti',
+    ba_1:'Slabá baterie {p}',ba_n:'Slabé baterie: {n}',up_1:'Je tu aktualizace',up_n:'Aktualizace: {n}',more:'+{n}'}
+};
+const ROC_WX_NAME={
+  en:{'clear-night':'Clear',cloudy:'Cloudy',fog:'Fog',hail:'Hail',lightning:'Thunder','lightning-rainy':'Thunderstorm',partlycloudy:'Partly cloudy',pouring:'Pouring',rainy:'Rain',snowy:'Snow','snowy-rainy':'Sleet',sunny:'Sunny',windy:'Windy','windy-variant':'Windy',exceptional:'Exceptional'},
+  cs:{'clear-night':'Jasno',cloudy:'Zataženo',fog:'Mlha',hail:'Kroupy',lightning:'Bouřka','lightning-rainy':'Bouřka s deštěm',partlycloudy:'Polojasno',pouring:'Liják',rainy:'Déšť',snowy:'Sněžení','snowy-rainy':'Déšť se sněhem',sunny:'Slunečno',windy:'Větrno','windy-variant':'Větrno',exceptional:'Výjimečné počasí'}};
+function rocO2T(lang,k,v){const t=ROC_OV2_STR[lang]||ROC_OV2_STR.en;if(v&&v.n>4&&t[k+'5'])k+='5';let s=t[k]!=null?t[k]:(ROC_OV2_STR.en[k]!=null?ROC_OV2_STR.en[k]:k);if(v)for(const x in v)s=s.split('{'+x+'}').join(v[x]);return s;}
+function rocO2Time(lang,v){const d=v instanceof Date?v:new Date(v);return isNaN(d)?'':d.toLocaleTimeString(lang,rocTO({hour:'numeric',minute:'2-digit'}));}
+function rocO2Deg(lang,v,d){return isFinite(v)?rocHcFmt(lang,v,d==null?1:d)+'°':'—';}
+// minutes → "20 min", "1 h", "1 h 20 min"
+function rocO2Dur(lang,m){m=Math.round(m);const h=Math.floor(m/60),r=m%60;return h?(r?rocO2T(lang,'hm',{h:h,m:r}):rocO2T(lang,'hh',{h:h})):rocO2T(lang,'min',{m:r});}
+// what is left of a programme, in minutes: a timestamp, "h:mm:ss", or a number in h / min / s (pure)
+function rocO2Left(st,now){
+  if(!st)return NaN;
+  const s=String(st.state),a=st.attributes||{};
+  if(/^\d{4}-\d\d-\d\dT/.test(s)){const m=(Date.parse(s)-(now||Date.now()))/60000;return m>0?m:NaN;}
+  const h=/^(\d+):(\d\d)(?::(\d\d))?$/.exec(s);if(h)return+h[1]*60+ +h[2];
+  const n=parseFloat(s);if(!isFinite(n)||n<=0)return NaN;
+  const u=String(a.unit_of_measurement||'min').toLowerCase();
+  return u==='h'||u==='hours'?n*60:(u==='s'||u==='seconds'?n/60:n);
+}
+
+// ----- whole photos: the sizes -------------------------------------------------------------------
+function rocOvWhole(ov){return!!(ov&&ov.grid&&ov.grid.photo==='whole');}
+function rocOvLabels(ov,prof){const g=(ov&&ov.grid)||{};return rocOvPV(g.labels,prof,'under')==='over'?'over':'under';}
+// where the picture sits in its box — a letterboxed photo (image_fit: contain) is cut exactly along its edges
+function rocOvWholeFocus(cAll,ri,prof){
+  const r=roomMerge(cAll,ri),a=String(tVal(r.image_align,prof)||'center');
+  return{x:0.5,y:a==='top'?0:(a==='bottom'?1:0.5)};
+}
+// Rows of whole photos (pure). ars: each tile's width : height; W, H: the space; gap; bar: the label strip under a photo;
+// cols: tiles a row, 0 = the number that shows the photos biggest; fitH: stay inside H (else the width decides).
+// → {w: the width used, rows: [{h, tiles: [{i, w}]}], h: total height, cols}
+function rocOvJustify(ars,W,H,gap,bar,cols,fitH){
+  const n=ars.length;if(!n||!(W>0))return null;
+  const one=function(c){
+    const rows=[];for(let i=0;i<n;i+=c)rows.push(ars.slice(i,i+c).map(function(a,k){return{i:i+k,a:a};}));
+    const sum=rows.map(function(r){return r.reduce(function(s,t){return s+t.a;},0);});
+    // an unfinished last row keeps the size of the others instead of growing over the page
+    const full=rows.filter(function(r){return r.length===c;}).map(function(r){return sum[rows.indexOf(r)];}),avg=full.length?full.reduce(function(s,x){return s+x;},0)/full.length:0;
+    const A=rows.map(function(r,k){return r.length<c?Math.max(sum[k],avg):sum[k];}),g=rows.map(function(r){return gap*((r.length<c&&avg?c:r.length)-1);});
+    let w=W;
+    if(fitH&&H>0){
+      const free=H-gap*(rows.length-1)-(bar||0)*rows.length;
+      const inv=A.reduce(function(s,a){return s+1/a;},0),add=A.reduce(function(s,a,k){return s+g[k]/a;},0);
+      w=Math.min(W,(free+add)/inv);
+    }
+    if(!(w>gap*c+c*40))return null;
+    const out=rows.map(function(r,k){const h=(w-g[k])/A[k];return{h:h,tiles:r.map(function(t){return{i:t.i,w:h*t.a};})};});
+    const area=out.reduce(function(s,r){return s+r.tiles.reduce(function(q,t){return q+t.w*r.h;},0);},0);
+    return{w:w,rows:out,cols:c,area:area,h:out.reduce(function(s,r){return s+r.h+(bar||0);},0)+gap*(rows.length-1)};
+  };
+  if(cols>0)return one(Math.min(cols,n))||one(1);
+  let best=null;for(let c=1;c<=Math.min(6,n);c++){const r=one(c);if(r&&(!best||r.area>best.area*1.02))best=r;}
+  return best;
+}
+const ROC_IMG_AR={};
+// width : height of what a room shows: the photo itself when it is letterboxed, else the room's own box
+function rocOvAspect(cAll,ri,prof,done){
+  const r=roomMerge(cAll,ri),box=rocRatio(tVal(r.aspect_ratio,prof))||16/9,u=r.base_image;
+  const free=tVal(r.image_fit,prof)==='contain'||r.lock_aspect===true||r.lock_aspect==='auto';
+  if(!free||!u||r.base_camera)return box;
+  if(ROC_IMG_AR[u]>0)return ROC_IMG_AR[u];
+  if(ROC_IMG_AR[u]===undefined&&typeof Image!=='undefined'){
+    ROC_IMG_AR[u]=0;const im=new Image();
+    im.onload=function(){if(im.naturalWidth>0&&im.naturalHeight>0){ROC_IMG_AR[u]=im.naturalWidth/im.naturalHeight;if(done)done();}};
+    im.onerror=function(){delete ROC_IMG_AR[u];};im.src=u;
+  }else if(done&&ROC_IMG_AR[u]===0)setTimeout(done,400);
+  return box;
+}
+// Lays the page out: the tiles' sizes, and in landscape the width of the column beside them.
+const ROC_OV_SIDE_MIN=286,ROC_OV_SIDE_MAX=700;
+function rocOvLayout(card){
+  const sr=card.shadowRoot,root=sr&&sr.querySelector('[data-ov-root]'),grid=root&&root.querySelector('[data-ov-grid]');
+  const cAll=card._config,ov=cAll&&rocOvCfg(cAll,card._roomIdx);
+  if(!grid||!rocOvWhole(ov)||!grid.classList.contains('roc-ov-whole'))return;
+  const prof=root.classList.contains('roc-ov-pm')?'portrait':'landscape',land=prof==='landscape';
+  const tiles=[].slice.call(grid.children).filter(function(t){return t.hasAttribute('data-ovt');});if(!tiles.length)return;
+  const cs=getComputedStyle(root),px=function(v){return parseFloat(v)||0;};
+  const inner=root.clientWidth-px(cs.paddingLeft)-px(cs.paddingRight);if(!(inner>0))return;
+  const gap=px(getComputedStyle(grid).columnGap)||0,rg=px(cs.columnGap);
+  const auto=land&&root.hasAttribute('data-ov-auto'),W=auto?inner-ROC_OV_SIDE_MIN-rg:grid.clientWidth;let H=grid.clientHeight;
+  const again=function(){clearTimeout(card._ovLayT);card._ovLayT=setTimeout(function(){if(card.isConnected)rocOvLayout(card);},30);};
+  const ars=tiles.map(function(t){return rocOvAspect(cAll,+t.getAttribute('data-ovt'),prof,again);});
+  const under=grid.classList.contains('roc-ov-under'),anyChip=!!grid.querySelector('.roc-ovc');
+  const cols=parseInt(rocOvPV(ov.grid.columns,prof,land?0:2),10)||0;
+  const bd=Math.max(0,tiles[0].offsetWidth-tiles[0].clientWidth); // a tile's border: outside the photo
+  const calc=function(bar){return rocOvJustify(ars,W-bd,H-bd,gap+bd,bar,cols,land&&H>60);};
+  // one line of label under a wide photo, two under a narrow one
+  let two=false,bar=under?52:0,J=calc(bar);if(!J)return;
+  if(under&&J.rows.some(function(r){return r.tiles.some(function(t){return t.w<300;});})){two=true;bar=anyChip?76:36;J=calc(bar)||J;}
+  // A phone: the rooms come first. While they do not fit, the status rows that have nothing to report give way,
+  // and on a page with room to spare the labels take it, so the page ends at the dock.
+  let grow=0;
+  if(!land){
+    const V=(card._ovSt||[]).filter(function(v){return v.want;});
+    V.forEach(function(v){v.el.hidden=false;});
+    const less=V.filter(function(v){return!v.active;}).reverse().concat(V.filter(function(v){return v.active;}).reverse());
+    H=grid.clientHeight;
+    while(J.h+bd>H+1&&less.length>2){less.shift().el.hidden=true;H=grid.clientHeight;}
+    if(under&&H>0)grow=Math.max(0,Math.min(24,(H-bd-J.h)/J.rows.length));
+  }
+  grid.classList.toggle('roc-ov-two',two);grid.style.setProperty('--roc-ov-bar',(bar+grow).toFixed(1)+'px');
+  J.rows.forEach(function(r){r.tiles.forEach(function(t){
+    const el=tiles[t.i],w=Math.floor((t.w+bd)*10)/10+'px',h=(Math.round(r.h*10)/10)+'px';
+    if(el.style.width!==w)el.style.width=w;if(el.style.getPropertyValue('--roc-ovt-h')!==h)el.style.setProperty('--roc-ovt-h',h);
+  });});
+  if(auto){
+    const g=Math.ceil(J.w+bd)+1,left=inner-rg-g,c=left>ROC_OV_SIDE_MAX?ROC_OV_SIDE_MAX+'px minmax(0,1fr)':'minmax(0,1fr) '+g+'px';
+    if(root.style.gridTemplateColumns!==c)root.style.gridTemplateColumns=c;
+  }
+}
+
+// ----- the markup of the side column's own parts ---------------------------------------------------
+function rocOvWxCfg(ov,hass){
+  const w=ov&&ov.weather;if(!w)return null;
+  const o=typeof w==='object'?w:{},e=o.entity||RoomWeatherWindow.getStubConfig(hass).entity;
+  if(!e)return null;
+  const d=parseInt(o.forecast,10);
+  return{entity:String(e),days:isNaN(d)?4:Math.max(0,Math.min(6,d)),sky:o.sky!==false,tap:o.tap_action!==undefined?o.tap_action:{action:'more-info',entity:String(e)},hold:o.hold_action};
+}
+const ROC_ST_TYPES=['entity','heating','hot_water','tariff','appliances','vacuums','battery','updates'];
+const ROC_ST_ICON={heating:'mdi:fire',hot_water:'mdi:water',tariff:'mdi:flash',appliances:'mdi:washing-machine',vacuums:'roc:vacuum',battery:'mdi:battery-alert-variant-outline',updates:'mdi:package-up',entity:'mdi:information-outline'};
+function rocOvRows(ov){
+  const s=ov&&ov.status,l=s&&Array.isArray(s.rows)?s.rows:[];
+  return l.filter(function(r){return r&&(typeof r==='string'||typeof r==='object');}).map(function(r){
+    const o=typeof r==='string'?{type:r}:r;
+    return Object.assign({},o,{type:ROC_ST_TYPES.indexOf(o.type)>=0?o.type:'entity'});
+  });
+}
+function rocTmpl(v){return typeof v==='string'&&/\{\{|\{%/.test(v);}
+function rocOvStatusHtml(rows){
+  return rows.length?'<div class="roc-ovs" data-ov-st>'+rows.map(function(r,i){
+    return'<button type="button" class="roc-ovs-r" data-ovs="'+i+'" hidden>'+rocLensIconHtml('ovs'+i,r.icon||ROC_ST_ICON[r.type],'26px')+'<span class="s"><b></b><span></span></span></button>';
+  }).join('')+'</div>':'';
+}
+function rocOvWxHtml(w){
+  return w?'<div class="roc-ovx" data-ov-wx role="button" tabindex="0">'+(w.sky?'<room-weather-window data-ov-sky></room-weather-window>':'')
+    +'<div class="x-in"><div class="x-hd"><b data-wx-t></b><span data-wx-s></span></div>'+(w.days?'<div class="x-fc" data-wx-f></div>':'')+'</div></div>':'';
+}
+const ROC_OV2_CSS=".roc-ov-pm.roc-ov-w{--roc-ov-gap:8px;--roc-ov-pad:10px;}.roc-ov-whole{display:flex!important;flex-wrap:wrap;justify-content:center;align-content:center;}.roc-ov-pm .roc-ov-whole{align-content:flex-start;}"
+  +".roc-ov-whole .roc-ovt{flex:none;aspect-ratio:auto!important;display:flex;flex-direction:column;}.roc-ov-whole .roc-ovt-ph{position:relative;inset:auto;flex:none;height:var(--roc-ovt-h,120px);border-radius:0;}"
+  +".roc-ov-whole .roc-ovt-info{display:grid;grid-template-columns:auto auto;grid-auto-flow:row;align-items:center;gap:0 8px;flex-wrap:nowrap;font-size:13px;line-height:1.3;}.roc-ov-whole .roc-ovt-info>*{background:none;padding:0;grid-column:2;}.roc-ov-whole .roc-ovt-info>:first-child{grid-column:1;grid-row:1/span 3;font-size:23px;line-height:1.2;}"
+  +".roc-ovt-tgt{color:var(--roc-active-c);white-space:nowrap;}.roc-ovt-tgt:empty{display:none;}.roc-ov-whole .roc-ovt-info>:nth-child(2):last-child{grid-row:1/span 3;}"
+  // labels over the photo
+  +".roc-ov-whole:not(.roc-ov-under) .roc-ovt-info:not(:empty){background:var(--roc-chip-bg-c,rgba(8,10,14,.72));padding:2px 9px 3px;border-radius:10px;}.roc-ov-whole:not(.roc-ov-under) .roc-ovt-name{font-size:16px;}"
+  +".roc-ov-pm .roc-ov-whole:not(.roc-ov-under) .roc-ovt-info>:not(:first-child){display:none;}.roc-ov-pm .roc-ov-whole:not(.roc-ov-under) .roc-ovt-info>:first-child{font-size:18px;}.roc-ov-pm .roc-ov-whole:not(.roc-ov-under) .roc-ovt-name{font-size:14px;}.roc-ov-pm .roc-ov-whole:not(.roc-ov-under) .roc-ovc{--roc-ovc:40px;}"
+  // labels under it: one line (wide) or two (narrow)
+  +".roc-ovt-bar{position:relative;box-sizing:border-box;height:var(--roc-ov-bar,52px);padding:0 6px 0 12px;display:flex;align-items:center;gap:10px;min-width:0;}.roc-ovt-bar .roc-ovt-name{background:none;padding:0;font-size:16px;}"
+  +".roc-ovt-bar .roc-ovt-info{flex:1 1 auto;justify-content:start;}.roc-ovt-bar .roc-ovt-chips{position:static;flex:none;gap:8px;}.roc-ovt-bar .roc-ovc{--roc-ovc:42px;background:rgba(255,255,255,.09);border-color:transparent;backdrop-filter:none;-webkit-backdrop-filter:none;}.roc-ovt-bar .roc-ovc.on{background:var(--roc-active-c);}"
+  +".roc-ovt-bar{container-type:inline-size;}@container (max-width:356px){.roc-ov-under:not(.roc-ov-two) .roc-ovt-info{gap:0 6px;font-size:12px;}.roc-ov-under:not(.roc-ov-two) .roc-ovt-info>:first-child{font-size:20px;}.roc-ov-under:not(.roc-ov-two) .roc-ovt-chips{gap:5px;}.roc-ov-under:not(.roc-ov-two) .roc-ovc{--roc-ovc:40px;}}"
+  +".roc-ov-two .roc-ovt-bar{flex-wrap:wrap;align-content:space-between;gap:0 6px;padding:5px 6px 6px 10px;}.roc-ov-two .roc-ovt-bar .roc-ovt-name{flex:1 1 0;font-size:15px;}.roc-ov-two .roc-ovt-bar .roc-ovt-info{flex:0 1 auto;}.roc-ov-two .roc-ovt-bar .roc-ovt-info>:first-child{font-size:20px;}.roc-ov-two .roc-ovt-bar .roc-ovt-info>*{font-size:11px;line-height:1.15;}"
+  +".roc-ov-two .roc-ovt-bar .roc-ovt-chips{flex:1 1 100%;margin-left:-4px;}.roc-ov-two .roc-ovt-bar .roc-ovc{flex:1 1 0;width:auto;height:calc(var(--roc-ov-bar) - 36px);max-height:48px;border-radius:24px;}"
+  // the column
+  +".roc-ov-left.roc-ov2{overflow:hidden;}.roc-ovx{position:relative;flex:1 1 0!important;min-height:64px;border-radius:14px!important;overflow:hidden;background:#2a313c;color:#fff;cursor:pointer;container-type:size;outline:none;-webkit-tap-highlight-color:transparent;}.roc-ovx room-weather-window{position:absolute;inset:0;width:100%;height:100%;aspect-ratio:auto;border-radius:0;}"
+  +".roc-ovx .x-in{position:absolute;inset:0;padding:16px 18px;box-sizing:border-box;display:flex;flex-direction:column;justify-content:space-between;gap:8px;text-shadow:0 1px 4px rgba(0,0,0,.65);background:rgba(10,14,20,.22);}.roc-ovx .x-hd{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;}.roc-ovx .x-hd b{font-size:50px;line-height:1;font-weight:600;letter-spacing:-1px;white-space:nowrap;font-variant-numeric:tabular-nums;}.roc-ovx .x-hd span{font-size:15px;line-height:1.45;text-align:right;}"
+  +".roc-ovx .x-fc{display:flex;justify-content:space-between;gap:8px;font-size:14px;line-height:1.45;}.roc-ovx .x-fc b{font-size:17px;font-weight:600;}.roc-ovx .x-fc i{font-style:normal;opacity:.82;}"
+  +"@container (max-height:150px){.roc-ovx .x-fc{display:none;}.roc-ovx .x-in{justify-content:center;padding:6px 16px;}.roc-ovx .x-hd{align-items:center;}.roc-ovx .x-hd b{font-size:40px;}}@container (max-height:90px){.roc-ovx .x-hd b{font-size:32px;}.roc-ovx .x-hd span{font-size:14px;line-height:1.3;}}"
+  +".roc-ov-pm .roc-ovx{flex:0 0 84px!important;}.roc-ovx.min{flex:0 0 58px!important;}.roc-ov-pm .roc-ovx.min{display:none;}.roc-ovx:focus-visible,.roc-ovs-r:focus-visible{box-shadow:inset 0 0 0 2px var(--primary-color,#03a9f4);}"
+  +".roc-ovs{flex:0 1 auto!important;min-height:0;overflow-y:auto!important;scrollbar-width:none;background:var(--roc-surface-c);border-radius:14px!important;}.roc-ovs::-webkit-scrollbar{display:none;}.roc-ovs-r{width:100%;min-height:58px;border:0;border-top:1px solid rgba(255,255,255,.07);background:none;color:var(--roc-text-c);font:inherit;padding:6px 16px;box-sizing:border-box;display:flex;align-items:center;gap:14px;text-align:left;cursor:pointer;outline:none;-webkit-tap-highlight-color:transparent;position:relative;}.roc-ovs-r[hidden]{display:none;}.roc-ovs-r.first{border-top-color:transparent;}"
+  +".roc-ovs-r>*{flex:none;}.roc-ovs-r .s{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:1px;pointer-events:none;}.roc-ovs-r b{font-size:16px;line-height:1.3;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}.roc-ovs-r .s span{font-size:14px;line-height:1.35;color:var(--roc-text-2-c);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}.roc-ovs-r .s span:empty{display:none;}"
+  +".roc-ov-pm .roc-ovs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;background:none;border-radius:0!important;overflow:visible!important;}.roc-ov-pm .roc-ovs-r{border:0;border-radius:14px;background:var(--roc-surface-c);padding:6px 12px;gap:10px;}.roc-ov-pm .roc-ovs-r b{font-size:15px;}.roc-ov-pm .roc-ovs-r .s span{font-size:13px;}"
+  // launchers with their names
+  +".roc-ov-dock.lab{display:grid;grid-template-columns:repeat(auto-fit,minmax(56px,1fr));gap:4px;padding:0;background:var(--roc-surface-c);border-radius:14px!important;}.roc-ov-dock.lab .roc-ov-sep,.roc-ov-dock.lab .ico-ring{display:none!important;}.roc-ov-dock.lab .ico{border-radius:14px!important;padding:0 2px!important;height:64px;flex-direction:column;gap:5px;box-shadow:none;min-width:0;}.roc-ov-dock.lab .ico::before,.roc-ov-dock.lab .ico::after{display:none;}.roc-ov-dock.lab .ico-badge{top:5px;right:calc(50% - 26px);}.roc-ov-dock.lab .lb{font-size:13px;line-height:1.2;color:var(--roc-text-c);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;pointer-events:none;}.roc-ov-side>.roc-ov-dock{overflow:visible!important;}";
+
+// ----- the rows' words (pure) ----------------------------------------------------------------------
+// → {title, text, color, icon, active, tap} or null (nothing to say). X: {hass, cAll, lang, now, def, house, fault, avs}
+function rocOvRow(r,X){
+  const S=X.hass.states,L=X.lang,T=function(k,v){return rocO2T(L,k,v);};
+  const st=function(id){return id?S[id]:null;},ok=function(s){return!!s&&s.state!=='unavailable'&&s.state!=='unknown';};
+  const nameOf=function(id){return String((S[id]&&S[id].attributes&&S[id].attributes.friendly_name)||id);};
+  const WARM='var(--roc-active-c)',BAD='var(--roc-alert-c)',GOOD='#8fd0a5';
+  const names=function(l){return l.slice(0,3).join(', ')+(l.length>3?' '+T('more',{n:l.length-3}):'');};
+  if(r.type==='heating'){
+    const rooms=rocHpRooms(X.cAll,X.def);if(!rooms.length)return null;
+    const tap={action:'heating',view:'house'};
+    if(X.fault){const x=rocHgText(X.hass,L,X.fault,rooms);return{title:x.title,text:T('since',{t:rocO2Time(L,X.fault.since)}),color:BAD,active:true,tap:tap};}
+    const M=rooms.map(function(q){return{n:rocHpName(X.hass,q),m:rocHcModel(S[q.entity])};}),hot=M.filter(function(q){return q.m.on&&(q.m.action==='heating'||q.m.action==='preheating');});
+    const low=M.filter(function(q){return q.m.on&&isFinite(q.m.target-q.m.cur);}).sort(function(a,b){return(b.m.target-b.m.cur)-(a.m.target-a.m.cur);})[0];
+    const say=function(q,nm){return(nm?q.n+' ':'')+rocO2Deg(L,q.m.cur)+', '+T('target',{t:rocO2Deg(L,q.m.target)});};
+    if(M.some(function(q){return q.m.pause&&/central/.test(q.m.reason);}))return{title:T('heat_p'),text:low?say(low,true):'',color:'',active:false,tap:tap};
+    if(!hot.length)return{title:T('heat_0'),text:low&&low.m.target-low.m.cur>0.3?say(low,true):T('heat_ok'),color:'',active:false,tap:tap};
+    const c=low&&hot.indexOf(low)>=0?low:hot[0];
+    return{title:hot.length===1?T('heat_1',{r:hot[0].n}):T('heat_n',{n:hot.length}),text:say(c,hot.length>1),color:WARM,active:true,tap:tap};
+  }
+  if(r.type==='hot_water'){
+    const id=r.entity||X.house.water,s=st(id);if(!ok(s))return null;
+    const a=s.attributes||{},c=rocHcNum(a.current_temperature!=null?a.current_temperature:s.state),g=rocHcNum(a.temperature),h=st(r.active_entity);
+    const on=h?h.state==='on'||h.state==='heating':(a.hvac_action==='heating'||s.state==='heating');
+    const rd=st(r.ready),t=ok(rd)?rocO2Time(L,rd.state):'';
+    return{title:T(on?'wat_h':'wat',{t:rocO2Deg(L,c,0)}),text:[isFinite(g)?T(on?'wat_t':'wat_g',{t:rocO2Deg(L,g,0),g:rocO2Deg(L,g,0)}):'',on&&t?T('ready',{t:t}):''].filter(Boolean).join(', '),color:on?WARM:'',active:on,tap:{action:'more-info',entity:id}};
+  }
+  if(r.type==='tariff'){
+    const id=r.entity||(X.house.tariff&&X.house.tariff.entity),s=st(id);if(!ok(s))return null;
+    const hi=String(s.state)===String(r.high_state!=null?r.high_state:(X.house.tariff?X.house.tariff.high:'on'));
+    const n=st(hi?r.high_ends:r.low_ends),t=ok(n)?rocO2Time(L,n.state):'';
+    return{title:T(hi?'high':'low'),text:t?T('until',{t:t}):'',color:hi?BAD:GOOD,active:hi,tap:{action:'more-info',entity:id}};
+  }
+  if(r.type==='appliances'){
+    const l=(Array.isArray(r.entities)?r.entities:[]).map(function(e){return typeof e==='string'?{entity:e}:e;}).filter(function(e){return e&&e.entity;});if(!l.length)return null;
+    const nm=function(e){return e.name||nameOf(e.entity);};
+    const run=l.filter(function(e){const s=S[e.entity];if(!s)return false;const a=e.active_state!=null?[].concat(e.active_state).map(String):['on','run','running'];return a.indexOf(String(s.state).toLowerCase())>=0||a.indexOf(String(s.state))>=0;});
+    if(!run.length)return{title:T('ap_0'),text:names(l.map(nm)),color:'',active:false,tap:{action:'more-info',entity:l[0].entity}};
+    const left=function(e){const m=rocO2Left(S[e.remaining],X.now);return isFinite(m)?rocO2Dur(L,m):'';};
+    return{title:run.length===1?T('ap_1',{a:nm(run[0])}):T('ap_n',{n:run.length}),
+      text:run.length===1?(left(run[0])?T('left',{t:left(run[0])}):''):run.map(function(e){return nm(e)+(left(e)?' '+left(e):'');}).join(' · '),
+      color:WARM,active:true,tap:run[0].tap_action||{action:'more-info',entity:run[0].entity}};
+  }
+  if(r.type==='vacuums'){
+    const av=Array.isArray(r.entities)&&r.entities.length?[]:X.avs,pl=(Array.isArray(r.entities)&&r.entities.length?r.entities.map(function(e){return typeof e==='string'?e:e.entity;}):(av.length?[]:rocOvVacs(S,X.def))).filter(function(id){return S[id];});
+    if(!av.length&&!pl.length)return null;
+    const tap=X.def?{action:'cleaning'}:{action:'more-info',entity:pl[0]||av[0]};
+    let err='';const run=[];
+    av.forEach(function(id){const a=S[id]&&S[id].attributes;if(!a)return;const e=a.vacuum_error||(a.dock_status&&a.dock_status.dock_error);if(e&&!err)err=rocAvName(S[id],id)+(typeof e==='string'?': '+e:'');if(a.in_cleaning)run.push({n:rocAvName(S[id],id),r:a.vacuum_room_name||''});});
+    pl.forEach(function(id){const s=S[id].state;if(s==='error'&&!err)err=nameOf(id);if(s==='cleaning'||s==='returning')run.push({n:nameOf(id),r:''});});
+    if(err)return{title:T('va_e'),text:err,color:BAD,active:true,tap:tap};
+    if(run.length)return{title:run.length===1?T('va_1',{v:run[0].n}):T('va_n',{n:run.length}),text:run.map(function(q){return q.r;}).filter(Boolean).join(', '),color:WARM,active:true,tap:tap};
+    return{title:T('va_0'),text:X.def?T('va_tap'):'',color:'',active:false,tap:tap};
+  }
+  if(r.type==='battery'){
+    const lim=rocHcNum(r.below);const mx=isFinite(lim)?lim:20,ex=(Array.isArray(r.exclude)?r.exclude:[]).map(String);
+    const l=(Array.isArray(r.entities)&&r.entities.length?r.entities.map(function(e){return typeof e==='string'?e:e.entity;}):rocOvBatteries(S)).filter(function(id){return ex.indexOf(id)<0&&S[id];})
+      .map(function(id){return{id:id,v:id.indexOf('binary_sensor.')===0?(S[id].state==='on'?0:NaN):rocHcNum(S[id].state)};}).filter(function(q){return isFinite(q.v)&&q.v<=mx;}).sort(function(a,b){return a.v-b.v;});
+    if(!l.length)return null;
+    const short=function(id){return nameOf(id).replace(/\s*[-–]?\s*(battery( level)?|baterie|stav baterie)$/i,'')||nameOf(id);};
+    return{title:l.length===1&&l[0].id.indexOf('binary')!==0?T('ba_1',{p:Math.round(l[0].v)+' %'}):T('ba_n',{n:l.length}),text:names(l.map(function(q){return short(q.id);})),color:BAD,active:true,tap:{action:'more-info',entity:l[0].id}};
+  }
+  if(r.type==='updates'){
+    const ex=(Array.isArray(r.exclude)?r.exclude:[]).map(String),l=Object.keys(S).filter(function(id){return id.indexOf('update.')===0&&S[id].state==='on'&&ex.indexOf(id)<0;});
+    if(!l.length)return null;
+    return{title:l.length===1?T('up_1'):T('up_n',{n:l.length}),text:names(l.map(function(id){return String((S[id].attributes&&(S[id].attributes.title||S[id].attributes.friendly_name))||id);})),color:'',active:true,tap:l.length===1?{action:'more-info',entity:l[0]}:{action:'navigate',navigation_path:'/config/updates'}};
+  }
+  const s=st(r.entity);
+  if(r.entity&&!s)return null;
+  const as=r.active_state,on=!s?true:(as!=null?[].concat(as).map(String).indexOf(String(s.state))>=0:ROC_OV_OFF.indexOf(String(s.state))<0);
+  return{title:rocTmpl(r.name)?null:(r.name||(s?nameOf(r.entity):'')),text:rocTmpl(r.text)?null:(r.text!=null?String(r.text):(s?rocFmtState(X.hass,s,{}):'')),color:on&&s?WARM:'',active:on,tap:s?{action:'more-info',entity:r.entity}:null};
+}
+// the vacuums without AnyVac: the floor plan's, or — without a plan — every vacuum there is
+function rocOvVacs(S,def){return def?rocPlainVacs(def):Object.keys(S).filter(function(id){return id.indexOf('vacuum.')===0;});}
+function rocOvBatteries(S){return Object.keys(S).filter(function(id){const a=S[id].attributes;return(id.indexOf('sensor.')===0||id.indexOf('binary_sensor.')===0)&&a&&a.device_class==='battery';});}
+// what the rows read — a change of any of these repaints the page
+function rocOvStatusIds(card,ov){
+  const out=[],S=(card._hass&&card._hass.states)||{},cAll=card._config,add=function(x){if(typeof x==='string'&&x&&out.indexOf(x)<0)out.push(x);};
+  const w=rocOvWxCfg(ov,card._hass);if(w)add(w.entity);
+  const rows=rocOvRows(ov);if(!rows.length)return out;
+  const def=rocFpCfgAny(cAll,-1),house=rocHgHouse(card);
+  rows.forEach(function(r){
+    ['entity','active_entity','ready','low_ends','high_ends'].forEach(function(k){add(r[k]);});
+    (Array.isArray(r.entities)?r.entities:[]).forEach(function(e){if(typeof e==='string')add(e);else if(e){add(e.entity);add(e.remaining);}});
+    if(r.visible){const c=[r.visible];while(c.length){const x=c.pop();if(Array.isArray(x))x.forEach(function(q){c.push(q);});else if(x&&typeof x==='object'){add(x.entity);if(x.and)c.push(x.and);if(x.or)c.push(x.or);}}}
+    if(r.type==='heating'){rocHpRooms(cAll,def).forEach(function(q){add(q.entity);});add(house.mode);}
+    else if(r.type==='hot_water')add(house.water);
+    else if(r.type==='tariff')add(house.tariff&&house.tariff.entity);
+    else if(r.type==='vacuums'){if(!r.entities){rocAvSensors(card,def).forEach(add);rocOvVacs(S,def).forEach(add);}}
+    else if(r.type==='battery'){if(!r.entities)rocOvBatteries(S).forEach(add);}
+    else if(r.type==='updates')Object.keys(S).forEach(function(id){if(id.indexOf('update.')===0)add(id);});
+  });
+  return out;
+}
+function rocOvStatusPaint(card){
+  const V=card._ovSt;if(!V||!card._hass)return;
+  const hass=card._hass,cAll=card._config,lang=rocHcLang(hass),def=rocFpCfgAny(cAll,-1),house=rocHgHouse(card);
+  const X={hass:hass,cAll:cAll,lang:lang,now:Date.now(),def:def,house:house,fault:rocHgNow(card,house),avs:rocAvSensors(card,def)};
+  let first=true,moved=false;
+  V.forEach(function(v){
+    let m=null;try{m=rocOvRow(v.r,X);}catch(e){console.warn('[room-overlay-card] status row:',e);}
+    if(m&&v.r.name&&!rocTmpl(v.r.name))m.title=v.r.name;
+    if(m&&v.r.text!=null&&!rocTmpl(v.r.text))m.text=String(v.r.text);
+    if(m&&v.tn!=null)m.title=v.tn;if(m&&v.tt!=null)m.text=v.tt;
+    const vis=!!m&&(!v.r.visible||evalCond(v.r.visible,hass.states))&&(v.r.show!=='active'||m.active)&&m.title!==''
+      &&!(X.fault&&v.r.type==='heating'&&card._ovWx); // the alert above says it already
+    if(v.want!==vis||(vis&&v.active!==m.active)){v.want=vis;v.active=vis&&m.active;v.el.hidden=!vis;moved=true;}
+    if(!vis){if(v.key!==null){v.key=null;v.el.classList.remove('first');v.b.textContent='';v.s.textContent='';if(v.ic)v.ic.style.color='var(--roc-text-2-c)';}return;}
+    v.el.classList.toggle('first',first);first=false;
+    if(v.r.tap_action===undefined){for(const k in v.tap)delete v.tap[k];Object.assign(v.tap,m.tap||{action:'none'});}
+    const k=[m.title,m.text,m.color].join('\u0001');if(k===v.key)return;v.key=k;
+    v.b.textContent=m.title==null?'':m.title;v.s.textContent=m.text==null?'':m.text;
+    if(v.ic)v.ic.style.color=v.r.color||m.color||'var(--roc-text-2-c)';
+  });
+  if(moved&&card._profile==='portrait')rocOvLayout(card);
+}
+function rocOvWxPaint(card){
+  const w=card._ovWx;if(!w||!card._hass)return;
+  const hass=card._hass,lang=rocHcLang(hass),s=hass.states[w.cfg.entity],a=(s&&s.attributes)||{},T=function(k,v){return rocO2T(lang,k,v);};
+  if(w.sky)w.sky.hass=hass;
+  const deg=function(v,d){return rocO2Deg(lang,rocHcNum(v),d);};
+  const L=[];
+  if(s){const nm=(ROC_WX_NAME[lang]||ROC_WX_NAME.en)[s.state];L.push([nm||s.state,a.apparent_temperature!=null?T('feels',{t:deg(a.apparent_temperature,0)}):''].filter(Boolean).join(', '));}
+  if(a.wind_speed!=null)L.push(T('wind',{w:rocHcFmt(lang,rocHcNum(a.wind_speed),0)+' '+(a.wind_speed_unit||'')}));
+  const land=card._profile!=='portrait',fc=w.fc||[];
+  // a phone has no row for the days: tomorrow goes into the second line
+  if(!land&&fc.length)L[1]=(L[1]?L[1]+', ':'')+T('today').toLowerCase()+' '+T('to',{a:rocHcFmt(lang,fc[0].lo,0),b:rocHcFmt(lang,fc[0].hi,0)});
+  rocHtml(w.t,rocHcEsc(deg(a.temperature)));rocHtml(w.s,L.map(rocHcEsc).join('<br>'));
+  if(w.f)rocHtml(w.f,fc.slice(0,w.cfg.days).map(function(d,i){return'<span>'+rocHcEsc(i===0&&new Date(d.t).toDateString()===new Date().toDateString()?T('today'):rocCap(new Date(d.t).toLocaleDateString(lang,{weekday:'short'})))+'<br><b>'+rocHcEsc(deg(d.hi,0))+'</b> <i>'+rocHcEsc(deg(d.lo,0))+'</i></span>';}).join(''));
+}
+function rocCap(s){return s.charAt(0).toUpperCase()+s.slice(1);}
+// Wires what rocOvWxHtml / rocOvStatusHtml put on the page (once a render).
+function rocOvWire2(card,meta){
+  const sr=card.shadowRoot;card._ovSt=null;card._ovWx=null;
+  if(meta.wx){
+    const el=sr.querySelector('[data-ov-wx]');
+    if(el){
+      const w=card._ovWx={cfg:meta.wx,el:el,t:el.querySelector('[data-wx-t]'),s:el.querySelector('[data-wx-s]'),f:el.querySelector('[data-wx-f]'),sky:el.querySelector('[data-ov-sky]'),fc:card._ovFc&&card._ovFc.id===meta.wx.entity?card._ovFc.l:[]};
+      if(w.sky)try{w.sky.setConfig({entity:meta.wx.entity});}catch(_){}
+      if(meta.wx.tap||meta.wx.hold)card._addZoneListeners(el,meta.wx.tap,meta.wx.hold||null,null,null,meta.wx.entity);
+    }
+  }
+  if(meta.rows&&meta.rows.length){
+    card._ovSt=[];
+    meta.rows.forEach(function(r,i){
+      const el=sr.querySelector('[data-ovs="'+i+'"]');if(!el)return;
+      const v={r:r,el:el,b:el.querySelector('b'),s:el.querySelector('.s span'),ic:el.querySelector('ha-icon,.roc-lens-svg'),tap:r.tap_action!==undefined?r.tap_action:{action:'none'},key:'',tn:rocTmpl(r.name)?'':null,tt:rocTmpl(r.text)?'':null};
+      card._addZoneListeners(el,v.tap,r.hold_action||null,r.double_tap_action||null,null,r.entity);
+      card._ovSt.push(v);
+    });
+  }
+  if(meta.whole){
+    rocOvLayout(card);
+    const root=sr.querySelector('[data-ov-root]');
+    if(root&&window.ResizeObserver){let q=0;card._ovRootRo=new ResizeObserver(function(){cancelAnimationFrame(q);q=requestAnimationFrame(function(){rocOvLayout(card);});});card._ovRootRo.observe(root);const g=root.querySelector('[data-ov-grid]');if(g)card._ovRootRo.observe(g);}
+  }
+}
+// how the photo of a tile sits in it: the tile's own focus, or — whole photos — exactly on the photo
+function rocOvTileFocus(cAll,ri,ov,prof){
+  if(rocOvWhole(ov))return rocOvWholeFocus(cAll,ri,prof);
+  const r=cAll.rooms&&cAll.rooms[ri];return rocOvFocus(r&&r.overview_tile&&r.overview_tile.focus);
+}
+function rocOvDrop2(card){
+  if(card._ovRootRo){card._ovRootRo.disconnect();card._ovRootRo=null;}
+  clearTimeout(card._ovLayT);
+}
+// the target of the room's thermostat (a plan room's climate), '' when it has none or is off
+function rocOvClimates(cAll){
+  const def=rocFpCfgAny(cAll,-1),out={};
+  (def&&Array.isArray(def.rooms)?def.rooms:[]).forEach(function(r){if(r&&r.climate&&r.room!=null)out[String(r.room)]=String(r.climate);});
+  return out;
+}
 // ----- Floor plan page (v6.47.0, V7_PLAN.md §6) ------------------------------------------------
 // One room in `rooms:` can be a floor plan page: a `floorplan:` block draws the home as a vector
 // plan (rooms, walls, doors) with each room's lights, floor heating, temperature and humidity, in
@@ -1580,7 +1934,9 @@ const ROC_HC_STR={
     always:'Trvale',h2:'Na 2 h',evening:'Do {t}',morning:'Do rána',timed:'Dočasně do {t}',cancel:'Zrušit',turn_off:'Vypnout',turn_on:'Zapnout',more:'Podrobnosti',more_ad:'Záznam a kontrola',
     ago:'před 24 h',now:'teď',lg_t:'teplota',lg_g:'cíl',lg_p:'výkon topení',lg_z:'pauza',lg_s:'nouzový režim',quick:'Rychlé teploty',ruler:'Cílová teplota',dur:'Jak dlouho',min:'{n} min',hr:'{h} h {m} min',hr0:'{h} h'},
 };
-function rocHcLang(h){return String((h&&((h.locale&&h.locale.language)||h.language))||'en').split('-')[0];}
+// `language:` of the card (8.4.0) wins over the user's Home Assistant language; set with every hass, like the time format
+let ROC_LANG='';
+function rocHcLang(h){return ROC_LANG||String((h&&((h.locale&&h.locale.language)||h.language))||'en').split('-')[0];}
 function rocHcT(lang,k,v){const t=ROC_HC_STR[lang]||ROC_HC_STR.en;let s=t[k]!=null?t[k]:ROC_HC_STR.en[k];if(v)for(const x in v)s=s.split('{'+x+'}').join(v[x]);return s;}
 function rocHcNum(v){const n=typeof v==='number'?v:parseFloat(v);return isFinite(n)?n:NaN;}
 function rocHcFmt(lang,v,d){return isFinite(v)?v.toLocaleString(lang,{minimumFractionDigits:d==null?1:d,maximumFractionDigits:d==null?1:d}):'—';}
@@ -2111,25 +2467,31 @@ function rocHpOpen(card){
   const lang=rocHcLang(card._hass),T=function(k,v){return rocHcEsc(rocHpT(lang,k,v));};
   const bd=document.createElement('div');bd.className='roc-hp-bd';bd.addEventListener('click',function(){rocHpClose(card);});
   const el=document.createElement('div');el.className='roc-hp';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label',rocHpT(lang,'house'));
-  el.innerHTML='<style>'+ROC_HP_CSS+ROC_HG_CSS+'</style><div class="hp-hd"><h3>'+T('house')+'</h3><button class="hp-x" data-hp="close" aria-label="'+T('close')+'">×</button></div>'
-    +'<div class="roc-hg" data-hp-hg role="alert" hidden></div>'
-    +'<div data-hp-modew><div class="hp-lbl">'+T('mode')+'</div><div class="hp-modes" data-hp-modes style="margin-top:14px"></div></div>'
-    +'<div class="hp-facts" data-hp-facts></div>'
-    +'<div class="hp-lbl">'+T('rooms')+'</div><div class="hp-rooms" data-hp-rooms></div>'
-    +(rocAdAllowed(card._hass,card._config)?'<div class="hp-ad"><button data-hp="admin" data-v="strategy" data-hp-st>'+rocHcEsc(rocStT(lang,'t_strat'))+'</button><button data-hp="admin" data-v="check" data-hp-ck>'+rocHcEsc(rocAdT(lang,'t_check'))+'</button><button data-hp="admin" data-v="log">'+rocHcEsc(rocAdT(lang,'t_log'))+'</button></div>':''); // 7.5.0: admins only
+  // 8.4.0: a sentence and the last day in one picture (77-heat-day.js), the rooms beside it; the modes and
+  // the administration behind two buttons
+  el.innerHTML='<style>'+ROC_HP_CSS+ROC_HG_CSS+ROC_HD_CSS+'</style><div class="roc-hg" data-hp-hg role="alert" hidden></div>'
+    +'<div class="hp-hd"><div><h3 data-hp-h></h3><p data-hp-x></p></div><button class="hp-x" data-hp="close" aria-label="'+T('close')+'">×</button></div>'
+    +'<div class="hp-g"><div class="hd-c" data-hd><div class="hd-hd"><b>'+rocHcEsc(rocHdT(lang,'day'))+'</b><span class="hd-lg" data-hd-lg></span></div><div class="hd-p" data-hd-pic></div></div>'
+    +'<div class="hp-side"><div class="hp-rooms" data-hp-rooms></div><div class="hp-facts" data-hp-facts></div>'
+    +'<div class="hp-bt"><button data-hp="modes" aria-expanded="false" data-hp-mb>'+T('mode')+'</button>'
+    +(rocAdAllowed(card._hass,card._config)?'<button data-hp="admin" data-v="'+(rocStCfg(card._hass,card._config)?'strategy':'check')+'" data-hp-ad>'+rocHcEsc(rocHdT(lang,'details'))+'</button>':'')+'</div>' // 7.5.0: admins only
+    +'<div class="hp-modew" data-hp-modew hidden><div class="hp-modes" data-hp-modes></div></div></div></div>';
   el.addEventListener('click',function(e){
     if(e.target.closest&&e.target.closest('[data-hg]')){rocHgClick(card,e);return;} // 8.3.0
     const b=e.target.closest&&e.target.closest('[data-hp]');if(!b)return;
     const k=b.getAttribute('data-hp');
     if(k==='close')rocHpClose(card);
+    else if(k==='modes'){const w=el.querySelector('[data-hp-modew]');w.hidden=!w.hidden;b.setAttribute('aria-expanded',String(!w.hidden));if(!w.hidden&&w.scrollIntoView)w.scrollIntoView({block:'nearest'});} // 8.4.0
     else if(k==='mode'){const P=card._hp;if(P&&P.house.mode)card._hass.callService('select','select_option',{entity_id:P.house.mode,option:b.getAttribute('data-v')});}
     else if(k==='room'){const ent=b.getAttribute('data-v');rocHpClose(card);rocHeatOpen(card,ent);} // 7.5.0: B on a phone when heating.simple says so
     else if(k==='admin'){const v=b.getAttribute('data-v');rocHpClose(card);rocAdOpen(card,v);} // 7.5.0: the administration
   });
   rocPanelAttach(card,wrap,bd,el); // 7.9.3: pinned to the screen in portrait
   card._hp={el:el,bd:bd,lang:lang,sig:''};
+  el.style.setProperty('--hd-h',Math.max(200,Math.min(460,(wrap.clientHeight||600)*0.94-250))+'px');
+  const pic=el.querySelector('[data-hd-pic]');['pointermove','pointerdown','pointerleave'].forEach(function(n){pic.addEventListener(n,function(e){rocHdPoint(card,e);});});
   if(!card._hpKey){card._hpKey=function(e){if(e.key==='Escape'&&card._hp)rocHpClose(card);};document.addEventListener('keydown',card._hpKey);}
-  rocHpUpdate(card);
+  rocHdLoad(card);rocHpUpdate(card);
   rocStBadge(card); // 8.0.0-beta.3: admins see the strategy's verdict on its button
   const x=el.querySelector('[data-hp="close"]');if(x)try{x.focus();}catch(_){}
 }
@@ -2149,7 +2511,8 @@ function rocHpUpdate(card){
   // house mode
   const ms=house.mode&&S[house.mode],opts=ms&&Array.isArray(ms.attributes&&ms.attributes.options)?ms.attributes.options:[];
   const cool=rooms.some(function(r){const st=S[r.entity];return st&&Array.isArray(st.attributes.hvac_modes)&&st.attributes.hvac_modes.indexOf('cool')>=0;});
-  q('[data-hp-modew]').style.display=opts.length?'':'none';
+  const mb=q('[data-hp-mb]');mb.style.display=opts.length?'':'none';
+  rocHtml(mb,rocHcEsc(rocHpT(lang,'mode'))+(ms?'<small>'+rocHcEsc(rocHpT(lang,'m_'+ms.state)).replace(/^m_/,'')+'</small>':''));
   const mh=opts.filter(function(o){return o!=='Cool only'||cool;}).map(function(o){return'<button data-hp="mode" data-v="'+rocHcEsc(o)+'"'+(ms.state===o?' class="on" aria-pressed="true"':' aria-pressed="false"')+'>'+rocHcEsc(rocHpT(lang,'m_'+o))+'</button>';}).join('');
   rocHtml(q('[data-hp-modes]'),mh);
   // 8.3.0: the heater guard — the fault, and what the heater does rather than what it is told
@@ -2172,26 +2535,32 @@ function rocHpUpdate(card){
     facts.push('<div><span>'+rocHcEsc(nm)+'</span> <b>'+rocHcEsc(isFinite(n)?n.toLocaleString(lang,{maximumFractionDigits:n<10?1:0}):st.state)+(u?' '+rocHcEsc(u):'')+'</b></div>');
   });
   const fh=facts.join('');rocHtml(q('[data-hp-facts]'),fh);
+  // 8.4.0: the sentence — with a fault the alert above says it
+  const cf=rocHdCfg(hass,cAll),role={};cf.rooms.forEach(function(r){role[r.entity]=r.role;});
+  const live=rooms.map(function(r){return{entity:r.entity,name:rocHpName(hass,r),role:role[r.entity]||'evaluated',m:rocHcModel(S[r.entity])};}),M=card._hd&&card._hd.m;
+  const paused=!!(cf.blocked&&S[cf.blocked.entity]&&S[cf.blocked.entity].state===cf.blocked.state);
+  const hd=hgF?{title:rocHpT(lang,'house'),text:''}:rocHdHead(lang,M,live,paused);
+  rocHtml(q('[data-hp-h]'),rocHcEsc(hd.title));rocHtml(q('[data-hp-x]'),rocHcEsc(hd.text));
   // the rooms: now, target, status — a tap opens the room's controller
-  const rh=rooms.map(function(r){
-    const st=S[r.entity],m=rocHcModel(st),s=rocHcStatus(lang,m,m.target);
+  const rh=live.map(function(r){
+    const m=r.m,s=rocHcStatus(lang,m,m.target),d=M&&M.rooms.find(function(x){return x.entity===r.entity;});
     if(hgF&&hgF.kind!=='stuck'&&s.cls==='heat'){s.cls='warn';s.text=rocHgT(lang,'waits');} // 8.3.0: its valve is open, the water is cold
-    return'<button class="hp-room '+s.cls+'" data-hp="room" data-v="'+rocHcEsc(r.entity)+'"><span class="n">'+rocHcEsc(rocHpName(hass,r))+'</span>'
-      +'<span class="t">'+rocHcEsc(rocHcFmt(lang,m.cur))+'°'+(isFinite(m.target)?'<small>→ '+rocHcEsc(rocHcFmt(lang,m.target))+'°</small>':'')+'</span>'
-      +'<span class="s"><i></i>'+rocHcEsc(s.text)+'</span></button>';
+    const sh=d&&r.role!=='passive'&&isFinite(d.share)&&s.cls!=='warn'?rocHdT(lang,'share',{p:Math.round(d.share)}):'';
+    return'<button class="hp-room '+s.cls+'" data-hp="room" data-v="'+rocHcEsc(r.entity)+'"><span class="l"><span class="n">'+rocHcEsc(r.name)+'</span>'
+      +'<span class="s">'+rocHcEsc(sh?s.text.replace(/ · \d+ %/,'')+', '+sh:s.text)+'</span></span><span class="r"><span class="t">'+rocHcEsc(rocHcFmt(lang,m.cur))+'°</span>'
+      +(isFinite(m.target)?'<span class="g">'+rocHcEsc(rocO2T(lang,'target',{t:rocHcFmt(lang,m.target)+'°'}))+'</span>':'')+'</span></button>';
   }).join('');
   rocHtml(q('[data-hp-rooms]'),rh);
-  // 7.5.0: how many findings the settings check has (admins)
-  const ckb=q('[data-hp-ck]');
-  if(ckb){
+  rocHdLoad(card);rocHdPaint(card);
+  // the administration: how many findings the settings check has, and the strategy's verdict in a few words
+  const adb=q('[data-hp-ad]');
+  if(adb){
     // 8.0.3: the full settings check is a badge count here, not a live view — run it at most every 15 s
     const now=Date.now();
     if(card._hpCkN==null||now-(card._hpCkT||0)>=15000){rocAdBoilerLoad(card);card._hpCkT=now;card._hpCkN=rocAdCheck(hass,cAll,lang,null,card._adBz).checks.filter(function(c){return c.lvl==='warn'||c.lvl==='alert';}).length;}
-    const n=card._hpCkN;rocHtml(ckb,rocHcEsc(rocAdT(lang,'t_check'))+(n?'<b>'+n+'</b>':''));
+    const n=card._hpCkN,sm=card._stSum; // 8.0.0-beta.3: rocStBadge reads the verdict at most every 30 min
+    rocHtml(adb,rocHcEsc(rocHdT(lang,'details'))+(n?'<b>'+n+'</b>':'')+(sm&&sm.short?'<small class="st-'+sm.kind+'">'+rocHcEsc(sm.short)+'</small>':''));
   }
-  // 8.0.0-beta.3: the strategy's verdict in a few words (rocStBadge reads it at most every 30 min)
-  const stb=q('[data-hp-st]');
-  if(stb){const sm=card._stSum,sh=rocHcEsc(rocStT(lang,'t_strat'))+(sm&&sm.short?'<small class="st-'+sm.kind+'">'+rocHcEsc(sm.short)+'</small>':'');rocHtml(stb,sh);}
 }
 // ---- The lights lens, the light controller and the cleaning lens (7.4.0) --------------------------
 // Two more lenses on the floor plan (68-heat-house.js has the lens machinery):
@@ -4830,7 +5199,7 @@ function rocHgWord(lang,bs,f,amps){
 const ROC_HG_CSS='.roc-hg{display:flex;align-items:center;gap:12px 16px;flex-wrap:wrap;box-sizing:border-box;border-radius:14px;padding:12px 14px 12px 18px;background:#4a1719;color:#fff;font:15px/1.4 var(--paper-font-body1_-_font-family,system-ui,sans-serif);--mdc-icon-size:30px;}'
   +'.roc-hg[hidden]{display:none;}.roc-hg.stuck{background:#4a3410;}.roc-hg>ha-icon{flex:none;color:#ffb4b4;}.roc-hg.stuck>ha-icon{color:#ffd08a;}.roc-hg .hg-t{flex:1 1 220px;min-width:0;}.roc-hg .hg-t b{display:block;font-size:18px;font-weight:600;}.roc-hg .hg-t span{color:#ffd9d9;}.roc-hg.stuck .hg-t span{color:#ffe7c2;}'
   +'.roc-hg .hg-b{display:flex;gap:8px;flex-wrap:wrap;}.roc-hg button{min-height:46px;border:0;border-radius:12px;padding:0 18px;font:inherit;font-weight:600;cursor:pointer;background:rgba(255,255,255,.14);color:#fff;-webkit-tap-highlight-color:transparent;}.roc-hg button.go{background:#ffd9d9;color:#3a0d0f;}.roc-hg.stuck button.go{background:#ffe0ad;color:#33230a;}.roc-hg button:disabled{opacity:.6;cursor:default;}.roc-hg button:focus-visible{outline:2px solid #fff;outline-offset:2px;}'
-  +'.roc-ov>.roc-hg{grid-area:al;}';
+  +'.roc-ov>.roc-hg{grid-area:al;}.roc-ov-side>.roc-hg.in{flex:1 0 auto;border-radius:14px;padding:14px 16px;align-content:space-between;}.roc-hg.in>ha-icon{display:none;}.roc-hg.in .hg-t{flex:1 1 100%;}.roc-hg.in .hg-t b{font-size:21px;}.roc-hg.in .hg-b{flex:1 1 100%;}.roc-hg.in button{flex:1 1 auto;padding:0 10px;}';
 function rocHgHtml(lang,f,x,open,busy){
   const E=rocHcEsc;
   return'<ha-icon icon="'+(f.kind==='stuck'?'mdi:alert-outline':'mdi:fire-off')+'"></ha-icon><div class="hg-t"><b>'+E(x.title)+'</b><span>'+E(x.text)+'</span></div>'
@@ -4851,6 +5220,16 @@ function rocHgBusy(card){return!!card._hgBusy&&Date.now()-card._hgBusy<20000;}
 function rocHgPaint(card){
   const sr=card.shadowRoot,root=sr&&sr.querySelector('[data-ov-root]');if(!root||!card._hass)return;
   const f=rocHgNow(card);let el=root.querySelector('[data-hg-ov]');
+  // 8.4.0: a page with the weather in its column shows the alert in the weather's place — the rooms do not move
+  const wx=root.querySelector('[data-ov-wx]');
+  if(wx){
+    wx.classList.toggle('min',!!f);
+    if(!f){if(el)el.remove();return;}
+    if(!el){el=document.createElement('div');el.setAttribute('data-hg-ov','');el.setAttribute('role','alert');el.addEventListener('click',function(e){rocHgClick(card,e);});wx.parentNode.insertBefore(el,wx);}
+    const lg=rocHcLang(card._hass);el.className='roc-hg in '+f.kind;
+    rocHtml(el,rocHgHtml(lg,f,rocHgText(card._hass,lg,f,rocHpRooms(card._config,rocFpCfgAny(card._config,-1))),true,rocHgBusy(card)));
+    return;
+  }
   if(!f){if(el){el.remove();if(card._hgGrid){root.style.gridTemplateAreas=card._hgGrid.a;root.style.gridTemplateRows=card._hgGrid.r;}}card._hgGrid=null;return;}
   if(!el){
     const a=root.style.gridTemplateAreas,n=(/"([^"]*)"|'([^']*)'/.exec(a)||['','gr'])[1]||'gr';
@@ -4907,6 +5286,174 @@ function rocHgSpanText(lang,l){
   const d=function(t){return new Date(t).toLocaleDateString(lang,{day:'numeric',month:'numeric'});},h=function(t){return new Date(t).toLocaleTimeString(lang,rocTO({hour:'2-digit',minute:'2-digit'}));};
   return l.map(function(p){return d(p[0])+' '+h(p[0])+'–'+h(p[1])+' ('+rocHcDur(lang,Math.round((p[1]-p[0])/60000))+')';}).join(', ');
 }
+// ---- The house panel's last 24 hours (v8.4.0) -----------------------------------------------------
+// One sentence that says how the heating did, and the picture behind it: the rooms' temperatures, when
+// heating was not allowed, and when the heater ran or was called and did not heat. Everything comes from
+// what the strategy reads already (one history call and the phases' statistics); consumption stays in the
+// administration.
+const ROC_HD_H=24,ROC_HD_TTL=600000,ROC_HD_COLORS=['#c98500','#3987e5','#199e70','#9085e9'];
+const ROC_HD_STR={
+  en:{day:'Last 24 hours',pause:'Heating not allowed',heater:'Heater',fault:'Not heating',mode:'House mode',details:'Details',loading:'Reading the last day…',none:'No history to show yet.',
+    h_out:'The heater did not heat for {d}',x_out:'It was called from {a} to {b} and did not heat.',x_drop:'{r} dropped by {d}°.',
+    h_low:'{r} does not reach its target',x_low:'It heats at full power and is still {d}° short.',
+    h_warm:'{r} is warming up',x_warm:'{c}°, target {g}°.',h_ok:'Every room holds its temperature',h_off:'The heating is off',h_pause:'The heating is paused',x_run:'In the last 24 hours the heater ran {d}.',share:'{p}% of the day',aria:'Temperatures and the heater over the last 24 hours.'},
+  cs:{day:'Posledních 24 hodin',pause:'Topit se nesmí',heater:'Kotel',fault:'Netopí',mode:'Režim domu',details:'Podrobnosti',loading:'Načítám poslední den…',none:'Zatím není z čeho kreslit.',
+    h_out:'Kotel {d} netopil',x_out:'Od {a} do {b} ho termostat volal, ale netopil.',x_drop:'{r}: teplota klesla o {d}°.',
+    h_low:'{r}: teplo nestačí',x_low:'Topí naplno, a přesto chybí {d}°.',
+    h_warm:'Dohřívá se {r}',x_warm:'{c}°, cíl {g}°.',h_ok:'Všechny místnosti drží teplotu',h_off:'Topení je vypnuté',h_pause:'Topení má pauzu',x_run:'Za posledních 24 hodin kotel topil {d}.',share:'za den {p} % času',aria:'Teploty a chod kotle za posledních 24 hodin.'}
+};
+function rocHdT(lang,k,v){const t=ROC_HD_STR[lang]||ROC_HD_STR.en;let s=t[k]!=null?t[k]:(ROC_HD_STR.en[k]!=null?ROC_HD_STR.en[k]:k);if(v)for(const x in v)s=s.split('{'+x+'}').join(v[x]);return s;}
+// what to read: the strategy's setup; without one the rooms and the house entities found by themselves
+function rocHdCfg(hass,cAll){
+  const C=rocStCfg(hass,cAll);if(C)return C;
+  const h=rocHpHouse(hass,cAll);
+  return{rooms:rocHpRooms(cAll,null).map(function(r){return{entity:r.entity,name:rocHpName(hass,r),role:'evaluated',flowmeter:''};}),blocked:h.mode?{entity:h.mode,state:'Stopped'}:null,
+    boiler:h.boiler||'',relay:h.relay||'',phases:rocAdLog(cAll).boilerPhases,outdoor:'',flow:''};
+}
+// the spans [from, to] in which test(state) held (pure); rows: [[ms, state]]
+function rocHdSpans(rows,from,to,test){
+  const o=[];
+  (rows||[]).forEach(function(p,i){const a=Math.max(p[0],from),b=Math.min(i+1<rows.length?rows[i+1][0]:to,to);if(!(b>a)||!test(p[1]))return;const l=o[o.length-1];if(l&&a-l[1]<1000)l[1]=b;else o.push([a,b]);});
+  return o;
+}
+// a minus b (pure)
+function rocHdMinus(a,b){
+  let o=a.map(function(p){return p.slice();});
+  (b||[]).forEach(function(c){const n=[];o.forEach(function(p){if(c[1]<=p[0]||c[0]>=p[1]){n.push(p);return;}if(c[0]>p[0])n.push([p[0],c[0]]);if(c[1]<p[1])n.push([c[1],p[1]]);});o=n;});
+  return o;
+}
+function rocHdLen(l){return l.reduce(function(s,p){return s+p[1]-p[0];},0);}
+// the history → what the picture and the sentence need (pure). inp: {now, from, cfg, rooms:[{entity,name,role,ema,power}], blocked, boiler, relay, outages}
+function rocHdModel(inp){
+  const from=inp.from,to=inp.now,C=inp.cfg,bl=C.blocked;
+  const pauses=bl?rocHdSpans(inp.blocked,from,to,function(s){return s===bl.state;}):[];
+  const faults=(inp.outages||[]).map(function(p){return[Math.max(p[0],from),Math.min(p[1],to)];}).filter(function(p){return p[1]>p[0];});
+  const src=(inp.relay||[]).length?inp.relay:inp.boiler,runs=rocHdMinus(rocHdSpans(src,from,to,function(s){return s==='on'||s==='heating';}),faults);
+  const allowed=to-from-rocHdLen(pauses);
+  const rooms=inp.rooms.map(function(r){
+    const T=(r.ema||[]).filter(function(p){return isFinite(p[1])&&p[1]>2;}),v0=rocStAt(T,from),pts=[];
+    if(isFinite(v0))pts.push([from,v0]);
+    T.forEach(function(p){if(p[0]>from&&p[0]<=to)pts.push(p);});
+    if(pts.length)pts.push([to,pts[pts.length-1][1]]);
+    // the mean power, weighted by time, over the time heating was allowed
+    let e=0;const P=(r.power||[]).filter(function(p){return isFinite(p[1]);});
+    P.forEach(function(p,i){const a=Math.max(p[0],from),b=Math.min(i+1<P.length?P[i+1][0]:to,to);if(b>a)e+=rocHdLen(rocHdMinus([[a,b]],pauses))*Math.max(0,Math.min(100,p[1]));});
+    return{entity:r.entity,name:r.name,role:r.role,pts:pts,share:P.length&&allowed>3600000?e/allowed:NaN};
+  });
+  return{from:from,to:to,pauses:pauses,faults:faults,runs:runs,rooms:rooms,heater:!!src.length};
+}
+// The sentence at the top (pure): the last outage of the day, a room that falls short, one that warms up, or all is well.
+function rocHdHead(lang,M,live,paused){
+  const T=function(k,v){return rocHdT(lang,k,v);},E=live.filter(function(r){return r.role!=='excluded'&&r.role!=='passive';});
+  const tm=function(t){return new Date(t).toLocaleTimeString(lang,rocTO({hour:'numeric',minute:'2-digit'}));},f1=function(v){return rocHcFmt(lang,v,1);};
+  if(M){
+    const F=M.faults.filter(function(p){return p[1]-p[0]>=1200000;}),f=F[F.length-1];
+    if(f){
+      let w=null;M.rooms.forEach(function(r){const a=rocStAt(r.pts,f[0]);let lo=Infinity;r.pts.forEach(function(p){if(p[0]>=f[0]&&p[0]<=f[1]+3600000)lo=Math.min(lo,p[1]);});if(isFinite(a)&&a-lo>=0.2&&(!w||a-lo>w.d))w={r:r.name,d:a-lo};});
+      return{kind:'out',title:T('h_out',{d:rocHcDur(lang,Math.round((f[1]-f[0])/60000))}),text:T('x_out',{a:tm(f[0]),b:tm(f[1])})+(w?' '+T('x_drop',{r:w.r,d:f1(w.d)}):'')};
+    }
+  }
+  if(paused)return{kind:'pause',title:T('h_pause'),text:M&&M.heater?T('x_run',{d:rocHcDur(lang,rocHdLen(M.runs)/60000)||'0 min'}):''};
+  const on=E.filter(function(r){return r.m.on;});
+  if(live.length&&!live.some(function(r){return r.m.on;}))return{kind:'off',title:T('h_off'),text:''};
+  const gap=on.filter(function(r){return r.m.target-r.m.cur>0.4;}).sort(function(a,b){return(b.m.target-b.m.cur)-(a.m.target-a.m.cur);})[0];
+  if(gap){
+    const q=M&&M.rooms.find(function(r){return r.entity===gap.entity;}),d=gap.m.target-gap.m.cur;
+    return q&&q.share>=90?{kind:'low',title:T('h_low',{r:gap.name}),text:T('x_low',{d:f1(d)})}:{kind:'warm',title:T('h_warm',{r:gap.name}),text:T('x_warm',{c:f1(gap.m.cur),g:f1(gap.m.target)})};
+  }
+  return{kind:'ok',title:T('h_ok'),text:M&&M.heater?T('x_run',{d:rocHcDur(lang,rocHdLen(M.runs)/60000)||'0 min'}):''};
+}
+// a line of at most n points: the mean of each slot (an EMA sensor writes every half a minute)
+function rocHdThin(pts,from,to,n){
+  if(pts.length<=n)return pts;
+  const w=(to-from)/n,o=[];let k=-1,s=0,c=0;
+  pts.forEach(function(p){const i=Math.min(n-1,Math.floor((p[0]-from)/w));if(i!==k){if(c)o.push([from+(k+0.5)*w,s/c]);k=i;s=0;c=0;}s+=p[1];c++;});
+  if(c)o.push([to,pts[pts.length-1][1]]);
+  return o;
+}
+function rocHdRange(M){
+  let lo=Infinity,hi=-Infinity;M.rooms.forEach(function(r){if(r.role==='evaluated')r.pts.forEach(function(p){lo=Math.min(lo,p[1]);hi=Math.max(hi,p[1]);});});
+  if(!isFinite(lo))return null;
+  lo=Math.floor((lo-0.1)*2)/2;hi=Math.ceil((hi+0.1)*2)/2;if(hi-lo<1.5){hi=lo+1.5;}
+  return{lo:lo,hi:hi,step:hi-lo>4?2:(hi-lo>2?1:0.5)};
+}
+const ROC_HD_PAD={l:40,r:10,t:12,b:26,strip:22,sg:30};
+function rocHdSvg(lang,M,w,h){
+  const P=ROC_HD_PAD,R=rocHdRange(M);if(!R||!(w>120))return'';
+  const y1=h-P.b-(M.heater?P.strip+P.sg:0),X=function(t){return P.l+(t-M.from)/(M.to-M.from)*(w-P.l-P.r);},Y=function(v){return P.t+(R.hi-v)/(R.hi-R.lo)*(y1-P.t);},f=function(v){return v.toFixed(1);},E=rocHcEsc;
+  const box=function(l,c,o){return l.map(function(p){return'<rect x="'+f(X(p[0]))+'" y="'+P.t+'" width="'+f(Math.max(1,X(p[1])-X(p[0])))+'" height="'+f(h-P.b-P.t)+'" fill="'+c+'"'+(o?' fill-opacity="'+o+'"':'')+'/>';}).join('');};
+  let s=box(M.pauses,'#2a303b')+box(M.faults,'#d03b3b','.24');
+  for(let v=R.lo;v<=R.hi+1e-9;v+=R.step)s+='<line x1="'+P.l+'" x2="'+(w-P.r)+'" y1="'+f(Y(v))+'" y2="'+f(Y(v))+'" stroke="#343b47"/><text x="'+(P.l-7)+'" y="'+f(Y(v)+4)+'" text-anchor="end">'+E(rocHcFmt(lang,v,1))+'°</text>';
+  let k=0;M.rooms.forEach(function(r){
+    if(r.role!=='evaluated'||!r.pts.length)return;
+    const L=rocHdThin(r.pts,M.from,M.to,240),c=ROC_HD_COLORS[k++%ROC_HD_COLORS.length];
+    s+='<path d="'+L.map(function(p,i){return(i?'L':'M')+f(X(p[0]))+' '+f(Y(p[1]));}).join('')+'" fill="none" stroke="'+c+'" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>';
+  });
+  if(M.heater){
+    const y=h-P.b-P.strip,bar=function(l,c){return l.map(function(p){return'<rect x="'+f(X(p[0])+0.5)+'" y="'+y+'" width="'+f(Math.max(1.5,X(p[1])-X(p[0])-1))+'" height="'+P.strip+'" rx="3" fill="'+c+'"/>';}).join('');};
+    s+='<text x="'+(P.l+2)+'" y="'+(y-8)+'" class="k">'+E(rocHdT(lang,'heater'))+'</text>'+bar(M.runs,'#f2b169')+bar(M.faults,'#e5484d');
+    const F=M.faults.slice().sort(function(a,b){return(b[1]-b[0])-(a[1]-a[0]);})[0];
+    if(F&&X(F[1])-X(F[0])>54)s+='<text x="'+f((X(F[0])+X(F[1]))/2)+'" y="'+(y-8)+'" text-anchor="middle" class="f">'+E(rocHdT(lang,'fault'))+'</text>';
+  }
+  const st=w<480?6:(w<720?4:3),d=new Date(M.from);d.setMinutes(0,0,0);
+  for(let i=0;i<=ROC_HD_H+1;i++){const t=d.getTime()+i*3600000,q=new Date(t);if(t<M.from||t>M.to||q.getHours()%st)continue;const x=X(t);if(x<P.l+8||x>w-18)continue;s+='<text x="'+f(x)+'" y="'+(h-7)+'" text-anchor="middle">'+E(q.toLocaleTimeString(lang,rocTO({hour:'numeric',minute:'2-digit'})))+'</text>';}
+  return'<svg viewBox="0 0 '+w+' '+h+'" width="'+w+'" height="'+h+'" role="img" aria-label="'+E(rocHdT(lang,'aria'))+'">'+s+'<line data-hd-x y1="'+P.t+'" y2="'+(h-P.b)+'" stroke="#eef1f5" stroke-opacity=".55" visibility="hidden"/></svg>';
+}
+// Reads the day (at most every 10 minutes while the panel is open).
+function rocHdLoad(card){
+  const hass=card._hass,D=card._hd;
+  if(!hass||typeof hass.callWS!=='function'||(D&&(D.busy||(D.at&&Date.now()-D.at<ROC_HD_TTL)&&D.c===card._config)))return;
+  const C=rocHdCfg(hass,card._config);if(!C.rooms.length)return;
+  const now=Date.now(),from=now-ROC_HD_H*3600000,N=card._hd={busy:true,at:now,c:card._config,m:D&&D.m||null};
+  const rooms=rocStRoomsNow(hass,C),noT=rooms.filter(function(r){return!r.emaId&&r.role!=='excluded';}).map(function(r){return r.entity;});
+  // a thermostat without its own smoothed-temperature sensor: its attributes
+  const att=noT.length?Promise.resolve(hass.callWS({type:'history/history_during_period',start_time:new Date(from).toISOString(),end_time:new Date(now).toISOString(),entity_ids:noT,minimal_response:false,no_attributes:false,significant_changes_only:false})).catch(function(){return{};}):Promise.resolve({});
+  Promise.all([rocStHist(hass,Object.assign({},C,{outdoor:'',flow:''}),rooms.map(function(r){return Object.assign({},r,{sfId:'',flowmeter:''});}),from,now),att]).then(function(res){
+    const H=res[0]||{},A=res[1]||{};
+    const boiler=C.boiler?rocStRows(H[C.boiler],false):[],relay=C.relay?rocStRows(H[C.relay],false):[];
+    N.m=rocHdModel({now:now,from:from,cfg:C,blocked:C.blocked?rocStRows(H[C.blocked.entity],false):[],boiler:boiler,relay:relay,
+      outages:boiler.length?rocHgOutages(boiler,relay,H['#idle'],Math.max(from,boiler[0][0]),now):[],
+      rooms:rooms.filter(function(r){return r.role!=='excluded';}).map(function(r){
+        let ema=r.emaId?rocStRows(H[r.emaId],true):[],last=null;
+        if(!ema.length&&Array.isArray(A[r.entity]))ema=A[r.entity].map(function(x){last=x.a||x.attributes||last;const t=x.lu!=null?x.lu*1000:Date.parse(x.last_updated||'');return[t,rocHcNum(last&&last.current_temperature)];}).filter(function(p){return isFinite(p[0])&&isFinite(p[1]);});
+        return{entity:r.entity,name:r.name,role:r.role,ema:ema,power:rocStRows(H[r.power],true)};
+      })});
+    N.busy=false;if(card._hp)rocHpUpdate(card);
+  }).catch(function(e){N.busy=false;N.err=true;if(card._hp)rocHpUpdate(card);console.warn('[room-overlay-card] heating day:',e);});
+}
+// the legend and the picture into the panel; drawn again only when the data or the size changed
+function rocHdPaint(card){
+  const P=card._hp,D=card._hd;if(!P)return;
+  const box=P.el.querySelector('[data-hd]');if(!box)return;
+  const lang=P.lang,M=D&&D.m,pic=box.querySelector('[data-hd-pic]'),w=Math.floor(pic.clientWidth),h=Math.floor(pic.clientHeight);
+  const key=[M?M.to:(D&&D.busy?'b':'n'),w,h].join();if(P.hdKey===key)return;P.hdKey=key;
+  const sv=M?rocHdSvg(lang,M,w,h):'';
+  if(!sv){pic.innerHTML='<p>'+rocHcEsc(rocHdT(lang,D&&D.busy?'loading':'none'))+'</p>';box.querySelector('[data-hd-lg]').innerHTML='';return;}
+  let k=0;
+  box.querySelector('[data-hd-lg]').innerHTML=M.rooms.filter(function(r){return r.role==='evaluated'&&r.pts.length;}).map(function(r){return'<span><i style="background:'+ROC_HD_COLORS[k++%ROC_HD_COLORS.length]+'"></i>'+rocHcEsc(r.name)+'</span>';}).join('')
+    +(M.pauses.length?'<span><i class="z"></i>'+rocHcEsc(rocHdT(lang,'pause'))+'</span>':'');
+  pic.innerHTML=sv+'<div class="hd-tip" data-hd-tip hidden></div>';
+}
+// a finger or the pointer over the picture: the time and the temperatures there
+function rocHdPoint(card,e){
+  const P=card._hp,M=card._hd&&card._hd.m,pic=P&&P.el.querySelector('[data-hd-pic]'),tip=pic&&pic.querySelector('[data-hd-tip]'),ln=pic&&pic.querySelector('[data-hd-x]');if(!tip||!ln||!M)return;
+  const r=pic.getBoundingClientRect(),w=r.width,x=e.clientX-r.left,p=ROC_HD_PAD;
+  if(e.type==='pointerleave'||x<p.l||x>w-p.r){tip.hidden=true;ln.setAttribute('visibility','hidden');return;}
+  const t=M.from+(x-p.l)/(w-p.l-p.r)*(M.to-M.from),inn=function(l){return l.some(function(q){return t>=q[0]&&t<q[1];});},lang=P.lang;
+  ln.setAttribute('x1',x);ln.setAttribute('x2',x);ln.setAttribute('visibility','visible');
+  tip.innerHTML='<b>'+rocHcEsc(new Date(t).toLocaleTimeString(lang,rocTO({hour:'numeric',minute:'2-digit'})))+'</b>'
+    +M.rooms.filter(function(q){return q.role==='evaluated'&&q.pts.length;}).map(function(q){return'<span>'+rocHcEsc(q.name)+' <b>'+rocHcEsc(rocHcFmt(lang,rocStAt(q.pts,t),1))+'°</b></span>';}).join('')
+    +(M.heater?'<span>'+rocHcEsc(rocHdT(lang,'heater'))+' <b>'+rocHcEsc(inn(M.faults)?rocHgT(lang,'b_fault'):rocHpT(lang,inn(M.runs)?'b_on':'b_off'))+'</b></span>':'');
+  tip.hidden=false;const tw=tip.offsetWidth;tip.style.left=Math.max(0,Math.min(w-tw,x>w/2?x-tw-12:x+12))+'px';
+}
+const ROC_HD_CSS='.roc-hp{container-type:inline-size;max-height:94%;gap:0;padding:16px 18px 18px;background:var(--roc-panel,#0f1217);}.roc-hp .hp-g{display:grid;gap:14px;}.roc-hp h3{font-size:22px!important;line-height:1.25;}.hp-hd{align-items:flex-start!important;margin-bottom:12px;}.hp-hd>div{flex:1;min-width:0;}.hp-hd p{margin:4px 0 0;font-size:15px;line-height:1.45;color:#c3cad3;}.hp-hd p:empty{display:none;}.hp-x{flex:none;background:rgba(255,255,255,.08)!important;width:46px!important;height:46px!important;}'
+  +'.hp-side{display:contents;}.roc-hp .roc-hg{margin-bottom:14px;}.hp-g .hp-rooms{order:1;display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;}.hd-c{order:2;background:rgba(255,255,255,.045);border-radius:14px;padding:14px 14px 8px;min-width:0;}.hp-g .hp-facts{order:3;}.hp-g .hp-bt{order:4;}.hp-g .hp-modew{order:5;}'
+  +'.hd-hd{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 18px;font-size:15px;}.hd-hd>b{font-weight:600;}.hd-lg{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:14px;color:#c3cad3;}.hd-lg span{display:inline-flex;align-items:center;gap:7px;}.hd-lg i{width:18px;height:3px;border-radius:2px;}.hd-lg i.z{width:14px;height:14px;border-radius:3px;background:#2a303b;}'
+  +'.hd-p{position:relative;height:250px;margin-top:8px;touch-action:pan-y;}.hd-p svg{display:block;}.hd-p p{margin:0;padding-top:40px;text-align:center;color:#aab2bd;}.hd-p text{font-size:13px;fill:#aab2bd;}.hd-p text.k{font-size:14px;fill:#c3cad3;}.hd-p text.f{font-size:14px;font-weight:600;fill:#ffb4b4;}.hd-tip{position:absolute;top:6px;background:#232832;border-radius:10px;padding:8px 12px;display:flex;flex-direction:column;gap:2px;font-size:14px;color:#c3cad3;pointer-events:none;white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,.4);}.hd-tip[hidden]{display:none;}.hd-tip b{color:#eef1f5;font-weight:600;}'
+  +'.hp-g .hp-room{flex-direction:row;align-items:center;justify-content:space-between;gap:12px;border:0;border-radius:14px;background:rgba(255,255,255,.045);padding:12px 16px;min-height:68px;}.hp-room .l{min-width:0;display:flex;flex-direction:column;gap:3px;}.hp-room .r{flex:none;text-align:right;}.hp-g .hp-room .n{font-size:17px;color:inherit;}.hp-g .hp-room .s{font-size:14px;line-height:1.35;color:#aab2bd;display:block;}.hp-g .hp-room.heat .s{color:#f2b169;}.hp-g .hp-room.warn .s{color:#ffb4b4;}.hp-g .hp-room .t{display:block;font-size:26px;line-height:1.1;}.hp-g .hp-room .g{font-size:14px;color:#aab2bd;}'
+  +'.hp-bt{display:flex;gap:10px;}.hp-bt button{flex:1 1 0;min-height:52px;border:0;border-radius:14px;background:rgba(255,255,255,.08);color:inherit;font:inherit;font-size:15px;font-weight:600;line-height:1.3;cursor:pointer;padding:6px 8px;}.hp-bt button[aria-expanded=true]{background:rgba(255,255,255,.16);}.hp-bt small{display:block;font-size:13px;font-weight:400;color:#c3cad3;}.hp-bt b{display:inline-block;min-width:20px;margin-left:7px;border-radius:10px;background:#f5b041;color:#1c1f24;font-size:12px;line-height:20px;}.hp-bt small.st-raise,.hp-bt small.st-short,.hp-bt small.st-edge{color:#ffb35c;}.hp-bt small.st-lower,.hp-bt small.st-hold{color:#8fd9a6;}'
+  +'.hp-modew[hidden]{display:none;}.hp-modew .hp-modes button{min-height:48px;font-size:15px;}'
+  +'@container (min-width:820px){.roc-hp .hp-g{grid-template-columns:minmax(0,1fr) minmax(300px,372px);gap:18px;}.hp-side{display:flex;flex-direction:column;gap:12px;min-width:0;}.hd-c{order:0;display:flex;flex-direction:column;padding:18px 18px 10px;}.hp-side{order:1;}.hd-p{flex:1 1 auto;height:auto;min-height:var(--hd-h,320px);}.hp-g .hp-rooms{grid-template-columns:1fr;}.roc-hp h3{font-size:27px!important;}.hp-hd p{font-size:16px;}.hp-g .hp-room{min-height:84px;}.hp-g .hp-room .t{font-size:28px;}}';
 // ----- Value formatting (v6.16.0) ---------------------------------------------
 // One formatter for every place that prints an entity value: labels, nav
 // thumbnail chips and cockpit tiles. Before v6.16.0 each did its own
@@ -5628,6 +6175,7 @@ class RoomOverlayCard extends HTMLElement{
   }
 
   set hass(h){
+    if(this._config&&!this._config._roc_mini)ROC_LANG=/^[a-z]{2}$/.test(String(this._config.language||''))?String(this._config.language):''; // 8.4.0
     this._hass=h;ROC_TIME_FMT=String((h&&h.locale&&h.locale.time_format)||''); // 8.0.0: 12 / 24 h for the panels' times
     if(!this._config)return;
     if(this._heat)rocHcUpdate(this); // the heating controller (7.2.0) follows its thermostat
@@ -6678,6 +7226,7 @@ class RoomOverlayCard extends HTMLElement{
     const g=ov.grid||{};
     const style=P(g.style,'card')==='row'?'row':'card';
     const live=rocOvLive(cAll,ov,style);
+    const whole=style==='card'&&rocOvWhole(ov),under=whole&&rocOvLabels(ov,prof)==='under',climates=whole?rocOvClimates(cAll):null; // 8.4.0
     const cols=style==='row'?1:Math.max(1,Math.min(12,parseInt(P(g.columns,prof==='portrait'?2:3),10)||1));
     const chipsMax=P(g.chips_max,prof==='portrait'?3:4);
     const showInfo=g.info!==false;
@@ -6740,9 +7289,9 @@ class RoomOverlayCard extends HTMLElement{
         meta.cards.push({key:key+ci,cfg:cfg});
       });
       if(!inner)return null;
-      return{html:'<div class="roc-ov-side roc-ov-'+key+'" style="'+escA('grid-area:'+area+';')+'">'+inner+'</div>',width:sd.width||'28%',pp:pp};
+      return{inner:inner,html:'<div class="roc-ov-side roc-ov-'+key+'" style="'+escA('grid-area:'+area+';')+'">'+inner+'</div>',width:sd.width||'28%',pp:pp};
     };
-    const L=side('left','lt'),R=side('right','rt');
+    let L=side('left','lt');const R=side('right','rt');
     // --- room grid ---
     const rooms=rocOvRooms(cAll,ov);
     const real=live==='full'||live==='custom';
@@ -6753,7 +7302,7 @@ class RoomOverlayCard extends HTMLElement{
       const r=cAll.rooms[ri];
       const t=r.overview_tile||{};
       const name=t.name||r.name||r.id||('Room '+(ri+1));
-      const f=rocOvFocus(t.focus);
+      const f=rocOvTileFocus(cAll,ri,ov,prof);
       const chips=rocOvChips(cAll,ri,chipsMax);
       const base=roomMerge(cAll,ri).base_image||'';
       const phStyle='--roc-ov-focus:'+Math.round(f.x*100)+'% '+Math.round(f.y*100)+'%;'+((real||live==='composite'||!base)?'':'background-image:url(\''+escA(escUrl(base))+'\');');
@@ -6763,29 +7312,30 @@ class RoomOverlayCard extends HTMLElement{
       }).join('');
       tilesHtml+='<div class="roc-ovt roc-ovt-'+style+'" data-ovt="'+ri+'" tabindex="0" role="button" aria-label="'+escA(name)+'">'
         +'<div class="roc-ovt-ph" data-ovt-ph="'+ri+'" style="'+escA(''+phStyle+'')+'">'+(real?'<div class="roc-ovt-mini" data-ovt-mini="'+ri+'"></div>':'')+'</div>'
-        +'<div class="roc-ovt-top">'+((t.show_name!==undefined?t.show_name!==false:namesOn)?'<div class="roc-ovt-name">'+escA(name)+'</div>':'<span></span>')+(showInfo?'<div class="roc-ovt-info" data-ovt-info="'+ri+'"></div>':'')+'</div>'
-        +(chipsHtml?'<div class="roc-ovt-chips">'+chipsHtml+'</div>':'')
+        +(under?'<div class="roc-ovt-bar">':'<div class="roc-ovt-top">')+((t.show_name!==undefined?t.show_name!==false:namesOn)?'<div class="roc-ovt-name">'+escA(name)+'</div>':'<span></span>')+(showInfo?'<div class="roc-ovt-info" data-ovt-info="'+ri+'"></div>':'')+(under?'':'</div>')
+        +(chipsHtml?'<div class="roc-ovt-chips">'+chipsHtml+'</div>':'')+(under?'</div>':'')
         +(sig?'<div class="roc-ovt-sig" data-ovt-sig="'+ri+'"></div>':'')
         +'</div>';
-      meta.tiles.push({ri:ri,chips:chips,focus:f,real:real});
+      meta.tiles.push({ri:ri,chips:chips,focus:f,real:real,climate:climates&&climates[String(r.id)]||''});
     });
     if(!rooms.length)tilesHtml='<div class="roc-ov-empty">Rooms appear here — add a room in Rooms &amp; menu.</div>';
-    const fill=prof==='landscape'&&style==='card'&&g.fill!==false;
-    const gridHtml='<div class="roc-ov-grid'+(fill?' roc-ov-fill':'')+'" data-ov-grid style="'+escA('--roc-ov-cols:'+cols+';'+(g.gap?'gap:'+(g.gap)+';':'')+(g.min_height?'--roc-ov-minh:'+(g.min_height)+';':'')+(g.aspect_ratio?'--roc-ov-aspect:'+(g.aspect_ratio)+';':'')+'')+'">'+tilesHtml+'</div>';
+    const fill=prof==='landscape'&&style==='card'&&g.fill!==false&&!whole;
+    const gridHtml='<div class="roc-ov-grid'+(fill?' roc-ov-fill':'')+(whole?' roc-ov-whole':'')+(under?' roc-ov-under':'')+'" data-ov-grid style="'+escA('--roc-ov-cols:'+cols+';'+(g.gap?'gap:'+(g.gap)+';':'')+(g.min_height?'--roc-ov-minh:'+(g.min_height)+';':'')+(g.aspect_ratio?'--roc-ov-aspect:'+(g.aspect_ratio)+';':'')+'')+'">'+tilesHtml+'</div>';
     // --- dock: one launcher per section, rendered by the icon pipeline ---
     let dockHtml='';
     const dk=ov.dock;
     if(dk&&typeof dk==='object'){
       const all=this._getSections(cAll).map(function(sx){return sx.def;});
       const list=Array.isArray(dk.sections)?dk.sections.map(function(id){return all.find(function(d){return d.id===id;});}).filter(Boolean):all;
-      const isz=dk.size||'24px';
+      const isz=dk.size||'24px',lab=dk.labels===true; // 8.4.0: launchers with their names
+      const lb=function(t){return lab?'<span class="lb">'+escA(t)+'</span>':'';};
       // 7.9.0: the floor plan's panels (house heating, cleaning, lights), opened straight from the dock
       const _ovL=rocOvLenses(cAll,dk),_lang=rocHcLang(this._hass);
       _ovL.forEach(function(l){
         const id='__ovlens_'+l,ic=ROC_LENSES[l].icon,ttl=rocOvLensName(_lang,l);
         meta.dockIcons.push({id:id,icon:ic,size:isz,chip:true,tap_action:rocOvLensAction(l),_ovDock:true,_ovLens:l});
         dockHtml+='<div class="ico ico-chip" data-ico="'+escA(id)+'" tabindex="0" role="button" aria-label="'+escA(ttl)+'" title="'+escA(ttl)+'" style="position:relative;cursor:pointer;-webkit-tap-highlight-color:transparent;display:flex;align-items:center;justify-content:center;border-radius:50%;padding:9px;box-sizing:content-box;">'
-          +rocLensIconHtml(id,ic,isz)
+          +rocLensIconHtml(id,ic,isz)+lb(ttl)
           +'<span class="ico-ring" data-ico-ring></span><span class="ico-badge" data-ico-badge></span></div>';
       });
       if(dockHtml&&list.length)dockHtml+='<span class="roc-ov-sep" aria-hidden="true"></span>';
@@ -6793,10 +7343,21 @@ class RoomOverlayCard extends HTMLElement{
         const id='__ovdock_'+d.id,ic=d.icon||'mdi:view-dashboard',ttl=d.title||d.id;
         meta.dockIcons.push({id:id,icon:ic,size:isz,chip:true,tap_action:{action:'open-section',section:d.id},_ovDock:true});
         dockHtml+='<div class="ico ico-chip" data-ico="'+escA(id)+'" tabindex="0" role="button" aria-label="'+escA(ttl)+'" title="'+escA(ttl)+'" style="position:relative;cursor:pointer;-webkit-tap-highlight-color:transparent;display:flex;align-items:center;justify-content:center;border-radius:50%;padding:9px;box-sizing:content-box;">'
-          +'<ha-icon data-icoicon="'+escA(id)+'" icon="'+escA(ic)+'" style="'+escA('--mdc-icon-size:'+(isz)+';width:'+(isz)+';height:'+(isz)+';display:flex;color:var(--roc-icon-color,#fff);pointer-events:none;position:relative;z-index:2;')+'"></ha-icon>'
+          +'<ha-icon data-icoicon="'+escA(id)+'" icon="'+escA(ic)+'" style="'+escA('--mdc-icon-size:'+(isz)+';width:'+(isz)+';height:'+(isz)+';display:flex;color:var(--roc-icon-color,#fff);pointer-events:none;position:relative;z-index:2;')+'"></ha-icon>'+lb(ttl)
           +'<span class="ico-ring" data-ico-ring></span><span class="ico-badge" data-ico-badge></span></div>';
       });
-      if(dockHtml)dockHtml='<div class="roc-ov-dock">'+dockHtml+'</div>';
+      if(dockHtml)dockHtml='<div class="roc-ov-dock'+(lab?' lab':'')+'">'+dockHtml+'</div>';
+    }
+    // --- 8.4.0: the weather, the status rows and (landscape) the dock in the left column ---
+    meta.whole=whole;meta.wx=rocOvWxCfg(ov,hass);meta.rows=rocOvRows(ov);
+    const sideDock=prof==='landscape'&&dk&&dk.place==='side'&&dockHtml;
+    let autoW=false;
+    if(meta.wx||meta.rows.length||sideDock){
+      const inner=rocOvWxHtml(meta.wx)+rocOvStatusHtml(meta.rows)+(L?L.inner:'')+(sideDock?dockHtml:'');
+      if(sideDock)dockHtml='';
+      const wd=ov.left&&typeof ov.left==='object'&&ov.left.width;
+      autoW=prof==='landscape'&&whole&&(!wd||wd==='auto');
+      L={html:'<div class="roc-ov-side roc-ov-left roc-ov2" style="grid-area:lt;">'+inner+'</div>',width:wd&&wd!=='auto'?wd:(whole?'minmax(0,1fr)':'28%'),pp:'top'};
     }
     // --- region grid (OVERVIEW_PLAN.md §3): absent regions get no track ---
     const areas=[],cols2=[],rows=[];
@@ -6819,7 +7380,7 @@ class RoomOverlayCard extends HTMLElement{
       if(R&&R.pp==='bottom'){areas.push('rt');rows.push('auto');}
       if(dockHtml){areas.push('dk');rows.push('auto');}
     }
-    const html='<div class="roc-ov roc-ov-'+style+(prof==='portrait'?' roc-ov-pm':'')+'" data-ov-root style="'+escA('grid-template-areas:'+areas.map(function(a){return'\''+a+'\'';}).join(' ')+';grid-template-columns:'+cols2.join(' ')+';grid-template-rows:'+rows.join(' ')+';'+(ov.gap?'--roc-ov-gap:'+(ov.gap)+';':'')+(ov.padding!==undefined?'--roc-ov-pad:'+(ov.padding)+';':'')+'')+'">'
+    const html='<div class="roc-ov roc-ov-'+style+(prof==='portrait'?' roc-ov-pm':'')+(whole?' roc-ov-w':'')+'" data-ov-root'+(autoW?' data-ov-auto':'')+' style="'+escA('grid-template-areas:'+areas.map(function(a){return'\''+a+'\'';}).join(' ')+';grid-template-columns:'+cols2.join(' ')+';grid-template-rows:'+rows.join(' ')+';'+(ov.gap?'--roc-ov-gap:'+(ov.gap)+';':'')+(ov.padding!==undefined?'--roc-ov-pad:'+(ov.padding)+';':'')+'')+'">'
       +hdHtml+(L?L.html:'')+gridHtml+(R?R.html:'')+dockHtml+'</div>';
     return{html:html,meta:meta};
   }
@@ -6830,6 +7391,7 @@ class RoomOverlayCard extends HTMLElement{
     this._ovTiles=[];this._ovPills=[];this._ovCardEls=[];this._ovThumbs=[];this._ovMiniEls={};
     this._ovSig=meta.sig?{cfg:meta.sig,persons:rocSigPersons(meta.sig.presence,this._roomEntityId()),anyvac:this._sigAnyvac(null)}:null;
     if(this._ovMiniRo){this._ovMiniRo.disconnect();this._ovMiniRo=null;}
+    rocOvDrop2(this);rocOvWire2(this,meta); // 8.4.0: before the minis mount — they need the tiles' sizes
     meta.cards.forEach(function(m){
       const host=sr.querySelector('[data-ovc-card="'+m.key+'"]');if(!host)return;
       const w=self._haCard(m.cfg,function(el){
@@ -6863,6 +7425,7 @@ class RoomOverlayCard extends HTMLElement{
       });
       const info=sr.querySelector('[data-ovt-info="'+t.ri+'"]');
       if(info)(r.chips||navCfg.chips||[]).slice(0,3).forEach(function(chCfg){if(chCfg)self._navChipInto(info,chCfg,r);});
+      if(info&&t.climate){rec.climate=t.climate;rec.tgt=document.createElement('span');rec.tgt.className='roc-ovt-tgt';info.appendChild(rec.tgt);} // 8.4.0
       const ph=sr.querySelector('[data-ovt-ph="'+t.ri+'"]');
       if(t.real){
         const host=sr.querySelector('[data-ovt-mini="'+t.ri+'"]');
@@ -6912,6 +7475,7 @@ class RoomOverlayCard extends HTMLElement{
   }
 
   _updateOverview(s){
+    rocOvStatusPaint(this);rocOvWxPaint(this); // 8.4.0
     for(const t of(this._ovTiles||[])){
       let any=false;
       for(const ch of t.chips){
@@ -6925,6 +7489,7 @@ class RoomOverlayCard extends HTMLElement{
         if(ch.el.getAttribute('aria-pressed')!==ap)ch.el.setAttribute('aria-pressed',ap);
       }
       t.el.classList.toggle('roc-ovt-on',any);
+      if(t.tgt){const m=rocHcModel(s[t.climate]),l=rocHcLang(this._hass),x=m.on&&isFinite(m.target)?rocO2T(l,'target',{t:rocO2Deg(l,m.target)}):'';if(t.tgt.textContent!==x)t.tgt.textContent=x;}
     }
     const sg=this._ovSig;
     if(sg){
@@ -7080,8 +7645,7 @@ class RoomOverlayCard extends HTMLElement{
       if(mode==='zoom'&&manual&&ph){ // presence follow fades; only a switch the user made zooms
         const T=rel(ph);
         if(T.w>0&&T.h>0){
-          const tc=((cAll.rooms[idx]||{}).overview_tile)||{};
-          return{kind:'open',root:root,idx:idx,tile:T,radius:parseFloat(getComputedStyle(ph).borderTopLeftRadius)||0,focus:rocOvFocus(tc.focus),dur:dur};
+          return{kind:'open',root:root,idx:idx,tile:T,radius:parseFloat(getComputedStyle(ph).borderTopLeftRadius)||0,focus:rocOvTileFocus(cAll,idx,fromOv,this._profile),dur:dur};
         }
       }
       return{kind:'fade-out',layerEl:root,dur:dur};
@@ -7090,8 +7654,7 @@ class RoomOverlayCard extends HTMLElement{
       const grid=sr.querySelector('.roc-grid');
       if(!grid)return null;
       if(mode==='zoom'&&manual&&rocOvRooms(cAll,toOv).indexOf(from)>=0){
-        const tc=((cAll.rooms[from]||{}).overview_tile)||{};
-        return{kind:'close',grid:grid,idx:from,focus:rocOvFocus(tc.focus),dur:dur};
+        return{kind:'close',grid:grid,idx:from,focus:rocOvTileFocus(cAll,from,toOv,this._profile),dur:dur};
       }
       return{kind:'fade-out',layerEl:grid,dur:dur};
     }
@@ -7794,7 +8357,7 @@ class RoomOverlayCard extends HTMLElement{
       _navOld=this._navStash.el;_navScroll=this._navStash.scroll||[0,0];this._navRestore=this._navStash;this._navStash=null;
     }
     this._navKey=_navKey;
-    this.shadowRoot.innerHTML='<style>:host{display:block;--roc-active-c:var(--roc-active,#ffb35c);--roc-cold-c:var(--roc-cold,#6cb8ff);--roc-alert-c:var(--roc-alert,#ff7a6e);--roc-surface-c:var(--roc-surface,rgba(20,22,26,.85));--roc-border-c:var(--roc-border,rgba(255,255,255,.08));--roc-text-c:var(--roc-text,#f2f3f5);--roc-text-2-c:var(--roc-text-2,#9aa3ad);--roc-chip-bg-c:var(--roc-chip-bg,rgba(10,12,15,.55));}@keyframes roc-pulse{0%,100%{opacity:1}50%{opacity:.25}}@keyframes roc-glow{0%,100%{opacity:1;filter:drop-shadow(0 0 0px var(--roc-ac,transparent))}50%{opacity:.7;filter:drop-shadow(0 0 8px var(--roc-ac,rgba(255,0,0,.6)))}}@keyframes roc-blink{0%,49.9%{opacity:1}50%,100%{opacity:0}}@keyframes roc-gw-flicker{0%,100%{opacity:1}8%{opacity:.72}14%{opacity:.96}22%{opacity:.62}30%{opacity:1}44%{opacity:.8}52%{opacity:.98}66%{opacity:.7}78%{opacity:.93}90%{opacity:.78}}@keyframes roc-gw-pulse{0%,100%{opacity:1}50%{opacity:.62}}@keyframes roc-tf-spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}@keyframes roc-tf-spin-x{from{transform:rotateX(0deg)}to{transform:rotateX(360deg)}}@keyframes roc-tf-spin-y{from{transform:rotateY(0deg)}to{transform:rotateY(360deg)}}.glow{pointer-events:none;will-change:opacity;}.glow-fx{pointer-events:none;}.glow-edit{pointer-events:auto;box-sizing:border-box;overflow:visible;-webkit-tap-highlight-color:transparent;}.glow-tag{position:absolute;top:-10px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,0.75);color:#ffd67a;font:600 10px/1.5 monospace;padding:1px 6px;border-radius:6px;white-space:nowrap;pointer-events:none;}@keyframes roc-vac-drive{0%,100%{transform:translateX(0) rotate(0deg)}25%{transform:translateX(-9%) rotate(-7deg)}75%{transform:translateX(9%) rotate(7deg)}}@keyframes roc-vac-ripple{0%{transform:scale(.55);opacity:.9}100%{transform:scale(1.5);opacity:0}}@keyframes roc-vac-duo{0%,40%{background:#f5a623;box-shadow:0 3px 8px rgba(0,0,0,.4),0 0 10px rgba(245,166,35,.6)}50%,90%{background:#03a9f4;box-shadow:0 3px 8px rgba(0,0,0,.4),0 0 10px rgba(3,169,244,.6)}100%{background:#f5a623;box-shadow:0 3px 8px rgba(0,0,0,.4),0 0 10px rgba(245,166,35,.6)}}@keyframes roc-vac-mop{0%,100%{transform:translateX(0)}30%{transform:translateX(-11%)}70%{transform:translateX(11%)}}@keyframes roc-vac-duo-icon{0%,100%{transform:translateX(0) rotate(0deg)}10%{transform:translateX(-9%) rotate(-7deg)}30%{transform:translateX(9%) rotate(7deg)}40%,50%{transform:translateX(0) rotate(0deg)}65%{transform:translateX(-11%) rotate(0deg)}85%{transform:translateX(11%) rotate(0deg)}}@keyframes roc-border-pulse{0%,100%{box-shadow:inset 0 0 0 2px var(--roc-ac,rgba(255,0,0,.8)),inset 0 0 8px var(--roc-ac,rgba(255,0,0,.3))}50%{box-shadow:inset 0 0 0 2px transparent,inset 0 0 0 transparent}}@keyframes roc-border-blink{0%,49.9%{box-shadow:inset 0 0 0 2px var(--roc-ac,rgba(255,0,0,.8))}50%,100%{box-shadow:none}}@keyframes roc-rain{from{background-position:0 0,0 0}to{background-position:-60px 240px,-30px 120px}}@keyframes roc-snow{0%{background-position:0 0,40px 60px,20px 30px}100%{background-position:90px 280px,-50px 340px,110px 240px}}@keyframes roc-snow-heavy{0%{background-position:0 0,30px 40px,15px 20px}100%{background-position:70px 220px,-40px 250px,70px 160px}}@keyframes roc-fog{0%{background-position:0 0,0 0}100%{background-position:340px 0,-260px 0}}@keyframes roc-flash{0%,91.5%,94.2%,100%{opacity:0}92%,92.6%{opacity:.85}93.4%{opacity:.35}}.wx{transition:opacity 1.5s ease;}.wx-rain{background-image:repeating-linear-gradient(var(--roc-rain-angle,105deg),rgba(255,255,255,0.16) 0px,rgba(255,255,255,0.16) 1px,transparent 1px,transparent 26px),repeating-linear-gradient(calc(var(--roc-rain-angle,105deg) - 5deg),rgba(255,255,255,0.10) 0px,rgba(255,255,255,0.10) 1px,transparent 1px,transparent 17px);background-size:60px 240px,30px 120px;animation:roc-rain 0.55s linear infinite;}.wx-rain.wx-heavy{background-size:42px 200px,22px 100px;animation-duration:0.32s;}.wx-snow{background-image:radial-gradient(circle at 50% 50%,rgba(255,255,255,0.95) 0 2.2px,rgba(255,255,255,0.35) 3px,transparent 4.2px),radial-gradient(circle at 50% 50%,rgba(255,255,255,0.85) 0 1.7px,rgba(255,255,255,0.3) 2.4px,transparent 3.4px),radial-gradient(circle at 50% 50%,rgba(255,255,255,0.65) 0 1.2px,transparent 2.4px);background-size:90px 140px,90px 140px,90px 105px;animation:roc-snow 9s linear infinite;}.wx-snow.wx-heavy{background-image:radial-gradient(circle at 50% 50%,rgba(255,255,255,0.95) 0 2.6px,rgba(255,255,255,0.4) 3.6px,transparent 5px),radial-gradient(circle at 50% 50%,rgba(255,255,255,0.85) 0 2px,rgba(255,255,255,0.32) 2.8px,transparent 4px),radial-gradient(circle at 50% 50%,rgba(255,255,255,0.65) 0 1.4px,transparent 2.8px);background-size:70px 110px,70px 105px,55px 70px;animation:roc-snow-heavy 5.5s linear infinite;}.wx-fog{background-image:radial-gradient(ellipse 60% 40% at 30% 55%,rgba(255,255,255,0.22) 0%,transparent 70%),radial-gradient(ellipse 70% 45% at 75% 40%,rgba(255,255,255,0.16) 0%,transparent 70%);background-size:340px 100%,420px 100%;background-repeat:repeat-x;animation:roc-fog 60s linear infinite;}.wx-lightning::after{content:"";position:absolute;inset:0;background:rgba(255,255,255,0.95);opacity:0;animation:roc-flash 7s linear infinite;pointer-events:none;}@keyframes roc-holdfill{to{stroke-dashoffset:0;}}@keyframes roc-holdpop{0%{transform:rotate(-90deg) scale(1);}45%{transform:rotate(-90deg) scale(1.18);}100%{transform:rotate(-90deg) scale(1);}}[data-roc-na="1"]{filter:grayscale(1) brightness(.55);}.roc-hold{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px 0 0 -23px;z-index:300;pointer-events:none;filter:drop-shadow(0 1px 3px rgba(0,0,0,0.55));}.roc-hold svg{width:100%;height:100%;transform:rotate(-90deg);}.roc-hold circle{fill:none;stroke-width:3;}.roc-hold-trk{stroke:rgba(255,255,255,0.22);}.roc-hold-bar{stroke:var(--roc-hold-color,var(--primary-color,#03a9f4));stroke-linecap:round;stroke-dasharray:100.53;stroke-dashoffset:100.53;animation:roc-holdfill var(--roc-hold-dur,500ms) linear forwards;}.roc-hold.done svg{animation:roc-holdpop 0.3s ease;}.roc-hold.done .roc-hold-bar{stroke-dashoffset:0;stroke:var(--roc-hold-done-color,#37d67a);}.roc-gd{position:absolute;background:var(--primary-color,#03a9f4);z-index:998;display:none;pointer-events:none;}.roc-gd-h{left:0;right:0;height:1px;}.roc-gd-v{top:0;bottom:0;width:1px;}.zone,.badge,.ico,.lbl,.gauge,.elcont{transition:opacity .25s ease,visibility .25s ease,transform .25s ease;}ha-card{overflow:hidden;padding:0!important;background:transparent;border-radius:'+br+';display:block;transition:none;}.roc-reg{box-sizing:border-box;}.roc-regtag{position:absolute;top:2px;left:2px;z-index:400;background:rgba(190,45,45,0.85);color:#fff;font:bold 10px monospace;padding:1px 5px;border-radius:4px;pointer-events:none;}.roc-ccdock{display:flex;gap:8px;width:100%;height:100%;padding:6px;box-sizing:border-box;}.roc-ccdock.ccd-h{flex-direction:column;}.wrap{position:relative;width:100%;height:100%;overflow:hidden;}.content{position:absolute;inset:0;overflow:hidden;}.layer{position:absolute;inset:0;background-size:cover;background-position:center;pointer-events:none;}.roc-settle .layer,.roc-settle .glow{transition:none!important;}.zone{position:absolute;outline:none;}.zone:focus-visible,.ico:focus-visible,.lbl:focus-visible,.gauge:focus-visible{outline:2px solid var(--primary-color,#03a9f4);outline-offset:2px;}.zlabel{position:absolute;top:2px;left:4px;font-size:10px;color:red;font-weight:bold;pointer-events:none;text-shadow:0 0 3px white;white-space:nowrap;}.badge{position:absolute;z-index:100;display:flex;align-items:center;gap:8px;background:rgba(0,0,0,0.6);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);border:1px solid rgba(255,255,255,0.2);border-radius:12px;padding:4px 10px;white-space:nowrap;user-select:none;}.blabel{font-size:12px;color:white;font-weight:500;}.elcont{position:absolute;pointer-events:auto;}.elcont>*:not(.roc-rh){width:100%!important;height:100%!important;display:block;}.vw{display:flex;align-items:center;justify-content:center;border-radius:50%;user-select:none;transition:transform .15s ease;transform:translateZ(0);}.vw:active{transform:scale(.92) translateZ(0);}.vw-bg{position:absolute;inset:0;border-radius:50%;background:rgba(255,255,255,.16);box-shadow:0 3px 8px rgba(0,0,0,.4);transition:background .6s ease,box-shadow .6s ease;}.vw-bg::before{content:"";position:absolute;inset:3px;border-radius:50%;background:rgba(25,25,28,.62);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);border:1px solid rgba(255,255,255,.16);box-shadow:inset 0 1px 1px rgba(255,255,255,.14),inset 0 -2px 4px rgba(0,0,0,.25);transform:translateZ(0);}.vw-rest .vw-bg{background:rgba(255,255,255,.16);}.vw-rest .vw-icon{opacity:.7;}.vw-dry .vw-bg{background:#f5a623;box-shadow:0 3px 8px rgba(0,0,0,.4),0 0 10px rgba(245,166,35,.55);}.vw-dry .vw-icon{animation:roc-vac-drive 1.1s ease-in-out infinite;}.vw-wet .vw-bg{background:#03a9f4;box-shadow:0 3px 8px rgba(0,0,0,.4),0 0 10px rgba(3,169,244,.55);}.vw-wet .vw-bg::after{content:"";position:absolute;inset:0;border-radius:50%;border:2px solid rgba(3,169,244,.65);animation:roc-vac-ripple 1.6s ease-out infinite;}.vw-wet .vw-icon{animation:roc-vac-mop 1.8s ease-in-out infinite;}.vw-both .vw-bg{animation:roc-vac-duo 2.4s ease-in-out infinite;}.vw-both .vw-icon{animation:roc-vac-duo-icon 2.4s ease-in-out infinite;}.vw-active .vw-bg{background:rgba(3,169,244,.55);--roc-ac:rgba(3,169,244,.55);animation:roc-glow 2.2s ease-in-out infinite;box-shadow:0 3px 8px rgba(0,0,0,.4),0 0 10px rgba(3,169,244,.4);}.vw-error .vw-bg{background:#e74c3c;box-shadow:0 3px 8px rgba(0,0,0,.4),0 0 12px rgba(231,76,60,.65);}.vw-error .vw-icon{animation:roc-blink 1s step-end infinite;}.vw-count{position:absolute;top:-4px;right:-4px;min-width:16px;height:16px;padding:0 3px;border-radius:8px;background:#e74c3c;color:#fff;font:bold 10px/16px sans-serif;text-align:center;z-index:3;pointer-events:none;box-shadow:0 0 0 2px rgba(0,0,0,.6);}.ico.ico-ring{display:none;position:absolute;inset:-3px;border-radius:50%;z-index:3;pointer-events:none;background:conic-gradient(var(--roc-active-c) 0 var(--p,0%),rgba(255,255,255,.14) var(--p,0%) 100%);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 3px));mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 3px));}.ico-badge{position:absolute;top:-4px;right:-4px;z-index:4;min-width:18px;height:18px;padding:0 5px;box-sizing:border-box;border-radius:9px;background:var(--roc-active-c);color:#1a1206;font-size:11px;font-weight:700;line-height:18px;text-align:center;pointer-events:none;}.ico-badge:empty{display:none;}.roc-lcp-cell{min-width:0;container-type:inline-size;}.roc-lcp{position:relative;box-sizing:border-box;width:100%;border-radius:999px;border:2px solid var(--roc-border-c);background:var(--lcp-bg,#16191d);overflow:hidden;display:flex;align-items:center;gap:8px;padding:0 12px 0 3px;color:var(--roc-text-c);font-size:13px;line-height:1;cursor:pointer;touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;transition:border-color .6s ease-in-out;}.roc-lcp.unavailable{opacity:.5;}.roc-lcp-fill{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--lcp-col,rgba(255,179,92,.55));transition:width .3s ease,background-color .4s ease;pointer-events:none;}.roc-lcp.dragging .roc-lcp-fill{transition:none;}.roc-lcp-ic{position:relative;flex:none;width:calc(min(var(--lcp-h,30px) - 8px,34px));height:calc(min(var(--lcp-h,30px) - 8px,34px));border-radius:50%;display:flex;align-items:center;justify-content:center;border:1px solid rgba(255,255,255,.18);color:var(--roc-text-2-c);box-sizing:border-box;--mdc-icon-size:calc(min(var(--lcp-h,30px) - 8px,34px) * .6);}.roc-lcp.on .roc-lcp-ic{background:var(--lcp-solid,#ffb35c);border-color:transparent;color:#1a1206;}.roc-lcp-nm{position:relative;flex:1;min-width:0;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}.roc-lcp-val{position:relative;flex:none;font-variant-numeric:tabular-nums;color:var(--roc-text-2-c);}.roc-lcp.on .roc-lcp-val{color:var(--roc-text-c);font-weight:500;}.roc-lcp:focus-visible{outline:2px solid var(--roc-text-c);outline-offset:2px;}@container (max-width:120px){.roc-lcp-nm{display:none;}.roc-lcp{justify-content:space-between;}}.roc-navchip{background:var(--roc-chip-bg-c);border-radius:4px;padding:1px 5px;}.roc-nav.roc-dim .roc-thumb:not([data-act]){opacity:.8;}.roc-nav.roc-dim .roc-thumb:hover{opacity:1;}.ico-chip{box-shadow:0 3px 8px rgba(0,0,0,.4);}.ico.ico-chip::before{content:"";position:absolute;inset:0;border-radius:50%;background:rgba(255,255,255,.16);}.ico.ico-chip::after{content:"";position:absolute;inset:3px;border-radius:50%;background:rgba(25,25,28,.62);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);border:1px solid rgba(255,255,255,.16);box-shadow:inset 0 1px 1px rgba(255,255,255,.14),inset 0 -2px 4px rgba(0,0,0,.25);}'+CC_CSS+'.roc-panel-backdrop{position:absolute;inset:0;z-index:400;background:rgba(0,0,0,0.45);opacity:0;visibility:hidden;transition:opacity .25s ease,visibility .25s ease;}@media (prefers-reduced-motion:reduce){*:not(.roc-hold):not(.roc-hold *){animation:none!important;}.roc-panel,.roc-panel-backdrop,.content{transition:none!important;}.roc-panel.pl-sheet-right,.roc-panel.pl-sheet-bottom{transform:none!important;}}.roc-panel-backdrop.open{opacity:1;visibility:visible;}.roc-panel{position:absolute;z-index:401;background:var(--card-background-color,#1c1c1c);color:var(--primary-text-color,#fff);box-shadow:0 8px 30px rgba(0,0,0,0.5);display:flex;flex-direction:column;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .25s ease,visibility .25s ease,transform .25s ease;}.roc-panel.open{opacity:1;visibility:visible;pointer-events:auto;}.roc-panel.roc-pm[data-section-panel]{position:fixed;inset:0;width:auto;height:auto;max-height:none;border-radius:0;transform:translateY(14px);padding-bottom:env(safe-area-inset-bottom,0px);}.roc-panel.roc-pm.open[data-section-panel]{transform:none;}.roc-panel-backdrop.roc-pm{position:fixed;}.roc-panel.pl-sheet-right{top:0;right:0;bottom:0;width:min(var(--roc-panel-size,420px),92%);border-radius:12px 0 0 12px;transform:translateX(14px);}.roc-panel.pl-sheet-right.open{transform:translateX(0);}.roc-panel.pl-sheet-bottom{left:0;right:0;bottom:0;max-height:min(var(--roc-panel-size,80%),86%);border-radius:12px 12px 0 0;transform:translateY(14px);}.roc-panel.pl-sheet-bottom.open{transform:translateY(0);}.roc-panel.pl-full{inset:0;border-radius:0;}.roc-panel.pl-dialog{top:50%;left:50%;width:min(var(--roc-panel-size,620px),92%);max-height:80%;border-radius:12px;transform:translate(-50%,-46%);}.roc-panel.pl-dialog.open{transform:translate(-50%,-50%);}.roc-panel-hd{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--divider-color,rgba(255,255,255,0.12));flex:none;}.roc-panel-hd>ha-icon{--mdc-icon-size:22px;color:var(--primary-color,#03a9f4);flex:none;}.roc-panel-hd-txt{flex:1;min-width:0;}.roc-panel-title{font-size:15px;font-weight:600;display:flex;align-items:center;gap:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}.roc-panel-subtitle{font-size:12px;color:var(--secondary-text-color);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}.roc-panel-badge{min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:var(--roc-active-c);color:#1a1206;font-size:11px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;flex:none;}.roc-panel-badge:empty{display:none;}.roc-panel-close{background:none;border:none;color:var(--primary-text-color,#fff);cursor:pointer;padding:4px;flex:none;border-radius:50%;display:flex;-webkit-tap-highlight-color:transparent;}.roc-panel-body{flex:1;overflow-y:auto;padding:14px 16px;display:grid;gap:10px;grid-template-columns:repeat(var(--roc-panel-cols,2),minmax(0,1fr));align-content:start;}@media (max-width:640px){.roc-panel:not(.roc-cols-set) .roc-panel-body{grid-template-columns:1fr;}}.roc-panel-empty,.roc-panel-notice{grid-column:1/-1;font-size:13px;color:var(--secondary-text-color);text-align:center;padding:22px 8px;}.roc-panel-notice{border:1px dashed var(--divider-color,rgba(255,255,255,0.2));border-radius:8px;}.roc-panel-notice a{color:var(--primary-color,#03a9f4);}.roc-tile{position:relative;display:flex;gap:10px;align-items:center;background:var(--secondary-background-color,rgba(255,255,255,0.06));border-radius:10px;padding:10px;cursor:pointer;-webkit-tap-highlight-color:transparent;text-align:left;}.roc-tile.unavailable{opacity:0.55;}.roc-tile:not([data-tappable]){cursor:default;}.roc-tile-icon-wrap{flex:none;width:38px;height:38px;border-radius:50%;background:rgba(127,127,127,0.16);display:flex;align-items:center;justify-content:center;}.roc-tile-icon-wrap ha-icon{--mdc-icon-size:20px;color:var(--roc-icon-color,inherit);}.roc-tile-img{flex-direction:column;align-items:stretch;}.roc-tile-img-stage{position:relative;width:100%;aspect-ratio:4/3;border-radius:8px;overflow:hidden;background:rgba(127,127,127,0.12);flex:none;}.roc-tile-img-base{position:absolute;inset:0;background-size:cover;background-position:center;}.roc-tile-ov{position:absolute;inset:0;background-size:cover;background-position:center;pointer-events:none;}.roc-tile-icon.tia-spin{animation:roc-tf-spin 2.2s linear infinite;}.roc-tile-icon.tia-pulse{animation:roc-pulse 2s ease-in-out infinite;}.roc-tile-icon.tia-blink{animation:roc-blink 1s step-end infinite;}.roc-tile-body{min-width:0;flex:1;}.roc-tile-name{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}.roc-tile-state{font-size:12px;color:var(--secondary-text-color);min-height:14px;}.roc-tile-state.ts-run{color:var(--roc-active-c);font-weight:500;}.roc-tile.is-active{box-shadow:inset 0 0 0 1px var(--roc-active-c);}.roc-tile.is-active .roc-tile-progress-bar{background:var(--roc-active-c);}.roc-tile-state.ts-done{color:#37d67a;}.roc-tile-value{font-size:12px;margin-top:2px;}.roc-tile-value:empty{display:none;}.roc-tile-progress{height:4px;border-radius:2px;background:rgba(127,127,127,0.25);margin-top:6px;overflow:hidden;}.roc-tile-progress-bar{height:100%;background:var(--primary-color,#03a9f4);width:0%;transition:width .5s ease;}.roc-tile-quick{display:flex;flex-direction:column;gap:4px;flex:none;}.roc-tile-img .roc-tile-quick{flex-direction:row;flex-wrap:wrap;justify-content:center;margin-top:2px;}.roc-tile-quick button{background:rgba(127,127,127,0.18);border:none;border-radius:50%;width:26px;height:26px;display:flex;align-items:center;justify-content:center;color:inherit;cursor:pointer;--mdc-icon-size:15px;}.roc-card-tile-host{border-radius:10px;overflow:hidden;grid-column:1/-1;}'+(_ovAny||_fpAny?ROC_OV_CSS+ROC_HG_CSS:'')+(_fpAny?ROC_FP_CSS+ROC_FPD_CSS:'')+(_ovAny&&rocSigAny(cAll)?ROC_SIG_CSS:'')+'</style>'+(this._rocExtraCss?'<style class="roc-xcss">'+this._rocExtraCss+'</style>':'')+'<ha-card style="'+escA('height:'+_rootH+';')+'"><div class="roc-grid" style="'+escA(''+rocGridCss(_lp,(cAll.layout&&cAll.layout.gap)||'')+'')+'">'+_regPre+'<div class="wrap"'+_wrapAspect+'><div class="content"'+(_ovOn||_fpOn?' style="position:absolute;inset:0;"':'')+'><div class="layer base" style="'+escA(''+(c.base_image?'background-image:url(\''+escUrl(c.base_image)+'\');':'')+'transition:filter '+(c.filter_transition??'2s ease')+';will-change:filter,transform;transform:translateZ(0);')+'"></div>'+_ovHtml+glowHtml+ovHtml+wxHtml+grpHtml+zHtml+bHtml+icoHtml+vwHtml+glowEditHtml+lblHtml+gaugeHtml+_ccPop+(tm?'<div class="tm-info" style="position:absolute;top:6px;left:6px;z-index:200;background:rgba(0,0,0,0.72);color:#fff;border:1px solid rgba(255,255,255,0.3);border-radius:6px;padding:4px 8px;font-size:11px;font-weight:bold;font-family:monospace;line-height:1.35;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);user-select:none;pointer-events:none;">&#128208; '+Math.round(this._vpW())+'&#215;'+Math.round(this._vpH())+'<br><span style="font-weight:normal;opacity:0.85;">profile: '+_rt+'</span></div><button class="tm-flip" style="'+escA('position:absolute;top:6px;right:6px;z-index:200;background:'+(this._testFlipped?'rgba(220,80,0,0.9)':'rgba(0,0,0,0.72)')+';color:#fff;border:1px solid rgba(255,255,255,0.35);border-radius:6px;padding:4px 12px;font-size:11px;font-weight:bold;cursor:pointer;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);user-select:none;letter-spacing:0.04em;')+'">&#8644; '+(this._testFlipped?'FLIPPED':'FLIP')+'</button>'+(c._roc_studio?'':'<button class="tm-prof" style="'+escA('position:absolute;top:6px;right:96px;z-index:200;background:'+(this._profFlipped?'rgba(30,90,160,0.92)':'rgba(0,0,0,0.72)')+';color:#fff;border:1px solid rgba(255,255,255,0.35);border-radius:6px;padding:4px 12px;font-size:11px;font-weight:bold;cursor:pointer;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);user-select:none;letter-spacing:0.04em;')+'">&#8645; '+_rt.toUpperCase()+'</button>')+''+(c._roc_preview||c._roc_studio?'':'<button class="tm-studio" title="Open the full-screen Room Card Studio" style="position:absolute;top:38px;right:96px;z-index:200;background:rgba(40,70,140,0.88);color:#fff;border:1px solid rgba(255,255,255,0.35);border-radius:6px;padding:4px 12px;font-size:11px;font-weight:bold;cursor:pointer;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);user-select:none;letter-spacing:0.04em;">&#9998; Studio</button><button class="tm-save" style="position:absolute;top:38px;right:6px;z-index:200;background:rgba(20,100,20,0.82);color:#fff;border:1px solid rgba(255,255,255,0.35);border-radius:6px;padding:4px 12px;font-size:11px;font-weight:bold;cursor:pointer;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);user-select:none;letter-spacing:0.04em;">&#128190; Save</button>'):'')+'</div>'+secPanelHtml+'</div>'+(tm?'<div class="roc-regtag">image</div>':'')+'</div>'+_regPost+'</div></ha-card>';
+    this.shadowRoot.innerHTML='<style>:host{display:block;--roc-active-c:var(--roc-active,#ffb35c);--roc-cold-c:var(--roc-cold,#6cb8ff);--roc-alert-c:var(--roc-alert,#ff7a6e);--roc-surface-c:var(--roc-surface,rgba(20,22,26,.85));--roc-border-c:var(--roc-border,rgba(255,255,255,.08));--roc-text-c:var(--roc-text,#f2f3f5);--roc-text-2-c:var(--roc-text-2,#9aa3ad);--roc-chip-bg-c:var(--roc-chip-bg,rgba(10,12,15,.55));}@keyframes roc-pulse{0%,100%{opacity:1}50%{opacity:.25}}@keyframes roc-glow{0%,100%{opacity:1;filter:drop-shadow(0 0 0px var(--roc-ac,transparent))}50%{opacity:.7;filter:drop-shadow(0 0 8px var(--roc-ac,rgba(255,0,0,.6)))}}@keyframes roc-blink{0%,49.9%{opacity:1}50%,100%{opacity:0}}@keyframes roc-gw-flicker{0%,100%{opacity:1}8%{opacity:.72}14%{opacity:.96}22%{opacity:.62}30%{opacity:1}44%{opacity:.8}52%{opacity:.98}66%{opacity:.7}78%{opacity:.93}90%{opacity:.78}}@keyframes roc-gw-pulse{0%,100%{opacity:1}50%{opacity:.62}}@keyframes roc-tf-spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}@keyframes roc-tf-spin-x{from{transform:rotateX(0deg)}to{transform:rotateX(360deg)}}@keyframes roc-tf-spin-y{from{transform:rotateY(0deg)}to{transform:rotateY(360deg)}}.glow{pointer-events:none;will-change:opacity;}.glow-fx{pointer-events:none;}.glow-edit{pointer-events:auto;box-sizing:border-box;overflow:visible;-webkit-tap-highlight-color:transparent;}.glow-tag{position:absolute;top:-10px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,0.75);color:#ffd67a;font:600 10px/1.5 monospace;padding:1px 6px;border-radius:6px;white-space:nowrap;pointer-events:none;}@keyframes roc-vac-drive{0%,100%{transform:translateX(0) rotate(0deg)}25%{transform:translateX(-9%) rotate(-7deg)}75%{transform:translateX(9%) rotate(7deg)}}@keyframes roc-vac-ripple{0%{transform:scale(.55);opacity:.9}100%{transform:scale(1.5);opacity:0}}@keyframes roc-vac-duo{0%,40%{background:#f5a623;box-shadow:0 3px 8px rgba(0,0,0,.4),0 0 10px rgba(245,166,35,.6)}50%,90%{background:#03a9f4;box-shadow:0 3px 8px rgba(0,0,0,.4),0 0 10px rgba(3,169,244,.6)}100%{background:#f5a623;box-shadow:0 3px 8px rgba(0,0,0,.4),0 0 10px rgba(245,166,35,.6)}}@keyframes roc-vac-mop{0%,100%{transform:translateX(0)}30%{transform:translateX(-11%)}70%{transform:translateX(11%)}}@keyframes roc-vac-duo-icon{0%,100%{transform:translateX(0) rotate(0deg)}10%{transform:translateX(-9%) rotate(-7deg)}30%{transform:translateX(9%) rotate(7deg)}40%,50%{transform:translateX(0) rotate(0deg)}65%{transform:translateX(-11%) rotate(0deg)}85%{transform:translateX(11%) rotate(0deg)}}@keyframes roc-border-pulse{0%,100%{box-shadow:inset 0 0 0 2px var(--roc-ac,rgba(255,0,0,.8)),inset 0 0 8px var(--roc-ac,rgba(255,0,0,.3))}50%{box-shadow:inset 0 0 0 2px transparent,inset 0 0 0 transparent}}@keyframes roc-border-blink{0%,49.9%{box-shadow:inset 0 0 0 2px var(--roc-ac,rgba(255,0,0,.8))}50%,100%{box-shadow:none}}@keyframes roc-rain{from{background-position:0 0,0 0}to{background-position:-60px 240px,-30px 120px}}@keyframes roc-snow{0%{background-position:0 0,40px 60px,20px 30px}100%{background-position:90px 280px,-50px 340px,110px 240px}}@keyframes roc-snow-heavy{0%{background-position:0 0,30px 40px,15px 20px}100%{background-position:70px 220px,-40px 250px,70px 160px}}@keyframes roc-fog{0%{background-position:0 0,0 0}100%{background-position:340px 0,-260px 0}}@keyframes roc-flash{0%,91.5%,94.2%,100%{opacity:0}92%,92.6%{opacity:.85}93.4%{opacity:.35}}.wx{transition:opacity 1.5s ease;}.wx-rain{background-image:repeating-linear-gradient(var(--roc-rain-angle,105deg),rgba(255,255,255,0.16) 0px,rgba(255,255,255,0.16) 1px,transparent 1px,transparent 26px),repeating-linear-gradient(calc(var(--roc-rain-angle,105deg) - 5deg),rgba(255,255,255,0.10) 0px,rgba(255,255,255,0.10) 1px,transparent 1px,transparent 17px);background-size:60px 240px,30px 120px;animation:roc-rain 0.55s linear infinite;}.wx-rain.wx-heavy{background-size:42px 200px,22px 100px;animation-duration:0.32s;}.wx-snow{background-image:radial-gradient(circle at 50% 50%,rgba(255,255,255,0.95) 0 2.2px,rgba(255,255,255,0.35) 3px,transparent 4.2px),radial-gradient(circle at 50% 50%,rgba(255,255,255,0.85) 0 1.7px,rgba(255,255,255,0.3) 2.4px,transparent 3.4px),radial-gradient(circle at 50% 50%,rgba(255,255,255,0.65) 0 1.2px,transparent 2.4px);background-size:90px 140px,90px 140px,90px 105px;animation:roc-snow 9s linear infinite;}.wx-snow.wx-heavy{background-image:radial-gradient(circle at 50% 50%,rgba(255,255,255,0.95) 0 2.6px,rgba(255,255,255,0.4) 3.6px,transparent 5px),radial-gradient(circle at 50% 50%,rgba(255,255,255,0.85) 0 2px,rgba(255,255,255,0.32) 2.8px,transparent 4px),radial-gradient(circle at 50% 50%,rgba(255,255,255,0.65) 0 1.4px,transparent 2.8px);background-size:70px 110px,70px 105px,55px 70px;animation:roc-snow-heavy 5.5s linear infinite;}.wx-fog{background-image:radial-gradient(ellipse 60% 40% at 30% 55%,rgba(255,255,255,0.22) 0%,transparent 70%),radial-gradient(ellipse 70% 45% at 75% 40%,rgba(255,255,255,0.16) 0%,transparent 70%);background-size:340px 100%,420px 100%;background-repeat:repeat-x;animation:roc-fog 60s linear infinite;}.wx-lightning::after{content:"";position:absolute;inset:0;background:rgba(255,255,255,0.95);opacity:0;animation:roc-flash 7s linear infinite;pointer-events:none;}@keyframes roc-holdfill{to{stroke-dashoffset:0;}}@keyframes roc-holdpop{0%{transform:rotate(-90deg) scale(1);}45%{transform:rotate(-90deg) scale(1.18);}100%{transform:rotate(-90deg) scale(1);}}[data-roc-na="1"]{filter:grayscale(1) brightness(.55);}.roc-hold{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px 0 0 -23px;z-index:300;pointer-events:none;filter:drop-shadow(0 1px 3px rgba(0,0,0,0.55));}.roc-hold svg{width:100%;height:100%;transform:rotate(-90deg);}.roc-hold circle{fill:none;stroke-width:3;}.roc-hold-trk{stroke:rgba(255,255,255,0.22);}.roc-hold-bar{stroke:var(--roc-hold-color,var(--primary-color,#03a9f4));stroke-linecap:round;stroke-dasharray:100.53;stroke-dashoffset:100.53;animation:roc-holdfill var(--roc-hold-dur,500ms) linear forwards;}.roc-hold.done svg{animation:roc-holdpop 0.3s ease;}.roc-hold.done .roc-hold-bar{stroke-dashoffset:0;stroke:var(--roc-hold-done-color,#37d67a);}.roc-gd{position:absolute;background:var(--primary-color,#03a9f4);z-index:998;display:none;pointer-events:none;}.roc-gd-h{left:0;right:0;height:1px;}.roc-gd-v{top:0;bottom:0;width:1px;}.zone,.badge,.ico,.lbl,.gauge,.elcont{transition:opacity .25s ease,visibility .25s ease,transform .25s ease;}ha-card{overflow:hidden;padding:0!important;background:transparent;border-radius:'+br+';display:block;transition:none;}.roc-reg{box-sizing:border-box;}.roc-regtag{position:absolute;top:2px;left:2px;z-index:400;background:rgba(190,45,45,0.85);color:#fff;font:bold 10px monospace;padding:1px 5px;border-radius:4px;pointer-events:none;}.roc-ccdock{display:flex;gap:8px;width:100%;height:100%;padding:6px;box-sizing:border-box;}.roc-ccdock.ccd-h{flex-direction:column;}.wrap{position:relative;width:100%;height:100%;overflow:hidden;}.content{position:absolute;inset:0;overflow:hidden;}.layer{position:absolute;inset:0;background-size:cover;background-position:center;pointer-events:none;}.roc-settle .layer,.roc-settle .glow{transition:none!important;}.zone{position:absolute;outline:none;}.zone:focus-visible,.ico:focus-visible,.lbl:focus-visible,.gauge:focus-visible{outline:2px solid var(--primary-color,#03a9f4);outline-offset:2px;}.zlabel{position:absolute;top:2px;left:4px;font-size:10px;color:red;font-weight:bold;pointer-events:none;text-shadow:0 0 3px white;white-space:nowrap;}.badge{position:absolute;z-index:100;display:flex;align-items:center;gap:8px;background:rgba(0,0,0,0.6);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);border:1px solid rgba(255,255,255,0.2);border-radius:12px;padding:4px 10px;white-space:nowrap;user-select:none;}.blabel{font-size:12px;color:white;font-weight:500;}.elcont{position:absolute;pointer-events:auto;}.elcont>*:not(.roc-rh){width:100%!important;height:100%!important;display:block;}.vw{display:flex;align-items:center;justify-content:center;border-radius:50%;user-select:none;transition:transform .15s ease;transform:translateZ(0);}.vw:active{transform:scale(.92) translateZ(0);}.vw-bg{position:absolute;inset:0;border-radius:50%;background:rgba(255,255,255,.16);box-shadow:0 3px 8px rgba(0,0,0,.4);transition:background .6s ease,box-shadow .6s ease;}.vw-bg::before{content:"";position:absolute;inset:3px;border-radius:50%;background:rgba(25,25,28,.62);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);border:1px solid rgba(255,255,255,.16);box-shadow:inset 0 1px 1px rgba(255,255,255,.14),inset 0 -2px 4px rgba(0,0,0,.25);transform:translateZ(0);}.vw-rest .vw-bg{background:rgba(255,255,255,.16);}.vw-rest .vw-icon{opacity:.7;}.vw-dry .vw-bg{background:#f5a623;box-shadow:0 3px 8px rgba(0,0,0,.4),0 0 10px rgba(245,166,35,.55);}.vw-dry .vw-icon{animation:roc-vac-drive 1.1s ease-in-out infinite;}.vw-wet .vw-bg{background:#03a9f4;box-shadow:0 3px 8px rgba(0,0,0,.4),0 0 10px rgba(3,169,244,.55);}.vw-wet .vw-bg::after{content:"";position:absolute;inset:0;border-radius:50%;border:2px solid rgba(3,169,244,.65);animation:roc-vac-ripple 1.6s ease-out infinite;}.vw-wet .vw-icon{animation:roc-vac-mop 1.8s ease-in-out infinite;}.vw-both .vw-bg{animation:roc-vac-duo 2.4s ease-in-out infinite;}.vw-both .vw-icon{animation:roc-vac-duo-icon 2.4s ease-in-out infinite;}.vw-active .vw-bg{background:rgba(3,169,244,.55);--roc-ac:rgba(3,169,244,.55);animation:roc-glow 2.2s ease-in-out infinite;box-shadow:0 3px 8px rgba(0,0,0,.4),0 0 10px rgba(3,169,244,.4);}.vw-error .vw-bg{background:#e74c3c;box-shadow:0 3px 8px rgba(0,0,0,.4),0 0 12px rgba(231,76,60,.65);}.vw-error .vw-icon{animation:roc-blink 1s step-end infinite;}.vw-count{position:absolute;top:-4px;right:-4px;min-width:16px;height:16px;padding:0 3px;border-radius:8px;background:#e74c3c;color:#fff;font:bold 10px/16px sans-serif;text-align:center;z-index:3;pointer-events:none;box-shadow:0 0 0 2px rgba(0,0,0,.6);}.ico.ico-ring{display:none;position:absolute;inset:-3px;border-radius:50%;z-index:3;pointer-events:none;background:conic-gradient(var(--roc-active-c) 0 var(--p,0%),rgba(255,255,255,.14) var(--p,0%) 100%);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 3px));mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 3px));}.ico-badge{position:absolute;top:-4px;right:-4px;z-index:4;min-width:18px;height:18px;padding:0 5px;box-sizing:border-box;border-radius:9px;background:var(--roc-active-c);color:#1a1206;font-size:11px;font-weight:700;line-height:18px;text-align:center;pointer-events:none;}.ico-badge:empty{display:none;}.roc-lcp-cell{min-width:0;container-type:inline-size;}.roc-lcp{position:relative;box-sizing:border-box;width:100%;border-radius:999px;border:2px solid var(--roc-border-c);background:var(--lcp-bg,#16191d);overflow:hidden;display:flex;align-items:center;gap:8px;padding:0 12px 0 3px;color:var(--roc-text-c);font-size:13px;line-height:1;cursor:pointer;touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;transition:border-color .6s ease-in-out;}.roc-lcp.unavailable{opacity:.5;}.roc-lcp-fill{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--lcp-col,rgba(255,179,92,.55));transition:width .3s ease,background-color .4s ease;pointer-events:none;}.roc-lcp.dragging .roc-lcp-fill{transition:none;}.roc-lcp-ic{position:relative;flex:none;width:calc(min(var(--lcp-h,30px) - 8px,34px));height:calc(min(var(--lcp-h,30px) - 8px,34px));border-radius:50%;display:flex;align-items:center;justify-content:center;border:1px solid rgba(255,255,255,.18);color:var(--roc-text-2-c);box-sizing:border-box;--mdc-icon-size:calc(min(var(--lcp-h,30px) - 8px,34px) * .6);}.roc-lcp.on .roc-lcp-ic{background:var(--lcp-solid,#ffb35c);border-color:transparent;color:#1a1206;}.roc-lcp-nm{position:relative;flex:1;min-width:0;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}.roc-lcp-val{position:relative;flex:none;font-variant-numeric:tabular-nums;color:var(--roc-text-2-c);}.roc-lcp.on .roc-lcp-val{color:var(--roc-text-c);font-weight:500;}.roc-lcp:focus-visible{outline:2px solid var(--roc-text-c);outline-offset:2px;}@container (max-width:120px){.roc-lcp-nm{display:none;}.roc-lcp{justify-content:space-between;}}.roc-navchip{background:var(--roc-chip-bg-c);border-radius:4px;padding:1px 5px;}.roc-nav.roc-dim .roc-thumb:not([data-act]){opacity:.8;}.roc-nav.roc-dim .roc-thumb:hover{opacity:1;}.ico-chip{box-shadow:0 3px 8px rgba(0,0,0,.4);}.ico.ico-chip::before{content:"";position:absolute;inset:0;border-radius:50%;background:rgba(255,255,255,.16);}.ico.ico-chip::after{content:"";position:absolute;inset:3px;border-radius:50%;background:rgba(25,25,28,.62);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);border:1px solid rgba(255,255,255,.16);box-shadow:inset 0 1px 1px rgba(255,255,255,.14),inset 0 -2px 4px rgba(0,0,0,.25);}'+CC_CSS+'.roc-panel-backdrop{position:absolute;inset:0;z-index:400;background:rgba(0,0,0,0.45);opacity:0;visibility:hidden;transition:opacity .25s ease,visibility .25s ease;}@media (prefers-reduced-motion:reduce){*:not(.roc-hold):not(.roc-hold *){animation:none!important;}.roc-panel,.roc-panel-backdrop,.content{transition:none!important;}.roc-panel.pl-sheet-right,.roc-panel.pl-sheet-bottom{transform:none!important;}}.roc-panel-backdrop.open{opacity:1;visibility:visible;}.roc-panel{position:absolute;z-index:401;background:var(--card-background-color,#1c1c1c);color:var(--primary-text-color,#fff);box-shadow:0 8px 30px rgba(0,0,0,0.5);display:flex;flex-direction:column;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .25s ease,visibility .25s ease,transform .25s ease;}.roc-panel.open{opacity:1;visibility:visible;pointer-events:auto;}.roc-panel.roc-pm[data-section-panel]{position:fixed;inset:0;width:auto;height:auto;max-height:none;border-radius:0;transform:translateY(14px);padding-bottom:env(safe-area-inset-bottom,0px);}.roc-panel.roc-pm.open[data-section-panel]{transform:none;}.roc-panel-backdrop.roc-pm{position:fixed;}.roc-panel.pl-sheet-right{top:0;right:0;bottom:0;width:min(var(--roc-panel-size,420px),92%);border-radius:12px 0 0 12px;transform:translateX(14px);}.roc-panel.pl-sheet-right.open{transform:translateX(0);}.roc-panel.pl-sheet-bottom{left:0;right:0;bottom:0;max-height:min(var(--roc-panel-size,80%),86%);border-radius:12px 12px 0 0;transform:translateY(14px);}.roc-panel.pl-sheet-bottom.open{transform:translateY(0);}.roc-panel.pl-full{inset:0;border-radius:0;}.roc-panel.pl-dialog{top:50%;left:50%;width:min(var(--roc-panel-size,620px),92%);max-height:80%;border-radius:12px;transform:translate(-50%,-46%);}.roc-panel.pl-dialog.open{transform:translate(-50%,-50%);}.roc-panel-hd{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--divider-color,rgba(255,255,255,0.12));flex:none;}.roc-panel-hd>ha-icon{--mdc-icon-size:22px;color:var(--primary-color,#03a9f4);flex:none;}.roc-panel-hd-txt{flex:1;min-width:0;}.roc-panel-title{font-size:15px;font-weight:600;display:flex;align-items:center;gap:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}.roc-panel-subtitle{font-size:12px;color:var(--secondary-text-color);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}.roc-panel-badge{min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:var(--roc-active-c);color:#1a1206;font-size:11px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;flex:none;}.roc-panel-badge:empty{display:none;}.roc-panel-close{background:none;border:none;color:var(--primary-text-color,#fff);cursor:pointer;padding:4px;flex:none;border-radius:50%;display:flex;-webkit-tap-highlight-color:transparent;}.roc-panel-body{flex:1;overflow-y:auto;padding:14px 16px;display:grid;gap:10px;grid-template-columns:repeat(var(--roc-panel-cols,2),minmax(0,1fr));align-content:start;}@media (max-width:640px){.roc-panel:not(.roc-cols-set) .roc-panel-body{grid-template-columns:1fr;}}.roc-panel-empty,.roc-panel-notice{grid-column:1/-1;font-size:13px;color:var(--secondary-text-color);text-align:center;padding:22px 8px;}.roc-panel-notice{border:1px dashed var(--divider-color,rgba(255,255,255,0.2));border-radius:8px;}.roc-panel-notice a{color:var(--primary-color,#03a9f4);}.roc-tile{position:relative;display:flex;gap:10px;align-items:center;background:var(--secondary-background-color,rgba(255,255,255,0.06));border-radius:10px;padding:10px;cursor:pointer;-webkit-tap-highlight-color:transparent;text-align:left;}.roc-tile.unavailable{opacity:0.55;}.roc-tile:not([data-tappable]){cursor:default;}.roc-tile-icon-wrap{flex:none;width:38px;height:38px;border-radius:50%;background:rgba(127,127,127,0.16);display:flex;align-items:center;justify-content:center;}.roc-tile-icon-wrap ha-icon{--mdc-icon-size:20px;color:var(--roc-icon-color,inherit);}.roc-tile-img{flex-direction:column;align-items:stretch;}.roc-tile-img-stage{position:relative;width:100%;aspect-ratio:4/3;border-radius:8px;overflow:hidden;background:rgba(127,127,127,0.12);flex:none;}.roc-tile-img-base{position:absolute;inset:0;background-size:cover;background-position:center;}.roc-tile-ov{position:absolute;inset:0;background-size:cover;background-position:center;pointer-events:none;}.roc-tile-icon.tia-spin{animation:roc-tf-spin 2.2s linear infinite;}.roc-tile-icon.tia-pulse{animation:roc-pulse 2s ease-in-out infinite;}.roc-tile-icon.tia-blink{animation:roc-blink 1s step-end infinite;}.roc-tile-body{min-width:0;flex:1;}.roc-tile-name{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}.roc-tile-state{font-size:12px;color:var(--secondary-text-color);min-height:14px;}.roc-tile-state.ts-run{color:var(--roc-active-c);font-weight:500;}.roc-tile.is-active{box-shadow:inset 0 0 0 1px var(--roc-active-c);}.roc-tile.is-active .roc-tile-progress-bar{background:var(--roc-active-c);}.roc-tile-state.ts-done{color:#37d67a;}.roc-tile-value{font-size:12px;margin-top:2px;}.roc-tile-value:empty{display:none;}.roc-tile-progress{height:4px;border-radius:2px;background:rgba(127,127,127,0.25);margin-top:6px;overflow:hidden;}.roc-tile-progress-bar{height:100%;background:var(--primary-color,#03a9f4);width:0%;transition:width .5s ease;}.roc-tile-quick{display:flex;flex-direction:column;gap:4px;flex:none;}.roc-tile-img .roc-tile-quick{flex-direction:row;flex-wrap:wrap;justify-content:center;margin-top:2px;}.roc-tile-quick button{background:rgba(127,127,127,0.18);border:none;border-radius:50%;width:26px;height:26px;display:flex;align-items:center;justify-content:center;color:inherit;cursor:pointer;--mdc-icon-size:15px;}.roc-card-tile-host{border-radius:10px;overflow:hidden;grid-column:1/-1;}'+(_ovAny||_fpAny?ROC_OV_CSS+ROC_OV2_CSS+ROC_HG_CSS:'')+(_fpAny?ROC_FP_CSS+ROC_FPD_CSS:'')+(_ovAny&&rocSigAny(cAll)?ROC_SIG_CSS:'')+'</style>'+(this._rocExtraCss?'<style class="roc-xcss">'+this._rocExtraCss+'</style>':'')+'<ha-card style="'+escA('height:'+_rootH+';')+'"><div class="roc-grid" style="'+escA(''+rocGridCss(_lp,(cAll.layout&&cAll.layout.gap)||'')+'')+'">'+_regPre+'<div class="wrap"'+_wrapAspect+'><div class="content"'+(_ovOn||_fpOn?' style="position:absolute;inset:0;"':'')+'><div class="layer base" style="'+escA(''+(c.base_image?'background-image:url(\''+escUrl(c.base_image)+'\');':'')+'transition:filter '+(c.filter_transition??'2s ease')+';will-change:filter,transform;transform:translateZ(0);')+'"></div>'+_ovHtml+glowHtml+ovHtml+wxHtml+grpHtml+zHtml+bHtml+icoHtml+vwHtml+glowEditHtml+lblHtml+gaugeHtml+_ccPop+(tm?'<div class="tm-info" style="position:absolute;top:6px;left:6px;z-index:200;background:rgba(0,0,0,0.72);color:#fff;border:1px solid rgba(255,255,255,0.3);border-radius:6px;padding:4px 8px;font-size:11px;font-weight:bold;font-family:monospace;line-height:1.35;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);user-select:none;pointer-events:none;">&#128208; '+Math.round(this._vpW())+'&#215;'+Math.round(this._vpH())+'<br><span style="font-weight:normal;opacity:0.85;">profile: '+_rt+'</span></div><button class="tm-flip" style="'+escA('position:absolute;top:6px;right:6px;z-index:200;background:'+(this._testFlipped?'rgba(220,80,0,0.9)':'rgba(0,0,0,0.72)')+';color:#fff;border:1px solid rgba(255,255,255,0.35);border-radius:6px;padding:4px 12px;font-size:11px;font-weight:bold;cursor:pointer;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);user-select:none;letter-spacing:0.04em;')+'">&#8644; '+(this._testFlipped?'FLIPPED':'FLIP')+'</button>'+(c._roc_studio?'':'<button class="tm-prof" style="'+escA('position:absolute;top:6px;right:96px;z-index:200;background:'+(this._profFlipped?'rgba(30,90,160,0.92)':'rgba(0,0,0,0.72)')+';color:#fff;border:1px solid rgba(255,255,255,0.35);border-radius:6px;padding:4px 12px;font-size:11px;font-weight:bold;cursor:pointer;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);user-select:none;letter-spacing:0.04em;')+'">&#8645; '+_rt.toUpperCase()+'</button>')+''+(c._roc_preview||c._roc_studio?'':'<button class="tm-studio" title="Open the full-screen Room Card Studio" style="position:absolute;top:38px;right:96px;z-index:200;background:rgba(40,70,140,0.88);color:#fff;border:1px solid rgba(255,255,255,0.35);border-radius:6px;padding:4px 12px;font-size:11px;font-weight:bold;cursor:pointer;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);user-select:none;letter-spacing:0.04em;">&#9998; Studio</button><button class="tm-save" style="position:absolute;top:38px;right:6px;z-index:200;background:rgba(20,100,20,0.82);color:#fff;border:1px solid rgba(255,255,255,0.35);border-radius:6px;padding:4px 12px;font-size:11px;font-weight:bold;cursor:pointer;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);user-select:none;letter-spacing:0.04em;">&#128190; Save</button>'):'')+'</div>'+secPanelHtml+'</div>'+(tm?'<div class="roc-regtag">image</div>':'')+'</div>'+_regPost+'</div></ha-card>';
 
     // Structural refs the layout engine measures every pass — cached here
     // (see _elWrap/_elContent/_elCard) instead of re-queried per call.
@@ -7935,7 +8498,7 @@ navSelf._navChipInto(chipCont,chCfg,r);
     // Overview page wiring (cards, pills, tiles, minis) — after the nav block,
     // which resets _navChipEls that the tiles' info chips register into.
     if(_ovOn&&_ovMeta)this._ovWire(_ovMeta,_gen);
-    else{this._ovTiles=null;this._ovSig=null;this._ovPills=null;this._ovThumbs=null;this._ovCardEls=[];this._ovMiniEls={};if(this._ovMiniRo){this._ovMiniRo.disconnect();this._ovMiniRo=null;}}
+    else{this._ovTiles=null;this._ovSig=null;this._ovPills=null;this._ovThumbs=null;this._ovCardEls=[];this._ovMiniEls={};if(this._ovMiniRo){this._ovMiniRo.disconnect();this._ovMiniRo=null;}rocOvDrop2(this);this._ovSt=null;this._ovWx=null;}
     if(_fpOn)this._fpMount(_gen);else this._fpDrop();
     if(_fpOn){const _fb=this.shadowRoot.querySelector('[data-fp-ban]'),_self=this;if(_fb)_fb.addEventListener('click',function(){rocHpOpen(_self);});} // 7.3.0: the pause banner opens the house panel
     // Mount companion strip cards (above/below the image)
@@ -8652,6 +9215,11 @@ navSelf._navChipInto(chipCont,chCfg,r);
     // Overview chips/pills are the overview page's own state — full updates.
     for(const _t of(this._ovTiles||[]))for(const _ch of _t.chips)for(const _id of(_ch.def.entities||[]))_ex.ids.add(_id);
     for(const _p of(this._ovPills||[]))if(_p.def.entity&&!_p.def.template)_ex.ids.add(_p.def.entity);
+    if(this._ovActive&&this._hass&&(this._ovSt||this._ovWx)){ // 8.4.0: the status rows and the weather — whole entities, attributes too
+      rocOvStatusIds(this,rocOvCfg(cAll,this._roomIdx)).forEach(function(id){_ex.ids.add(id);
+        (id.indexOf('climate.')===0?['hvac_action','current_temperature','temperature','specific_states']:(id.indexOf('weather.')===0?['temperature','apparent_temperature','wind_speed','cloud_coverage']:(id.indexOf('water_heater.')===0?['current_temperature','temperature','hvac_action']:(id.indexOf('_map')>0?['in_cleaning','vacuum_room_name','vacuum_error','dock_status']:[])))).forEach(function(a){_ex.attrs.add(id+' '+a);});});
+    }
+    for(const _t of(this._ovTiles||[]))if(_t.climate){_ex.ids.add(_t.climate);_ex.attrs.add(_t.climate+' temperature');}
     // 7.9.2: the overview dock's lens panels (overview.dock.lenses) — what their badges read, as on
     // the plan's lens buttons; without these a thermostat or a vacuum changed and the badge did not
     // 8.3.0: the heater guard — the request and the relay (never the phases: they change every few seconds)
@@ -9165,6 +9733,19 @@ navSelf._navChipInto(chipCont,chCfg,r);
       if(!p.def.template||!p.valEl)continue;
       const el=p.valEl;
       sub(p.def.template,function(r){const v=r!==undefined&&r!==null?String(r):'';if(el.textContent!==v)el.textContent=v;});
+    }
+    // 8.4.0: the overview's status rows — name / text as templates
+    for(const v of(this._ovSt||[]))for(const k of ['name','text'])if(rocTmpl(v.r[k])){const f=k==='name'?'tn':'tt';sub(v.r[k],function(r){v[f]=r!==undefined&&r!==null?String(r).trim():'';rocOvStatusPaint(self);});}
+    // …and its weather's coming days
+    if(this._ovWx&&(this._ovWx.cfg.days||this._profile==='portrait')){
+      const w=this._ovWx;
+      try{
+        const p=this._hass.connection.subscribeMessage(function(m){
+          w.fc=(m&&Array.isArray(m.forecast)?m.forecast:[]).map(function(d){return{t:Date.parse(d.datetime),hi:rocHcNum(d.temperature),lo:rocHcNum(d.templow)};}).filter(function(d){return isFinite(d.t);});
+          self._ovFc={id:w.cfg.entity,l:w.fc};if(self._ovWx===w)rocOvWxPaint(self);
+        },{type:'weather/subscribe_forecast',entity_id:w.cfg.entity,forecast_type:'daily'}).catch(function(){return null;}); // an integration without a daily forecast
+        this._tmplUnsubs.push(p);
+      }catch(_){}
     }
     // Label text templates
     for(const lbl of(c.labels||[])){

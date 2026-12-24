@@ -274,6 +274,7 @@ card {
   follow_mode: "always"|"initial"|"manual" = "always";
   follow_hold: num = 60;
   url_sync: bool | str;
+  language: str @8.4.0;
   test_mode: bool = false;
   zoom: bool = false;
   parallax: bool | parallax;
@@ -933,8 +934,10 @@ overview {
   left: ovSide;
   right: ovSide;
   grid: ovGrid;
-  dock: ovDock;
+  dock: ovPageDock;
   signals: bool | ovSignals @6.48.0;
+  weather: bool | ovWeather @8.4.0;
+  status: ovStatus @8.4.0;
 }
 ovSignals {
   presence: bool | entity | fpEntity[];
@@ -981,6 +984,8 @@ ovSideCard {
 }
 ovGrid {
   rooms: str[];
+  photo: "crop"|"whole" = "crop" @8.4.0;
+  labels: prof<"under"|"over"> = "under" @8.4.0;
   columns: prof<num>;
   style: prof<"card"|"row">;
   live: "inherit"|"full"|"custom"|"composite"|"off";
@@ -992,6 +997,52 @@ ovGrid {
   fill: bool;
   min_height: len;
   aspect_ratio: str;
+}
+ovWeather {
+  entity: entity;
+  forecast: num = 4;
+  sky: bool = true;
+  tap_action: action;
+  hold_action: action;
+}
+ovStatus {
+  rows: ovRow[];
+}
+ovRow (or a bare type string) {
+  type: "entity"|"heating"|"hot_water"|"tariff"|"appliances"|"vacuums"|"battery"|"updates" = "entity";
+  entity: entity;
+  name: tmpl;
+  text: tmpl;
+  icon: str;
+  color: color;
+  active_state: any;
+  show: "always"|"active" = "always";
+  visible: cond;
+  entities: ovAppl[];
+  ready: entity;
+  active_entity: entity;
+  low_ends: entity;
+  high_ends: entity;
+  high_state: str;
+  below: num = 20;
+  exclude: str[];
+  tap_action: action;
+  hold_action: action;
+  double_tap_action: action;
+}
+ovAppl (or a bare entity string) {
+  entity: entity;
+  name: str;
+  active_state: any;
+  remaining: entity;
+  tap_action: action;
+}
+ovPageDock {
+  lenses: str[] @7.9.0;
+  sections: str[];
+  size: len;
+  place: "bottom"|"side" = "bottom" @8.4.0;
+  labels: bool = false @8.4.0;
 }
 ovDock {
   lenses: str[] @7.9.0;

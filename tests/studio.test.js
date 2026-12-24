@@ -926,7 +926,7 @@ const layerBtn=(S,act)=>S._sr.querySelector('.layer [data-act="'+act+'"]');
     check('a room with nothing selected: its name, area and photo',!!pn.querySelector('.pf-field[data-key="name"]')&&!!pn.querySelector('.pf-field[data-key="base_image"]')&&!pn.querySelector('.pf-field[data-key="tap_action"]'));
     // the overview page lists its parts instead of an image
     S._setRoom(0,false,'outline');await wait(20);
-    check('the overview page lists its parts (tiles, header, side cards, dock, look); nothing on an image',[...S._olImgH.querySelectorAll('[data-card^="ovpage:"]')].length===5&&S._olList.style.display==='none'&&S._olAround.style.display==='none');
+    check('the overview page lists its parts (tiles, weather and home, header, side cards, dock, look); nothing on an image',[...S._olImgH.querySelectorAll('[data-card^="ovpage:"]')].length===6&&S._olList.style.display==='none'&&S._olAround.style.display==='none');
     // a click around the image opens its settings (Arrange)
     S._setRoom(1,false,'outline');S._setMode('arrange');await wait(40);
     const sr=S._card.shadowRoot,clickIn=el=>{el.dispatchEvent(new w.MouseEvent('click',{bubbles:true,composed:true,cancelable:true}));};
@@ -1231,6 +1231,30 @@ const layerBtn=(S,act)=>S._sr.querySelector('.layer [data-act="'+act+'"]');
     dlg().querySelector('[data-act="nc-cancel"]').click();
     S14.setMode&&S14.setMode('live');
     S14.requestClose();if(layerBtn(S14,'discard'))layerBtn(S14,'discard').click();E14.remove();haEl.remove();
+  }
+  // ---- 8.4.0: one button turns today's overview into the new one -----------------------------------
+  {
+    const haEl=d.createElement('home-assistant');d.body.appendChild(haEl);
+    const h15=Object.assign({},hass,{states:{'weather.home':{state:'sunny',attributes:{}},'weather.other':{state:'sunny',attributes:{}},'water_heater.w':{state:'eco',attributes:{}},'vacuum.a':{state:'docked',attributes:{}},'sensor.b':{state:'5',attributes:{device_class:'battery'}},
+      'sensor.wm_operation_state':{state:'run',attributes:{friendly_name:'Washer Operation state'}},'sensor.wm_remaining_program_time':{state:'1',attributes:{}},'climate.a':{state:'heat',attributes:{}},'switch.hdo':{state:'on',attributes:{}}}});
+    const go=async(ov,more)=>{const E=d.createElement('room-overlay-card-editor');E.setConfig(Object.assign({type:'custom:room-overlay-card',rooms:[{id:'ov',overview:ov},{id:'a',base_image:'/a.png'},{id:'b',base_image:'/b.png'}]},more||{}));E.hass=h15;d.body.appendChild(E);
+      const T=await C._rocStudio.open({from:'editor',editor:E,hass:h15});await wait(80);T._setRoom(0,false,'toolbar');T.selectCard('ovpage','ov_grid');await wait(20);return[T,E];};
+    const old={transition:'fade',header:{items:[{nav_cards:true},{pill:{entity:'weather.other',attribute:'temperature'}},{pill:{entity:'sensor.b'}}]},left:{width:'20%',cards:[{card:{type:'custom:atmo-weather-card',weather_entity:'weather.other'}}]},
+      grid:{columns:2,rooms:['b','a'],live:'full',style:'card'},dock:{lenses:['heating','cleaning'],sections:['s']}};
+    const [T,E15]=await go(old,{heating:{rooms:[{climate:'climate.a'}],tariff:{entity:'switch.hdo'}},sections:[{id:'s',title:'S'}]});
+    const nb=T._propsPane.querySelector('[data-act="ov-new"]');if(nb)nb.click();await wait(30);
+    const n=T.work.rooms[0].overview;
+    check('8.4.0: the button — the weather the page showed, rows for what the home has',!!nb&&n.weather&&n.weather.entity==='weather.other'&&J(n.status.rows)===J(['heating','hot_water','tariff',{type:'appliances',entities:[{entity:'sensor.wm_operation_state',name:'Washer',active_state:'run',remaining:'sensor.wm_remaining_program_time'}]},'vacuums','battery']));
+    check('…whole photos in the same order; the weather card, its pill and the strip\'s cards leave, the rest stays',J(n.grid)===J({rooms:['b','a'],live:'full',photo:'whole',labels:'under'})&&J(n.header)===J({items:[{pill:{entity:'sensor.b'}}]})&&!n.left&&n.transition==='fade'&&J(n.dock)===J({lenses:['cleaning'],sections:['s'],place:'side',labels:true}));
+    check('…the button is gone afterwards; no problem reported in the new page',!T._propsPane.querySelector('[data-act="ov-new"]')&&!T._validate().some(x=>/overview/.test(x.path||'')));
+    T.selectCard('ovpage','ov_status');await wait(20);T._propsOpen.add('n:status');T._propsOpen.add('n:status.rows');T._propsOpen.add('n:status.rows[1]');T._syncProps(true);
+    const it=[...T._propsPane.querySelectorAll('.pf-item')].map(x=>x.querySelector('.nl').textContent),r1=[...T._propsPane.querySelectorAll('.pf-item')][1],ks=r1?[...r1.querySelectorAll('.pf-field[data-key]')].map(x=>x.getAttribute('data-key')):[];
+    check('…the rows are named in the form, and a row asks only for what its kind reads',it[0]==='Heating'&&it[1]==='Hot water'&&ks.includes('ready')&&!ks.includes('low_ends')&&!ks.includes('exclude'));
+    T.undo();check('…undo brings the old page back',J(T.work.rooms[0].overview)===J(old));
+    T.requestClose();if(layerBtn(T,'discard'))layerBtn(T,'discard').click();E15.remove();
+    const [T2,E16]=await go(true);T2._propsPane.querySelector('[data-act="ov-new"]').click();await wait(20);
+    check('…overview: true becomes the new page too',T2.work.rooms[0].overview.grid.photo==='whole'&&!T2.work.rooms[0].overview.header&&!T2.work.rooms[0].overview.dock);
+    T2.requestClose();if(layerBtn(T2,'discard'))layerBtn(T2,'discard').click();E16.remove();haEl.remove();
   }
   console.log(fails?('\n'+fails+' STUDIO TEST(S) FAILED'):'\nALL STUDIO TESTS PASSED');
   process.exit(fails?1:0);

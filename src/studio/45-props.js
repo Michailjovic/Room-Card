@@ -391,8 +391,10 @@ function rsObjForm(ctx,name,obj,onChange,o){
   let cur=rsIsObj(obj)?obj:{};
   const grid=rsEl('div',{class:'pf-grid pf-subgrid'});
   const set=function(k,v){const n=Object.assign({},cur);if(v===undefined)delete n[k];else n[k]=v;cur=n;onChange(Object.keys(n).length?n:undefined);};
+  const only=name==='ovRow'?RS_OVROW_KEYS[cur.type||'entity']:null; // 8.4.0: a status row shows what its kind reads
   Object.keys(sch.keys).forEach(function(k){
     const def=sch.keys[k];if(def.legacy&&cur[k]===undefined)return;
+    if(only&&cur[k]===undefined&&only.concat(RS_OVROW_ALL).indexOf(k)<0)return;
     grid.appendChild(rsKeyField(ctx,k,def,cur[k],function(v){set(k,v);},{depth:o.depth,rel:o.rel+'.'+k,item:cur,schema:name}));
   });
   const other={};Object.keys(cur).forEach(function(k){if(!sch.keys[k]&&!(sch.hide&&sch.hide.indexOf(k)>=0))other[k]=cur[k];});
@@ -431,7 +433,7 @@ function rsListWidget(ctx,name,arr,onChange,o){
       if(scalar&&Object.keys(nv).every(function(k){return k===sk;}))nv=nv[sk]!==undefined?nv[sk]:''; // still just the entity: stays a plain string
       const n=cur.slice();n[i]=nv;commit(n);
     },{depth:o.depth+1,rel:rel});
-    const row=rsNest(ctx,rsItemLabel(obj,i),'n:'+rel,0,body,[tools]);
+    const row=rsNest(ctx,name==='ovRow'&&!obj.name&&obj.type&&obj.type!=='entity'?ctx.t('ovr_'+obj.type):rsItemLabel(obj,i),'n:'+rel,0,body,[tools]);
     row.classList.add('pf-item');
     ctx.pin(row,rel,true);
     box.appendChild(row);
@@ -553,7 +555,7 @@ function rsKeyField(ctx,key,def,value,onChange,o){
 //       sectionAct(act)}
 // root._rsRefresh(findings) re-pins the validation messages without rebuilding the form.
 // Entity pickers that suggest only the domains a key can use (schema.key)
-const RS_KEY_DOMAINS={'.weather_overlay':['weather'],'hcRoom.climate':['climate'],'hcStrategy.flow':['input_number','number','sensor'],'hcStrategy.journal':['calendar'],'hcStrategy.outdoor':['sensor'],'hcStrategy.energy':['sensor'],'hcStrategy.forecast':['weather'],'hcBlocked.entity':['select','binary_sensor','input_boolean','switch'],'hcStratRoom.climate':['climate'],'hcStratRoom.flowmeter':['input_number','number','sensor'],'heating.central_mode':['select'],'heating.water_heater':['water_heater'],'heating.boiler':['binary_sensor','switch'],'hcTariff.entity':['binary_sensor','switch','input_boolean','sensor'],'hcSupply.entity':['sensor'],'fpRoom.lights':['light','switch'],'fpLight.entity':['light','switch'],'fpRoom.climate':['climate'],'fpRoom.temperature':['sensor'],'fpRoom.humidity':['sensor'],'fpSource.anyvac':['sensor'],'fpRoom.media':['media_player'],'fpPage.presence':['sensor','person','device_tracker','input_select'],'floorplan.presence':['sensor','person','device_tracker','input_select'],'ovSignals.presence':['sensor','person','device_tracker','input_select'],'fpOpening.entity':['binary_sensor'],'fpOpening.cover':['cover'],'fpVacuum.entity':['sensor','vacuum']};
+const RS_KEY_DOMAINS={'ovWeather.entity':['weather'],'.weather_overlay':['weather'],'hcRoom.climate':['climate'],'hcStrategy.flow':['input_number','number','sensor'],'hcStrategy.journal':['calendar'],'hcStrategy.outdoor':['sensor'],'hcStrategy.energy':['sensor'],'hcStrategy.forecast':['weather'],'hcBlocked.entity':['select','binary_sensor','input_boolean','switch'],'hcStratRoom.climate':['climate'],'hcStratRoom.flowmeter':['input_number','number','sensor'],'heating.central_mode':['select'],'heating.water_heater':['water_heater'],'heating.boiler':['binary_sensor','switch'],'hcTariff.entity':['binary_sensor','switch','input_boolean','sensor'],'hcSupply.entity':['sensor'],'fpRoom.lights':['light','switch'],'fpLight.entity':['light','switch'],'fpRoom.climate':['climate'],'fpRoom.temperature':['sensor'],'fpRoom.humidity':['sensor'],'fpSource.anyvac':['sensor'],'fpRoom.media':['media_player'],'fpPage.presence':['sensor','person','device_tracker','input_select'],'floorplan.presence':['sensor','person','device_tracker','input_select'],'ovSignals.presence':['sensor','person','device_tracker','input_select'],'fpOpening.entity':['binary_sensor'],'fpOpening.cover':['cover'],'fpVacuum.entity':['sensor','vacuum']};
 // Keys the card fills by itself when left empty (7.3.0): the placeholder names what it found
 const RS_AUTO_ENT={
   'heating.central_mode':function(id,st,e){const o=st.attributes&&st.attributes.options;return e.platform==='versatile_thermostat'&&id.indexOf('select.')===0&&Array.isArray(o)&&o.indexOf('Auto')>=0&&o.indexOf('Stopped')>=0;},
@@ -597,12 +599,12 @@ const RS_SUBS={
     ['lc_lights',['entities']],['look',['style','columns','height','color_low','color_high','bg_off']],['lc_lux',['lux_sensor','lux_max']]]},
   // the overview page's own settings, one outline row per part (7.7.0)
   ovpage:{owner:'room',key:'overview',schema:'overview',icon:'mdi:view-dashboard-outline',title:'ov_page',fn:'nav',groups:[
-    ['ov_grid',['grid']],['ov_header',['header']],['ov_sides',['left','right']],['ov_dock',['dock','signals']],['ov_look',['background','transition','transition_duration','gap','padding']]]},
+    ['ov_grid',['grid']],['ov_status',['weather','status']],['ov_header',['header']],['ov_sides',['left','right']],['ov_dock',['dock','signals']],['ov_look',['background','transition','transition_duration','gap','padding']]]},
   tile:{owner:'room',key:'overview_tile',schema:'overviewTile',icon:'mdi:view-grid-outline',title:'tile_form',fn:'nav',groups:[
     ['main',['name','show_name','hidden','focus','chips']],['actions',['tap_action','hold_action','double_tap_action','hold_delay']]]},
 };
 // the overview page's parts in the outline
-const RS_OV_ROW={ov_grid:{icon:'mdi:view-grid-outline',fn:'nav'},ov_header:{icon:'mdi:page-layout-header',fn:'info'},ov_sides:{icon:'mdi:page-layout-sidebar-left',fn:'info'},
+const RS_OV_ROW={ov_grid:{icon:'mdi:view-grid-outline',fn:'nav'},ov_status:{icon:'mdi:format-list-bulleted',fn:'info'},ov_header:{icon:'mdi:page-layout-header',fn:'info'},ov_sides:{icon:'mdi:page-layout-sidebar-left',fn:'info'},
   ov_dock:{icon:'mdi:dock-bottom',fn:'info'},ov_look:{icon:'mdi:palette-outline',fn:'mood'}};
 // a room part / card part in the outline → its title, icon and colour
 const RS_PART_ROW={
@@ -619,7 +621,7 @@ const RS_GROUP_ICON={main:'mdi:information-outline',shows:'mdi:link-variant',loo
   image:'mdi:weather-partly-cloudy',room_tap:'mdi:gesture-tap',cards:'mdi:view-agenda-outline',strip:'mdi:view-carousel-outline',overview:'mdi:view-dashboard-outline',
   layout:'mdi:view-quilt-outline',frame:'mdi:crop-landscape',presence:'mdi:walk',feedback:'mdi:vibrate',image_fx:'mdi:image-filter-hdr',ha:'mdi:code-braces',
   behaviour:'mdi:cog-outline',nav_chips:'mdi:label-outline',nav_cards:'mdi:card-bulleted-outline',nav_mini:'mdi:image-outline',
-  ov_grid:'mdi:view-grid-outline',ov_header:'mdi:page-layout-header',ov_sides:'mdi:page-layout-sidebar-left',ov_dock:'mdi:dock-bottom',ov_look:'mdi:palette-outline',
+  ov_grid:'mdi:view-grid-outline',ov_status:'mdi:format-list-bulleted',ov_header:'mdi:page-layout-header',ov_sides:'mdi:page-layout-sidebar-left',ov_dock:'mdi:dock-bottom',ov_look:'mdi:palette-outline',
   hc_rooms:'mdi:door',hc_quick:'mdi:thermometer',hc_simple:'mdi:gesture-tap-button',hc_house:'mdi:home-thermometer-outline',hc_admin:'mdi:shield-account-outline',hc_strategy:'mdi:compass-outline',
   lc_lights:'mdi:lightbulb-outline',lc_lux:'mdi:brightness-6',panel:'mdi:dock-window',content:'mdi:view-grid-outline',floorplan:'mdi:floor-plan',room_nav:'mdi:view-carousel-outline',
   fp_states:'mdi:link-variant',fp_shows:'mdi:palette-outline',fp_actions:'mdi:gesture-tap',fp_geom:'mdi:vector-square',fp_clean:'mdi:robot-vacuum'};
@@ -808,6 +810,61 @@ async function rsStCreate(ctx,item,opt){
   if(rooms.length)S.rooms=rooms;
   ctx.set('strategy',S);
 }
+// ---- the new overview (8.4.0) -------------------------------------------------------------------
+const RS_OVROW_ALL=['type','name','text','icon','color','show','visible','tap_action','hold_action','double_tap_action'];
+const RS_OVROW_KEYS={entity:['entity','active_state'],heating:[],hot_water:['entity','active_entity','ready'],tariff:['entity','high_state','low_ends','high_ends'],appliances:['entities'],vacuums:['entities'],battery:['below','entities','exclude'],updates:['exclude']};
+// a card or a pill that only shows the weather — the page's own weather takes its place
+function rsOvIsWx(x){const c=x&&(x.card||x),p=x&&x.pill;return!!((p&&/^weather\./.test(String(p.entity||'')))||(c&&typeof c.type==='string'&&/weather/.test(c.type)));}
+// today's overview → the new one (pure): whole photos with the labels under them, the weather, the
+// status rows Home Assistant has something for, launchers with names. What is not replaced stays.
+function rsOvModern(work,hass,ov){
+  const S=(hass&&hass.states)||{},ids=Object.keys(S),o=ov&&typeof ov==='object'?JSON.parse(rsJ(ov)):{};
+  const find=function(re){return ids.filter(function(x){return re.test(x);}).sort();};
+  const used=(rsJ(o).match(/weather\.[a-z0-9_]+/g)||[]).filter(function(x){return S[x];}),wx=used[0]||find(/^weather\./)[0];
+  if(wx&&o.weather===undefined)o.weather={entity:wx};
+  if(o.status===undefined){
+    const rows=[],H=work&&work.heating&&typeof work.heating==='object'?work.heating:{},R=work&&Array.isArray(work.rooms)?work.rooms:[];
+    const plan=R.some(function(r){return r&&r.floorplan&&typeof r.floorplan==='object'&&(r.floorplan.rooms||[]).some(function(q){return q&&q.climate;});});
+    if((Array.isArray(H.rooms)&&H.rooms.length)||plan)rows.push('heating');
+    if(typeof H.water_heater==='string'||(H.water_heater!==false&&find(/^water_heater\./).length===1))rows.push('hot_water');
+    if(H.tariff)rows.push('tariff');
+    // Home Connect and alike: <appliance>_operation_state with the time left beside it
+    const ap=find(/^sensor\..+_operation_state$/).map(function(x){
+      const b=x.replace(/_operation_state$/,''),e={entity:x,name:String((S[x].attributes&&S[x].attributes.friendly_name)||x).replace(/\s*operation[ _]state$/i,''),active_state:'run'},l=[b+'_remaining_program_time',b+'_program_finish_time'].find(function(q){return S[q];});
+      if(l)e.remaining=l;return e;});
+    if(ap.length)rows.push({type:'appliances',entities:ap});
+    if(find(/^vacuum\./).length)rows.push('vacuums');
+    if(ids.some(function(x){return S[x].attributes&&S[x].attributes.device_class==='battery';}))rows.push('battery');
+    if(find(/^update\./).length)rows.push('updates');
+    if(rows.length)o.status={rows:rows};
+  }
+  const g=Object.assign({},o.grid&&typeof o.grid==='object'?o.grid:{});
+  ['columns','style','fill','min_height','aspect_ratio'].forEach(function(k){delete g[k];});
+  g.photo='whole';if(g.labels===undefined)g.labels='under';o.grid=g;
+  if(o.header&&typeof o.header==='object'&&Array.isArray(o.header.items)){
+    o.header.items=o.header.items.filter(function(x){return!(x&&x.nav_cards)&&!rsOvIsWx(x);});
+    if(!o.header.items.length)delete o.header;
+  }
+  ['left','right'].forEach(function(k){
+    const d=o[k];if(!d||typeof d!=='object')return;
+    if(Array.isArray(d.cards))d.cards=d.cards.filter(function(x){return!rsOvIsWx(x);});
+    if(!d.cards||!d.cards.length)delete o[k];else if(k==='left')delete d.width;
+  });
+  if(o.dock&&typeof o.dock==='object'){
+    const d=Object.assign({},o.dock,{place:'side',labels:true});
+    if(Array.isArray(d.lenses)&&o.status&&(o.status.rows||[]).some(function(r){return r==='heating'||(r&&r.type==='heating');}))d.lenses=d.lenses.filter(function(l){return l!=='heating';}); // its row opens the same panel
+    if(d.lenses&&!d.lenses.length)delete d.lenses;
+    o.dock=d;
+  }
+  return o;
+}
+function rsOvSetup(ctx,item){
+  if(item.grid&&item.grid.photo==='whole'&&(item.weather||item.status))return null;
+  const box=rsEl('div',{class:'pf-field wide','data-key':'_ovnew'});
+  box.appendChild(rsEl('div',{class:'pf-note',text:ctx.t('ovn_intro')}));
+  box.appendChild(rsEl('div',null,[rsEl('button',{type:'button',class:'btn primary','data-act':'ov-new',onclick:function(){ctx.setRest(Object.keys(item),rsOvModern(ctx.work,ctx.hass,item));}},[rsIcon('mdi:auto-fix'),rsEl('span',{text:ctx.t('ovn_use')})])]));
+  return box;
+}
 function rsStratSetup(ctx,item){
   const S=item.strategy&&typeof item.strategy==='object'?item.strategy:null,st=(ctx.hass&&ctx.hass.states)||{};
   const ok=!!(S&&S.journal&&st[S.journal]&&S.flow&&st[S.flow]);
@@ -937,6 +994,7 @@ function rsBuildProps(ctx,target){
     const grid=rsEl('div',{class:'pf-grid'});
     if(g[0]==='hc_strategy'&&target.kind==='heating')grid.appendChild(rsStratSetup(ctx,item)); // 8.0.0-beta.2: one button sets it all up
     if(g[0]==='image')grid.appendChild(rsDaylightForm(ctx,item)); // 8.2.0
+    if((g[0]==='ov_grid'||g[0]==='ov_status')&&target.kind==='ovpage'){const nb=rsOvSetup(ctx,item);if(nb)grid.appendChild(nb);} // 8.4.0
     keys.forEach(function(k){
       shown.add(k);
       const inh=ctx.shared&&schemaKeys[k].room?ctx.shared[k]:undefined;

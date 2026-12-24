@@ -129,7 +129,7 @@ does** — the same colour marks its form in the inspector:
 | **‹Room› · on the image** | Weather & filters | the photo by state, the weather on the photo, filters by state and by brightness, a tap on the photo |
 | | ↳ *The photo follows the daylight* | *(8.2.0)* a switch, the weather entity, the blind, and sliders for the night and the day look |
 | | each kind of element | its elements; a long list folds by kind; search by id, entity, icon |
-| **‹Overview› · on the page** | Room tiles · Header · Side cards · Dock and signals · Look | the parts of `overview:` |
+| **‹Overview› · on the page** | Room tiles (with *Use the new overview*, 8.4.0) · Weather and the home · Header · Side cards · Dock and signals · Look | the parts of `overview:` |
 | **Around the image** | Light pills | the lights, their look, colour by the light in the room (`light_controls`) |
 | | Cards above / below | `cards_above`, `cards_below` |
 | | In the room strip | hidden, the room's mini, its chips |

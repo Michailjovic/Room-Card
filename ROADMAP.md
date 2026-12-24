@@ -1,6 +1,6 @@
 # Room Overlay Card — Roadmap
 
-Current release: **8.3.0** (2026-12-24). Verified against Home Assistant 2026.11.3, installed from
+Current release: **8.4.0** (2026-12-24). Verified against Home Assistant 2026.11.3, installed from
 its Marketplace.
 
 The full record of every release is [`CHANGELOG.md`](CHANGELOG.md). Finished plans live in
@@ -55,6 +55,8 @@ author through the betas; 8.0.0 adds the embedded cards' own editors.
 - ✅ **8.2.0** — the studio: the weather window and the daylight as forms, *What if* on the canvas.
 - ✅ **8.3.0** — the heater guard (called but not heating) and the strategy's and the analysis's verdicts
   corrected against a month of the author's data.
+- ✅ **8.4.0** — the new overview (every room whole, the card's own weather, the home in rows) and the house
+  heating panel with the last 24 hours.
 
 ## 🎯 Next — 8.x
 - **A walk through the studio together** — is everything where one looks for it; the map in the

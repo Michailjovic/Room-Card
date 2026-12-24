@@ -93,7 +93,7 @@ function rocHgWord(lang,bs,f,amps){
 const ROC_HG_CSS='.roc-hg{display:flex;align-items:center;gap:12px 16px;flex-wrap:wrap;box-sizing:border-box;border-radius:14px;padding:12px 14px 12px 18px;background:#4a1719;color:#fff;font:15px/1.4 var(--paper-font-body1_-_font-family,system-ui,sans-serif);--mdc-icon-size:30px;}'
   +'.roc-hg[hidden]{display:none;}.roc-hg.stuck{background:#4a3410;}.roc-hg>ha-icon{flex:none;color:#ffb4b4;}.roc-hg.stuck>ha-icon{color:#ffd08a;}.roc-hg .hg-t{flex:1 1 220px;min-width:0;}.roc-hg .hg-t b{display:block;font-size:18px;font-weight:600;}.roc-hg .hg-t span{color:#ffd9d9;}.roc-hg.stuck .hg-t span{color:#ffe7c2;}'
   +'.roc-hg .hg-b{display:flex;gap:8px;flex-wrap:wrap;}.roc-hg button{min-height:46px;border:0;border-radius:12px;padding:0 18px;font:inherit;font-weight:600;cursor:pointer;background:rgba(255,255,255,.14);color:#fff;-webkit-tap-highlight-color:transparent;}.roc-hg button.go{background:#ffd9d9;color:#3a0d0f;}.roc-hg.stuck button.go{background:#ffe0ad;color:#33230a;}.roc-hg button:disabled{opacity:.6;cursor:default;}.roc-hg button:focus-visible{outline:2px solid #fff;outline-offset:2px;}'
-  +'.roc-ov>.roc-hg{grid-area:al;}';
+  +'.roc-ov>.roc-hg{grid-area:al;}.roc-ov-side>.roc-hg.in{flex:1 0 auto;border-radius:14px;padding:14px 16px;align-content:space-between;}.roc-hg.in>ha-icon{display:none;}.roc-hg.in .hg-t{flex:1 1 100%;}.roc-hg.in .hg-t b{font-size:21px;}.roc-hg.in .hg-b{flex:1 1 100%;}.roc-hg.in button{flex:1 1 auto;padding:0 10px;}';
 function rocHgHtml(lang,f,x,open,busy){
   const E=rocHcEsc;
   return'<ha-icon icon="'+(f.kind==='stuck'?'mdi:alert-outline':'mdi:fire-off')+'"></ha-icon><div class="hg-t"><b>'+E(x.title)+'</b><span>'+E(x.text)+'</span></div>'
@@ -114,6 +114,16 @@ function rocHgBusy(card){return!!card._hgBusy&&Date.now()-card._hgBusy<20000;}
 function rocHgPaint(card){
   const sr=card.shadowRoot,root=sr&&sr.querySelector('[data-ov-root]');if(!root||!card._hass)return;
   const f=rocHgNow(card);let el=root.querySelector('[data-hg-ov]');
+  // 8.4.0: a page with the weather in its column shows the alert in the weather's place — the rooms do not move
+  const wx=root.querySelector('[data-ov-wx]');
+  if(wx){
+    wx.classList.toggle('min',!!f);
+    if(!f){if(el)el.remove();return;}
+    if(!el){el=document.createElement('div');el.setAttribute('data-hg-ov','');el.setAttribute('role','alert');el.addEventListener('click',function(e){rocHgClick(card,e);});wx.parentNode.insertBefore(el,wx);}
+    const lg=rocHcLang(card._hass);el.className='roc-hg in '+f.kind;
+    rocHtml(el,rocHgHtml(lg,f,rocHgText(card._hass,lg,f,rocHpRooms(card._config,rocFpCfgAny(card._config,-1))),true,rocHgBusy(card)));
+    return;
+  }
   if(!f){if(el){el.remove();if(card._hgGrid){root.style.gridTemplateAreas=card._hgGrid.a;root.style.gridTemplateRows=card._hgGrid.r;}}card._hgGrid=null;return;}
   if(!el){
     const a=root.style.gridTemplateAreas,n=(/"([^"]*)"|'([^']*)'/.exec(a)||['','gr'])[1]||'gr';

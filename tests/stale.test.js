@@ -101,10 +101,14 @@ function ser(root){
   return out;
 }
 
-async function render(ri,states,push,section){
+// the demo card's overview in its new form (8.4.0): whole photos, the weather, a row of every kind
+const NEW_OV={weather:{entity:'weather.weather_google'},grid:{photo:'whole',live:'full'},dock:{place:'side',labels:true},status:{rows:['heating','hot_water','tariff',
+  {type:'appliances',entities:[{entity:'sensor.bosch_mycka_operation_state',active_state:'run'},{entity:'sensor.bosch_oven_operation_state',active_state:'run'}]},'vacuums','battery','updates',
+  {entity:'humidifier.wdh_214us',show:'active'},{entity:'sensor.main_supply_power',visible:{entity:'binary_sensor.wdh_214us_tank_full',state:'off'}}]}};
+async function render(ri,states,push,section,ov){
   const c=w.document.createElement('room-overlay-card');
   c._roomIdx=ri;c._hashInit=true;
-  const cfg=clone(CFG);cfg.url_sync=false;
+  const cfg=clone(CFG);cfg.url_sync=false;if(ov)cfg.rooms[ri].overview=clone(ov);
   c.setConfig(cfg);c.hass=mkHass(states);w.document.body.appendChild(c);
   await sleep(50);
   if(section){c._openSection(section);await sleep(30);}
@@ -120,7 +124,8 @@ function firstDiff(a,b){let i=0;const n=Math.min(a.length,b.length);while(i<n&&a
   const rooms=CFG.rooms.map((r,i)=>({i,id:r.id,fp:!!(r.floorplan&&!r.overview)}));
   const pages=[];
   for(const r of rooms)if(!r.fp)pages.push({ri:r.i,label:r.id,section:null});
-  const cockpit=rooms.find(r=>r.id==='cockpit');
+  const cockpit=rooms.find(r=>r.id==='cockpit'),ovi=CFG.rooms.findIndex(r=>r.overview);
+  if(ovi>=0)pages.push({ri:ovi,label:'new overview',section:null,ov:NEW_OV});
   for(const s of(CFG.sections||[]))pages.push({ri:cockpit?cockpit.i:0,label:(cockpit?cockpit.id:'room 0')+' + panel '+s.id,section:s.id});
   const ids=Object.keys(S0);
   // ROC_STALE_PAGES=bedroom,kitchen limits the run to those pages (by label prefix)
@@ -128,18 +133,18 @@ function firstDiff(a,b){let i=0;const n=Math.min(a.length,b.length);while(i<n&&a
   let tested=0;
   for(const pg of pages){
     if(only.length&&!only.some(o=>pg.label===o||pg.label.indexOf(o+' ')===0))continue;
-    const base=await render(pg.ri,S0,null,pg.section);
-    const base2=await render(pg.ri,S0,null,pg.section);
+    const base=await render(pg.ri,S0,null,pg.section,pg.ov);
+    const base2=await render(pg.ri,S0,null,pg.section,pg.ov);
     if(base!==base2){t(pg.label+': two renders of the same states are identical',false,firstDiff(base,base2));continue;}
     let n=0;const stale=[];
     for(const id of ids){
       for(const [kind,m] of[['state',mutState(id,S0[id])],['attributes',mutAttr(id,S0[id])]]){
         if(!m)continue;
         const S1=Object.assign({},S0,{[id]:m});
-        const fresh=await render(pg.ri,S1,null,pg.section);
+        const fresh=await render(pg.ri,S1,null,pg.section,pg.ov);
         if(fresh===base)continue; // not shown on this page
         n++;
-        const inc=await render(pg.ri,S0,S1,pg.section);
+        const inc=await render(pg.ri,S0,S1,pg.section,pg.ov);
         if(inc!==fresh)stale.push(kind+' of '+id+' ('+S0[id].state+' → '+m.state+')\n       incremental '+firstDiff(inc,fresh));
       }
     }

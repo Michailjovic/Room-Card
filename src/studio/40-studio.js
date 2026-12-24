@@ -1032,9 +1032,9 @@ class RocStudio{
       // suggestions for plain text keys, grounded in the config or in Home Assistant
       choices:function(key,schema){
         const pair=function(l){return l.map(function(x){return[x,x];});};
-        if(key==='section'||(key==='sections'&&schema==='ovDock'))return pair(ids(w.sections));
+        if(key==='section'||(key==='sections'&&(schema==='ovDock'||schema==='ovPageDock')))return pair(ids(w.sections));
         if(key==='group')return pair(ids([].concat((room&&room.groups)||[],w.groups||[])));
-        if(key==='lenses'&&schema==='ovDock')return[['Heating','heating'],['Cleaning','cleaning'],['Lights','lights']]; // 7.9.0: the floor plan's panels in the overview dock
+        if(key==='lenses'&&(schema==='ovDock'||schema==='ovPageDock'))return[['Heating','heating'],['Cleaning','cleaning'],['Lights','lights']]; // 7.9.0: the floor plan's panels in the overview dock
         if(key==='lenses'&&(schema==='fpPage'||schema==='floorplan'))return[['Overview','overview'],['Lights','lights'],['Heating','heating'],['Cleaning','cleaning']]; // 7.3.0, 7.4.0
         if(key==='room'&&schema==='fpRoom')return rsFpPageRooms(w).map(function(x){return[String((x.r.overview_tile&&x.r.overview_tile.name)||x.r.name||x.r.id)+' ('+x.r.id+')',String(x.r.id)];});
         if(key==='rooms'||key==='focus')return pair(ids(self._rooms()));
@@ -1414,7 +1414,7 @@ class RocStudio{
     if(ov){ // 7.7.0: the overview page's parts, one row each
       this._olHead(box,'mdi:view-dashboard-outline',this.t('ol_onpage',{r:place}));
       const ovo=(this._rooms()[this.roomIdx]||{}).overview;
-      ['ov_grid','ov_header','ov_sides','ov_dock','ov_look'].forEach(function(p){
+      ['ov_grid','ov_status','ov_header','ov_sides','ov_dock','ov_look'].forEach(function(p){
         const P=RS_OV_ROW[p],keys=RS_SUBS.ovpage.groups.find(function(g){return g[0]===p;})[1];
         const n=ovo&&typeof ovo==='object'?keys.filter(function(k){return ovo[k]!==undefined;}).length:0;
         box.appendChild(self._olBtn({card:'ovpage:'+p,fn:P.fn,icon:P.icon,label:self.t('g_'+p),n:n,cur:!!(cs0&&!self.sel&&cs0.kind==='ovpage'&&cs0.id===p),onclick:function(){self.selectCard('ovpage',p);}}));

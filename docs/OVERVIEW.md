@@ -29,6 +29,8 @@ landscape                              portrait (phone)
 - The page shows **no nav strip** (the grid *is* the navigation). Every other room shows the
   overview page in its strip as an icon thumbnail (`icon:` of the overview room); hide it with
   `nav_hidden: true` if you reach the page some other way.
+- *(8.4.0)* The [new look](#whole-photos) shows every room whole, with the weather and the state of the
+  home beside the photos. The Studio's *Use the new overview* turns an existing page into it.
 - Nothing here changes a config without an overview room — its rendering stays byte-identical.
 
 ## Minimal
@@ -127,6 +129,11 @@ rooms:
 | `dock.lenses` | — | *(7.9.0)* the floor plan's panels as dock buttons, before the sections: `heating` (the [house panel](HEATING.md#the-house-panel)), `cleaning`, `lights` |
 | `dock.sections` | all | section ids, in order |
 | `dock.size` | `24px` | launcher icon size |
+| `dock.labels` | `false` | *(8.4.0)* the name under every launcher |
+| `dock.place` | `bottom` | *(8.4.0)* `side`: on a wide screen at the end of the left column |
+| `grid.photo` | `crop` | *(8.4.0)* `whole`: no photo is cropped, see [Whole photos](#whole-photos) |
+| `grid.labels` | `under` | *(8.4.0)* with whole photos: `under` the photo or `over` it, also `{portrait, landscape}` |
+| `weather` / `status` | — | *(8.4.0)* see [Weather and status](#weather-and-status) |
 
 **The floor plan's panels in the dock** *(7.9.0)*. `dock.lenses` puts the panels that the floor
 plan's lens buttons open into the overview's dock, so they are one tap away without going to the
@@ -189,6 +196,66 @@ nav's *Show in mini* choices apply. `width_ref: auto` renders each mini at the w
 really needs (in 40 px steps), so a large tile is never an upscaled 480 px render. `composite`
 stacks the active overlay images on the photo; `off` is the photo with the room's filter. Row
 tiles default to `composite` — at ~90 px a full live room shows nothing more.
+
+## Whole photos
+
+*(8.4.0)* `grid.photo: whole` shows every photo in full. The tiles of a row share one height and each is as
+wide as its photo needs (its own proportions with `image_fit: contain`, else the room's `aspect_ratio`), so
+nothing is cut and there are no bars. On a wide screen the page fits the height: the photos are as big as that
+allows, and the left column takes the width they leave (286 to 700 px; set `left.width` to fix it).
+
+- **Tiles a row:** without `grid.columns` the number that shows the photos biggest; two on a phone.
+- **Labels:** `grid.labels: under` (default) puts the name, the info chips and the state chips under the
+  photo, so nothing covers the room; `over` puts them on it. `{portrait: under, landscape: over}` works too.
+- **Target:** a room of the [floor plan](FLOORPLAN.md) with a `climate` shows its target beside the
+  temperature.
+- `overview_tile.focus`, `grid.fill`, `min_height` and `aspect_ratio` have no effect here.
+
+## Weather and status
+
+*(8.4.0)* Two parts of the left column drawn by the card itself. On a phone they are at the top.
+
+```yaml
+overview:
+  weather:
+    entity: weather.home
+    forecast: 4                    # days; 0 = none
+  status:
+    rows:
+      - heating                    # what heats; a tap opens the house panel
+      - type: hot_water            # the water heater of `heating:`, or entity:
+        active_entity: binary_sensor.water_is_heating
+        ready: sensor.water_ready_time
+      - type: tariff               # heating.tariff, or entity: + high_state:
+        low_ends: sensor.high_tariff_starts
+        high_ends: sensor.low_tariff_starts
+      - type: appliances
+        entities:
+          - { entity: sensor.washer_state, name: Washer, active_state: run, remaining: sensor.washer_time_left }
+      - vacuums                    # a tap opens the cleaning panel
+      - { type: battery, below: 20, exclude: [sensor.robot_battery] }
+      - updates
+      - entity: sensor.bathroom_humidity          # any entity, here only when it matters
+        name: Damp in the bathroom
+        icon: mdi:water-percent-alert
+        visible: { entity: sensor.bathroom_humidity, operator: '>=', value: 60 }
+  grid: { photo: whole }
+  dock: { place: side, labels: true }
+```
+
+- **weather** — the sky of the [weather window](CONFIGURATION.md#weather-window-v810), the temperature, the wind and the daily
+  forecast. `sky: false` leaves a plain panel. A tap opens the entity.
+- **A row** has a title, a second line and an icon that is coloured while the row is *active* (it heats, it
+  runs, the tariff is high). `name`, `text`, `icon` and `color` replace the built-in ones; `name` and `text`
+  take templates, and an empty title hides the row.
+- **When it shows:** `show: active` only while it is active; `visible` while a condition holds. `battery` and
+  `updates` show only when there is something to report.
+- **remaining** — a number with its unit (h, min, s), `h:mm:ss`, or a finish time.
+- **On a phone** the rows are in two columns. When the rooms would not fit, the rows at rest give way first;
+  at least two stay.
+- **Language** — the words follow Home Assistant; `language: cs` at the top of the card changes them for the
+  card.
+- **A heater fault** takes the weather's place and the weather shrinks; the rooms do not move.
 
 ## Cross-room signals (v6.48.0)
 

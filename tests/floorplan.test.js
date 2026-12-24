@@ -846,7 +846,7 @@ const ev=(el,type,o)=>el.dispatchEvent(new w.MouseEvent(type,Object.assign({bubb
     const facts=P.querySelector('[data-hp-facts]').textContent;
     t('boiler, tariff and the main supply as rows',/Kotel běží/.test(facts)&&/Tarif nízký \(NT\)/.test(facts)&&/Přívod 3[\s ]?250 W/.test(facts));
     const rooms=[...P.querySelectorAll('[data-hp="room"]')];
-    t('every thermostat of the plan, with now → target and its status',rooms.length===3&&rooms[0].querySelector('.n').textContent==='T0'&&/21,4°/.test(rooms[0].textContent)&&/→ 22,0°/.test(rooms[0].textContent)
+    t('every thermostat of the plan, with now → target and its status',rooms.length===3&&rooms[0].querySelector('.n').textContent==='T0'&&/21,4°/.test(rooms[0].textContent)&&/cíl 22,0°/.test(rooms[0].textContent)
       &&rooms[0].classList.contains('heat')&&/Topí · 55 %/.test(rooms[0].textContent)&&rooms[2].querySelector('.n').textContent==='Sleep');
     calls.length=0;P.querySelector('[data-hp="mode"][data-v="Frost protection"]').click();
     t('a house mode sets the central mode',calls.length===1&&calls[0][0]==='select'&&calls[0][1]==='select_option'&&calls[0][2].option==='Frost protection'&&calls[0][2].entity_id==='select.central_mode');

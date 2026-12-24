@@ -66,7 +66,14 @@ the house panel at the bottom. *(7.9.0)* It also opens from the overview's dock
 (`overview.dock.lenses: [heating]`, see [Overview](OVERVIEW.md)) and from any tap action:
 `{action: heating, view: house}`.
 
-- **House mode** — Versatile Thermostat's central mode (*Auto*, *Stopped*, *Heat only*,
+*(8.4.0)* It starts with **one sentence**: an outage of the last day, a room whose heat is not enough (full
+power, still short of its target), a room that warms up, or that every room holds. Under it are the
+**last 24 hours**: the temperatures of the rooms that count in the strategy (`role: evaluated`), the time
+heating was not allowed (`strategy.blocked`), and a strip of when the heater ran, red where it was called and did
+not heat. Touch the picture for the values at a moment. It reads the history once when the panel opens and
+again after ten minutes. Consumption stays in the administration.
+
+- **House mode** *(behind a button since 8.4.0)* — Versatile Thermostat's central mode (*Auto*, *Stopped*, *Heat only*,
   *Frost protection*; *Cool only* only when a thermostat can cool). A tap sets it. An automation
   that drives the central mode (by the tariff, say) keeps doing so — the panel shows what it set.
 - **Heater** (*kotel*) — what heats the floor. *(8.3.0)* What it does, not only what VTherm asks of
@@ -78,10 +85,11 @@ the house panel at the bottom. *(7.9.0)* It also opens from the overview's dock
   `water_heater` there is, or `water_heater:`.
 - **Tariff** — high (VT) / low (NT), with `tariff`.
 - **Main supply** — the sensors in `supply`, one row each.
-- **Rooms** — every thermostat of the plan (then `heating.rooms`): now → target and its status; a
+- **Rooms** — every thermostat of the plan (then `heating.rooms`): now, target, its status and *(8.4.0)* how
+  much of the allowed time it heated over the last day; a
   tap opens its controller (B instead of A where `heating.simple` says so).
-- **Settings check · Event log** *(7.5.0, admins)* — the [administration](#administration); the
-  check's button counts its warnings.
+- **Details** *(8.4.0, admins)* — the [administration](#administration) with the strategy, the settings
+  check and the event log; the button counts the check's warnings and carries the strategy's verdict.
 
 The central mode and the central boiler are found by themselves (VTherm's central configuration);
 the Studio shows what it found. Set them to use other entities, or `false` to leave one out:
@@ -167,8 +175,8 @@ On a single action `view:` wins: `view: simple` always opens B, `view: controlle
 ## Administration
 
 *(7.5.0)* For admins only (`hass.user.is_admin`; `heating.admin: false` hides it): the house panel
-gets **Strategy** *(8.0.0; with the verdict in a few words)*, **Settings check** (with how many
-warnings) and **Journal** *(the event log, renamed in 8.0.0)* at the bottom; the `heating` action opens them with `view: strategy` / `view: analysis` / `view: check` /
+has a **Details** button (with the strategy's verdict in a few words and the number of warnings); it opens
+**Strategy** *(8.0.0)*, **Settings check** and **Journal** *(the event log, renamed in 8.0.0)*; the `heating` action opens them with `view: strategy` / `view: analysis` / `view: check` /
 `view: log`. A sheet over the card with them as tabs (*Analysis* since 8.0.0-beta.4). It only
 reads — except the journal entries the strategy and the analysis write.
 

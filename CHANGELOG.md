@@ -1,5 +1,34 @@
 # Changelog
 
+## [8.4.0] - 2026-12-24
+
+Release notes: [`RELEASE_NOTES_v8.4.0.md`](docs/releases/RELEASE_NOTES_v8.4.0.md). An existing overview
+does not change until you set the new keys (Studio: *Overview page → Use the new overview*).
+
+### Added
+
+- **Whole photos on the overview:** `overview.grid.photo: whole`. No room is cropped: the tiles of a row
+  share a height, each is as wide as its photo needs, and the column beside them takes the rest. The number
+  of tiles a row is the one that shows the photos biggest, unless `columns` says otherwise.
+- **Labels under the photo or on it:** `overview.grid.labels: under | over`, also per profile. Under the
+  photo nothing covers the room. The room's target temperature stands beside its temperature and humidity.
+- **The card's own weather on the overview:** `overview.weather` — the moving sky of the weather window with
+  the temperature, the wind and the next days. No other weather card is needed on the page.
+- **The state of the home in rows:** `overview.status.rows` — heating, hot water, tariff, appliances with the
+  time left, vacuums, low batteries, updates, or any entity. A row can show only while it has something to
+  say. On a phone the rows at rest give way so that every room fits.
+- **Launchers with names,** `overview.dock.labels`, and in the left column, `overview.dock.place: side`.
+- **The house heating panel shows the last 24 hours:** one sentence that says how the heating did, the rooms'
+  temperatures, when heating was not allowed, and when the heater ran or did not heat.
+- **`language:`** — the language of the card's own words, when it should differ from Home Assistant's.
+- **Studio:** *Use the new overview* converts the page in one step; the new parts are forms.
+
+### Changed
+
+- **The house heating panel:** the house mode and the administration are behind two buttons, *House mode* and
+  *Details*; the rooms are bigger and say how much of the day they heated.
+- **A heater fault on an overview with the weather** takes the weather's place, so the rooms do not move.
+
 ## [8.3.0] - 2026-12-24
 
 Release notes: [`RELEASE_NOTES_v8.3.0.md`](docs/releases/RELEASE_NOTES_v8.3.0.md). No configuration

@@ -256,25 +256,31 @@ function rocHpOpen(card){
   const lang=rocHcLang(card._hass),T=function(k,v){return rocHcEsc(rocHpT(lang,k,v));};
   const bd=document.createElement('div');bd.className='roc-hp-bd';bd.addEventListener('click',function(){rocHpClose(card);});
   const el=document.createElement('div');el.className='roc-hp';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label',rocHpT(lang,'house'));
-  el.innerHTML='<style>'+ROC_HP_CSS+ROC_HG_CSS+'</style><div class="hp-hd"><h3>'+T('house')+'</h3><button class="hp-x" data-hp="close" aria-label="'+T('close')+'">×</button></div>'
-    +'<div class="roc-hg" data-hp-hg role="alert" hidden></div>'
-    +'<div data-hp-modew><div class="hp-lbl">'+T('mode')+'</div><div class="hp-modes" data-hp-modes style="margin-top:14px"></div></div>'
-    +'<div class="hp-facts" data-hp-facts></div>'
-    +'<div class="hp-lbl">'+T('rooms')+'</div><div class="hp-rooms" data-hp-rooms></div>'
-    +(rocAdAllowed(card._hass,card._config)?'<div class="hp-ad"><button data-hp="admin" data-v="strategy" data-hp-st>'+rocHcEsc(rocStT(lang,'t_strat'))+'</button><button data-hp="admin" data-v="check" data-hp-ck>'+rocHcEsc(rocAdT(lang,'t_check'))+'</button><button data-hp="admin" data-v="log">'+rocHcEsc(rocAdT(lang,'t_log'))+'</button></div>':''); // 7.5.0: admins only
+  // 8.4.0: a sentence and the last day in one picture (77-heat-day.js), the rooms beside it; the modes and
+  // the administration behind two buttons
+  el.innerHTML='<style>'+ROC_HP_CSS+ROC_HG_CSS+ROC_HD_CSS+'</style><div class="roc-hg" data-hp-hg role="alert" hidden></div>'
+    +'<div class="hp-hd"><div><h3 data-hp-h></h3><p data-hp-x></p></div><button class="hp-x" data-hp="close" aria-label="'+T('close')+'">×</button></div>'
+    +'<div class="hp-g"><div class="hd-c" data-hd><div class="hd-hd"><b>'+rocHcEsc(rocHdT(lang,'day'))+'</b><span class="hd-lg" data-hd-lg></span></div><div class="hd-p" data-hd-pic></div></div>'
+    +'<div class="hp-side"><div class="hp-rooms" data-hp-rooms></div><div class="hp-facts" data-hp-facts></div>'
+    +'<div class="hp-bt"><button data-hp="modes" aria-expanded="false" data-hp-mb>'+T('mode')+'</button>'
+    +(rocAdAllowed(card._hass,card._config)?'<button data-hp="admin" data-v="'+(rocStCfg(card._hass,card._config)?'strategy':'check')+'" data-hp-ad>'+rocHcEsc(rocHdT(lang,'details'))+'</button>':'')+'</div>' // 7.5.0: admins only
+    +'<div class="hp-modew" data-hp-modew hidden><div class="hp-modes" data-hp-modes></div></div></div></div>';
   el.addEventListener('click',function(e){
     if(e.target.closest&&e.target.closest('[data-hg]')){rocHgClick(card,e);return;} // 8.3.0
     const b=e.target.closest&&e.target.closest('[data-hp]');if(!b)return;
     const k=b.getAttribute('data-hp');
     if(k==='close')rocHpClose(card);
+    else if(k==='modes'){const w=el.querySelector('[data-hp-modew]');w.hidden=!w.hidden;b.setAttribute('aria-expanded',String(!w.hidden));if(!w.hidden&&w.scrollIntoView)w.scrollIntoView({block:'nearest'});} // 8.4.0
     else if(k==='mode'){const P=card._hp;if(P&&P.house.mode)card._hass.callService('select','select_option',{entity_id:P.house.mode,option:b.getAttribute('data-v')});}
     else if(k==='room'){const ent=b.getAttribute('data-v');rocHpClose(card);rocHeatOpen(card,ent);} // 7.5.0: B on a phone when heating.simple says so
     else if(k==='admin'){const v=b.getAttribute('data-v');rocHpClose(card);rocAdOpen(card,v);} // 7.5.0: the administration
   });
   rocPanelAttach(card,wrap,bd,el); // 7.9.3: pinned to the screen in portrait
   card._hp={el:el,bd:bd,lang:lang,sig:''};
+  el.style.setProperty('--hd-h',Math.max(200,Math.min(460,(wrap.clientHeight||600)*0.94-250))+'px');
+  const pic=el.querySelector('[data-hd-pic]');['pointermove','pointerdown','pointerleave'].forEach(function(n){pic.addEventListener(n,function(e){rocHdPoint(card,e);});});
   if(!card._hpKey){card._hpKey=function(e){if(e.key==='Escape'&&card._hp)rocHpClose(card);};document.addEventListener('keydown',card._hpKey);}
-  rocHpUpdate(card);
+  rocHdLoad(card);rocHpUpdate(card);
   rocStBadge(card); // 8.0.0-beta.3: admins see the strategy's verdict on its button
   const x=el.querySelector('[data-hp="close"]');if(x)try{x.focus();}catch(_){}
 }
@@ -294,7 +300,8 @@ function rocHpUpdate(card){
   // house mode
   const ms=house.mode&&S[house.mode],opts=ms&&Array.isArray(ms.attributes&&ms.attributes.options)?ms.attributes.options:[];
   const cool=rooms.some(function(r){const st=S[r.entity];return st&&Array.isArray(st.attributes.hvac_modes)&&st.attributes.hvac_modes.indexOf('cool')>=0;});
-  q('[data-hp-modew]').style.display=opts.length?'':'none';
+  const mb=q('[data-hp-mb]');mb.style.display=opts.length?'':'none';
+  rocHtml(mb,rocHcEsc(rocHpT(lang,'mode'))+(ms?'<small>'+rocHcEsc(rocHpT(lang,'m_'+ms.state)).replace(/^m_/,'')+'</small>':''));
   const mh=opts.filter(function(o){return o!=='Cool only'||cool;}).map(function(o){return'<button data-hp="mode" data-v="'+rocHcEsc(o)+'"'+(ms.state===o?' class="on" aria-pressed="true"':' aria-pressed="false"')+'>'+rocHcEsc(rocHpT(lang,'m_'+o))+'</button>';}).join('');
   rocHtml(q('[data-hp-modes]'),mh);
   // 8.3.0: the heater guard — the fault, and what the heater does rather than what it is told
@@ -317,24 +324,30 @@ function rocHpUpdate(card){
     facts.push('<div><span>'+rocHcEsc(nm)+'</span> <b>'+rocHcEsc(isFinite(n)?n.toLocaleString(lang,{maximumFractionDigits:n<10?1:0}):st.state)+(u?' '+rocHcEsc(u):'')+'</b></div>');
   });
   const fh=facts.join('');rocHtml(q('[data-hp-facts]'),fh);
+  // 8.4.0: the sentence — with a fault the alert above says it
+  const cf=rocHdCfg(hass,cAll),role={};cf.rooms.forEach(function(r){role[r.entity]=r.role;});
+  const live=rooms.map(function(r){return{entity:r.entity,name:rocHpName(hass,r),role:role[r.entity]||'evaluated',m:rocHcModel(S[r.entity])};}),M=card._hd&&card._hd.m;
+  const paused=!!(cf.blocked&&S[cf.blocked.entity]&&S[cf.blocked.entity].state===cf.blocked.state);
+  const hd=hgF?{title:rocHpT(lang,'house'),text:''}:rocHdHead(lang,M,live,paused);
+  rocHtml(q('[data-hp-h]'),rocHcEsc(hd.title));rocHtml(q('[data-hp-x]'),rocHcEsc(hd.text));
   // the rooms: now, target, status — a tap opens the room's controller
-  const rh=rooms.map(function(r){
-    const st=S[r.entity],m=rocHcModel(st),s=rocHcStatus(lang,m,m.target);
+  const rh=live.map(function(r){
+    const m=r.m,s=rocHcStatus(lang,m,m.target),d=M&&M.rooms.find(function(x){return x.entity===r.entity;});
     if(hgF&&hgF.kind!=='stuck'&&s.cls==='heat'){s.cls='warn';s.text=rocHgT(lang,'waits');} // 8.3.0: its valve is open, the water is cold
-    return'<button class="hp-room '+s.cls+'" data-hp="room" data-v="'+rocHcEsc(r.entity)+'"><span class="n">'+rocHcEsc(rocHpName(hass,r))+'</span>'
-      +'<span class="t">'+rocHcEsc(rocHcFmt(lang,m.cur))+'°'+(isFinite(m.target)?'<small>→ '+rocHcEsc(rocHcFmt(lang,m.target))+'°</small>':'')+'</span>'
-      +'<span class="s"><i></i>'+rocHcEsc(s.text)+'</span></button>';
+    const sh=d&&r.role!=='passive'&&isFinite(d.share)&&s.cls!=='warn'?rocHdT(lang,'share',{p:Math.round(d.share)}):'';
+    return'<button class="hp-room '+s.cls+'" data-hp="room" data-v="'+rocHcEsc(r.entity)+'"><span class="l"><span class="n">'+rocHcEsc(r.name)+'</span>'
+      +'<span class="s">'+rocHcEsc(sh?s.text.replace(/ · \d+ %/,'')+', '+sh:s.text)+'</span></span><span class="r"><span class="t">'+rocHcEsc(rocHcFmt(lang,m.cur))+'°</span>'
+      +(isFinite(m.target)?'<span class="g">'+rocHcEsc(rocO2T(lang,'target',{t:rocHcFmt(lang,m.target)+'°'}))+'</span>':'')+'</span></button>';
   }).join('');
   rocHtml(q('[data-hp-rooms]'),rh);
-  // 7.5.0: how many findings the settings check has (admins)
-  const ckb=q('[data-hp-ck]');
-  if(ckb){
+  rocHdLoad(card);rocHdPaint(card);
+  // the administration: how many findings the settings check has, and the strategy's verdict in a few words
+  const adb=q('[data-hp-ad]');
+  if(adb){
     // 8.0.3: the full settings check is a badge count here, not a live view — run it at most every 15 s
     const now=Date.now();
     if(card._hpCkN==null||now-(card._hpCkT||0)>=15000){rocAdBoilerLoad(card);card._hpCkT=now;card._hpCkN=rocAdCheck(hass,cAll,lang,null,card._adBz).checks.filter(function(c){return c.lvl==='warn'||c.lvl==='alert';}).length;}
-    const n=card._hpCkN;rocHtml(ckb,rocHcEsc(rocAdT(lang,'t_check'))+(n?'<b>'+n+'</b>':''));
+    const n=card._hpCkN,sm=card._stSum; // 8.0.0-beta.3: rocStBadge reads the verdict at most every 30 min
+    rocHtml(adb,rocHcEsc(rocHdT(lang,'details'))+(n?'<b>'+n+'</b>':'')+(sm&&sm.short?'<small class="st-'+sm.kind+'">'+rocHcEsc(sm.short)+'</small>':''));
   }
-  // 8.0.0-beta.3: the strategy's verdict in a few words (rocStBadge reads it at most every 30 min)
-  const stb=q('[data-hp-st]');
-  if(stb){const sm=card._stSum,sh=rocHcEsc(rocStT(lang,'t_strat'))+(sm&&sm.short?'<small class="st-'+sm.kind+'">'+rocHcEsc(sm.short)+'</small>':'');rocHtml(stb,sh);}
 }

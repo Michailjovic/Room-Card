@@ -22,7 +22,7 @@ every room. Every element type also accepts its own keys under `portrait:` / `la
 - **Elements on the image:** [`overlay`](#t-overlay) · [`stateImage`](#t-stateimage) · [`overlayConds`](#t-overlayconds) · [`zone`](#t-zone) · [`slider`](#t-slider) · [`badge`](#t-badge) · [`icon`](#t-icon) · [`label`](#t-label) · [`gauge`](#t-gauge) · [`blind`](#t-blind) · [`coverControl`](#t-covercontrol) · [`coverPreset`](#t-coverpreset) · [`element`](#t-element) · [`glow`](#t-glow) · [`group`](#t-group) · [`vacuumWidget`](#t-vacuumwidget) · [`vacuumRef`](#t-vacuumref) · [`lightControls`](#t-lightcontrols) · [`lightEntity`](#t-lightentity)
 - **Navigation:** [`nav`](#t-nav) · [`navMini`](#t-navmini) · [`navChip`](#t-navchip)
 - **Sections (cockpit tiles):** [`section`](#t-section) · [`tile`](#t-tile) · [`quick`](#t-quick) · [`tileOverlay`](#t-tileoverlay)
-- **Overview page:** [`overview`](#t-overview) · [`ovSignals`](#t-ovsignals) · [`ovHeader`](#t-ovheader) · [`ovHeaderItem`](#t-ovheaderitem) · [`ovPill`](#t-ovpill) · [`ovSide`](#t-ovside) · [`ovSideCard`](#t-ovsidecard) · [`ovGrid`](#t-ovgrid) · [`ovDock`](#t-ovdock) · [`overviewTile`](#t-overviewtile) · [`ovChip`](#t-ovchip)
+- **Overview page:** [`overview`](#t-overview) · [`ovSignals`](#t-ovsignals) · [`ovHeader`](#t-ovheader) · [`ovHeaderItem`](#t-ovheaderitem) · [`ovPill`](#t-ovpill) · [`ovSide`](#t-ovside) · [`ovSideCard`](#t-ovsidecard) · [`ovGrid`](#t-ovgrid) · [`ovWeather`](#t-ovweather) · [`ovStatus`](#t-ovstatus) · [`ovRow`](#t-ovrow) · [`ovAppl`](#t-ovappl) · [`ovPageDock`](#t-ovpagedock) · [`ovDock`](#t-ovdock) · [`overviewTile`](#t-overviewtile) · [`ovChip`](#t-ovchip)
 - **Heating controller:** [`heating`](#t-heating) · [`hcRoom`](#t-hcroom) · [`hcTariff`](#t-hctariff) · [`hcSupply`](#t-hcsupply) · [`hcLog`](#t-hclog) · [`hcEnt`](#t-hcent) · [`hcStrategy`](#t-hcstrategy) · [`hcBlocked`](#t-hcblocked) · [`hcStratRoom`](#t-hcstratroom)
 - **Floor plan page:** [`floorplan`](#t-floorplan) · [`fpRoom`](#t-fproom) · [`fpLight`](#t-fplight) · [`fpOpening`](#t-fpopening) · [`fpItem`](#t-fpitem) · [`fpVacuum`](#t-fpvacuum) · [`fpTransform`](#t-fptransform) · [`fpHeating`](#t-fpheating) · [`fpPass`](#t-fppass) · [`fpLayers`](#t-fplayers) · [`fpEntity`](#t-fpentity) · [`fpBackground`](#t-fpbackground) · [`fpThemeBy`](#t-fpthemeby) · [`fpWall`](#t-fpwall) · [`fpSource`](#t-fpsource) · [`fpTrace`](#t-fptrace)
 
@@ -54,6 +54,7 @@ Every **room-scoped** key of [`room`](#t-room) is also valid here, as the defaul
 | `follow_mode` | `always` · `initial` · `manual` | `"always"` |  |
 | `follow_hold` | number | `60` |  |
 | `url_sync` | boolean **or** string |  |  |
+| `language` | string |  | since 8.4.0 |
 | `test_mode` | boolean | `false` |  |
 | `zoom` | boolean | `false` |  |
 | `parallax` | boolean **or** [`parallax`](#t-parallax) |  |  |
@@ -1076,8 +1077,10 @@ Guide: [OVERVIEW.md](OVERVIEW.md).
 | `left` | [`ovSide`](#t-ovside) |  |  |
 | `right` | [`ovSide`](#t-ovside) |  |  |
 | `grid` | [`ovGrid`](#t-ovgrid) |  |  |
-| `dock` | [`ovDock`](#t-ovdock) |  |  |
+| `dock` | [`ovPageDock`](#t-ovpagedock) |  |  |
 | `signals` | boolean **or** [`ovSignals`](#t-ovsignals) |  | since 6.48.0 |
+| `weather` | boolean **or** [`ovWeather`](#t-ovweather) |  | since 8.4.0 |
+| `status` | [`ovStatus`](#t-ovstatus) |  | since 8.4.0 |
 
 <a id="t-ovsignals"></a>
 
@@ -1173,6 +1176,8 @@ Guide: [OVERVIEW.md](OVERVIEW.md#room-tiles).
 | Key | Type | Default | Notes |
 |---|---|---|---|
 | `rooms` | list of string |  |  |
+| `photo` | `crop` · `whole` | `"crop"` | since 8.4.0 |
+| `labels` | `under` · `over`, or `{portrait, landscape}` of it | `"under"` | since 8.4.0 |
 | `columns` | number, or `{portrait, landscape}` of it |  |  |
 | `style` | `card` · `row`, or `{portrait, landscape}` of it |  |  |
 | `live` | `inherit` · `full` · `custom` · `composite` · `off` |  |  |
@@ -1185,11 +1190,92 @@ Guide: [OVERVIEW.md](OVERVIEW.md#room-tiles).
 | `min_height` | length |  |  |
 | `aspect_ratio` | string |  |  |
 
-<a id="t-ovdock"></a>
+<a id="t-ovweather"></a>
 
-### `overview.dock` — `ovDock`
+### `overview.weather` (8.4.0) — `ovWeather`
+
+Guide: [OVERVIEW.md](OVERVIEW.md#weather-and-status).
+
+| Key | Type | Default | Notes |
+|---|---|---|---|
+| `entity` | entity id |  |  |
+| `forecast` | number | `4` |  |
+| `sky` | boolean | `true` |  |
+| `tap_action` | [action](#t-action) |  |  |
+| `hold_action` | [action](#t-action) |  |  |
+
+<a id="t-ovstatus"></a>
+
+### `overview.status` (8.4.0) — `ovStatus`
+
+Guide: [OVERVIEW.md](OVERVIEW.md#weather-and-status).
+
+| Key | Type | Default | Notes |
+|---|---|---|---|
+| `rows` | list of [`ovRow`](#t-ovrow) |  |  |
+
+<a id="t-ovrow"></a>
+
+### A status row (`overview.status.rows` item) — `ovRow`
+
+A bare `type` string is accepted as the short form (`- light.kitchen`). Guide: [OVERVIEW.md](OVERVIEW.md#weather-and-status).
+
+| Key | Type | Default | Notes |
+|---|---|---|---|
+| `type` | `entity` · `heating` · `hot_water` · `tariff` · `appliances` · `vacuums` · `battery` · `updates` | `"entity"` |  |
+| `entity` | entity id |  |  |
+| `name` | template |  |  |
+| `text` | template |  |  |
+| `icon` | string |  |  |
+| `color` | colour |  |  |
+| `active_state` | any |  |  |
+| `show` | `always` · `active` | `"always"` |  |
+| `visible` | [condition](#t-cond) |  |  |
+| `entities` | list of [`ovAppl`](#t-ovappl) |  |  |
+| `ready` | entity id |  |  |
+| `active_entity` | entity id |  |  |
+| `low_ends` | entity id |  |  |
+| `high_ends` | entity id |  |  |
+| `high_state` | string |  |  |
+| `below` | number | `20` |  |
+| `exclude` | list of string |  |  |
+| `tap_action` | [action](#t-action) |  |  |
+| `hold_action` | [action](#t-action) |  |  |
+| `double_tap_action` | [action](#t-action) |  |  |
+
+<a id="t-ovappl"></a>
+
+### An appliance of a status row (`entities:` item) — `ovAppl`
+
+A bare `entity` string is accepted as the short form (`- light.kitchen`). Guide: [OVERVIEW.md](OVERVIEW.md#weather-and-status).
+
+| Key | Type | Default | Notes |
+|---|---|---|---|
+| `entity` | entity id |  |  |
+| `name` | string |  |  |
+| `active_state` | any |  |  |
+| `remaining` | entity id |  |  |
+| `tap_action` | [action](#t-action) |  |  |
+
+<a id="t-ovpagedock"></a>
+
+### `overview.dock` — `ovPageDock`
 
 Guide: [OVERVIEW.md](OVERVIEW.md).
+
+| Key | Type | Default | Notes |
+|---|---|---|---|
+| `lenses` | list of string |  | since 7.9.0 |
+| `sections` | list of string |  |  |
+| `size` | length |  |  |
+| `place` | `bottom` · `side` | `"bottom"` | since 8.4.0 |
+| `labels` | boolean | `false` | since 8.4.0 |
+
+<a id="t-ovdock"></a>
+
+### `floorplan.dock` — `ovDock`
+
+Guide: [FLOORPLAN.md](FLOORPLAN.md).
 
 | Key | Type | Default | Notes |
 |---|---|---|---|

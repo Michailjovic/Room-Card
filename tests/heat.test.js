@@ -263,17 +263,17 @@ const CFG={type:'custom:room-overlay-card',base_image:'/x.png',heating:{quick:[2
     // the house panel has the admin buttons
     pure('rocHpOpen')(e2);await sleep(5);
     const HP=e2.shadowRoot.querySelector('.roc-hp');
-    t('the house panel: settings check (with its count) and event log for admins',!!HP.querySelector('[data-hp="admin"][data-v="log"]')&&/<b>4<\/b>/.test(HP.querySelector('[data-hp-ck]').innerHTML));
+    t('the house panel: one button to the administration for admins, with the count of the settings check',HP.querySelectorAll('[data-hp="admin"]').length===1&&/Podrobnosti<b>4<\/b>/.test(HP.querySelector('[data-hp-ad]').innerHTML));
     {
       const orig=w.rocAdCheck;let n=0;w.rocAdCheck=function(){n++;return orig.apply(this,arguments);};
-      const room0=HP.querySelector('[data-hp-rooms] button'),ck0=HP.querySelector('[data-hp-ck] b');
+      const room0=HP.querySelector('[data-hp-rooms] button'),ck0=HP.querySelector('[data-hp-ad] b');
       pure('rocHpUpdate')(e2);pure('rocHpUpdate')(e2);
       w.rocAdCheck=orig;
-      t('8.0.3: the house panel re-runs the settings check for its badge at most every 15 s ('+n+')',n===0&&/<b>4<\/b>/.test(HP.querySelector('[data-hp-ck]').innerHTML));
-      t('8.0.3: …and an unchanged fragment is not rewritten (the same nodes stay)',!!room0&&HP.querySelector('[data-hp-rooms] button')===room0&&HP.querySelector('[data-hp-ck] b')===ck0);
+      t('8.0.3: the house panel re-runs the settings check for its badge at most every 15 s ('+n+')',n===0&&/<b>4<\/b>/.test(HP.querySelector('[data-hp-ad]').innerHTML));
+      t('8.0.3: …and an unchanged fragment is not rewritten (the same nodes stay)',!!room0&&HP.querySelector('[data-hp-rooms] button')===room0&&HP.querySelector('[data-hp-ad] b')===ck0);
     }
-    HP.querySelector('[data-hp="admin"][data-v="log"]').click();await sleep(20);
-    t('…which opens the administration on that tab',!e2.shadowRoot.querySelector('.roc-hp')&&AD().querySelector('[data-v="log"]').classList.contains('on'));
+    HP.querySelector('[data-hp="admin"]').click();await sleep(20);
+    t('…which opens the administration (on the settings check without a strategy)',!e2.shadowRoot.querySelector('.roc-hp')&&AD().querySelector('[data-v="check"]').classList.contains('on'));
     AD().querySelector('[data-ad="close"]').click();
     // 7.5.1: in the controller, admins find the log under the footer's second button; Keep is not lit during a timed target
     e2.hass=Object.assign({},hA,{states:Object.assign({},st,{'climate.bed':vtx({timed_preset_manager:{is_active:true,end_time:iso(now+3600000)}})})});
@@ -551,8 +551,8 @@ const CFG={type:'custom:room-overlay-card',base_image:'/x.png',heating:{quick:[2
       &&cl.some(c=>c[1]==='logbook/get_events')&&cl.some(c=>c[1]==='call_service'&&c[2].service==='get_events'));
     t('…the journal entries are in the list with a Changes filter',!!AD().querySelector('[data-ad="filter"][data-v="change"]')&&/Kotel/.test(AD().querySelector('.hl-ev').textContent));
     e5._execAct({action:'heating',view:'house'});await sleep(40);
-    const sb=e5.shadowRoot.querySelector('.roc-hp [data-hp-st]');
-    t('the house panel\'s Strategy button shows the verdict in a few words',!!sb&&/Strategie/.test(sb.textContent)&&!!sb.querySelector('small'));
+    const sb=e5.shadowRoot.querySelector('.roc-hp [data-hp-ad]');
+    t('the house panel\'s Details button shows the verdict in a few words',!!sb&&sb.getAttribute('data-v')==='strategy'&&!!sb.querySelector('small'));
   }
   // ---- 8.0.0-beta.4: the analysis — the energy signature, the curve points, the frost outlook
   {
@@ -718,6 +718,31 @@ const CFG={type:'custom:room-overlay-card',base_image:'/x.png',heating:{quick:[2
     t('…Keep writes the decision',!!ke&&JSON.parse(ke[2].description.slice('roc-heating:'.length)).state==='keep'&&ke[2].summary==='Pokus ponechán · Kuchyň na 21 °C');
     await sleep(900);
     t('…and it moves to the past experiments',/Předchozí pokusy/.test(AD().querySelector('.ex-c').textContent)&&/ponecháno · Pomohlo to/.test(AD().querySelector('.ex-c').textContent)&&!!AD().querySelector('[data-ad="ex-new"]'));
+  }
+  // ---- 8.4.0: the house panel's last 24 hours
+  {
+    const MD=pure('rocHdModel'),HD=pure('rocHdHead'),SV=pure('rocHdSvg'),H=3600000,now=Date.parse('2026-12-24T03:00:00Z'),at=h=>now-h*H;
+    const inp=(o)=>Object.assign({now:now,from:at(24),cfg:{blocked:{entity:'select.m',state:'Stopped'}},blocked:[[at(30),'Heat only'],[at(20),'Stopped'],[at(19),'Heat only']],
+      boiler:[[at(30),'on'],[at(20),'off'],[at(19),'on']],relay:[[at(30),'on'],[at(20),'off'],[at(19),'on'],[at(5),'off'],[at(1),'on']],outages:[[at(5),at(1)]],
+      rooms:[{entity:'climate.a',name:'Ložnice',role:'evaluated',ema:[[at(26),22.3],[at(5.5),22.3],[at(3),22],[at(1),21.7],[at(0.5),21.8]],power:[[at(30),100]]},{entity:'climate.k',name:'Kuchyň',role:'passive',ema:[[at(25),21]],power:[]}]},o);
+    const m=MD(inp()),hrs=l=>l.reduce((s,p)=>s+(p[1]-p[0])/H,0);
+    t('day: pauses, runs without the outage, the outage; the power only over the allowed time',hrs(m.pauses)===1&&hrs(m.faults)===4&&hrs(m.runs)===19&&Math.round(m.rooms[0].share)===100&&isNaN(m.rooms[1].share)&&m.rooms[0].pts[0][0]===at(24));
+    const L=(c,g)=>[{entity:'climate.a',name:'Ložnice',role:'evaluated',m:{on:true,cur:c,target:g}},{entity:'climate.k',name:'Kuchyň',role:'passive',m:{on:true,cur:15,target:21}}];
+    const o=HD('cs',m,L(22,22.5),false);
+    t('sentence: an outage of the last day comes first, with the times and the drop',o.kind==='out'&&o.title==='Kotel 4 h netopil'&&/Ložnice: teplota klesla o 0,6°/.test(o.text));
+    const m2=MD(inp({outages:[]}));
+    t('…at full power and short of the target / warming up / all hold (a passive room does not count)',HD('cs',m2,L(21.8,22.5),false).title==='Ložnice: teplo nestačí'&&HD('cs',null,L(21.8,22.5),false).title==='Dohřívá se Ložnice'&&HD('cs',m2,L(22.4,22.5),false).kind==='ok'&&/kotel topil 19 h/.test(HD('cs',m2,L(22.4,22.5),false).text));
+    t('…paused, off',HD('en',m2,L(20,22),true).title==='The heating is paused'&&HD('en',m2,[{name:'A',m:{on:false}}],false).kind==='off');
+    const s=SV('cs',m,816,460);
+    t('picture: evaluated rooms only, the pause, the heater\'s strip and the fault; no NaN',(s.match(/<path/g)||[]).length===1&&/Netopí/.test(s)&&/>Kotel</.test(s)&&!/NaN|undefined/.test(s));
+    t('…nothing to draw without temperatures',SV('cs',MD(inp({rooms:[]})),816,460)==='');
+    const el9=w.document.createElement('room-overlay-card');el9.setConfig(JSON.parse(JSON.stringify(CFG)));el9.hass=mkHass();w.document.body.appendChild(el9);await sleep(20);
+    calls.length=0;el9._execAct({action:'heating',view:'house'});await sleep(40);
+    const Q=x=>el9.shadowRoot.querySelector('.roc-hp '+x);
+    t('panel: reads the day once, says one sentence, a room opens its controller',!!Q('[data-hd]')&&calls.filter(c=>c[0]==='ws'&&c[1]==='history/history_during_period').length>=1&&Q('[data-hp-h]').textContent.length>3&&!!Q('[data-hp="room"]'));
+    const n1=calls.filter(c=>c[0]==='ws').length;el9.hass=mkHass();el9.hass=mkHass();await sleep(60);
+    t('…state changes do not read it again',calls.filter(c=>c[0]==='ws').length===n1);
+    el9.remove();
   }
   console.log(fails?'\n'+fails+' FAILED':'\nall heating controller tests passed');
   process.exit(fails?1:0);

@@ -49,7 +49,7 @@
  */
 (function(){
 'use strict';
-const ROC_STUDIO_VERSION='8.3.0';
+const ROC_STUDIO_VERSION='8.4.0';
 // The schema registry (src/schema/roc-schema.js) is bundled here for the validation status. Its
 // UMD footer exports to `module.exports` when `module` exists — this wrapper provides one, so the
 // registry stays private to the studio instead of becoming window globals.
@@ -109,6 +109,8 @@ const S={
     follow_mode:{t:'enum:always|initial|manual',d:'always'},
     follow_hold:{t:'num',d:60},
     url_sync:{t:'bool|str'},
+    // 8.4.0: the language of the card's own words (cs, en); without it Home Assistant's
+    language:{t:'str',since:'8.4.0'},
     test_mode:{t:'bool',d:false},
     zoom:{t:'bool',d:false},
     parallax:{t:'bool|obj:parallax'},
@@ -257,8 +259,16 @@ const S={
   tileOverlay:{keys:{id:{t:'str'},image:{t:'url'},state_images:{t:'list:stateImage'},conditions:{t:'obj:overlayConds'},transition:{t:'str'},transform:{t:'obj:transform'}}},
   // ---------------------------------------------------------------- overview page (v6.30.0)
   overview:{keys:{background:{t:'url'},transition:{t:'enum:zoom|fade|none'},transition_duration:{t:'num|str'},gap:{t:'len'},padding:{t:'len'},
-    header:{t:'obj:ovHeader'},left:{t:'obj:ovSide'},right:{t:'obj:ovSide'},grid:{t:'obj:ovGrid'},dock:{t:'obj:ovDock'},
-    signals:{t:'bool|obj:ovSignals',since:'6.48.0'}}},
+    header:{t:'obj:ovHeader'},left:{t:'obj:ovSide'},right:{t:'obj:ovSide'},grid:{t:'obj:ovGrid'},dock:{t:'obj:ovPageDock'},
+    signals:{t:'bool|obj:ovSignals',since:'6.48.0'},
+    // 8.4.0: the card's own weather and the home's state in words, in the left column (on a phone at the top)
+    weather:{t:'bool|obj:ovWeather',since:'8.4.0'},status:{t:'obj:ovStatus',since:'8.4.0'}}},
+  ovWeather:{keys:{entity:{t:'entity'},forecast:{t:'num',d:4},sky:{t:'bool',d:true},tap_action:{t:'action'},hold_action:{t:'action'}}},
+  ovStatus:{keys:{rows:{t:'list:ovRow'}}},
+  ovRow:{keys:{type:{t:'enum:entity|heating|hot_water|tariff|appliances|vacuums|battery|updates',d:'entity'},entity:{t:'entity'},name:{t:'tmpl'},text:{t:'tmpl'},icon:{t:'str'},color:{t:'color'},
+    active_state:{t:'any'},show:{t:'enum:always|active',d:'always'},visible:{t:'cond'},entities:{t:'list:ovAppl'},ready:{t:'entity'},active_entity:{t:'entity'},low_ends:{t:'entity'},high_ends:{t:'entity'},high_state:{t:'str'},
+    below:{t:'num',d:20},exclude:{t:'list:str'},tap_action:{t:'action'},hold_action:{t:'action'},double_tap_action:{t:'action'}},scalar:'type'},
+  ovAppl:{keys:{entity:{t:'entity'},name:{t:'str'},active_state:{t:'any'},remaining:{t:'entity'},tap_action:{t:'action'}},scalar:'entity'},
   ovSignals:{keys:{presence:{t:'bool|entity|list:fpEntity'},attention:{t:'bool',d:true},vacuum:{t:'bool',d:true}}},
   ovHeader:{keys:{height:{t:'len'},items:{t:'list:ovHeaderItem'}}},
   ovHeaderItem:{keys:{pill:{t:'obj:ovPill'},nav_cards:{t:'bool'},card:{t:'card'},width:{t:'len'},media:{t:'enum:landscape|portrait|all'},type:{t:'str'}},open:'type'},
@@ -266,9 +276,10 @@ const S={
     color:{t:'color'},text:{t:'str'},tap_action:{t:'action'},hold_action:{t:'action'},double_tap_action:{t:'action'}}},
   ovSide:{keys:{width:{t:'len'},portrait:{t:'enum:top|bottom|hidden'},cards:{t:'list:ovSideCard'}}},
   ovSideCard:{keys:{card:{t:'card'},height:{t:'len'},media:{t:'enum:landscape|portrait|all'},type:{t:'str'}},open:'type'},
-  ovGrid:{keys:{rooms:{t:'list:str'},columns:{t:'prof:num'},style:{t:'prof:enum:card|row'},live:{t:'enum:inherit|full|custom|composite|off'},
+  ovGrid:{keys:{rooms:{t:'list:str'},photo:{t:'enum:crop|whole',d:'crop',since:'8.4.0'},labels:{t:'prof:enum:under|over',d:'under',since:'8.4.0'},columns:{t:'prof:num'},style:{t:'prof:enum:card|row'},live:{t:'enum:inherit|full|custom|composite|off'},
     width_ref:{t:'num|enum:auto'},chips_max:{t:'prof:num'},info:{t:'bool'},names:{t:'bool',since:'6.31.0'},gap:{t:'len'},fill:{t:'bool'},
     min_height:{t:'len'},aspect_ratio:{t:'str'}}},
+  ovPageDock:{keys:{lenses:{t:'list:str',since:'7.9.0'},sections:{t:'list:str'},size:{t:'len'},place:{t:'enum:bottom|side',d:'bottom',since:'8.4.0'},labels:{t:'bool',d:false,since:'8.4.0'}}},
   ovDock:{keys:{lenses:{t:'list:str',since:'7.9.0'},sections:{t:'list:str'},size:{t:'len'}}},
   overviewTile:{keys:{name:{t:'str'},hidden:{t:'bool'},focus:{t:'str'},chips:{t:'enum:auto|none|list:ovChip'},show_name:{t:'bool',since:'6.31.0'},
     tap_action:{t:'action'},hold_action:{t:'action'},double_tap_action:{t:'action'},hold_delay:{t:'num'}}},
@@ -654,7 +665,10 @@ const ROC_STUDIO_STR={en:{
   props_global_hint:'What every room gets unless it has its own. The elements, the weather and the pills of All rooms are in the outline.',
   room_more_hint:'What is on the image and around it is in the outline below the pages; a click on the canvas opens it too.',
   all_rooms_s:'All rooms',ol_onpage:'{r} · on the page',ol_onpage_s:'On the page',
-  g_ov_grid:'Room tiles',g_ov_header:'Header',g_ov_sides:'Side cards',g_ov_dock:'Dock and signals',g_ov_look:'Look',
+  g_ov_grid:'Room tiles',g_ov_status:'Weather and the home',d_ov_status:'The weather drawn by the card and rows that say how the home is doing. On a wide screen in the left column, on a phone at the top.',
+  ovn_intro:'The new overview shows every room whole, with its name and temperature under the photo, the weather and the state of the home beside them. The weather card, the strip\'s cards and the weather pill leave this page; everything else stays. Undo brings the old page back.',ovn_use:'Use the new overview',
+  ovr_heating:'Heating',ovr_hot_water:'Hot water',ovr_tariff:'Tariff',ovr_appliances:'Appliances',ovr_vacuums:'Vacuums',ovr_battery:'Low batteries',ovr_updates:'Updates',
+g_ov_header:'Header',g_ov_sides:'Side cards',g_ov_dock:'Dock and signals',g_ov_look:'Look',
   d_ovpage:'The overview page: the room tiles, the header, the side cards and the dock.',d_ov_grid:'Which rooms have a tile, how many columns and what a tile shows.',
   d_ov_header:'The row at the top: pills (weather, the heater…) and cards.',d_ov_sides:'Cards beside the tiles, left and right.',
   d_ov_dock:'The buttons at the bottom — the floor plan\'s panels (heating, cleaning, lights) and the section panels — and the signals on the tiles (presence, attention, the vacuum).',
@@ -884,7 +898,10 @@ ROC_STUDIO_STR.cs={
   g_strip:'V pruhu místností',g_frame:'Rámeček obrázku',g_presence:'Sledování přítomnosti',g_feedback:'Odezva',g_image_fx:'Efekty obrázku',
   g_hc_rooms:'Místnosti',g_hc_quick:'Rychlé nastavení',g_hc_simple:'Rychlý režim',g_hc_house:'Panel domu',g_hc_admin:'Administrace',g_hc_strategy:'Strategie (výstupní teplota)',
   g_lc_lights:'Světla',g_lc_lux:'Podle světla v místnosti',
-  g_ov_grid:'Dlaždice místností',g_ov_header:'Hlavička',g_ov_sides:'Boční karty',g_ov_dock:'Dok a signály',g_ov_look:'Vzhled',
+  g_ov_grid:'Dlaždice místností',g_ov_status:'Počasí a stav domu',d_ov_status:'Počasí, které kreslí sama karta, a řádky o tom, jak se domu daří. Na široké obrazovce v levém sloupci, na telefonu nahoře.',
+  ovn_intro:'Nový přehled ukáže každou místnost celou, jméno a teplotu pod fotkou a vedle počasí a stav domu. Karta počasí, karty z pruhu místností a pilulka počasí z téhle stránky odejdou, ostatní zůstane. Zpět vrátí původní podobu.',ovn_use:'Použít nový přehled',
+  ovr_heating:'Topení',ovr_hot_water:'Teplá voda',ovr_tariff:'Tarif',ovr_appliances:'Spotřebiče',ovr_vacuums:'Vysavače',ovr_battery:'Slabé baterie',ovr_updates:'Aktualizace',
+g_ov_header:'Hlavička',g_ov_sides:'Boční karty',g_ov_dock:'Dok a signály',g_ov_look:'Vzhled',
   st_intro:'Je výstupní teplota kotle správně? Karta sleduje, kolik která místnost topí, a řekne, kdy ji snížit a kdy zvýšit. Co k tomu potřebuje, založí jedno tlačítko.',
   st_use:'Použít strategii topení',st_repair:'Opravit nastavení',st_broken:'Něco, co strategie potřebuje, chybí (kalendář deníku nebo výstupní teplota). Tlačítko to znovu najde nebo založí.',
   st_ready:'Nastaveno: deník {j}, výstupní teplota {f}. Verdikt je v administraci topení, záložka Strategie.',
@@ -954,6 +971,15 @@ en:{
   'hcLog.breaker':'Main breaker (A)','hcLog.boiler_amps':'Heater current (A)|Its full power per phase','hcLog.days':'Days',
   'lightControls.entities':'Lights','lightControls.lux_sensor':'Lux sensor|The pills\' colour follows the light in the room','lightControls.lux_max':'Lux for full',
   'lightControls.color_low':'Colour in the dark','lightControls.color_high':'Colour in full light','lightControls.bg_off':'Background when off',
+  'overview.weather':'Weather|Drawn by the card itself','overview.status':'State of the home','ovStatus.rows':'Rows',
+  'ovGrid.photo':'Photos|crop: the tile is filled, edges are cut · whole: the entire photo is visible','ovGrid.labels':'Labels|under: below the photo · over: on it. Can differ for portrait and landscape',
+  'ovGrid.columns':'Columns|With whole photos: empty = as many as show the photos biggest',
+  'ovWeather.forecast':'Days of forecast|0 hides them','ovWeather.sky':'Moving sky',
+  'ovRow.show':'Show|always · active: only while it has something to report','ovRow.name':'Title|Text or a template; an empty result hides the row','ovRow.text':'Second line|Text or a template',
+  'ovRow.active_state':'Active state|The state that counts as active','ovRow.active_entity':'Heats now|A sensor that is on while the water heats','ovRow.ready':'Ready at|A sensor with the time the water is ready',
+  'ovRow.low_ends':'Low tariff ends|A sensor with the time','ovRow.high_ends':'High tariff ends|A sensor with the time','ovRow.high_state':'State of the high tariff',
+  'ovRow.below':'Report below (%)','ovRow.exclude':'Leave out|Entity ids','ovRow.entities':'Entities|Empty = found by the card','ovAppl.remaining':'Time left|A sensor with the time left or the finish time',
+  'ovPageDock.place':'Place|bottom: under the page · side: in the left column on a wide screen','ovPageDock.labels':'Names under the icons',language:'Language|The card\'s own words: cs or en; empty = Home Assistant\'s',
   'overviewTile.focus':'Focus|Which part of the photo the tile shows','overviewTile.hidden':'Hide the tile',
   'nav.position':'Position|Where the strip sits — the Studio moves it in the layout (Whole card → Layout)',
   'nav.live':'Live thumbnails|off · composite · full · custom','nav.wheel':'Mouse wheel switches rooms','nav.follow_button':'Follow button',
@@ -1037,6 +1063,15 @@ cs:{
   // overview
   header:'Hlavička',grid:'Mřížka',dock:'Dok',signals:'Signály',pill:'Pilulka',media:'Orientace',focus:'Výřez|Kterou část fotky dlaždice ukazuje',show_name:'Ukázat název',
   chips_max:'Nejvíc čipů',info:'Informace',names:'Názvy',fill:'Vyplnit',presence:'Přítomnost',attention:'Pozornost',
+  'overview.weather':'Počasí|Kreslí ho sama karta','overview.status':'Stav domu','ovStatus.rows':'Řádky',status:'Stav domu',weather:'Počasí',
+  'ovGrid.photo':'Fotky|crop: dlaždice je plná, okraje se oříznou · whole: je vidět celá fotka','ovGrid.labels':'Popisky|under: pod fotkou · over: na fotce. Na výšku a na šířku může být každé jinak',
+  'ovGrid.columns':'Sloupce|S celými fotkami: prázdné = tolik, aby byly fotky co největší',
+  'ovWeather.forecast':'Dní předpovědi|0 je skryje','ovWeather.sky':'Pohyblivá obloha',
+  'ovRow.show':'Ukázat|always: vždy · active: jen když je co hlásit','ovRow.name':'Titulek|Text nebo šablona; prázdný výsledek řádek skryje','ovRow.text':'Druhý řádek|Text nebo šablona',
+  'ovRow.active_state':'Aktivní stav|Stav, který se počítá jako aktivní','ovRow.active_entity':'Právě ohřívá|Senzor, který je zapnutý, když se voda ohřívá','ovRow.ready':'Hotovo v|Senzor s časem, kdy bude voda ohřátá',
+  'ovRow.low_ends':'Konec nízkého tarifu|Senzor s časem','ovRow.high_ends':'Konec vysokého tarifu|Senzor s časem','ovRow.high_state':'Stav vysokého tarifu',
+  'ovRow.below':'Hlásit pod (%)','ovRow.exclude':'Vynechat|Id entit','ovRow.entities':'Entity|Prázdné = karta je najde sama','ovAppl.remaining':'Zbývající čas|Senzor se zbývajícím časem nebo s časem dokončení',
+  'ovPageDock.place':'Místo|bottom: pod stránkou · side: na široké obrazovce v levém sloupci','ovPageDock.labels':'Popisky pod ikonami',language:'Jazyk|Vlastní texty karty: cs nebo en; prázdné = podle Home Assistantu',
   'overviewTile.hidden':'Skrýt dlaždici','overviewTile.chips':'Čipy',
   // light pills
   'lightControls.entities':'Světla','lightControls.style':'Styl','lightControls.lux_sensor':'Luxmetr|Barva pilulek sleduje světlo v místnosti',
@@ -1976,8 +2011,10 @@ function rsObjForm(ctx,name,obj,onChange,o){
   let cur=rsIsObj(obj)?obj:{};
   const grid=rsEl('div',{class:'pf-grid pf-subgrid'});
   const set=function(k,v){const n=Object.assign({},cur);if(v===undefined)delete n[k];else n[k]=v;cur=n;onChange(Object.keys(n).length?n:undefined);};
+  const only=name==='ovRow'?RS_OVROW_KEYS[cur.type||'entity']:null; // 8.4.0: a status row shows what its kind reads
   Object.keys(sch.keys).forEach(function(k){
     const def=sch.keys[k];if(def.legacy&&cur[k]===undefined)return;
+    if(only&&cur[k]===undefined&&only.concat(RS_OVROW_ALL).indexOf(k)<0)return;
     grid.appendChild(rsKeyField(ctx,k,def,cur[k],function(v){set(k,v);},{depth:o.depth,rel:o.rel+'.'+k,item:cur,schema:name}));
   });
   const other={};Object.keys(cur).forEach(function(k){if(!sch.keys[k]&&!(sch.hide&&sch.hide.indexOf(k)>=0))other[k]=cur[k];});
@@ -2016,7 +2053,7 @@ function rsListWidget(ctx,name,arr,onChange,o){
       if(scalar&&Object.keys(nv).every(function(k){return k===sk;}))nv=nv[sk]!==undefined?nv[sk]:''; // still just the entity: stays a plain string
       const n=cur.slice();n[i]=nv;commit(n);
     },{depth:o.depth+1,rel:rel});
-    const row=rsNest(ctx,rsItemLabel(obj,i),'n:'+rel,0,body,[tools]);
+    const row=rsNest(ctx,name==='ovRow'&&!obj.name&&obj.type&&obj.type!=='entity'?ctx.t('ovr_'+obj.type):rsItemLabel(obj,i),'n:'+rel,0,body,[tools]);
     row.classList.add('pf-item');
     ctx.pin(row,rel,true);
     box.appendChild(row);
@@ -2138,7 +2175,7 @@ function rsKeyField(ctx,key,def,value,onChange,o){
 //       sectionAct(act)}
 // root._rsRefresh(findings) re-pins the validation messages without rebuilding the form.
 // Entity pickers that suggest only the domains a key can use (schema.key)
-const RS_KEY_DOMAINS={'.weather_overlay':['weather'],'hcRoom.climate':['climate'],'hcStrategy.flow':['input_number','number','sensor'],'hcStrategy.journal':['calendar'],'hcStrategy.outdoor':['sensor'],'hcStrategy.energy':['sensor'],'hcStrategy.forecast':['weather'],'hcBlocked.entity':['select','binary_sensor','input_boolean','switch'],'hcStratRoom.climate':['climate'],'hcStratRoom.flowmeter':['input_number','number','sensor'],'heating.central_mode':['select'],'heating.water_heater':['water_heater'],'heating.boiler':['binary_sensor','switch'],'hcTariff.entity':['binary_sensor','switch','input_boolean','sensor'],'hcSupply.entity':['sensor'],'fpRoom.lights':['light','switch'],'fpLight.entity':['light','switch'],'fpRoom.climate':['climate'],'fpRoom.temperature':['sensor'],'fpRoom.humidity':['sensor'],'fpSource.anyvac':['sensor'],'fpRoom.media':['media_player'],'fpPage.presence':['sensor','person','device_tracker','input_select'],'floorplan.presence':['sensor','person','device_tracker','input_select'],'ovSignals.presence':['sensor','person','device_tracker','input_select'],'fpOpening.entity':['binary_sensor'],'fpOpening.cover':['cover'],'fpVacuum.entity':['sensor','vacuum']};
+const RS_KEY_DOMAINS={'ovWeather.entity':['weather'],'.weather_overlay':['weather'],'hcRoom.climate':['climate'],'hcStrategy.flow':['input_number','number','sensor'],'hcStrategy.journal':['calendar'],'hcStrategy.outdoor':['sensor'],'hcStrategy.energy':['sensor'],'hcStrategy.forecast':['weather'],'hcBlocked.entity':['select','binary_sensor','input_boolean','switch'],'hcStratRoom.climate':['climate'],'hcStratRoom.flowmeter':['input_number','number','sensor'],'heating.central_mode':['select'],'heating.water_heater':['water_heater'],'heating.boiler':['binary_sensor','switch'],'hcTariff.entity':['binary_sensor','switch','input_boolean','sensor'],'hcSupply.entity':['sensor'],'fpRoom.lights':['light','switch'],'fpLight.entity':['light','switch'],'fpRoom.climate':['climate'],'fpRoom.temperature':['sensor'],'fpRoom.humidity':['sensor'],'fpSource.anyvac':['sensor'],'fpRoom.media':['media_player'],'fpPage.presence':['sensor','person','device_tracker','input_select'],'floorplan.presence':['sensor','person','device_tracker','input_select'],'ovSignals.presence':['sensor','person','device_tracker','input_select'],'fpOpening.entity':['binary_sensor'],'fpOpening.cover':['cover'],'fpVacuum.entity':['sensor','vacuum']};
 // Keys the card fills by itself when left empty (7.3.0): the placeholder names what it found
 const RS_AUTO_ENT={
   'heating.central_mode':function(id,st,e){const o=st.attributes&&st.attributes.options;return e.platform==='versatile_thermostat'&&id.indexOf('select.')===0&&Array.isArray(o)&&o.indexOf('Auto')>=0&&o.indexOf('Stopped')>=0;},
@@ -2182,12 +2219,12 @@ const RS_SUBS={
     ['lc_lights',['entities']],['look',['style','columns','height','color_low','color_high','bg_off']],['lc_lux',['lux_sensor','lux_max']]]},
   // the overview page's own settings, one outline row per part (7.7.0)
   ovpage:{owner:'room',key:'overview',schema:'overview',icon:'mdi:view-dashboard-outline',title:'ov_page',fn:'nav',groups:[
-    ['ov_grid',['grid']],['ov_header',['header']],['ov_sides',['left','right']],['ov_dock',['dock','signals']],['ov_look',['background','transition','transition_duration','gap','padding']]]},
+    ['ov_grid',['grid']],['ov_status',['weather','status']],['ov_header',['header']],['ov_sides',['left','right']],['ov_dock',['dock','signals']],['ov_look',['background','transition','transition_duration','gap','padding']]]},
   tile:{owner:'room',key:'overview_tile',schema:'overviewTile',icon:'mdi:view-grid-outline',title:'tile_form',fn:'nav',groups:[
     ['main',['name','show_name','hidden','focus','chips']],['actions',['tap_action','hold_action','double_tap_action','hold_delay']]]},
 };
 // the overview page's parts in the outline
-const RS_OV_ROW={ov_grid:{icon:'mdi:view-grid-outline',fn:'nav'},ov_header:{icon:'mdi:page-layout-header',fn:'info'},ov_sides:{icon:'mdi:page-layout-sidebar-left',fn:'info'},
+const RS_OV_ROW={ov_grid:{icon:'mdi:view-grid-outline',fn:'nav'},ov_status:{icon:'mdi:format-list-bulleted',fn:'info'},ov_header:{icon:'mdi:page-layout-header',fn:'info'},ov_sides:{icon:'mdi:page-layout-sidebar-left',fn:'info'},
   ov_dock:{icon:'mdi:dock-bottom',fn:'info'},ov_look:{icon:'mdi:palette-outline',fn:'mood'}};
 // a room part / card part in the outline → its title, icon and colour
 const RS_PART_ROW={
@@ -2204,7 +2241,7 @@ const RS_GROUP_ICON={main:'mdi:information-outline',shows:'mdi:link-variant',loo
   image:'mdi:weather-partly-cloudy',room_tap:'mdi:gesture-tap',cards:'mdi:view-agenda-outline',strip:'mdi:view-carousel-outline',overview:'mdi:view-dashboard-outline',
   layout:'mdi:view-quilt-outline',frame:'mdi:crop-landscape',presence:'mdi:walk',feedback:'mdi:vibrate',image_fx:'mdi:image-filter-hdr',ha:'mdi:code-braces',
   behaviour:'mdi:cog-outline',nav_chips:'mdi:label-outline',nav_cards:'mdi:card-bulleted-outline',nav_mini:'mdi:image-outline',
-  ov_grid:'mdi:view-grid-outline',ov_header:'mdi:page-layout-header',ov_sides:'mdi:page-layout-sidebar-left',ov_dock:'mdi:dock-bottom',ov_look:'mdi:palette-outline',
+  ov_grid:'mdi:view-grid-outline',ov_status:'mdi:format-list-bulleted',ov_header:'mdi:page-layout-header',ov_sides:'mdi:page-layout-sidebar-left',ov_dock:'mdi:dock-bottom',ov_look:'mdi:palette-outline',
   hc_rooms:'mdi:door',hc_quick:'mdi:thermometer',hc_simple:'mdi:gesture-tap-button',hc_house:'mdi:home-thermometer-outline',hc_admin:'mdi:shield-account-outline',hc_strategy:'mdi:compass-outline',
   lc_lights:'mdi:lightbulb-outline',lc_lux:'mdi:brightness-6',panel:'mdi:dock-window',content:'mdi:view-grid-outline',floorplan:'mdi:floor-plan',room_nav:'mdi:view-carousel-outline',
   fp_states:'mdi:link-variant',fp_shows:'mdi:palette-outline',fp_actions:'mdi:gesture-tap',fp_geom:'mdi:vector-square',fp_clean:'mdi:robot-vacuum'};
@@ -2393,6 +2430,61 @@ async function rsStCreate(ctx,item,opt){
   if(rooms.length)S.rooms=rooms;
   ctx.set('strategy',S);
 }
+// ---- the new overview (8.4.0) -------------------------------------------------------------------
+const RS_OVROW_ALL=['type','name','text','icon','color','show','visible','tap_action','hold_action','double_tap_action'];
+const RS_OVROW_KEYS={entity:['entity','active_state'],heating:[],hot_water:['entity','active_entity','ready'],tariff:['entity','high_state','low_ends','high_ends'],appliances:['entities'],vacuums:['entities'],battery:['below','entities','exclude'],updates:['exclude']};
+// a card or a pill that only shows the weather — the page's own weather takes its place
+function rsOvIsWx(x){const c=x&&(x.card||x),p=x&&x.pill;return!!((p&&/^weather\./.test(String(p.entity||'')))||(c&&typeof c.type==='string'&&/weather/.test(c.type)));}
+// today's overview → the new one (pure): whole photos with the labels under them, the weather, the
+// status rows Home Assistant has something for, launchers with names. What is not replaced stays.
+function rsOvModern(work,hass,ov){
+  const S=(hass&&hass.states)||{},ids=Object.keys(S),o=ov&&typeof ov==='object'?JSON.parse(rsJ(ov)):{};
+  const find=function(re){return ids.filter(function(x){return re.test(x);}).sort();};
+  const used=(rsJ(o).match(/weather\.[a-z0-9_]+/g)||[]).filter(function(x){return S[x];}),wx=used[0]||find(/^weather\./)[0];
+  if(wx&&o.weather===undefined)o.weather={entity:wx};
+  if(o.status===undefined){
+    const rows=[],H=work&&work.heating&&typeof work.heating==='object'?work.heating:{},R=work&&Array.isArray(work.rooms)?work.rooms:[];
+    const plan=R.some(function(r){return r&&r.floorplan&&typeof r.floorplan==='object'&&(r.floorplan.rooms||[]).some(function(q){return q&&q.climate;});});
+    if((Array.isArray(H.rooms)&&H.rooms.length)||plan)rows.push('heating');
+    if(typeof H.water_heater==='string'||(H.water_heater!==false&&find(/^water_heater\./).length===1))rows.push('hot_water');
+    if(H.tariff)rows.push('tariff');
+    // Home Connect and alike: <appliance>_operation_state with the time left beside it
+    const ap=find(/^sensor\..+_operation_state$/).map(function(x){
+      const b=x.replace(/_operation_state$/,''),e={entity:x,name:String((S[x].attributes&&S[x].attributes.friendly_name)||x).replace(/\s*operation[ _]state$/i,''),active_state:'run'},l=[b+'_remaining_program_time',b+'_program_finish_time'].find(function(q){return S[q];});
+      if(l)e.remaining=l;return e;});
+    if(ap.length)rows.push({type:'appliances',entities:ap});
+    if(find(/^vacuum\./).length)rows.push('vacuums');
+    if(ids.some(function(x){return S[x].attributes&&S[x].attributes.device_class==='battery';}))rows.push('battery');
+    if(find(/^update\./).length)rows.push('updates');
+    if(rows.length)o.status={rows:rows};
+  }
+  const g=Object.assign({},o.grid&&typeof o.grid==='object'?o.grid:{});
+  ['columns','style','fill','min_height','aspect_ratio'].forEach(function(k){delete g[k];});
+  g.photo='whole';if(g.labels===undefined)g.labels='under';o.grid=g;
+  if(o.header&&typeof o.header==='object'&&Array.isArray(o.header.items)){
+    o.header.items=o.header.items.filter(function(x){return!(x&&x.nav_cards)&&!rsOvIsWx(x);});
+    if(!o.header.items.length)delete o.header;
+  }
+  ['left','right'].forEach(function(k){
+    const d=o[k];if(!d||typeof d!=='object')return;
+    if(Array.isArray(d.cards))d.cards=d.cards.filter(function(x){return!rsOvIsWx(x);});
+    if(!d.cards||!d.cards.length)delete o[k];else if(k==='left')delete d.width;
+  });
+  if(o.dock&&typeof o.dock==='object'){
+    const d=Object.assign({},o.dock,{place:'side',labels:true});
+    if(Array.isArray(d.lenses)&&o.status&&(o.status.rows||[]).some(function(r){return r==='heating'||(r&&r.type==='heating');}))d.lenses=d.lenses.filter(function(l){return l!=='heating';}); // its row opens the same panel
+    if(d.lenses&&!d.lenses.length)delete d.lenses;
+    o.dock=d;
+  }
+  return o;
+}
+function rsOvSetup(ctx,item){
+  if(item.grid&&item.grid.photo==='whole'&&(item.weather||item.status))return null;
+  const box=rsEl('div',{class:'pf-field wide','data-key':'_ovnew'});
+  box.appendChild(rsEl('div',{class:'pf-note',text:ctx.t('ovn_intro')}));
+  box.appendChild(rsEl('div',null,[rsEl('button',{type:'button',class:'btn primary','data-act':'ov-new',onclick:function(){ctx.setRest(Object.keys(item),rsOvModern(ctx.work,ctx.hass,item));}},[rsIcon('mdi:auto-fix'),rsEl('span',{text:ctx.t('ovn_use')})])]));
+  return box;
+}
 function rsStratSetup(ctx,item){
   const S=item.strategy&&typeof item.strategy==='object'?item.strategy:null,st=(ctx.hass&&ctx.hass.states)||{};
   const ok=!!(S&&S.journal&&st[S.journal]&&S.flow&&st[S.flow]);
@@ -2522,6 +2614,7 @@ function rsBuildProps(ctx,target){
     const grid=rsEl('div',{class:'pf-grid'});
     if(g[0]==='hc_strategy'&&target.kind==='heating')grid.appendChild(rsStratSetup(ctx,item)); // 8.0.0-beta.2: one button sets it all up
     if(g[0]==='image')grid.appendChild(rsDaylightForm(ctx,item)); // 8.2.0
+    if((g[0]==='ov_grid'||g[0]==='ov_status')&&target.kind==='ovpage'){const nb=rsOvSetup(ctx,item);if(nb)grid.appendChild(nb);} // 8.4.0
     keys.forEach(function(k){
       shown.add(k);
       const inh=ctx.shared&&schemaKeys[k].room?ctx.shared[k]:undefined;
@@ -4151,9 +4244,9 @@ class RocStudio{
       // suggestions for plain text keys, grounded in the config or in Home Assistant
       choices:function(key,schema){
         const pair=function(l){return l.map(function(x){return[x,x];});};
-        if(key==='section'||(key==='sections'&&schema==='ovDock'))return pair(ids(w.sections));
+        if(key==='section'||(key==='sections'&&(schema==='ovDock'||schema==='ovPageDock')))return pair(ids(w.sections));
         if(key==='group')return pair(ids([].concat((room&&room.groups)||[],w.groups||[])));
-        if(key==='lenses'&&schema==='ovDock')return[['Heating','heating'],['Cleaning','cleaning'],['Lights','lights']]; // 7.9.0: the floor plan's panels in the overview dock
+        if(key==='lenses'&&(schema==='ovDock'||schema==='ovPageDock'))return[['Heating','heating'],['Cleaning','cleaning'],['Lights','lights']]; // 7.9.0: the floor plan's panels in the overview dock
         if(key==='lenses'&&(schema==='fpPage'||schema==='floorplan'))return[['Overview','overview'],['Lights','lights'],['Heating','heating'],['Cleaning','cleaning']]; // 7.3.0, 7.4.0
         if(key==='room'&&schema==='fpRoom')return rsFpPageRooms(w).map(function(x){return[String((x.r.overview_tile&&x.r.overview_tile.name)||x.r.name||x.r.id)+' ('+x.r.id+')',String(x.r.id)];});
         if(key==='rooms'||key==='focus')return pair(ids(self._rooms()));
@@ -4533,7 +4626,7 @@ class RocStudio{
     if(ov){ // 7.7.0: the overview page's parts, one row each
       this._olHead(box,'mdi:view-dashboard-outline',this.t('ol_onpage',{r:place}));
       const ovo=(this._rooms()[this.roomIdx]||{}).overview;
-      ['ov_grid','ov_header','ov_sides','ov_dock','ov_look'].forEach(function(p){
+      ['ov_grid','ov_status','ov_header','ov_sides','ov_dock','ov_look'].forEach(function(p){
         const P=RS_OV_ROW[p],keys=RS_SUBS.ovpage.groups.find(function(g){return g[0]===p;})[1];
         const n=ovo&&typeof ovo==='object'?keys.filter(function(k){return ovo[k]!==undefined;}).length:0;
         box.appendChild(self._olBtn({card:'ovpage:'+p,fn:P.fn,icon:P.icon,label:self.t('g_'+p),n:n,cur:!!(cs0&&!self.sel&&cs0.kind==='ovpage'&&cs0.id===p),onclick:function(){self.selectCard('ovpage',p);}}));

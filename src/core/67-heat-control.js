@@ -17,7 +17,9 @@ const ROC_HC_STR={
     always:'Trvale',h2:'Na 2 h',evening:'Do {t}',morning:'Do rána',timed:'Dočasně do {t}',cancel:'Zrušit',turn_off:'Vypnout',turn_on:'Zapnout',more:'Podrobnosti',more_ad:'Záznam a kontrola',
     ago:'před 24 h',now:'teď',lg_t:'teplota',lg_g:'cíl',lg_p:'výkon topení',lg_z:'pauza',lg_s:'nouzový režim',quick:'Rychlé teploty',ruler:'Cílová teplota',dur:'Jak dlouho',min:'{n} min',hr:'{h} h {m} min',hr0:'{h} h'},
 };
-function rocHcLang(h){return String((h&&((h.locale&&h.locale.language)||h.language))||'en').split('-')[0];}
+// `language:` of the card (8.4.0) wins over the user's Home Assistant language; set with every hass, like the time format
+let ROC_LANG='';
+function rocHcLang(h){return ROC_LANG||String((h&&((h.locale&&h.locale.language)||h.language))||'en').split('-')[0];}
 function rocHcT(lang,k,v){const t=ROC_HC_STR[lang]||ROC_HC_STR.en;let s=t[k]!=null?t[k]:ROC_HC_STR.en[k];if(v)for(const x in v)s=s.split('{'+x+'}').join(v[x]);return s;}
 function rocHcNum(v){const n=typeof v==='number'?v:parseFloat(v);return isFinite(n)?n:NaN;}
 function rocHcFmt(lang,v,d){return isFinite(v)?v.toLocaleString(lang,{minimumFractionDigits:d==null?1:d,maximumFractionDigits:d==null?1:d}):'—';}
