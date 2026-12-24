@@ -1,6 +1,6 @@
 # Room Overlay Card — Roadmap
 
-Current release: **8.6.0** (2026-12-24). Verified against Home Assistant 2026.11.3, installed from
+Current release: **8.6.1** (2026-12-24). Verified against Home Assistant 2026.11.3, installed from
 its Marketplace.
 
 The full record of every release is [`CHANGELOG.md`](CHANGELOG.md). Finished plans live in
@@ -60,6 +60,7 @@ author through the betas; 8.0.0 adds the embedded cards' own editors.
 - ✅ **8.5.0** — shared actions, the content check in the studio, the return to the overview. 8.5.1: its launchers stay in one row. 8.5.2: the
   back arrow returns to the page a subview was opened from.
 - ✅ **8.6.0** — the state of the home in the room strip, the overview and the floor plan as pictures in it.
+  8.6.1: the floor plan page keeps the strip.
 
 ## 🎯 Next — 8.x
 - **A walk through the studio together** — is everything where one looks for it; the map in the

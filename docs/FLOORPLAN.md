@@ -8,8 +8,9 @@ state of every room — lights, floor heating, temperature and humidity. Since v
 what happens **across rooms** — who is where, what plays, the vacuum, running appliances — and any
 entity as a marker. It works like the overview page:
 
-- it takes the whole card; the room strip and the other regions are hidden;
-- in the other rooms' strip it shows as an icon;
+- it takes the card under the room strip *(8.6.1; before, and with `floorplan: { strip: false }`, the whole card)*: the
+  strip stays where the other rooms have it, so every room is one tap away. The other regions are hidden;
+- in the strip it shows as an icon, or as a picture when its room has a `base_image` *(8.6.0)*;
 - **tap** a room on the plan → that room opens, growing out of its place on the plan (and
   shrinking back into it when you return to the plan);
 - **hold** a room → its lights toggle.

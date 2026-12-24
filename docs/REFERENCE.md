@@ -1498,6 +1498,7 @@ Guide: [FLOORPLAN.md](FLOORPLAN.md).
 
 | Key | Type | Default | Notes |
 |---|---|---|---|
+| `strip` | boolean | `true` | since 8.6.1 |
 | `theme` | `night` · `clay` · `neon` · `blueprint` · `thermal` · `tiles` · `sketch` | `"night"` |  |
 | `theme_by` | [`fpThemeBy`](#t-fpthemeby) |  |  |
 | `projection` | `auto` · `top` · `oblique` · `iso` | `"auto"` |  |

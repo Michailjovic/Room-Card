@@ -20,6 +20,10 @@ function rocFpCfgAny(cAll,idx){
 function rocFpAny(cAll){
   return!!(cAll&&Array.isArray(cAll.rooms)&&cAll.rooms.some(function(r){return r&&r.floorplan&&!r.overview;}));
 }
+// the layout of a plan page that keeps the room strip, or null: it takes the whole card (8.6.1)
+function rocFpStripDef(cAll,def,profile){
+  return def&&def.strip!==false&&cAll.rooms.length>1&&(cAll.nav||{}).style!=='none'?rocPageDef(rocProfileDef(cAll,profile)):null;
+}
 const ROC_FP_FILE='room-overlay-card-floorplan.js';
 let rocFpLoading=null;
 function rocLoadFloorplan(){

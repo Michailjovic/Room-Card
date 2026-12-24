@@ -49,7 +49,7 @@
  */
 (function(){
 'use strict';
-const ROC_STUDIO_VERSION='8.6.0';
+const ROC_STUDIO_VERSION='8.6.1';
 // The schema registry (src/schema/roc-schema.js) is bundled here for the validation status. Its
 // UMD footer exports to `module.exports` when `module` exists — this wrapper provides one, so the
 // registry stays private to the studio instead of becoming window globals.
@@ -291,7 +291,7 @@ const S={
     tap_action:{t:'action'},hold_action:{t:'action'},double_tap_action:{t:'action'},hold_delay:{t:'num'}}},
   ovChip:{keys:{entity:{t:'entity'},icon:{t:'str'},active_state:{t:'any'},tap_action:{t:'action'},hold_action:{t:'action'}},scalar:'entity'},
   // ---------------------------------------------------------------- floor plan page (v6.47.0, V7_PLAN §6)
-  floorplan:{keys:{theme:{t:'enum:night|clay|neon|blueprint|thermal|tiles|sketch',d:'night'},theme_by:{t:'obj:fpThemeBy'},projection:{t:'enum:auto|top|oblique|iso',d:'auto'},
+  floorplan:{keys:{strip:{t:'bool',d:true,since:'8.6.1'},theme:{t:'enum:night|clay|neon|blueprint|thermal|tiles|sketch',d:'night'},theme_by:{t:'obj:fpThemeBy'},projection:{t:'enum:auto|top|oblique|iso',d:'auto'},
     rotate:{t:'prof:num|enum:auto',d:'auto'},mirror:{t:'enum:none|horizontal|vertical|both',d:'none',since:'6.49.0'},quality:{t:'enum:auto|high|low',d:'auto'},wall:{t:'obj:fpWall'},temperature_range:{t:'list:num'},overrides:{t:'map'},
     transition:{t:'enum:zoom|fade|none'},transition_duration:{t:'num|str'},
     source:{t:'obj:fpSource'},trace:{t:'obj:fpTrace'},rooms:{t:'list:fpRoom'},openings:{t:'list:fpOpening'},
@@ -300,7 +300,7 @@ const S={
     background:{t:'obj:fpBackground',since:'6.50.0'},heating:{t:'obj:fpHeating',since:'7.1.0'},
     lenses:{t:'list:str',since:'7.3.0'},lens:{t:'enum:overview|lights|heating|cleaning',d:'overview',since:'7.3.0'},dock:{t:'bool|obj:ovDock',since:'7.3.0'},pause_banner:{t:'bool',d:true,since:'7.3.0'}}},
   // the floor plan page's own settings as the studio's form shows them (rooms / doors are edited on the canvas)
-  fpPage:{keys:{theme:{t:'enum:night|clay|neon|blueprint|thermal|tiles|sketch',d:'night'},theme_by:{t:'obj:fpThemeBy'},projection:{t:'enum:auto|top|oblique|iso',d:'auto'},
+  fpPage:{keys:{strip:{t:'bool',d:true,since:'8.6.1'},theme:{t:'enum:night|clay|neon|blueprint|thermal|tiles|sketch',d:'night'},theme_by:{t:'obj:fpThemeBy'},projection:{t:'enum:auto|top|oblique|iso',d:'auto'},
     rotate:{t:'prof:num|enum:auto',d:'auto'},mirror:{t:'enum:none|horizontal|vertical|both',d:'none'},quality:{t:'enum:auto|high|low',d:'auto'},wall:{t:'obj:fpWall'},temperature_range:{t:'list:num'},overrides:{t:'map'},
     transition:{t:'enum:zoom|fade|none'},transition_duration:{t:'num|str'},trace:{t:'obj:fpTrace'},
     presence:{t:'bool|entity|list:fpEntity'},layers:{t:'obj:fpLayers'},attention_sections:{t:'list:str'},clean_mode:{t:'enum:dry|wet|both',d:'dry'},clean_dashboard:{t:'str'},trail_mode:{t:'enum:always|cleaning',d:'always'},
@@ -1005,6 +1005,7 @@ en:{
   'nav.position':'Position|Where the strip sits — the Studio moves it in the layout (Whole card → Layout)',
   'nav.live':'Live thumbnails|off · composite · full · custom','nav.wheel':'Mouse wheel switches rooms','nav.follow_button':'Follow button',
   'nav.status':'State of the home|One tile at the end of the strip: the main row of the overview\'s status and how many others have something to say; a tap opens all of them','navStatus.main':'Main row|tariff, heating, hot_water, appliances… or an entity of the overview\'s rows',
+  'fpPage.strip':'Room strip|Off: the plan takes the whole card','floorplan.strip':'Room strip',
   'nav.dim_inactive':'Dim the other rooms','nav.cards_position':'Cards position|side or below','nav.mobile_height':'Height on a phone',
   // 7.8.0: cleaning
   'fpRoom.area':'Home Assistant area|Cleans this room without AnyVac (vacuum.clean_area); empty = the area of the same name',
@@ -1077,6 +1078,7 @@ cs:{
   // nav
   'nav.style':'Styl','nav.position':'Umístění|Kde lišta je — Studio ji přesune v rozvržení (Celá karta → Rozvržení)','nav.live':'Živé miniatury|off · composite · full · custom','nav.wheel':'Kolečko myši přepíná místnosti',
   'nav.status':'Stav domácnosti|Jedna dlaždice na konci pruhu: hlavní řádek stavu z Přehledu a kolik dalších má co říct; klepnutí otevře všechny','navStatus.main':'Hlavní řádek|tariff, heating, hot_water, appliances… nebo entita z řádků na Přehledu',
+  'fpPage.strip':'Pruh místností|Vypnuto: půdorys zabere celou kartu','floorplan.strip':'Pruh místností',
   'nav.follow_button':'Tlačítko sledování','nav.dim_inactive':'Ztlumit ostatní místnosti','nav.cards_position':'Umístění karet|side vedle · below pod',
   'nav.mobile_height':'Výška na telefonu','nav.mini':'Miniatury',mini:'Miniatury',mobile_height:'Výška na telefonu',cards_position:'Umístění karet',
   wheel:'Kolečko myši',follow_button:'Tlačítko sledování',dim_inactive:'Ztlumit ostatní',width_ref:'Referenční šířka',templates:'Šablony',

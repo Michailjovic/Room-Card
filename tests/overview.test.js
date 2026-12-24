@@ -306,6 +306,12 @@ const sr=el=>el.shadowRoot;
       t('…what the rows read is watched from any room, in the cheap set',['water_heater.w','sensor.b1','sensor.p','weather.home'].every(x=>(s1._navEntities||[]).concat(s1._relevantEntities).indexOf(x)>=0));
       s1.hass=h3;await sleep(60);
       t('…both follow the states; nothing more to say: no number',say()==='Teplá voda 48°|Cíl 53°||false'&&pr()==='Teplá voda 48°',say()+' / '+pr());
+      T().dispatchEvent(new w.MouseEvent('click',{bubbles:true}));const shut=s1._sectionOpen;T().dispatchEvent(new w.MouseEvent('click',{bubbles:true}));
+      t('8.6.1: a tap on the tile closes its panel again',shut===null&&s1._sectionOpen==='__status');
+      const pd=g('rocPageDef'),jd=x=>JSON.stringify([x.rows,x.columns,Object.keys(x.place)]);
+      t('8.6.1: the floor plan page keeps the strip where the profile has it and takes the rest',jd(pd({rows:['auto','auto','1fr','auto'],columns:['1fr','auto'],place:{nav:{row:1,col:'1/3'},lights:{row:2,col:'1/3'},image:{row:3},cover:{row:'3/5',col:2}}}))==='[["auto","auto","minmax(0,1fr)","auto"],["minmax(0,1fr)","auto"],["nav","image"]]'
+        &&jd(pd({rows:['60px','auto','1fr'],place:{nav:{row:3},image:{row:2}}}))==='[["auto","minmax(0,1fr)","auto"],["minmax(0,1fr)"],["nav","image"]]'
+        &&jd(pd({rows:['100%'],columns:['12%','1fr'],place:{nav:{row:1,col:1},image:{row:1,col:'2/-1'}}}))==='[["minmax(0,1fr)"],["12%","minmax(0,1fr)"],["nav","image"]]'&&pd({rows:['1fr'],place:{image:{row:1}}})===null&&pd(null)===null);
       let m2='';s1.addEventListener('hass-more-info',ev=>{m2=ev.detail.entityId;});P().querySelector('[data-nvs="0"]').dispatchEvent(new w.MouseEvent('click',{bubbles:true}));await sleep(20);
       t('…a row there does what it does on the overview',m2==='water_heater.w');
       const tile=T();s1._switchRoom(cs.rooms.findIndex((r,i)=>i>ri&&!r.overview&&!r.floorplan),1,true);await sleep(900);

@@ -1479,7 +1479,7 @@ class RoomOverlayCard extends HTMLElement{
       self._fpDrop();
       host.innerHTML='';
       try{
-        self._fpInst=F.mount(host,{cfg:def,cAll:cAll,hass:self._hass,profile:self._profile||'landscape',studio:!!cAll._roc_studio,
+        self._fpInst=F.mount(host,{cfg:def,cAll:cAll,hass:self._hass,profile:self._profile||'landscape',lang:rocHcLang(self._hass),studio:!!cAll._roc_studio,
           lens:rocFpLensCur(self,def), // 7.3.0
           interactive:!(cAll._roc_studio&&cAll.test_mode), // the studio's Arrange mode edits the plan instead
           // 7.4.1: without the pointer event — _exec stops its propagation, and a pointerup that never
@@ -1567,18 +1567,22 @@ class RoomOverlayCard extends HTMLElement{
     const dur=reduced?150:rocOvMs(ov.transition_duration,450);
     const cr=card.getBoundingClientRect();
     const rel=function(el){const r=el.getBoundingClientRect();return{x:r.left-cr.left,y:r.top-cr.top,w:r.width,h:r.height};};
+    // 8.6.1: the strip is on both sides of the switch: it stands still. The new view takes it over, so the
+    // frozen old one keeps its place open.
+    const nv=sr.querySelector('.roc-grid>.roc-reg[data-reg="nav"]'),keep=!!nv&&nv.offsetHeight>0&&!toOv&&(!toFp||!!rocFpStripDef(cAll,toFp,this._profile));
+    if(keep){nv.style.boxSizing='border-box';nv.style.height=nv.offsetHeight+'px';nv.style.width=nv.offsetWidth+'px';}
     // page → page (overview ↔ floor plan): a plain fade
     if((fromOv||fromFp)&&(toOv||toFp)){
       const root=sr.querySelector('.wrap .content');
-      return root?{kind:'fade-out',layerEl:root,dur:dur}:null;
+      return root?{kind:'fade-out',layerEl:root,box:rel(root),dur:dur}:null;
     }
     // Floor plan → room: the room grows out of its polygon's box on the plan (D12)
     if(fromFp){
       const root=sr.querySelector('.wrap .content');
       if(!root||!root.querySelector('[data-fp-root]'))return null;
       const T=mode==='zoom'&&manual?this._fpRoomRect(idx,card):null;
-      if(T){const tc=((cAll.rooms[idx]||{}).overview_tile)||{};return{kind:'open',root:root,idx:idx,tile:T,radius:0,focus:rocOvFocus(tc.focus),dur:dur};}
-      return{kind:'fade-out',layerEl:root,dur:dur};
+      if(T){const tc=((cAll.rooms[idx]||{}).overview_tile)||{};return{kind:'open',root:root,box:rel(root),keep:keep,idx:idx,tile:T,radius:0,focus:rocOvFocus(tc.focus),dur:dur};}
+      return{kind:'fade-out',layerEl:root,box:rel(root),dur:dur};
     }
     // Room → floor plan: the room shrinks back into its polygon's box
     if(toFp){
@@ -1674,12 +1678,14 @@ class RoomOverlayCard extends HTMLElement{
     if(card.style.position!=='relative'&&card.style.position!=='absolute')setS(card,{position:'relative'});
     const ease='cubic-bezier(.2,.8,.2,1)',dur=plan.dur;
     const layer=document.createElement('div');
+    // where the frozen page was on the card: under the strip, or all of it
+    const B=plan.box||{x:0,y:0},at=plan.box?'left:'+B.x+'px;top:'+B.y+'px;width:'+B.w+'px;height:'+B.h+'px;':'inset:0;';
     cleanups.push(function(){layer.remove();});
     const end=function(ms){clearTimeout(timer);timer=setTimeout(anim.finish,ms);};
     // never leave a frozen layer behind, whatever happens to the async steps
     const safety=setTimeout(anim.finish,dur+2500);
     if(plan.kind==='fade-out'){
-      layer.style.cssText='position:absolute;inset:0;z-index:5;pointer-events:none;transition:opacity '+dur+'ms cubic-bezier(.2,.8,.2,1);';
+      layer.style.cssText='position:absolute;'+at+'z-index:5;pointer-events:none;transition:opacity '+dur+'ms cubic-bezier(.2,.8,.2,1);';
       layer.appendChild(plan.layerEl);card.appendChild(layer);
       this._ovReady(card,layer,function(){
         if(done)return;
@@ -1692,14 +1698,14 @@ class RoomOverlayCard extends HTMLElement{
     if(plan.kind==='open'){
       // Frozen overview BELOW the new room; the room grows out of the tile.
       if(!grid){anim.finish();return;}
-      layer.style.cssText='position:absolute;inset:0;z-index:0;pointer-events:none;';
+      layer.style.cssText='position:absolute;'+at+'z-index:0;pointer-events:none;';
       layer.appendChild(plan.root);card.insertBefore(layer,card.firstChild);
       const src=plan.root.querySelector('.roc-ovt[data-ovt="'+plan.idx+'"] .roc-ovt-ph');
       if(src)src.style.visibility='hidden';
       setS(grid,{position:'relative',zIndex:'1'});
       const img=grid.querySelector('.roc-reg[data-reg="image"]');
       if(!img){anim.finish();return;}
-      const others=[].slice.call(grid.querySelectorAll('.roc-reg')).filter(function(r){return r!==img;});
+      const others=[].slice.call(grid.querySelectorAll('.roc-reg')).filter(function(r){return r!==img&&!(plan.keep&&r.dataset.reg==='nav');});
       setS(img,{visibility:'hidden'});
       others.forEach(function(o){setS(o,{opacity:'0',transform:'none',transition:'none'});});
       const base=this._roomCfg&&this._roomCfg.base_image;
@@ -1732,7 +1738,7 @@ class RoomOverlayCard extends HTMLElement{
         img.style.transition='transform '+dur+'ms '+ease+',clip-path '+dur+'ms '+ease;
         img.style.transform='translate(0px,0px) scale(1)';
         img.style.clipPath='inset(0px 0px 0px 0px round 0px)';
-        setS(layer,{transition:'opacity '+dur+'ms ease,transform '+dur+'ms '+ease,transformOrigin:(plan.tile.x+plan.tile.w/2)+'px '+(plan.tile.y+plan.tile.h/2)+'px'});
+        setS(layer,{transition:'opacity '+dur+'ms ease,transform '+dur+'ms '+ease,transformOrigin:(plan.tile.x-B.x+plan.tile.w/2)+'px '+(plan.tile.y-B.y+plan.tile.h/2)+'px'});
         layer.style.opacity='0';layer.style.transform='scale(.96)';
         setTimeout(function(){
           if(done)return;
@@ -1774,7 +1780,8 @@ class RoomOverlayCard extends HTMLElement{
         const wrapOld=img.querySelector('.wrap');
         if(wrapOld)wrapOld.style.overflow='visible';
         img.style.overflow='visible';
-        setS(root,{transform:'scale(.96)',transformOrigin:(T.x+T.w/2)+'px '+(T.y+T.h/2)+'px'});
+        const rr=root.getBoundingClientRect(),rc=card.getBoundingClientRect();
+        setS(root,{transform:'scale(.96)',transformOrigin:(T.x-rr.left+rc.left+T.w/2)+'px '+(T.y-rr.top+rc.top+T.h/2)+'px'});
         [].slice.call(plan.grid.querySelectorAll('.roc-reg')).forEach(function(o){
           if(o!==img)o.style.transition='opacity '+Math.round(dur*0.45)+'ms ease';
         });
@@ -1869,7 +1876,9 @@ class RoomOverlayCard extends HTMLElement{
       c.base_image=_ovDef?(_ovDef.background||''):'';
     }
     // Grid definition for the active profile (swipe ghosts + minis render the image region only)
-    const _lp=(_isGhost||_isMini||_ovOn||_fpOn)?{columns:[100],rows:[100],place:{image:{row:1,col:1}}}
+    // 8.6.1: a floor plan page keeps the room strip — it is a room among the others and the way out (`strip: false`: the whole card)
+    const _fpLp=_fpOn?rocFpStripDef(cAll,_fpDef,_rt):null;
+    const _lp=_fpLp?_fpLp:(_isGhost||_isMini||_ovOn||_fpOn)?{columns:[100],rows:[100],place:{image:{row:1,col:1}}}
       :(rocProfileDef(cAll,_rt)||{columns:[100],rows:[100],place:{image:{row:1,col:1}}});
     this._lp=_lp;
     const _arResolved=tVal(c.aspect_ratio,_vt)||'16/9';
@@ -2216,7 +2225,7 @@ class RoomOverlayCard extends HTMLElement{
     // file, so it stays consistent with the rest of the renderer instead of
     // introducing a second DOM-reuse mechanism). Suppressed for swipe ghosts
     // and nav.live minis, same as vacuum_widgets above.
-    const _secList=(_isGhost||_isMini)?[]:this._getSections(cAll).concat(navHtml&&!_ovOn&&!_fpOn&&rocNsCfg(cAll)?[rocNsSection(cAll,this._hass)]:[]);
+    const _secList=(_isGhost||_isMini)?[]:this._getSections(cAll).concat(navHtml&&_lp.place&&_lp.place.nav&&rocNsCfg(cAll)?[rocNsSection(cAll,this._hass)]:[]);
     const _secOpenId=this._sectionOpen;
     // Auto tiles (v6.10.0): merge `source: auto`+`domain:` entities (from
     // hass.states, deduped against this section's own collected tiles) onto
@@ -2311,11 +2320,12 @@ class RoomOverlayCard extends HTMLElement{
     // on the way out — leaving the overview costs no re-mount of every mini.
     this._navRestore=null;
     if(!this._navKeep||(this._navStash&&this._navStash.key!==_navKey))this._dropNavStash();
-    if((_ovOn||_fpOn)&&_navOld){
+    const _noStrip=_ovOn||(_fpOn&&!_fpLp);
+    if(_noStrip&&_navOld){
       this._dropNavStash();
       this._navStash={el:_navOld,key:_navKey,scroll:_navScroll,thumbs:this._navThumbEls,chips:this._navChipEls,cards:this._navCardEls,minis:this._navMiniEls,ro:this._navMiniRo,follow:this._navFollowEl};
       this._navMiniRo=null;this._navMiniEls={};this._navCardEls=[];_navOld=null;_navScroll=null;
-    }else if(!_ovOn&&!_fpOn&&!_navOld&&this._navKeep&&navHtml&&this._navStash&&this._navStash.key===_navKey){
+    }else if(!_noStrip&&!_navOld&&this._navKeep&&navHtml&&this._navStash&&this._navStash.key===_navKey){
       _navOld=this._navStash.el;_navScroll=this._navStash.scroll||[0,0];this._navRestore=this._navStash;this._navStash=null;
     }
     this._navKey=_navKey;
@@ -5072,7 +5082,7 @@ navSelf._navChipInto(chipCont,chCfg,r);
           this._switchRoom((this._roomIdx-1+this._config.rooms.length)%this._config.rooms.length,-1,true);
         break;
       case'follow-room':this._followNow();break;
-      case'open-section':if(a.section)this._openSection(a.section);break;
+      case'open-section':if(a.section===ROC_NS&&this._sectionOpen===ROC_NS)this._closeSection();else if(a.section)this._openSection(a.section);break; // 8.6.1: the tile in the strip closes its panel again
       case'heating':rocHeatOpen(this,a.entity||a.entity_id,a.view);break; // 7.2.0: the heating controller; 7.5.0: view simple | controller | check | log
       case'fp-lens':rocFpLensTap(this,a.lens);break; // 7.3.0: a lens button in the floor plan's dock
       case'lights':if(a.view==='house')rocXpOpen(this,'lights');else rocLcOpen(this,a);break; // 7.4.0: the light controller; 7.9.0: view house → every room's lights

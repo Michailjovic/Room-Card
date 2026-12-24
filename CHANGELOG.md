@@ -1,5 +1,19 @@
 # Changelog
 
+## [8.6.1] - 2026-12-24
+
+Release notes: [`RELEASE_NOTES_v8.6.1.md`](docs/releases/RELEASE_NOTES_v8.6.1.md).
+
+### Changed
+- **The floor plan page keeps the room strip**, in the same place and size as in the rooms. It used to take the whole
+  card, and a swipe was the only way out. `floorplan: { strip: false }` gives the whole card back.
+- A tap on the state-of-the-home tile closes its panel when it is open.
+- The strip stands still while a room and the floor plan change places.
+
+### Fixed
+- The words on the floor plan ("vacuumed", "mopped", "heating"…) follow the card's `language`, not only Home
+  Assistant's.
+
 ## [8.6.0] - 2026-12-24
 
 Release notes: [`RELEASE_NOTES_v8.6.0.md`](docs/releases/RELEASE_NOTES_v8.6.0.md). Without the new keys two things

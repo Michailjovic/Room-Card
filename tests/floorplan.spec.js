@@ -54,7 +54,7 @@ test('the renderer is imported from the card\'s URL only when a floor plan page 
   expect(requests.filter(r=>r.startsWith('/room-overlay-card-floorplan.js'))).toEqual(['/room-overlay-card-floorplan.js?hacstag=777&v='+VER]);
   const r=await page.evaluate(()=>{const c=window.__h.card,S=c.shadowRoot;return{nav:!!S.querySelector('.roc-nav'),hits:S.querySelectorAll('[data-rfp-hit]').length,
     svg:S.querySelector('svg.rfp-svg').getBoundingClientRect().width,ver:customElements.get('room-overlay-card')._rocFloorplan.version};});
-  expect(r).toMatchObject({nav:false,hits:5,ver:VER});expect(r.svg).toBeGreaterThan(1100);
+  expect(r).toMatchObject({nav:true,hits:5,ver:VER});expect(r.svg).toBeGreaterThan(1100);
 });
 
 test('live state: lights glow, heating pipes, labels sized to their text',async({page})=>{
@@ -89,6 +89,27 @@ test('tap a room zooms into it; the nav thumbnail zooms back; hold toggles the l
   const calls=await page.evaluate(()=>window.__calls);
   expect(calls).toEqual([['homeassistant','toggle',{},{entity_id:'light.living'}]]);
   expect(await page.evaluate(()=>window.__h.card._roomIdx)).toBe(0);
+});
+
+test('8.6.1: the strip stands still between a room and the plan, both ways; the plan under it does not jump',async({page})=>{
+  await page.goto(base+'/?start=living_room');await page.waitForFunction(()=>window.__h&&window.__h.card._rendered===true);
+  await page.evaluate(()=>window.__h.card._switchRoom(0,-1,true));await plan(page);await page.waitForFunction(()=>!window.__h.card._ovAnim);await page.waitForTimeout(100);
+  const r=await page.evaluate(async()=>{
+    const c=window.__h.card,S=c.shadowRoot,R=e=>{const b=e.getBoundingClientRect();return[b.left,b.top,b.width,b.height].map(Math.round).join();};
+    const run=async idx=>{
+      const out={navs:new Set(),dim:0,plan:new Set(),region:new Set()};c._switchRoom(idx,1,true);const t0=performance.now();
+      while(performance.now()-t0<1100){
+        await new Promise(q=>requestAnimationFrame(q));
+        const live=S.querySelector('.roc-nav');out.navs.add(S.querySelectorAll('.roc-nav').length+':'+R(live));
+        for(let e=live;e&&e!==S;e=e.parentNode)if(e.style&&(e.style.opacity==='0'||e.style.visibility==='hidden'))out.dim++;
+        S.querySelectorAll('[data-fp-root]').forEach(e=>{if(!/scale\((?!1\))/.test(e.style.transform+(e.closest('[style*="scale"]')?'scale(.9)':'')))out.plan.add(R(e));});
+      }
+      return{navs:[...out.navs],dim:out.dim,plan:[...out.plan]};
+    };
+    return{open:await run(1),close:await run(0)};
+  });
+  for(const k of['open','close']){expect(r[k].navs).toHaveLength(1);expect(r[k].navs[0]).toMatch(/^1:/);expect(r[k].dim).toBe(0);expect(r[k].plan.length).toBeLessThanOrEqual(1);}
+  expect(r.close.plan).toHaveLength(1);
 });
 
 test('every theme renders in the browser without errors',async({page})=>{

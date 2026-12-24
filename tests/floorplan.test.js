@@ -66,8 +66,10 @@ const ev=(el,type,o)=>el.dispatchEvent(new w.MouseEvent(type,Object.assign({bubb
   // ---- 1. the page before the renderer is loaded: the loader is asked for it ------------------
   {
     const el=mk(BASE);await sleep(40);
-    t('floor plan page: root host, no photo stage, no nav strip',!!sr(el).querySelector('[data-fp-root]')&&!sr(el).querySelector('.roc-nav')&&/inset:\s*0/.test(sr(el).querySelector('.content').getAttribute('style')||''));
-    t('_fpActive flag; only the image region is placed',el._fpActive===true&&[...sr(el).querySelectorAll('.roc-reg')].map(r=>r.dataset.reg).join(',')==='image');
+    t('floor plan page: root host, no photo stage, the room strip above it (8.6.1)',!!sr(el).querySelector('[data-fp-root]')&&!!sr(el).querySelector('.roc-nav [data-nav-room="0"][data-act]')&&/inset:\s*0/.test(sr(el).querySelector('.content').getAttribute('style')||''));
+    t('_fpActive flag; only the strip and the image region are placed',el._fpActive===true&&[...sr(el).querySelectorAll('.roc-reg')].map(r=>r.dataset.reg).sort().join(',')==='image,nav');
+    {const cf=clone(BASE);cf.rooms[0].floorplan.strip=false;const e2=mk(cf);await sleep(30);
+      t('floorplan.strip: false — the whole card, no strip',!sr(e2).querySelector('.roc-nav')&&[...sr(e2).querySelectorAll('.roc-reg')].map(r=>r.dataset.reg).join(',')==='image');e2.remove();}
     // jsdom has no import(): the loader fails and says so in the page — the card itself keeps working
     await sleep(60);
     const msg=sr(el).querySelector('.roc-fp-msg');

@@ -51,6 +51,17 @@ function rocProfileDef(cfg,profile){
   const l=(cfg&&cfg.layout)||{};
   return l[profile]||null;
 }
+// The grid of a page that fills the card but keeps the room strip (the floor plan, v8.6.1): the strip where the
+// profile puts it and as big as there, the page on everything else. null: the profile places no strip. (pure)
+function rocPageDef(lp){
+  const p=lp&&lp.place;if(!p||!p.nav||!p.image)return null;
+  const T=function(list,key,def){
+    const src=Array.isArray(list)&&list.length?list:['100%'],on=function(pl,i){const v=pl[key]!=null?pl[key]:def,a=rocRowStart(v);let b=rocRowEnd(v);if(b<0)b=src.length+2+b;return i+1>=a&&i+1<b;};
+    // a track of the strip alone keeps its size, the page's own grow, what is left empty goes
+    return src.map(function(t,i){return on(p.image,i)?'minmax(0,1fr)':(on(p.nav,i)&&!/fr$/.test(String(t))?t:'auto');});
+  };
+  return{rows:T(lp.rows,'row',1),columns:T(lp.columns,'col',1),gap:lp.gap,place:{nav:p.nav,image:p.image}};
+}
 // Grid container CSS for one profile definition.
 function rocGridCss(lp,gap){
   const cols=(Array.isArray(lp.columns)&&lp.columns.length?lp.columns:['100%']).map(rocTrack).join(' ');

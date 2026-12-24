@@ -1166,6 +1166,7 @@ hcStratRoom (or a bare climate string) {
 
 // ---- Floor plan page
 floorplan {
+  strip: bool = true @8.6.1;
   theme: "night"|"clay"|"neon"|"blueprint"|"thermal"|"tiles"|"sketch" = "night";
   theme_by: fpThemeBy;
   projection: "auto"|"top"|"oblique"|"iso" = "auto";
