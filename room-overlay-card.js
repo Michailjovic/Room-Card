@@ -5,7 +5,7 @@
  * GENERATED FILE — assembled from src/ by `npm run assemble` (tools/assemble.js).
  * Edit the parts under src/ and re-assemble; CI fails when this file is out of date.
  */
-const ROC_VERSION='8.2.0';
+const ROC_VERSION='8.3.0';
 // 8.0.0: the user's time format from Home Assistant's profile (12 / 24 hours, else the language's);
 // set from every card's hass, read by the panels' clock times (rocTO)
 let ROC_TIME_FMT='';
@@ -1941,10 +1941,10 @@ function rocHpHouse(hass,cAll){
   const whs=Object.keys(S).filter(function(id){return id.indexOf('water_heater.')===0;});
   const wh=typeof H.water_heater==='string'?H.water_heater:(H.water_heater===false?'':(whs.length===1?whs[0]:''));
   const sup=(Array.isArray(H.supply)?H.supply:[]).map(function(x){return x&&typeof x==='object'?{entity:String(x.entity||''),name:x.name||''}:{entity:String(x||''),name:''};}).filter(function(x){return x.entity;});
-  return{mode:mode,boiler:boiler,tariff:tf,supply:sup,water:wh};
+  return{mode:mode,boiler:boiler,relay:rocHgRelay(boiler&&S[boiler]),tariff:tf,supply:sup,water:wh};
 }
 // What the heating lens's badge and the banner say, from the thermostats' states (pure).
-function rocHeatSum(hass,rooms,house){
+function rocHeatSum(hass,rooms,house,fault){
   const S=(hass&&hass.states)||{};
   const o={heat:0,pw:0,pause:false,since:'',warn:[],high:false};
   rooms.forEach(function(r){
@@ -1956,14 +1956,15 @@ function rocHeatSum(hass,rooms,house){
   });
   if(house&&house.tariff){const t=S[house.tariff.entity];o.high=!!t&&String(t.state)===house.tariff.high;}
   // one badge: ! (a thermostat to check) > ❚❚ (paused) > VT (high tariff) > how many heat
-  o.badge=o.warn.length?{t:'!',c:'var(--roc-alert-c)'}:(o.pause?{t:'II',c:'#f5b041'}:(o.high?{t:'VT',c:'#9aa3ad'}:(o.heat?{t:String(o.heat),c:''}:null)));
+  if(fault)o.fault=rocHgT(rocHcLang(hass),'t_'+fault.kind); // 8.3.0: the heater guard
+  o.badge=o.warn.length||o.fault?{t:'!',c:'var(--roc-alert-c)'}:(o.pause?{t:'II',c:'#f5b041'}:(o.high?{t:'VT',c:'#9aa3ad'}:(o.heat?{t:String(o.heat),c:''}:null)));
   return o;
 }
 const ROC_FPD_CSS='.roc-fp-dk{position:absolute;left:0;right:0;bottom:0;height:var(--roc-fpd-h,60px);display:flex;align-items:center;justify-content:safe center;gap:var(--roc-ov-dgap,clamp(6px,2.2vw,14px));padding:0 10px;box-sizing:border-box;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;z-index:2;}.roc-fp-dk::-webkit-scrollbar{display:none}.roc-fp-dk>*{flex:none}'
   +'.roc-fp-dk .ico{position:relative!important;}.roc-fp-dk .ico.roc-lens-on{box-shadow:0 0 0 2px var(--roc-active-c);}'
   +'.roc-fp-sep{width:1px;height:26px;background:rgba(255,255,255,.18);}'
   +'.roc-fp-ban{position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:3;max-width:calc(100% - 24px);box-sizing:border-box;display:flex;align-items:center;gap:8px;padding:6px 14px;border-radius:16px;background:rgba(40,30,10,.82);border:1px solid #f5b041;color:#ffe2b0;font:600 13px/1.3 var(--paper-font-body1_-_font-family,system-ui,sans-serif);cursor:pointer;flex-wrap:wrap;justify-content:center;text-align:center;-webkit-tap-highlight-color:transparent;}'
-  +'.roc-fp-ban[hidden]{display:none;}.roc-fp-ban b{font-weight:800;letter-spacing:1px;}.roc-fp-ban span{opacity:.8;font-weight:500;}';
+  +'.roc-fp-ban.roc-fp-alarm{background:#4a1719;border-color:#ff8f8f;color:#fff;}.roc-fp-ban[hidden]{display:none;}.roc-fp-ban b{font-weight:800;letter-spacing:1px;}.roc-fp-ban span{opacity:.8;font-weight:500;}';
 // The dock under the plan: lens buttons, then (floorplan.dock) section launchers. Its buttons go
 // through the card's icon pipeline (listeners, section ring and badge), like the overview's dock.
 function rocFpDockBuild(card,cAll,def){
@@ -1993,7 +1994,7 @@ function rocFpDockBuild(card,cAll,def){
       h+=btn(id,ic,d.title||d.id);
     });
   }
-  const ban=def.pause_banner!==false&&lenses.indexOf('heating')>=0?'<div class="roc-fp-ban" data-fp-ban role="status" hidden></div>':'';
+  const ban=lenses.indexOf('heating')>=0?'<div class="roc-fp-ban" data-fp-ban role="status" hidden></div>':'';
   return{html:(h?'<div class="roc-fp-dk" data-fp-dock>'+h+'</div>':'')+ban,icons:icons,dock:!!h};
 }
 // Badges, ring, the active lens and the banner — every state update while the plan page shows.
@@ -2001,7 +2002,8 @@ function rocFpDockUpdate(card){
   const sr=card.shadowRoot,cAll=card._config,hass=card._hass;if(!sr||!hass)return;
   const def=rocFpCfg(cAll,card._roomIdx);if(!def)return;
   const lenses=rocFpLenses(def),cur=rocFpLensCur(card,def),lang=rocHcLang(hass);
-  const rooms=rocHpRooms(cAll,def),house=rocHpHouse(hass,cAll),sum=rocHeatSum(hass,rooms,house);
+  const rooms=rocHpRooms(cAll,def),house=rocHgHouse(card),fault=rocHgNow(card,house),sum=rocHeatSum(hass,rooms,house,fault);
+  rocHgWatch(card);
   const other=lenses.some(function(l){return l==='lights'||l==='cleaning';})?rocFpLensBadges(card,def,lang):{};
   lenses.forEach(function(l){
     const el=sr.querySelector('[data-ico="__fplens_'+l+'"]');if(!el)return;
@@ -2010,7 +2012,9 @@ function rocFpDockUpdate(card){
   });
   const ban=sr.querySelector('[data-fp-ban]');
   if(ban){
-    if(!sum.pause){ban.hidden=true;return;}
+    ban.classList.toggle('roc-fp-alarm',!!fault);
+    if(fault){const x=rocHgText(hass,lang,fault,rooms);rocHtml(ban,'<b>!</b>'+rocHcEsc(x.title)+'<span>· '+rocHcEsc(x.text)+'</span>');ban.hidden=false;return;}
+    if(!sum.pause||def.pause_banner===false){ban.hidden=true;return;}
     const ms=house.mode&&hass.states[house.mode],d=sum.since?new Date(sum.since):null;
     const parts=[ms?rocHpT(lang,'ban_mode',{m:rocHpT(lang,'m_'+ms.state)}):'',d&&!isNaN(d)?rocHpT(lang,'since',{t:d.toLocaleTimeString(lang,rocTO({hour:'2-digit',minute:'2-digit'}))}):''].filter(Boolean);
     const html='<b>II</b>'+rocHcEsc(rocHpT(lang,'ban_central'))+(parts.length?'<span>· '+rocHcEsc(parts.join(' · '))+'</span>':'');
@@ -2058,18 +2062,19 @@ function rocLensPaint(el,l,o,sum,lang){
   if(b){if(b.textContent!==bt)b.textContent=bt;b.style.background=sum.badge&&sum.badge.c?sum.badge.c:'';b.style.color=sum.badge&&sum.badge.c&&sum.badge.t!=='!'?'#1a1206':'';}
   if(ring){ring.style.display=sum.heat?'block':'none';ring.style.setProperty('--p',Math.round(sum.pw||0)+'%');}
   if(ic)ic.style.color=sum.heat?'var(--roc-active-c)':'';
-  const ttl=rocHpT(lang,'lens_heating')+' · '+(sum.heat?rocHpT(lang,'heat_n',{n:sum.heat}):rocHpT(lang,'none_heat'))+(sum.warn.length?' · '+rocHpT(lang,'warn',{r:sum.warn.join(', ')}):'');
+  const ttl=rocHpT(lang,'lens_heating')+' · '+(sum.heat?rocHpT(lang,'heat_n',{n:sum.heat}):rocHpT(lang,'none_heat'))+(sum.warn.length?' · '+rocHpT(lang,'warn',{r:sum.warn.join(', ')}):'')+(sum.fault?' · '+sum.fault:'');
   el.setAttribute('title',ttl);el.setAttribute('aria-label',ttl);
 }
 // every state update while the overview page shows
 function rocOvLensUpdate(card){
   const sr=card.shadowRoot,cAll=card._config,hass=card._hass;if(!sr||!hass)return;
+  rocHgWatch(card);rocHgPaint(card); // 8.3.0: the heater guard — whether or not the dock has the heating button
   const els=sr.querySelectorAll('[data-ico^="__ovlens_"]');if(!els.length)return;
   const lang=rocHcLang(hass),def=rocFpCfgAny(cAll,-1);
   let sum=null,other=null;
   els.forEach(function(el){
     const l=el.getAttribute('data-ico').slice(9);
-    if(l==='heating'){if(!sum){const rooms=rocHpRooms(cAll,def);sum=rocHeatSum(hass,rooms,rocHpHouse(hass,cAll));}rocLensPaint(el,l,null,sum,lang);}
+    if(l==='heating'){if(!sum){const rooms=rocHpRooms(cAll,def);const hs=rocHgHouse(card);sum=rocHeatSum(hass,rooms,hs,rocHgNow(card,hs));}rocLensPaint(el,l,null,sum,lang);}
     else{if(!other)other=def?rocFpLensBadges(card,def,lang):{};rocLensPaint(el,l,other[l],null,lang);}
   });
 }
@@ -2088,9 +2093,9 @@ const ROC_HP_CSS='.roc-hp-bd{position:absolute;inset:0;z-index:408;background:rg
   +'.roc-hp{position:absolute;z-index:409;left:0;right:0;bottom:0;max-height:78%;overflow-y:auto;box-sizing:border-box;background:var(--card-background-color,#1c1f24);color:var(--primary-text-color,#f2f3f5);border-radius:14px 14px 0 0;box-shadow:0 -8px 30px rgba(0,0,0,.45);padding:14px 18px 18px;display:flex;flex-direction:column;gap:14px;font:14px/1.4 var(--paper-font-body1_-_font-family,system-ui,sans-serif);}'
   +'.hp-hd{display:flex;align-items:center;gap:10px}.hp-hd h3{flex:1;margin:0;font-size:16px;font-weight:600}.hp-x{background:none;border:0;color:inherit;width:40px;height:40px;border-radius:50%;cursor:pointer;font-size:22px;line-height:1}'
   +'.hp-lbl{font-size:11px;color:var(--secondary-text-color,#9aa3ad);margin-bottom:-8px;text-transform:uppercase;letter-spacing:.04em}'
-  +'.hp-modes{display:flex;flex-wrap:wrap;gap:8px}.hp-modes button{flex:1 1 0;min-width:84px;min-height:40px;border-radius:10px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);color:inherit;font:inherit;cursor:pointer}'
+  +'.hp-modes{display:flex;flex-wrap:wrap;gap:8px}.hp-modes button{flex:1 1 0;min-width:104px;min-height:40px;border-radius:10px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);color:inherit;font:inherit;cursor:pointer}'
   +'.hp-modes button.on{background:rgba(255,122,92,.18);border-color:#ff7a5c;color:#ffd6cb}'
-  +'.hp-facts{display:flex;flex-wrap:wrap;gap:6px 8px;font-size:13px}.hp-facts>div{border:1px solid rgba(255,255,255,.1);border-radius:14px;background:rgba(255,255,255,.03);padding:3px 10px;white-space:nowrap}.hp-facts span{color:var(--secondary-text-color,#9aa3ad)}.hp-facts b{font-weight:600}.hp-facts b.hot{color:#ffb35c}.hp-facts:empty{display:none}'
+  +'.hp-facts{display:flex;flex-wrap:wrap;gap:6px 8px;font-size:13px}.hp-facts>div{border:1px solid rgba(255,255,255,.1);border-radius:14px;background:rgba(255,255,255,.03);padding:3px 10px;white-space:nowrap}.hp-facts span{color:var(--secondary-text-color,#9aa3ad)}.hp-facts b{font-weight:600}.hp-facts b.hot{color:#ffb35c}.hp-facts b.bad{color:#ff8f8f}.hp-facts:empty{display:none}'
   +'.hp-rooms{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}'
   +'.hp-room{text-align:left;border-radius:12px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);color:inherit;font:inherit;padding:10px 12px;cursor:pointer;display:flex;flex-direction:column;gap:2px;min-height:44px}'
   +'.hp-room .n{font-size:12px;font-weight:600;color:var(--secondary-text-color,#9aa3ad)}.hp-room .t{font-size:22px;font-weight:600;font-variant-numeric:tabular-nums}.hp-room .t small{font-size:13px;font-weight:400;color:var(--secondary-text-color,#9aa3ad);margin-left:6px}'
@@ -2106,12 +2111,14 @@ function rocHpOpen(card){
   const lang=rocHcLang(card._hass),T=function(k,v){return rocHcEsc(rocHpT(lang,k,v));};
   const bd=document.createElement('div');bd.className='roc-hp-bd';bd.addEventListener('click',function(){rocHpClose(card);});
   const el=document.createElement('div');el.className='roc-hp';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label',rocHpT(lang,'house'));
-  el.innerHTML='<style>'+ROC_HP_CSS+'</style><div class="hp-hd"><h3>'+T('house')+'</h3><button class="hp-x" data-hp="close" aria-label="'+T('close')+'">×</button></div>'
+  el.innerHTML='<style>'+ROC_HP_CSS+ROC_HG_CSS+'</style><div class="hp-hd"><h3>'+T('house')+'</h3><button class="hp-x" data-hp="close" aria-label="'+T('close')+'">×</button></div>'
+    +'<div class="roc-hg" data-hp-hg role="alert" hidden></div>'
     +'<div data-hp-modew><div class="hp-lbl">'+T('mode')+'</div><div class="hp-modes" data-hp-modes style="margin-top:14px"></div></div>'
     +'<div class="hp-facts" data-hp-facts></div>'
     +'<div class="hp-lbl">'+T('rooms')+'</div><div class="hp-rooms" data-hp-rooms></div>'
     +(rocAdAllowed(card._hass,card._config)?'<div class="hp-ad"><button data-hp="admin" data-v="strategy" data-hp-st>'+rocHcEsc(rocStT(lang,'t_strat'))+'</button><button data-hp="admin" data-v="check" data-hp-ck>'+rocHcEsc(rocAdT(lang,'t_check'))+'</button><button data-hp="admin" data-v="log">'+rocHcEsc(rocAdT(lang,'t_log'))+'</button></div>':''); // 7.5.0: admins only
   el.addEventListener('click',function(e){
+    if(e.target.closest&&e.target.closest('[data-hg]')){rocHgClick(card,e);return;} // 8.3.0
     const b=e.target.closest&&e.target.closest('[data-hp]');if(!b)return;
     const k=b.getAttribute('data-hp');
     if(k==='close')rocHpClose(card);
@@ -2145,10 +2152,14 @@ function rocHpUpdate(card){
   q('[data-hp-modew]').style.display=opts.length?'':'none';
   const mh=opts.filter(function(o){return o!=='Cool only'||cool;}).map(function(o){return'<button data-hp="mode" data-v="'+rocHcEsc(o)+'"'+(ms.state===o?' class="on" aria-pressed="true"':' aria-pressed="false"')+'>'+rocHcEsc(rocHpT(lang,'m_'+o))+'</button>';}).join('');
   rocHtml(q('[data-hp-modes]'),mh);
+  // 8.3.0: the heater guard — the fault, and what the heater does rather than what it is told
+  const hgE=q('[data-hp-hg]'),hgF=rocHgNow(card,house),amps=rocHgAmps(hass,rocAdLog(cAll).boilerPhases);
+  hgE.hidden=!hgF;hgE.className='roc-hg'+(hgF?' '+hgF.kind:'');
+  rocHtml(hgE,hgF?rocHgHtml(lang,hgF,rocHgText(hass,lang,hgF,rooms),false,rocHgBusy(card)):'');
   // boiler · tariff · main supply
   const facts=[];
   const bs=house.boiler&&S[house.boiler];
-  if(bs)facts.push('<div><span>'+rocHcEsc(rocHpT(lang,'boiler'))+'</span> <b'+(bs.state==='on'?' class="hot"':'')+'>'+rocHcEsc(rocHpT(lang,bs.state==='on'?'b_on':'b_off'))+'</b></div>');
+  if(bs){const w=rocHgWord(lang,bs,hgF,amps);facts.push('<div><span>'+rocHcEsc(rocHpT(lang,'boiler'))+'</span> <b'+(w.c?' class="'+w.c+'"':'')+'>'+rocHcEsc(w.t)+'</b></div>');}
   const ws=house.water&&S[house.water];
   if(ws){const wa=ws.attributes||{},wc=rocHcNum(wa.current_temperature),wt=rocHcNum(wa.temperature),wh=wa.hvac_action==='heating'||ws.state==='heating';
     facts.push('<div><span>'+rocHcEsc(rocHpT(lang,'hot_water'))+'</span> <b'+(wh?' class="hot"':'')+'>'+rocHcEsc(rocHcFmt(lang,wc))+' °C</b>'+(isFinite(wt)?' <span>'+rocHcEsc(rocHpT(lang,'hw_target',{t:rocHcFmt(lang,wt,0)+' °C'}))+'</span>':'')+'</div>');}
@@ -2164,6 +2175,7 @@ function rocHpUpdate(card){
   // the rooms: now, target, status — a tap opens the room's controller
   const rh=rooms.map(function(r){
     const st=S[r.entity],m=rocHcModel(st),s=rocHcStatus(lang,m,m.target);
+    if(hgF&&hgF.kind!=='stuck'&&s.cls==='heat'){s.cls='warn';s.text=rocHgT(lang,'waits');} // 8.3.0: its valve is open, the water is cold
     return'<button class="hp-room '+s.cls+'" data-hp="room" data-v="'+rocHcEsc(r.entity)+'"><span class="n">'+rocHcEsc(rocHpName(hass,r))+'</span>'
       +'<span class="t">'+rocHcEsc(rocHcFmt(lang,m.cur))+'°'+(isFinite(m.target)?'<small>→ '+rocHcEsc(rocHcFmt(lang,m.target))+'°</small>':'')+'</span>'
       +'<span class="s"><i></i>'+rocHcEsc(s.text)+'</span></button>';
@@ -2787,7 +2799,8 @@ const ROC_AD_STR={
     w_spi_off:'{r}: SmartPI learning is off',w_spi_off_x:'It stays with the model it has.',
     i_spi_blk:'{r}: SmartPI learning paused',i_spi_blk_x:'Reason: {b}.',spi_b_unav:'heating unavailable',spi_b_dist:'a disturbance',spi_b_paused:'paused by hand',
     w_spi_deg:'{r}: SmartPI model unreliable',w_spi_deg_x:'Its history is full but the time constant of the room is not reliable.',
-    w_boil0:'The heater draws no current',w_boil0_x:'VTherm has called it for {d}, its phases have been near 0 A for {m}. Check its breaker.',
+    w_boil0:'The heater draws no current',w_boil0_x:'VTherm has called it for {d}, its phases have been near 0 A for {m}. Check its breaker.',a_relay_x:'Relay: {e}.',h_central:'Central configuration',
+    w_keep:'A lost command to the heater is never repeated',w_keep_x:'VTherm sends the heater one "turn on". If its relay is unavailable just then (a restart, a Wi-Fi drop), the heater stays off until the next change. Set the central boiler\'s keep-alive delay in VTherm to 60 s, for example.',
     open_ha:'Open in Home Assistant:',
     i_au:'Room changes are not written into the journal',i_au_off:'The automation writing room changes into the journal is off',i_au_x:'Heating › Strategy › Room changes in the journal.',
     a_hf:'{r}: heating failure',a_hf_x:'The room did not warm up although it heated. Check the heater, the pump and the loop\'s valve.',
@@ -2830,7 +2843,8 @@ const ROC_AD_STR={
     w_spi_off:'{r}: učení SmartPI je vypnuté',w_spi_off_x:'Zůstane u modelu, který má.',
     i_spi_blk:'{r}: učení SmartPI pozastaveno',i_spi_blk_x:'Důvod: {b}.',spi_b_unav:'topení nedostupné',spi_b_dist:'rušení',spi_b_paused:'pozastaveno ručně',
     w_spi_deg:'{r}: model SmartPI je nespolehlivý',w_spi_deg_x:'Historie je plná, ale časová konstanta místnosti není spolehlivá.',
-    w_boil0:'Kotel nebere proud',w_boil0_x:'VTherm ho volá {d} a jeho fáze mají už {m} skoro 0 A. Zkontroluj jistič kotle.',
+    w_boil0:'Kotel nebere proud',w_boil0_x:'VTherm ho volá {d} a jeho fáze mají už {m} skoro 0 A. Zkontroluj jistič kotle.',a_relay_x:'Relé: {e}.',h_central:'Centrální konfigurace',
+    w_keep:'Ztracený povel kotli se nezopakuje',w_keep_x:'VTherm pošle kotli jedno „zapnout“. Když je jeho relé zrovna nedostupné (restart, výpadek Wi-Fi), kotel zůstane stát až do další změny. Nastav ve VTherm u centrálního kotle keep-alive třeba na 60 s.',
     open_ha:'Otevřít v Home Assistantu:',
     i_au:'Změny místností se nezapisují do deníku',i_au_off:'Automatizace zápisu změn místností do deníku je vypnutá',i_au_x:'Topení › Strategie › Změny místností v deníku.',
     a_hf:'{r}: porucha topení',a_hf_x:'Místnost se neohřála, přestože topila. Zkontroluj kotel, čerpadlo a ventil okruhu.',
@@ -2974,9 +2988,10 @@ function rocAdCheck(hass,cAll,lang,now,bz){
   const ex=V.map(function(x){return x.f.ext;}).find(isFinite);
   if(isFinite(ex))sens.push({k:T('out'),v:F(ex)+' °C',c:n});
   const hs=[];
+  const hgW=house.boiler&&S[house.boiler]?rocHgWord(lang,S[house.boiler],rocHgState(hass,cAll,house,bz,now),rocHgAmps({states:S},L.boilerPhases)):{t:'',c:''}; // 8.3.0
   const stv=function(id){const s=S[id];return s?String(s.state):'';};
   if(house.mode&&S[house.mode])hs.push({k:T('h_mode'),v:rocHpT(lang,'m_'+stv(house.mode)),c:stv(house.mode)==='Stopped'?warn:ok});
-  if(house.boiler&&S[house.boiler])hs.push({k:T('h_boiler'),v:rocHpT(lang,stv(house.boiler)==='on'?'b_on':'b_off'),c:n});
+  if(house.boiler&&S[house.boiler])hs.push({k:T('h_boiler'),v:hgW.t,c:hgW.c==='bad'?'alert':n});
   if(house.tariff&&S[house.tariff.entity])hs.push({k:T('h_tariff'),v:rocHpT(lang,stv(house.tariff.entity)===house.tariff.high?'high':'low'),c:n});
   const lst=function(ids,k){ids.forEach(function(id){if(!S[id])return;const a=S[id].attributes||{};hs.push({k:T(k)+' · '+(a.friendly_name||id),v:rocAdState(lang,S[id].state),c:S[id].state==='on'&&k==='h_over'?warn:n});});};
   lst(L.cooking,'h_cook');lst(L.overload,'h_over');
@@ -3004,16 +3019,15 @@ function rocAdCheck(hass,cAll,lang,now,bz){
   add('warn','w_under',function(f){return f.under.length>0;},function(f){return{e:f.under.join(', ')};});
   add('warn','w_spi_off',function(f){return!!(f.spi&&f.spi.diag&&!f.spi.on);});
   add('warn','w_spi_deg',function(f){return!!(f.spi&&f.spi.diag&&f.spi.on&&f.spi.stage==='degraded');});
-  // the heater called but drawing nothing (a tripped breaker): VTherm's central boiler on for ROC_AD_IDLE_MIN and no
-  // phase of heating.log.boiler_phases at ROC_AD_IDLE_A or more for as long — from their history (bz, rocAdBoilerLoad:
-  // a meter's noise of a few hundredths of an ampere keeps changing the state, so its last_changed says nothing).
-  // An electric heater idles on its own thermostat for a while — hence the long window.
-  const bS=house.boiler&&S[house.boiler];
-  if(bS&&bS.state==='on'&&L.boilerPhases.length&&bz&&isFinite(bz.idle)&&now-bz.at<ROC_AD_BZ_TTL*2){
-    const bt=Date.parse(bS.last_changed||bS.last_updated||''),bm=isFinite(bt)?(now-bt)/60000:NaN;
-    const ph=L.boilerPhases.map(function(id){return S[id];});
-    if(ph.every(function(x){const v=x&&rocHcNum(x.state);return isFinite(v)&&Math.abs(v)<ROC_AD_IDLE_A;})&&bz.idle>=ROC_AD_IDLE_MIN&&bm>=ROC_AD_IDLE_MIN)
-      out.push({lvl:warn,title:T('w_boil0'),text:T('w_boil0_x',{d:rocAdDur(lang,Math.round(bm)),m:rocAdDur(lang,Math.round(bz.idle))+(bz.full?'+':'')})});
+  // 8.3.0: the heater guard (76-heat-guard.js): the relay VTherm switches, or the phases, say it does not heat
+  const bS=house.boiler&&S[house.boiler],hg=rocHgState(hass,cAll,house,bz,now);
+  if(hg&&hg.kind==='power'){const p=rocHgPower(bS,0,bz,now);out.push({lvl:'alert',title:T('w_boil0'),text:T('w_boil0_x',{d:rocAdDur(lang,Math.round(p.called)),m:rocAdDur(lang,Math.round(bz.idle))+(bz.full?'+':'')})});}
+  else if(hg){const x=rocHgText(hass,lang,hg,rooms);out.push({lvl:hg.kind==='stuck'?'warn':'alert',title:x.title,text:x.text+' '+T('a_relay_x',{e:hg.relay})});}
+  // one command a call: lost while the relay is unavailable (a restart), and VTherm never repeats it
+  const bm=bS&&bS.attributes&&bS.attributes.central_boiler_manager;
+  if(bm&&typeof bm==='object'&&rocHgRelay(bS)&&rocHcNum(bm.keep_alive_boiler_delay_sec)===0){
+    const be=((hass&&hass.entities)||{})[house.boiler];
+    out.push({lvl:'warn',title:T('w_keep'),text:T('w_keep_x'),links:be&&be.device_id?[{name:T('h_central'),dev:be.device_id}]:[]});
   }
   if(V.length&&!hfOff&&V.every(function(x){return x.f.hfCfg;}))out.push({lvl:ok,title:T('o_hf'),text:T('o_hf_x',{d:rocAdDur(lang,V[0].f.hfDelay)})});
   if(V.length&&!sfOff&&V.every(function(x){return x.f.sfCfg;}))out.push({lvl:ok,title:T('o_sf'),text:T('o_sf_x',{d:isFinite(V[0].f.sfDelay)?V[0].f.sfDelay:'?',p:isFinite(V[0].f.sfPct)?Math.round(V[0].f.sfPct*100):'?'})});
@@ -3631,6 +3645,9 @@ function rocHsUpdate(card){
 // administration (admins only). Everything here only reads, except "I changed the heater", which
 // sets the flow helper and writes one journal event.
 const ROC_ST_DEF={lower_below:60,ideal_to:90,raise_above:95,tolerance:0.3,settle_days:3,step_lower:1,step_raise:2,frost_delta:2,signature_days:21};
+// 8.3.0: from this many hours below its target a room is judged by how it heated THEN, not by the window's average:
+// a mild day in the window hid two days at full power
+const ROC_ST_LOW_H=6;
 const ROC_ST_PFX='roc-heating:';
 const ROC_ST_STR={
   en:{t_strat:'Strategy',setup:'The heating strategy is not set up. In the Studio: Heating › Strategy › Use the heating strategy.',
@@ -3642,6 +3659,9 @@ const ROC_ST_STR={
     x_lower:'Every room held its target and the most demanding one, {r}, heated only {p} of the allowed time. The water is warmer than needed.',
     x_hold:'{r} needs the most heat and heats {p} of the allowed time; every room holds its target.',
     x_edge:'{r} heats {p} of the allowed time and still holds its target — little reserve if it gets colder.',
+    x_raise_low:'{r} was below its target for {h} when the heating could run, heated {p} of that time and is still {d} short on average. The water from the heater is not enough for it.',
+    x_edge_low:'{r} holds its target on average, but was below it for {h} and heated {p} of that time — it has no reserve if it gets colder.',
+    x_short_low:'{r} is {d} below its target, but while it was below, it heated only {p} of the allowed time — its thermostat still has reserve. A warmer heater would not help it.',
     x_settle:'The heater was changed {when}. The floor settles and the thermostats relearn — the verdict comes {until}.',
     x_nodata:'So far the heating could run only {h}. The verdict needs at least half a day.',
     a_raise:'Raise it by {s}{ft}.',a_lower:'Lower it by {s}{ft}.',a_hold:'Change nothing.',a_settle:'Change nothing until then.',from_to:' — from {a} to {b} °C',
@@ -3667,6 +3687,9 @@ const ROC_ST_STR={
     x_lower:'Všechny místnosti držely cíl a ta nejnáročnější, {r}, topila jen {p} povoleného času. Voda je teplejší, než je potřeba.',
     x_hold:'{r} potřebuje nejvíc tepla a topí {p} povoleného času; všechny místnosti drží cíl.',
     x_edge:'{r} topí {p} povoleného času a cíl ještě drží — při větším mrazu nemá rezervu.',
+    x_raise_low:'{r} byla v době, kdy se smělo topit, {h} pod cílem. Z toho topila {p} a v průměru jí pořád chybí {d}. Voda z kotle jí nestačí.',
+    x_edge_low:'{r} v průměru cíl drží, ale {h} byla pod ním a z toho topila {p} — při větším mrazu nemá rezervu.',
+    x_short_low:'{r} je {d} pod cílem, ale když pod ním byla, topila jen {p} povoleného času — její termostat má ještě rezervu. Teplejší voda z kotle by jí nepomohla.',
     x_settle:'Kotel byl změněn {when}. Podlaha se ustaluje a termostaty se přeučují — verdikt bude {until}.',
     x_nodata:'Topení zatím smělo běžet jen {h}. Verdikt potřebuje aspoň půl dne.',
     a_raise:'Zvyš ji o {s}{ft}.',a_lower:'Sniž ji o {s}{ft}.',a_hold:'Nic neměň.',a_settle:'Do té doby nic neměň.',from_to:' — z {a} na {b} °C',
@@ -3708,7 +3731,7 @@ function rocStCfg(hass,cAll){
   const rooms=rocHpRooms(cAll,null).map(function(r){const ro=roles[r.entity];return{entity:r.entity,name:rocHpName(hass,r),role:ro==='passive'||ro==='excluded'?ro:'evaluated'};});
   const fm={};(Array.isArray(S.rooms)?S.rooms:[]).forEach(function(r){if(r&&typeof r==='object'&&r.climate&&typeof r.flowmeter==='string'&&r.flowmeter)fm[String(r.climate)]=r.flowmeter;});
   rooms.forEach(function(r){r.flowmeter=fm[r.entity]||'';});
-  return{flow:typeof S.flow==='string'?S.flow:'',journal:typeof S.journal==='string'?S.journal:'',outdoor:typeof S.outdoor==='string'?S.outdoor:'',blocked:bl,rooms:rooms,
+  return{flow:typeof S.flow==='string'?S.flow:'',journal:typeof S.journal==='string'?S.journal:'',outdoor:typeof S.outdoor==='string'?S.outdoor:'',blocked:bl,rooms:rooms,boiler:house.boiler||'',relay:house.relay||'',phases:rocAdLog(cAll).boilerPhases,
     energy:typeof S.energy==='string'?S.energy:'',forecast:typeof S.forecast==='string'?S.forecast:'',frost:n('frost_delta'),sigDays:Math.max(3,n('signature_days')), // 8.0.0-beta.4
     lower:n('lower_below')/100,ideal:n('ideal_to')/100,raise:n('raise_above')/100,tol:n('tolerance'),settle:Math.max(0.5,n('settle_days')),stepL:n('step_lower'),stepR:n('step_raise'),
     lowerP:n('lower_below'),idealP:n('ideal_to'),raiseP:n('raise_above')};
@@ -3742,26 +3765,38 @@ function rocStWindow(inp,ws,now){
   const allowed=function(t){if(!blockedState||!bl.length)return true;const s=rocStAt(bl,t);return s===undefined||s!==blockedState;};
   const bps=[ws,now];
   const addB=function(s){(s||[]).forEach(function(p){if(p[0]>ws&&p[0]<now)bps.push(p[0]);});};
+  // 8.3.0: while the heater was called but did not heat, and for as long after it (6 h at most) while the floor
+  // catches up, the rooms say nothing about the water temperature
+  const lost=(inp.outages||[]).map(function(p){return[p[0],p[1]+Math.min(p[1]-p[0],ROC_HG_RECOVER)];});
+  const isLost=function(t){return lost.some(function(p){return t>=p[0]&&t<p[1];});};
+  lost.forEach(function(p){addB([[p[0]],[p[1]]]);});
   addB(bl);addB(inp.outdoor);(inp.rooms||[]).forEach(function(r){addB(r.power);addB(r.ema);addB(r.safety);});
   bps.sort(function(a,b){return a-b;});
   let allowedMs=0,oN=0,oD=0;
-  const R=(inp.rooms||[]).map(function(r){return Object.assign({},r,{on:0,den:0,gap:0,gapD:0});});
+  const R=(inp.rooms||[]).map(function(r){return Object.assign({},r,{on:0,den:0,gap:0,gapD:0,lowOn:0,lowMs:0});});
   for(let i=0;i<bps.length-1;i++){
     const a=bps[i],b=bps[i+1],dt=b-a;if(!(dt>0))continue;
-    const ok=allowed(a);if(ok)allowedMs+=dt;
     const ov=rocStAt(inp.outdoor||[],a);if(isFinite(ov)){oN+=ov*dt;oD+=dt;}
+    if(isLost(a))continue;
+    const ok=allowed(a);if(ok)allowedMs+=dt;
     R.forEach(function(r){
       // safety mode (a silent sensor) runs a fixed share, not what the room asks for: left out
-      const p=rocStAt(r.power||[],a),sf=rocStAt(r.safety||[],a)==='on';if(ok&&!sf&&isFinite(p)){r.on+=dt*Math.max(0,Math.min(100,p))/100;r.den+=dt;}
-      const e=rocStAt(r.ema||[],a);if(isFinite(e)&&isFinite(r.target)){r.gap+=dt*(r.target-e);r.gapD+=dt;}
+      const p=rocStAt(r.power||[],a),sf=rocStAt(r.safety||[],a)==='on',e=rocStAt(r.ema||[],a);
+      if(ok&&!sf&&isFinite(p)){
+        const q=dt*Math.max(0,Math.min(100,p))/100;r.on+=q;r.den+=dt;
+        if(isFinite(e)&&isFinite(r.target)&&r.target-e>=C.tol-1e-9){r.lowOn+=q;r.lowMs+=dt;} // 8.3.0: how hard it heats when it needs to
+      }
+      if(isFinite(e)&&isFinite(r.target)){r.gap+=dt*(r.target-e);r.gapD+=dt;}
     });
   }
   R.forEach(function(r){
     r.duty=r.den>3600000?r.on/r.den:NaN;
+    r.lowDuty=r.lowMs>0?r.lowOn/r.lowMs:NaN;
+    r.need=r.lowMs>=ROC_ST_LOW_H*3600000?r.lowDuty:r.duty;
     r.deficit=r.gapD>0?r.gap/r.gapD:(isFinite(r.target)&&isFinite(r.cur)?r.target-r.cur:NaN);
     r.holding=!isFinite(r.deficit)||r.deficit<=C.tol+1e-9;
   });
-  return{rooms:R,allowedMs:allowedMs,out:oD?oN/oD:NaN};
+  return{rooms:R,allowedMs:allowedMs,out:oD?oN/oD:NaN,outages:(inp.outages||[]).filter(function(p){return p[1]>ws&&p[0]<now;})};
 }
 // The verdict (pure). inp: {now, cfg, rooms:[{entity,name,role,off,target,cur,power,ema}], blocked, outdoor, journal, flow}
 function rocStCompute(inp){
@@ -3776,17 +3811,20 @@ function rocStCompute(inp){
   const bott=ev.reduce(function(m,r){return!m||r.duty>m.duty?r:m;},null);
   // a room below its target that did NOT use all the allowed time: its thermostat still has
   // reserve (safety mode, learning, a low TPI) — warmer water would not help it
-  const short=ev.filter(function(r){return!r.holding&&r.duty<C.raise-1e-9;}).reduce(function(m,r){return!m||r.deficit>m.deficit?r:m;},null);
+  const worst=function(l){return l.reduce(function(m,r){return!m||r.deficit>m.deficit?r:m;},null);};
+  const short=worst(ev.filter(function(r){return!r.holding&&r.need<C.raise-1e-9;}));
+  const thirsty=worst(ev.filter(function(r){return!r.holding&&r.need>=C.raise-1e-9;}));
+  const tight=worst(ev.filter(function(r){return r.holding&&r.lowMs>=ROC_ST_LOW_H*3600000&&r.lowDuty>=C.raise-1e-9;}));
   let kind;
   if(settling)kind='settle';
   else if(!bott||allowedMs<12*3600000)kind='nodata';
-  else if(bott.duty>=C.raise-1e-9&&!bott.holding)kind='raise';
+  else if(thirsty)kind='raise';
   else if(short)kind='short';
-  else if(bott.duty<C.lower&&ev.every(function(r){return r.holding;}))kind='lower';
-  else if(bott.duty>C.ideal)kind='edge';
+  else if(bott.duty<C.lower&&!tight&&ev.every(function(r){return r.holding;}))kind='lower';
+  else if(bott.duty>C.ideal||tight)kind='edge';
   else kind='hold';
   const outNow=(inp.outdoor&&inp.outdoor.length)?inp.outdoor[inp.outdoor.length-1][1]:NaN;
-  return{kind:kind,rooms:R,bott:bott?bott.entity:'',short:short?short.entity:'',ws:ws,now:now,allowedH:allowedMs/3600000,out:{now:outNow,mean:W.out},
+  return{kind:kind,rooms:R,bott:bott?bott.entity:'',short:short?short.entity:'',raise:thirsty?thirsty.entity:'',tight:tight?tight.entity:'',outages:W.outages,ws:ws,now:now,allowedH:allowedMs/3600000,out:{now:outNow,mean:W.out},
     last:isFinite(lastAny.t)?lastAny:null,change:isFinite(last)?lastJ:null,settleEnd:settleEnd,flow:inp.flow};
 }
 // The sentences of a verdict (pure) → {cls, title, text, action, extra}
@@ -3796,12 +3834,14 @@ function rocStText(lang,R,C){
   const dstr=function(t){const d=new Date(t);return d.toLocaleDateString(lang,{weekday:'short',day:'numeric',month:'numeric'})+' '+d.toLocaleTimeString(lang,rocTO({hour:'2-digit',minute:'2-digit'}));};
   const fv=R.flow&&isFinite(R.flow.v)?R.flow.v:NaN;
   const ft=function(s){return isFinite(fv)?T('from_to',{a:rocHcFmt(lang,fv,fv%1?1:0),b:rocHcFmt(lang,fv+s,(fv+s)%1?1:0)}):'';};
+  const low=function(r){return r.lowMs>=ROC_ST_LOW_H*3600000;},hrs=function(r){return rocStPl(lang,'hour',Math.round(r.lowMs/3600000));};
   const o={cls:R.kind,title:T('v_'+R.kind),text:'',action:'',extra:''};
   if(R.kind==='settle'){o.text=T('x_settle',{when:dstr(R.change.t),until:dstr(R.settleEnd)});o.action=T('a_settle');}
-  else if(R.kind==='short'){const s=R.rooms.find(function(r){return r.entity===R.short;});o.text=T('x_short',{r:s.name,p:pct(s.duty),d:deg(s.deficit)});o.action=T('a_hold');o.extra=T('short_x');}
+  else if(R.kind==='short'){const s=R.rooms.find(function(r){return r.entity===R.short;});o.text=low(s)?T('x_short_low',{r:s.name,p:pct(s.lowDuty),d:deg(s.deficit)}):T('x_short',{r:s.name,p:pct(s.duty),d:deg(s.deficit)});o.action=T('a_hold');o.extra=T('short_x');}
   else if(R.kind==='nodata'){o.text=T('x_nodata',{h:rocStPl(lang,'hour',Math.round(R.allowedH))});}
-  else if(R.kind==='raise'){o.text=T('x_raise',{r:b.name,p:pct(b.duty),d:deg(b.deficit)});o.action=T('a_raise',{s:deg(C.stepR),ft:ft(C.stepR)});o.extra=T('others');}
+  else if(R.kind==='raise'){const s=R.rooms.find(function(r){return r.entity===R.raise;})||b;o.text=low(s)&&s.duty<C.raise-1e-9?T('x_raise_low',{r:s.name,h:hrs(s),p:pct(s.lowDuty),d:deg(s.deficit)}):T('x_raise',{r:s.name,p:pct(s.duty),d:deg(s.deficit)});o.action=T('a_raise',{s:deg(C.stepR),ft:ft(C.stepR)});o.extra=T('others');}
   else if(R.kind==='lower'){o.text=T('x_lower',{r:b.name,p:pct(b.duty)});o.action=T('a_lower',{s:deg(C.stepL),ft:ft(-C.stepL)});}
+  else if(R.kind==='edge'&&R.tight&&!(b.duty>C.ideal)){const s=R.rooms.find(function(r){return r.entity===R.tight;});o.text=T('x_edge_low',{r:s.name,h:hrs(s),p:pct(s.lowDuty)});o.action=T('a_hold');}
   else{o.text=T('x_'+R.kind,{r:b.name,p:pct(b.duty)});o.action=T('a_hold');}
   return o;
 }
@@ -3878,7 +3918,7 @@ function rocStFetch(hass,cAll,write){
     }
     const J=res[1].concat(ext).sort(function(a,b){return a.t-b.t;});
     const sr=rocStSeries(C,rooms,H,now);
-    const R=rocStCompute({now:now,cfg:C,rooms:sr.rooms,blocked:sr.blocked,outdoor:sr.outdoor,journal:J,flow:rocStFlow(hass,C)});
+    const R=rocStCompute({now:now,cfg:C,rooms:sr.rooms,blocked:sr.blocked,outdoor:sr.outdoor,outages:sr.outages,journal:J,flow:rocStFlow(hass,C)});
     // 8.0.0-beta.5: an experiment running is no clean setting — no curve point from it
     const exRun=rocExActive(rocExList(J),now,J);
     // 8.0.0-beta.4: a setting that held every room is a point of the heating curve (admins write it once)
@@ -3905,15 +3945,20 @@ function rocStRoomsNow(hass,C){
 function rocStHist(hass,C,rooms,from,to){
   const ids=[];const add=function(e){if(e&&ids.indexOf(e)<0)ids.push(e);};
   rooms.forEach(function(r){add(r.power);add(r.emaId);add(r.sfId);add(r.flowmeter);});
-  if(C.blocked)add(C.blocked.entity);add(C.outdoor);add(C.flow);
-  return ids.length?hass.callWS({type:'history/history_during_period',start_time:new Date(from).toISOString(),end_time:new Date(to).toISOString(),entity_ids:ids,minimal_response:true,no_attributes:true,significant_changes_only:false}):Promise.resolve({});
+  if(C.blocked)add(C.blocked.entity);add(C.outdoor);add(C.flow);add(C.boiler);add(C.relay);
+  // 8.3.0: the heater's phases as five-minute statistics (their raw history is many times bigger)
+  const ph=C.boiler&&C.phases.length?Promise.resolve(hass.callWS({type:'recorder/statistics_during_period',start_time:new Date(from).toISOString(),end_time:new Date(to).toISOString(),statistic_ids:C.phases,period:'5minute',types:['max']})).catch(function(){return{};}):Promise.resolve({});
+  const hi=ids.length?hass.callWS({type:'history/history_during_period',start_time:new Date(from).toISOString(),end_time:new Date(to).toISOString(),entity_ids:ids,minimal_response:true,no_attributes:true,significant_changes_only:false}):Promise.resolve({});
+  return Promise.all([hi,ph]).then(function(r){return Object.assign({},r[0]||{},{'#idle':rocHgIdleSpans(r[1],C.phases)});});
 }
 // the history → the series rocStCompute / rocStWindow take
 function rocStSeries(C,rooms,H,now){
   const rs=rooms.map(function(r){return Object.assign({},r,{power:rocStRows(H[r.power],true),ema:rocStRows(H[r.emaId],true),safety:rocStRows(H[r.sfId],false)});});
   let out=C.outdoor?rocStRows(H[C.outdoor],true):[];
   if(!out.length){const e=rooms.find(function(r){return isFinite(r.ext);});if(e)out=[[now-1,e.ext]];} // VTherm's own outdoor value, now only
-  return{rooms:rs,blocked:C.blocked?rocStRows(H[C.blocked.entity],false):[],outdoor:out};
+  const bo=C.boiler?rocStRows(H[C.boiler],false):[],re=C.relay?rocStRows(H[C.relay],false):[];
+  const t0=bo.length?bo[0][0]:now;
+  return{rooms:rs,blocked:C.blocked?rocStRows(H[C.blocked.entity],false):[],outdoor:out,outages:rocHgOutages(bo,re,H['#idle'],t0,now)};
 }
 // the verdict in a few words, for the house panel's button
 function rocStShort(lang,R,C){
@@ -4066,6 +4111,7 @@ function rocStHtml(card){
     +rocStForm(card,C,fl)+'</div></div>';
   if(st.noJournal)h+='<div class="ad-msg">'+T('no_journal',{e:C.journal})+'</div>';
   const exb=rocExBanner(lang,st.journal,R.now);if(exb)h+='<div class="ad-msg ex-b">'+rocHcEsc(exb)+'</div>'; // 8.0.0-beta.5
+  if(R.outages&&R.outages.length)h+='<div class="ad-msg st-lost">'+rocHcEsc(rocHgT(lang,'s_out',{l:rocHgSpanText(lang,R.outages)}))+'</div>'; // 8.3.0
   // 8.0.0-beta.4: the frost outlook (74-heat-analysis.js)
   if(C.forecast){const o=st.curve?rocAnOutlook(lang,st.fc,C,R,st.curve,R.now):null;
     h+='<div class="ad-card st-out'+(o?' '+o.cls:'')+'"><h4>'+rocHcEsc(rocAnT(lang,'out_h'))+'</h4><p>'+rocHcEsc(o?o.text:rocAnT(lang,'o_none'))+'</p>'+(o&&o.act?'<p><b>'+rocHcEsc(o.act)+'</b></p>':'')+'</div>';}
@@ -4104,8 +4150,9 @@ const ROC_ST_CSS='.st-v{display:flex;gap:16px;flex-wrap:wrap;border:1px solid rg
 // statistics — they never purge) against the day's mean outdoor temperature. A line through the
 // ordinary days; every day's deviation from it; the days more than 15 % off are asked "what changed
 // that day?" — a note or "leave it out" (journal entries `note` / `exclude` with `day`). A slope near
-// zero, or a balance point above 25 °C, means the heating is SATURATED: limited by the time it may
-// run and the water temperature, not by what the flat needs.
+// zero, or a balance point above 25 °C, means a large part of the energy does not follow the weather
+// (heat into a cellar, days the heating could not keep up); the card names its size (8.3.0 — it used
+// to claim "at its ceiling" from the slope alone, which a ground-floor flat always looks like).
 // YOUR HEATING CURVE: a `point` (the window's mean outdoor temperature → the flow temperature) is
 // written when a setting held every evaluated room with the bottleneck at lower_below–ideal_to %;
 // one per setting and per 2 °C of outdoor temperature; points from before a manifold change are
@@ -4120,7 +4167,9 @@ const ROC_AN_STR={
     sig:'The flat\'s energy signature',sig_x:'The heater\'s energy per day against the day\'s mean outdoor temperature · the last {n}',sig_off:'Days with the heating off (grey) are not counted: {n}.',
     sig_k:'Each degree colder costs about {k} kWh a day; the heating would stop at about {t} °C outside.',
     sig_few:'Only {n} so far — a reliable signature needs {m}. Until then the line can still move.',
-    sat:'The consumption barely grows with the frost — the heating runs at its ceiling: what limits it is the time it may run and the water temperature, not what the flat needs. The real signature shows once the bottleneck stops running at its limit.',
+    base:'Each degree colder costs about {k} kWh a day. About {c} kWh a day does not depend on the frost: heat that leaves another way than outside (into a cellar, the ground, a neighbour), or cold days on which the heating could not keep up.',
+    base0:'The consumption barely depends on the frost: about {c} kWh a day whatever the weather.',
+    run_x:'{d}: {n}, on average {p} against the line. That is another period (a setting changed, the heating was limited) rather than odd days.',run_q:'What was different then?',
     odd:'Days that stand out',odd_none:'No day stands out from the line.',
     odd_x:'{d}: {e} at {o} — {p} against the line.',what:'What changed that day?',add_note:'Add a note',leave:'Leave it out',left:'left out',
     expected:'expected {e}',save:'Save',cancel:'Cancel',note_ph:'What happened? (guests, an open window, a test…)',
@@ -4133,14 +4182,16 @@ const ROC_AN_STR={
     j_point:'Curve point · {o} → {f} °C',j_excl:'Left out of the signature · {d}',j_noted:'Note · {d}: {x}',
     use:'Consumption',use_x:'The heater\'s energy (its meter) · the last {n}',u_y:'Yesterday',u_7:'Last 7 days',u_30:'Last 30 days',u_dd:'Per degree-day (7 days)',
     u_a:'kWh a day',u_b:'kWh per degree-day: the day\'s energy ÷ ({b} °C − the day\'s mean outdoor temperature)',u_day:'day',u_ma:'7-day mean',u_out:'outside (°C, right scale)',u_mk:'journal entry',
-    u_sat:'The heating runs at its ceiling now, so frosty days come out lower per degree-day: compare days of a similar outdoor temperature.',
+    u_sat:'{r} uses all the time it may heat now, so frosty days come out lower per degree-day: compare days of a similar outdoor temperature.',
     u_tip:'{d} · {e} · outside {o}',u_tip2:'{d} · {i} kWh/°C·day · 7-day mean {m} · outside {o}'},
   cs:{t_an:'Analýza',loading:'Načítám statistiky…',err:'Statistiky se nepodařilo načíst: {e}',
     need:'Energetický podpis potřebuje senzor energie kotle (kWh) a venkovní teplotu — ve Studiu: Topení › Strategie.',
     sig:'Energetický podpis bytu',sig_x:'Energie kotle za den proti průměrné venkovní teplotě dne · posledních {n}',sig_off:'Dny s vypnutým topením (šedě) se nepočítají: {n}.',
     sig_k:'Každý stupeň mrazu navíc stojí asi {k} kWh denně; topení by se zastavilo zhruba při {t} °C venku.',
     sig_few:'Zatím jen {n} — spolehlivý podpis potřebuje {m}. Do té doby se čára ještě může posunout.',
-    sat:'Spotřeba s mrazem skoro neroste — topení jede na strop: brzdí ho čas, kdy smí běžet, a teplota vody, ne potřeba bytu. Skutečný podpis se ukáže, až úzké hrdlo přestane jet na doraz.',
+    base:'Každý stupeň mrazu navíc stojí asi {k} kWh denně. Zhruba {c} kWh denně na mrazu nezávisí: teplo, které uniká jinam než ven (do sklepa, do země, k sousedům), nebo mrazivé dny, kdy topení nestačilo.',
+    base0:'Spotřeba na mrazu skoro nezávisí: asi {c} kWh denně za každého počasí.',
+    run_x:'{d}: {n}, v průměru {p} proti čáře. To je spíš jiné období (změněné nastavení, omezené topení) než divné dny.',run_q:'Co tehdy bylo jinak?',
     odd:'Dny, které vybočují',odd_none:'Žádný den z čáry nevybočuje.',
     odd_x:'{d}: {e} při {o} — {p} proti čáře.',what:'Co se ten den změnilo?',add_note:'Přidat poznámku',leave:'Vynechat',left:'vynecháno',
     expected:'čekalo se {e}',save:'Uložit',cancel:'Zrušit',note_ph:'Co se stalo? (návštěva, otevřené okno, pokus…)',
@@ -4153,7 +4204,7 @@ const ROC_AN_STR={
     j_point:'Bod křivky · {o} → {f} °C',j_excl:'Vynecháno z podpisu · {d}',j_noted:'Poznámka · {d}: {x}',
     use:'Spotřeba',use_x:'Energie kotle (jeho elektroměr) · posledních {n}',u_y:'Včera',u_7:'Posledních 7 dní',u_30:'Posledních 30 dní',u_dd:'Na denostupeň (7 dní)',
     u_a:'kWh za den',u_b:'kWh na denostupeň: energie dne ÷ ({b} °C − průměrná venkovní teplota dne)',u_day:'den',u_ma:'průměr 7 dní',u_out:'venku (°C, pravá osa)',u_mk:'záznam v deníku',
-    u_sat:'Topení teď jede na strop, proto mrazivé dny vycházejí na denostupeň níž: srovnávej dny s podobnou venkovní teplotou.',
+    u_sat:'{r} teď topí celý povolený čas, proto mrazivé dny vycházejí na denostupeň níž: srovnávej dny s podobnou venkovní teplotou.',
     u_tip:'{d} · {e} · venku {o}',u_tip2:'{d} · {i} kWh/°C·den · průměr 7 dní {m} · venku {o}'}
 };
 function rocAnT(lang,k,v){const t=ROC_AN_STR[lang]||ROC_AN_STR.en;let s=t[k]!=null?t[k]:(ROC_AN_STR.en[k]!=null?ROC_AN_STR.en[k]:k);if(v)for(const x in v)s=s.split('{'+x+'}').join(v[x]);return s;}
@@ -4273,11 +4324,15 @@ function rocAnFetch(hass,cAll){
   });
   });
 }
+// the room that heats all the time it may now, or '' (pure)
+function rocAnFull(R,C){const b=R&&R.rooms&&R.rooms.find(function(r){return r.entity===R.bott;});return b&&b.duty>=C.raise-1e-9?b.name:'';}
 function rocAnLoad(card){
   const A=card._ad;if(!A)return;
   if(!rocStCfg(card._hass,card._config)){A.an={none:true};rocAdUpdate(card);return;}
   const now=Date.now();A.an={loading:true,at:now};rocAdUpdate(card);
-  rocAnFetch(card._hass,card._config).then(function(r){if(card._ad!==A)return;A.an=r?Object.assign({data:r},{at:now}):{none:true};A.sig='';rocAdUpdate(card);})
+  // 8.3.0: "heats all the time it may" comes from the strategy's window (read already, or read now without writing)
+  const st=A.st&&A.st.data?Promise.resolve(A.st.data):rocStFetch(card._hass,card._config,false).then(function(x){return x&&x.R;}).catch(function(){return null;});
+  Promise.all([rocAnFetch(card._hass,card._config),st]).then(function(z){const r=z[0];if(card._ad!==A)return;if(r)r.full=rocAnFull(z[1],r.C);A.an=r?Object.assign({data:r},{at:now}):{none:true};A.sig='';rocAdUpdate(card);})
     .catch(function(e){if(card._ad!==A)return;A.an={err:String((e&&(e.message||e.code))||e),at:now};A.sig='';rocAdUpdate(card);});
 }
 // 8.0.0-beta.6: CONSUMPTION — the heater's energy per day and per DEGREE-DAY: the day's kWh ÷ (ROC_AN_DD_BASE −
@@ -4297,6 +4352,25 @@ function rocAnUse(days,from){
   const last=D[D.length-1];
   return{days:D,y:last&&last.day===rocAnDay(y.getTime())?last.kwh:NaN,w7:D.length>=7?sum(D.slice(-7)):NaN,m30:sum(D),
     dd7:last?last.ma:NaN};
+}
+// 8.3.0: three or more neighbouring days off the line the same way (newest first in, newest first out) are one
+// entry — a period, asked about once. day = its days joined by commas (what the note / leave-out buttons send). (pure)
+function rocAnRuns(odd){
+  const out=[],nx=function(a,b){return Math.round((new Date(a+'T12:00:00')-new Date(b+'T12:00:00'))/86400000)===1;};
+  const key=function(p){return[!!p.excl,p.note||'',p.dev>0].join('|');};
+  for(let i=0;i<odd.length;){
+    let j=i+1;while(j<odd.length&&nx(odd[j-1].day,odd[j].day)&&key(odd[j])===key(odd[i]))j++;
+    const g=odd.slice(i,j);
+    if(g.length>=3){const s=function(k){return g.reduce(function(a,p){return a+p[k];},0)/g.length;};
+      out.push({run:true,days:g.map(function(p){return p.day;}).reverse(),day:g.map(function(p){return p.day;}).join(','),dev:s('dev'),kwh:s('kwh'),out:s('out'),exp:s('exp'),excl:g[0].excl,note:g[0].note,flag:true});}
+    else g.forEach(function(p){out.push(p);});
+    i=j;
+  }
+  return out;
+}
+function rocAnSpanLbl(lang,days){
+  const f=function(d){const m=/^(\d+)-(\d+)-(\d+)$/.exec(d);return new Date(+m[1],+m[2]-1,+m[3]).toLocaleDateString(lang,{day:'numeric',month:'numeric'});};
+  return f(days[0])+' – '+f(days[days.length-1]);
 }
 // a chart over the days (pure SVG): bars (kWh) or lines on the left scale, an optional series on a right scale,
 // journal entries as dashed marks. o: {bars, lines:[{v, c, dash, dots}], right:{v, c, dash, unit}, marks:[{i, title}], tip(i)}
@@ -4362,7 +4436,7 @@ function rocAnUseHtml(lang,D){
     right:{v:P.map(function(d){return d.out;}),c:'#8fd9a6',dash:'7 4'},marks:marks,
     tip:function(i){return rocAnT(lang,'u_tip2',{d:rocAnDayLbl(lang,P[i].day),i:isFinite(P[i].dd)?rocHcFmt(lang,P[i].dd,2):'—',m:isFinite(P[i].ma)?rocHcFmt(lang,P[i].ma,2):'—',o:deg(P[i].out)});}});
   h+='<div class="an-lg"><span><i class="b"></i>'+T('u_day')+'</span><span><i class="m"></i>'+T('u_ma')+'</span><span><i class="o"></i>'+T('u_out')+'</span>'+(marks.length?'<span><i class="j"></i>'+T('u_mk')+'</span>':'')+'</div>';
-  if(D.sig&&D.sig.sat)h+='<p class="an-sat">'+T('u_sat')+'</p>';
+  if(D.full)h+='<p class="an-sat">'+T('u_sat',{r:rocHcEsc(D.full)})+'</p>'; // 8.3.0: from the strategy's window, not from the slope
   return h+'</div>';
 }
 // the signature as a small SVG chart (the line, the days, the ones that stand out)
@@ -4397,19 +4471,19 @@ function rocAnHtml(card){
     h+=rocAnUseHtml(lang,D); // 8.0.0-beta.6
     h+='<div class="ad-card an-sig"><h4>'+T('sig')+'</h4><div class="st-sub">'+T('sig_x',{n:rocHcEsc(rocStPl(lang,'day',ROC_AN_DAYS))})+'</div>'+rocAnSvg(lang,S);
     if(isFinite(S.k)&&!S.sat)h+='<p>'+T('sig_k',{k:rocHcFmt(lang,-S.k,1),t:rocHcFmt(lang,S.T0,0)})+'</p>';
-    if(S.sat&&isFinite(S.k))h+='<p class="an-sat">'+T('sat')+'</p>';
+    if(S.sat&&isFinite(S.k)){const c0=Math.max(0,S.k*ROC_AN_DD_BASE+S.b);h+='<p>'+(S.k>-0.2?T('base0',{c:rocHcFmt(lang,S.b,0)}):T('base',{k:rocHcFmt(lang,-S.k,1),c:rocHcFmt(lang,c0,0)}))+'</p>';} // 8.3.0
     if(S.off)h+='<p class="st-sub">'+T('sig_off',{n:rocHcEsc(rocStPl(lang,'day',S.off))})+'</p>';
     if(S.n<C.sigDays)h+='<p class="st-sub">'+T('sig_few',{n:rocHcEsc(rocStPl(lang,'day',S.n)),m:rocHcEsc(rocStPl(lang,'day',C.sigDays))})+'</p>';
     h+='</div>';
     // the days that stand out: newest first; the ones without a note or a "leave out" ask what changed
     const odd=(S.win||S.pts).filter(function(p){return p.flag||p.excl;}).sort(function(a,b){return a.day<b.day?1:-1;});
-    h+='<div class="ad-card an-odd"><h4>'+T('odd')+'</h4>'+(odd.length?odd.map(function(p){
+    h+='<div class="ad-card an-odd"><h4>'+T('odd')+'</h4>'+(odd.length?rocAnRuns(odd).map(function(p){
       const pc=isFinite(p.dev)?(p.dev>0?'+':'−')+Math.abs(Math.round(p.dev*100))+' %':'';
-      let x='<div class="an-d'+(p.excl?' ex':'')+'"><div><b>'+T('odd_x',{d:rocHcEsc(rocAnDayLbl(lang,p.day)),e:kwh(p.kwh),o:deg(p.out),p:pc})+'</b>'+(isFinite(p.exp)?' <span>'+T('expected',{e:kwh(p.exp)})+'</span>':'')+'</div>';
+      let x='<div class="an-d'+(p.excl?' ex':'')+'"><div><b>'+(p.run?T('run_x',{d:rocHcEsc(rocAnSpanLbl(lang,p.days)),n:rocHcEsc(rocStPl(lang,'day',p.days.length)),p:pc}):T('odd_x',{d:rocHcEsc(rocAnDayLbl(lang,p.day)),e:kwh(p.kwh),o:deg(p.out),p:pc}))+'</b>'+(p.run?'':isFinite(p.exp)?' <span>'+T('expected',{e:kwh(p.exp)})+'</span>':'')+'</div>';
       if(p.excl)x+='<div class="st-sub">'+T('left')+(p.note?' · '+rocHcEsc(p.note):'')+'</div>';
       else if(p.note)x+='<div class="st-sub">'+rocHcEsc(p.note)+'</div>';
       else if(A.anNote===p.day)x+='<div class="st-ed"><input type="text" data-an-text maxlength="200" value="'+rocHcEsc(A.anText||'')+'" placeholder="'+T('note_ph')+'"><button data-ad="an-save">'+T('save')+'</button><button data-ad="an-cancel">'+T('cancel')+'</button></div>';
-      else x+='<div class="an-q"><span>'+T('what')+'</span><button class="st-chg" data-ad="an-note" data-v="'+rocHcEsc(p.day)+'">'+T('add_note')+'</button><button class="st-chg" data-ad="an-excl" data-v="'+rocHcEsc(p.day)+'">'+T('leave')+'</button></div>';
+      else x+='<div class="an-q"><span>'+T(p.run?'run_q':'what')+'</span><button class="st-chg" data-ad="an-note" data-v="'+rocHcEsc(p.day)+'">'+T('add_note')+'</button><button class="st-chg" data-ad="an-excl" data-v="'+rocHcEsc(p.day)+'">'+T('leave')+'</button></div>';
       return x+'</div>';
     }).join(''):'<div class="st-sub">'+T('odd_none')+'</div>')+'</div>';
   }
@@ -4438,7 +4512,8 @@ function rocAnWrite(card,type,d){
   else if(type==='exclude')d={day:d.day};else return;
   if(!C.journal||!hass.states[C.journal]){A.an={err:rocStT(A.lang,'no_journal',{e:C.journal||'calendar'}),at:Date.now()};A.sig='';rocAdUpdate(card);return;}
   A.anNote='';A.anText='';A.an={loading:true,at:Date.now()};A.sig='';rocAdUpdate(card);
-  Promise.resolve(hass.callService('calendar','create_event',Object.assign({entity_id:C.journal},rocStEvent(type,d,rocStSummary(A.lang,C,Object.assign({type:type},d))))))
+  Promise.all(String(d.day).split(',').map(function(day){const e=Object.assign({},d,{day:day}); // 8.3.0: a period is several days
+    return Promise.resolve(hass.callService('calendar','create_event',Object.assign({entity_id:C.journal},rocStEvent(type,e,rocStSummary(A.lang,C,Object.assign({type:type},e))))));}))
     .then(function(){setTimeout(function(){if(card._ad===A)rocAnLoad(card);},800);},function(e){if(card._ad!==A)return;A.an={err:String((e&&e.message)||e),at:Date.now()};A.sig='';rocAdUpdate(card);});
 }
 function rocAnSubmit(card){const A=card._ad;if(!A||!A.anNote)return;const i=A.el.querySelector('[data-an-text]');rocAnWrite(card,'note',{day:A.anNote,text:i?i.value:A.anText});}
@@ -4560,7 +4635,7 @@ function rocExWindow(hass,C,a,b){
   const rooms=rocStRoomsNow(hass,C);
   return rocStHist(hass,C,rooms,a,b).then(function(H){
     const sr=rocStSeries(C,rooms,H||{},b);
-    return rocStWindow({cfg:C,rooms:sr.rooms,blocked:sr.blocked,outdoor:sr.outdoor},a,b);
+    return rocStWindow({cfg:C,rooms:sr.rooms,blocked:sr.blocked,outdoor:sr.outdoor,outages:sr.outages},a,b);
   });
 }
 // admins: an experiment whose time is up (or that a change cut short) gets its "after" → Promise [entries written]
@@ -4660,6 +4735,178 @@ const ROC_EX_CSS='.ex-c{grid-column:1/-1}.ex-h{display:flex;flex-wrap:wrap;gap:4
   +'.ex-t{width:100%;border-collapse:collapse;font-size:12px;font-variant-numeric:tabular-nums;margin:6px 0}.ex-t th{text-align:left;font-weight:500;color:var(--secondary-text-color,#9aa3ad);padding:3px 6px 3px 0}.ex-t td{padding:3px 6px 3px 0;border-top:1px solid rgba(255,255,255,.06)}.ex-t tr.on td{color:#8fd9a6}'
   +'.ex-f{display:grid;grid-template-columns:2fr 1.4fr .6fr;gap:8px;margin:6px 0}.ex-f label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--secondary-text-color,#9aa3ad)}'
   +'.ex-f input,.ex-f select{font:inherit;font-size:13px;color:inherit;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.16);border-radius:8px;padding:6px 8px}@media(max-width:560px){.ex-f{grid-template-columns:1fr}}';
+// ---- The heater guard (8.3.0) --------------------------------------------------------------------
+// Does the heater really heat when Versatile Thermostat calls it? VTherm's central boiler sensor is
+// only its REQUEST. On 2026-12-23 Home Assistant restarted while the heater's relay was unavailable:
+// the one "turn on" was lost, VTherm said "on" for hours and the flat got cold without a word.
+// Four faults, found from the states alone (and, for the third, the phases' last hour):
+//   relay — called, but the relay VTherm switches is off;     gone  — called, the relay does not answer;
+//   power — called, the relay is on (or unknown), no phase draws anything (heating.log.boiler_phases);
+//   stuck — not called, but the relay is on.
+// The relay is read from VTherm itself (central_boiler_manager.service_activate), nothing to set up.
+// Shown on the overview, on the floor plan, in the house panel and on the heating button's badge;
+// heating.heater_alert: false hides it there (the settings check still lists it).
+// The same comparison over the past finds the OUTAGES the strategy leaves out of its verdict.
+const ROC_HG_MIN={relay:3,gone:3,stuck:5};
+const ROC_HG_JOIN=5*60000,ROC_HG_RECOVER=6*3600000;
+const ROC_HG_STR={
+  en:{t_relay:'The heater is not heating',t_gone:'The heater is not heating',t_power:'The heater draws no current',t_stuck:'The heater runs although no room calls it',
+    x_relay:'Called since {t}, but its relay is off.',x_gone:'Called since {t}, but its relay does not answer.',x_power:'Called since {t}, but it draws no current. Check its breaker.',x_stuck:'Its relay has been on since {t}.',
+    room:'{r} {c} °C, target {g} °C.',on:'Turn the heater on',off:'Turn the heater off',busy:'Sent…',open:'Open heating',
+    b_fault:'not heating',waits:'Waiting for heat',b_idle:'on, drawing nothing now',s_out:'Left out of the verdict — the heater was called but did not heat: {l}.'},
+  cs:{t_relay:'Kotel netopí',t_gone:'Kotel netopí',t_power:'Kotel nebere proud',t_stuck:'Kotel běží, i když ho nikdo nevolá',
+    x_relay:'Od {t} ho termostat volá, ale relé je vypnuté.',x_gone:'Od {t} ho termostat volá, ale relé neodpovídá.',x_power:'Od {t} ho termostat volá, ale nebere proud. Zkontroluj jistič.',x_stuck:'Relé je zapnuté od {t}.',
+    room:'{r} {c} °C, cíl {g} °C.',on:'Zapnout kotel',off:'Vypnout kotel',busy:'Odesláno…',open:'Otevřít topení',
+    b_fault:'netopí',waits:'Čeká na teplo',b_idle:'zapnutý, teď nebere proud',s_out:'Do verdiktu se nepočítá doba, kdy byl kotel volaný, ale netopil: {l}.'}
+};
+function rocHgT(lang,k,v){const t=ROC_HG_STR[lang]||ROC_HG_STR.en;let s=t[k]!=null?t[k]:(ROC_HG_STR.en[k]!=null?ROC_HG_STR.en[k]:k);if(v)for(const x in v)s=s.split('{'+x+'}').join(v[x]);return s;}
+// what VTherm calls to switch the heater: {domain, service, entity, data} for a switch it turns on / off, else null
+function rocHgCall(bs,on){
+  const m=bs&&bs.attributes&&bs.attributes.central_boiler_manager,s=m&&typeof m==='object'?m[on?'service_activate':'service_deactivate']:null;
+  if(!s||typeof s!=='object'||!/^(switch|input_boolean)\.[a-z0-9_]+$/.test(String(s.entity_id||'')))return null;
+  const d=String(s.service_domain||''),n=String(s.service_name||'');
+  return n===(on?'turn_on':'turn_off')&&/^(switch|input_boolean|homeassistant)$/.test(d)?{domain:d,service:n,entity:String(s.entity_id),data:s.data&&typeof s.data==='object'?s.data:{}}:null;
+}
+function rocHgRelay(bs){const c=rocHgCall(bs,true);return c?c.entity:'';}
+// the largest current of the heater's phases now; NaN when a phase is missing or unavailable
+function rocHgAmps(hass,ids){
+  let mx=NaN;for(const id of ids||[]){const v=rocHcNum(hass.states[id]&&hass.states[id].state);if(!isFinite(v))return NaN;mx=isFinite(mx)?Math.max(mx,Math.abs(v)):Math.abs(v);}
+  return mx;
+}
+// The fault now, or null (pure). bz: rocAdBoilerLoad's result — how long the phases have been idle.
+function rocHgState(hass,cAll,house,bz,now){
+  now=now||Date.now();
+  const S=(hass&&hass.states)||{},bs=house&&house.boiler&&S[house.boiler];if(!bs)return null;
+  const id=rocHgRelay(bs),rs=id&&S[id],L=rocAdLog(cAll),A=rocHgAmps({states:S},L.boilerPhases);
+  const at=function(st){const t=Date.parse((st&&(st.last_changed||st.last_updated))||'');return isFinite(t)?t:NaN;};
+  const f=function(kind,since){return{kind:kind,since:since,relay:id,call:kind==='relay'?rocHgCall(bs,true):(kind==='stuck'?rocHgCall(bs,false):null)};};
+  if(bs.state==='on'){
+    if(rs&&rs.state!=='on'){
+      const t=Math.max(at(bs),at(rs)),k=rs.state==='off'?'relay':'gone';
+      return now-t>=ROC_HG_MIN[k]*60000&&!(A>=ROC_AD_IDLE_A)?f(k,t):null; // a heater that draws current heats, whatever the relay says
+    }
+    const p=rocHgPower(bs,A,bz,now);
+    return p?f('power',p.since):null;
+  }
+  if(bs.state==='off'&&rs&&rs.state==='on'){
+    const t=Math.max(at(bs),at(rs));
+    return now-t>=ROC_HG_MIN.stuck*60000&&!(A<ROC_AD_IDLE_A)?f('stuck',t):null;
+  }
+  return null;
+}
+// Called for ROC_AD_IDLE_MIN and no phase at ROC_AD_IDLE_A or more for as long — from the phases' history:
+// a meter's noise of a few hundredths of an ampere keeps changing the state, so its last_changed says
+// nothing. An electric heater idles on its own thermostat for a while — hence the long window.
+function rocHgPower(bs,amps,bz,now){
+  if(!bs||bs.state!=='on'||!(amps<ROC_AD_IDLE_A)||!bz||!isFinite(bz.idle)||now-bz.at>=ROC_AD_BZ_TTL*2)return null;
+  const t=Date.parse(bs.last_changed||bs.last_updated||''),m=isFinite(t)?(now-t)/60000:NaN;
+  return bz.idle>=ROC_AD_IDLE_MIN&&m>=ROC_AD_IDLE_MIN?{called:m,since:Math.max(t,now-(bz.full?m:bz.idle)*60000)}:null;
+}
+// title and sentence of a fault; the coldest room (against its target) says how much it matters
+function rocHgText(hass,lang,f,rooms){
+  const d=new Date(f.since),today=new Date().toDateString()===d.toDateString();
+  const tm=d.toLocaleTimeString(lang,rocTO({hour:'2-digit',minute:'2-digit'})),t=today?tm:d.toLocaleDateString(lang,{day:'numeric',month:'numeric'})+' '+tm;
+  let w=null;
+  if(f.kind!=='stuck')(rooms||[]).forEach(function(r){const m=rocHcModel(hass.states[r.entity]),g=m.target-m.cur;if(m.on&&isFinite(g)&&g>0&&(!w||g>w.g))w={g:g,r:r,m:m};});
+  return{title:rocHgT(lang,'t_'+f.kind),text:rocHgT(lang,'x_'+f.kind,{t:t})+(w?' '+rocHgT(lang,'room',{r:rocHpName(hass,w.r),c:rocHcFmt(lang,w.m.cur),g:rocHcFmt(lang,w.m.target)}):'')};
+}
+// the house entities, remembered: finding VTherm's walks the whole registry, and the pages ask on every update
+function rocHgHouse(card){
+  const h=card._hass,c=card._hgH;
+  if(c&&c.e===h.entities&&c.c===card._config&&(!c.h.boiler||h.states[c.h.boiler])&&c.h.relay===rocHgRelay(c.h.boiler&&h.states[c.h.boiler]))return c.h;
+  const n=rocHpHouse(h,card._config);card._hgH={e:h.entities,c:card._config,h:n};return n;
+}
+// the card's fault now, as the pages show it (null: none, or heating.heater_alert: false)
+function rocHgNow(card,house){
+  const H=card._config&&card._config.heating;if(H&&H.heater_alert===false)return null;
+  return rocHgState(card._hass,card._config,house||rocHgHouse(card),card._adBz);
+}
+// one word for the heater: what it does, not only what VTherm asks of it
+function rocHgWord(lang,bs,f,amps){
+  if(f&&f.kind!=='stuck')return{t:rocHgT(lang,'b_fault'),c:'bad'};
+  if(bs.state==='on')return amps<ROC_AD_IDLE_A?{t:rocHgT(lang,'b_idle'),c:''}:{t:rocHpT(lang,'b_on'),c:'hot'};
+  return f?{t:rocHpT(lang,'b_on'),c:'bad'}:{t:rocHpT(lang,'b_off'),c:''};
+}
+const ROC_HG_CSS='.roc-hg{display:flex;align-items:center;gap:12px 16px;flex-wrap:wrap;box-sizing:border-box;border-radius:14px;padding:12px 14px 12px 18px;background:#4a1719;color:#fff;font:15px/1.4 var(--paper-font-body1_-_font-family,system-ui,sans-serif);--mdc-icon-size:30px;}'
+  +'.roc-hg[hidden]{display:none;}.roc-hg.stuck{background:#4a3410;}.roc-hg>ha-icon{flex:none;color:#ffb4b4;}.roc-hg.stuck>ha-icon{color:#ffd08a;}.roc-hg .hg-t{flex:1 1 220px;min-width:0;}.roc-hg .hg-t b{display:block;font-size:18px;font-weight:600;}.roc-hg .hg-t span{color:#ffd9d9;}.roc-hg.stuck .hg-t span{color:#ffe7c2;}'
+  +'.roc-hg .hg-b{display:flex;gap:8px;flex-wrap:wrap;}.roc-hg button{min-height:46px;border:0;border-radius:12px;padding:0 18px;font:inherit;font-weight:600;cursor:pointer;background:rgba(255,255,255,.14);color:#fff;-webkit-tap-highlight-color:transparent;}.roc-hg button.go{background:#ffd9d9;color:#3a0d0f;}.roc-hg.stuck button.go{background:#ffe0ad;color:#33230a;}.roc-hg button:disabled{opacity:.6;cursor:default;}.roc-hg button:focus-visible{outline:2px solid #fff;outline-offset:2px;}'
+  +'.roc-ov>.roc-hg{grid-area:al;}';
+function rocHgHtml(lang,f,x,open,busy){
+  const E=rocHcEsc;
+  return'<ha-icon icon="'+(f.kind==='stuck'?'mdi:alert-outline':'mdi:fire-off')+'"></ha-icon><div class="hg-t"><b>'+E(x.title)+'</b><span>'+E(x.text)+'</span></div>'
+    +'<div class="hg-b">'+(f.call?'<button type="button" class="go" data-hg="call"'+(busy?' disabled':'')+'>'+E(rocHgT(lang,busy?'busy':(f.kind==='stuck'?'off':'on')))+'</button>':'')
+    +(open?'<button type="button" data-hg="open">'+E(rocHgT(lang,'open'))+'</button>':'')+'</div>';
+}
+function rocHgClick(card,e){
+  const b=e.target&&e.target.closest&&e.target.closest('[data-hg]');if(!b||b.disabled)return;
+  if(e.stopPropagation)e.stopPropagation();
+  if(b.getAttribute('data-hg')==='open'){rocHpOpen(card);return;}
+  const f=rocHgNow(card);if(!f||!f.call)return;
+  card._hgBusy=Date.now();
+  Promise.resolve(card._hass.callService(f.call.domain,f.call.service,Object.assign({},f.call.data,{entity_id:f.call.entity}))).catch(function(){card._hgBusy=0;});
+  rocHgPaint(card);if(card._hp)rocHpUpdate(card);
+}
+function rocHgBusy(card){return!!card._hgBusy&&Date.now()-card._hgBusy<20000;}
+// The overview's alert: a row of its own above everything, there only while there is a fault.
+function rocHgPaint(card){
+  const sr=card.shadowRoot,root=sr&&sr.querySelector('[data-ov-root]');if(!root||!card._hass)return;
+  const f=rocHgNow(card);let el=root.querySelector('[data-hg-ov]');
+  if(!f){if(el){el.remove();if(card._hgGrid){root.style.gridTemplateAreas=card._hgGrid.a;root.style.gridTemplateRows=card._hgGrid.r;}}card._hgGrid=null;return;}
+  if(!el){
+    const a=root.style.gridTemplateAreas,n=(/"([^"]*)"|'([^']*)'/.exec(a)||['','gr'])[1]||'gr';
+    card._hgGrid={a:a,r:root.style.gridTemplateRows};
+    root.style.gridTemplateAreas='"'+n.trim().split(/\s+/).map(function(){return'al';}).join(' ')+'" '+a;
+    root.style.gridTemplateRows='auto '+card._hgGrid.r;
+    el=document.createElement('div');el.setAttribute('data-hg-ov','');el.setAttribute('role','alert');
+    el.addEventListener('click',function(e){rocHgClick(card,e);});
+    root.insertBefore(el,root.firstChild);
+  }
+  const lang=rocHcLang(card._hass);el.className='roc-hg '+f.kind;
+  rocHtml(el,rocHgHtml(lang,f,rocHgText(card._hass,lang,f,rocHpRooms(card._config,rocFpCfgAny(card._config,-1))),true,rocHgBusy(card)));
+}
+// While the overview or the plan shows and there is a heater, look every minute: a fault is a state
+// that LASTS, so no state change announces it. Reads the phases' history only when they are idle now.
+function rocHgWatch(card){
+  const hass=card._hass,cAll=card._config,house=hass&&rocHgHouse(card),bs=house&&house.boiler&&hass.states[house.boiler];
+  const on=!!bs&&card.isConnected&&(card._ovActive||card._fpActive)&&!(cAll.heating&&cAll.heating.heater_alert===false);
+  if(!on){if(card._hgT){clearTimeout(card._hgT);card._hgT=null;}return;}
+  if(bs.state==='on'&&rocHgAmps(hass,rocAdLog(cAll).boilerPhases)<ROC_AD_IDLE_A)rocAdBoilerLoad(card);
+  if(card._hgT)return;
+  card._hgT=setTimeout(function(){card._hgT=null;
+    if(!card.isConnected)return;
+    if(card._ovActive)rocOvLensUpdate(card);else if(card._fpActive)rocFpDockUpdate(card);},60000);
+}
+// ---- the past: when was the heater called but did not heat (pure) ----
+// boiler, relay: [[ms, state]]; idle: [[from, to]] spans in which no phase drew anything. → [[from, to]]
+function rocHgOutages(boiler,relay,idle,from,to){
+  const cut=[from,to],raw=[];
+  (boiler||[]).concat(relay||[]).forEach(function(p){if(p[0]>from&&p[0]<to)cut.push(p[0]);});
+  (idle||[]).forEach(function(p){p.forEach(function(t){if(t>from&&t<to)cut.push(t);});});
+  cut.sort(function(a,b){return a-b;});
+  const inI=function(t){return(idle||[]).some(function(p){return t>=p[0]&&t<p[1];});};
+  const span=function(test,min){
+    const o=[];for(let i=0;i<cut.length-1;i++){if(cut[i+1]<=cut[i]||!test(cut[i]))continue;const l=o[o.length-1];if(l&&cut[i]-l[1]<=ROC_HG_JOIN)l[1]=cut[i+1];else o.push([cut[i],cut[i+1]]);}
+    return o.filter(function(p){return p[1]-p[0]>=min*60000;});
+  };
+  const called=function(t){return rocStAt(boiler||[],t)==='on';};
+  if((relay||[]).length)span(function(t){const r=rocStAt(relay,t);return called(t)&&r!==undefined&&r!=='on';},5).forEach(function(p){raw.push(p);});
+  span(function(t){return called(t)&&inI(t);},ROC_AD_IDLE_MIN).forEach(function(p){raw.push(p);});
+  raw.sort(function(a,b){return a[0]-b[0];});
+  const out=[];raw.forEach(function(p){const l=out[out.length-1];if(l&&p[0]<=l[1]+ROC_HG_JOIN)l[1]=Math.max(l[1],p[1]);else out.push(p.slice());});
+  return out;
+}
+// five-minute statistics of the phases (their maximum) → the spans in which every phase was idle (pure)
+function rocHgIdleSpans(stats,ids){
+  const by={};
+  for(const id of ids||[]){const R=stats&&stats[id];if(!Array.isArray(R)||!R.length)return[];R.forEach(function(r){const t=rocAnMs(r.start),v=rocHcNum(r.max);if(!isFinite(t)||!isFinite(v))return;const b=by[t]||(by[t]={n:0,m:0});b.n++;b.m=Math.max(b.m,Math.abs(v));});}
+  const out=[],n=(ids||[]).length;if(!n)return out;
+  Object.keys(by).map(Number).sort(function(a,b){return a-b;}).forEach(function(t){if(by[t].n<n||by[t].m>=ROC_AD_IDLE_A)return;const l=out[out.length-1];if(l&&t-l[1]<1000)l[1]=t+300000;else out.push([t,t+300000]);});
+  return out;
+}
+function rocHgSpanText(lang,l){
+  const d=function(t){return new Date(t).toLocaleDateString(lang,{day:'numeric',month:'numeric'});},h=function(t){return new Date(t).toLocaleTimeString(lang,rocTO({hour:'2-digit',minute:'2-digit'}));};
+  return l.map(function(p){return d(p[0])+' '+h(p[0])+'–'+h(p[1])+' ('+rocHcDur(lang,Math.round((p[1]-p[0])/60000))+')';}).join(', ');
+}
 // ----- Value formatting (v6.16.0) ---------------------------------------------
 // One formatter for every place that prints an entity value: labels, nav
 // thumbnail chips and cockpit tiles. Before v6.16.0 each did its own
@@ -7547,7 +7794,7 @@ class RoomOverlayCard extends HTMLElement{
       _navOld=this._navStash.el;_navScroll=this._navStash.scroll||[0,0];this._navRestore=this._navStash;this._navStash=null;
     }
     this._navKey=_navKey;
-    this.shadowRoot.innerHTML='<style>:host{display:block;--roc-active-c:var(--roc-active,#ffb35c);--roc-cold-c:var(--roc-cold,#6cb8ff);--roc-alert-c:var(--roc-alert,#ff7a6e);--roc-surface-c:var(--roc-surface,rgba(20,22,26,.85));--roc-border-c:var(--roc-border,rgba(255,255,255,.08));--roc-text-c:var(--roc-text,#f2f3f5);--roc-text-2-c:var(--roc-text-2,#9aa3ad);--roc-chip-bg-c:var(--roc-chip-bg,rgba(10,12,15,.55));}@keyframes roc-pulse{0%,100%{opacity:1}50%{opacity:.25}}@keyframes roc-glow{0%,100%{opacity:1;filter:drop-shadow(0 0 0px var(--roc-ac,transparent))}50%{opacity:.7;filter:drop-shadow(0 0 8px var(--roc-ac,rgba(255,0,0,.6)))}}@keyframes roc-blink{0%,49.9%{opacity:1}50%,100%{opacity:0}}@keyframes roc-gw-flicker{0%,100%{opacity:1}8%{opacity:.72}14%{opacity:.96}22%{opacity:.62}30%{opacity:1}44%{opacity:.8}52%{opacity:.98}66%{opacity:.7}78%{opacity:.93}90%{opacity:.78}}@keyframes roc-gw-pulse{0%,100%{opacity:1}50%{opacity:.62}}@keyframes roc-tf-spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}@keyframes roc-tf-spin-x{from{transform:rotateX(0deg)}to{transform:rotateX(360deg)}}@keyframes roc-tf-spin-y{from{transform:rotateY(0deg)}to{transform:rotateY(360deg)}}.glow{pointer-events:none;will-change:opacity;}.glow-fx{pointer-events:none;}.glow-edit{pointer-events:auto;box-sizing:border-box;overflow:visible;-webkit-tap-highlight-color:transparent;}.glow-tag{position:absolute;top:-10px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,0.75);color:#ffd67a;font:600 10px/1.5 monospace;padding:1px 6px;border-radius:6px;white-space:nowrap;pointer-events:none;}@keyframes roc-vac-drive{0%,100%{transform:translateX(0) rotate(0deg)}25%{transform:translateX(-9%) rotate(-7deg)}75%{transform:translateX(9%) rotate(7deg)}}@keyframes roc-vac-ripple{0%{transform:scale(.55);opacity:.9}100%{transform:scale(1.5);opacity:0}}@keyframes roc-vac-duo{0%,40%{background:#f5a623;box-shadow:0 3px 8px rgba(0,0,0,.4),0 0 10px rgba(245,166,35,.6)}50%,90%{background:#03a9f4;box-shadow:0 3px 8px rgba(0,0,0,.4),0 0 10px rgba(3,169,244,.6)}100%{background:#f5a623;box-shadow:0 3px 8px rgba(0,0,0,.4),0 0 10px rgba(245,166,35,.6)}}@keyframes roc-vac-mop{0%,100%{transform:translateX(0)}30%{transform:translateX(-11%)}70%{transform:translateX(11%)}}@keyframes roc-vac-duo-icon{0%,100%{transform:translateX(0) rotate(0deg)}10%{transform:translateX(-9%) rotate(-7deg)}30%{transform:translateX(9%) rotate(7deg)}40%,50%{transform:translateX(0) rotate(0deg)}65%{transform:translateX(-11%) rotate(0deg)}85%{transform:translateX(11%) rotate(0deg)}}@keyframes roc-border-pulse{0%,100%{box-shadow:inset 0 0 0 2px var(--roc-ac,rgba(255,0,0,.8)),inset 0 0 8px var(--roc-ac,rgba(255,0,0,.3))}50%{box-shadow:inset 0 0 0 2px transparent,inset 0 0 0 transparent}}@keyframes roc-border-blink{0%,49.9%{box-shadow:inset 0 0 0 2px var(--roc-ac,rgba(255,0,0,.8))}50%,100%{box-shadow:none}}@keyframes roc-rain{from{background-position:0 0,0 0}to{background-position:-60px 240px,-30px 120px}}@keyframes roc-snow{0%{background-position:0 0,40px 60px,20px 30px}100%{background-position:90px 280px,-50px 340px,110px 240px}}@keyframes roc-snow-heavy{0%{background-position:0 0,30px 40px,15px 20px}100%{background-position:70px 220px,-40px 250px,70px 160px}}@keyframes roc-fog{0%{background-position:0 0,0 0}100%{background-position:340px 0,-260px 0}}@keyframes roc-flash{0%,91.5%,94.2%,100%{opacity:0}92%,92.6%{opacity:.85}93.4%{opacity:.35}}.wx{transition:opacity 1.5s ease;}.wx-rain{background-image:repeating-linear-gradient(var(--roc-rain-angle,105deg),rgba(255,255,255,0.16) 0px,rgba(255,255,255,0.16) 1px,transparent 1px,transparent 26px),repeating-linear-gradient(calc(var(--roc-rain-angle,105deg) - 5deg),rgba(255,255,255,0.10) 0px,rgba(255,255,255,0.10) 1px,transparent 1px,transparent 17px);background-size:60px 240px,30px 120px;animation:roc-rain 0.55s linear infinite;}.wx-rain.wx-heavy{background-size:42px 200px,22px 100px;animation-duration:0.32s;}.wx-snow{background-image:radial-gradient(circle at 50% 50%,rgba(255,255,255,0.95) 0 2.2px,rgba(255,255,255,0.35) 3px,transparent 4.2px),radial-gradient(circle at 50% 50%,rgba(255,255,255,0.85) 0 1.7px,rgba(255,255,255,0.3) 2.4px,transparent 3.4px),radial-gradient(circle at 50% 50%,rgba(255,255,255,0.65) 0 1.2px,transparent 2.4px);background-size:90px 140px,90px 140px,90px 105px;animation:roc-snow 9s linear infinite;}.wx-snow.wx-heavy{background-image:radial-gradient(circle at 50% 50%,rgba(255,255,255,0.95) 0 2.6px,rgba(255,255,255,0.4) 3.6px,transparent 5px),radial-gradient(circle at 50% 50%,rgba(255,255,255,0.85) 0 2px,rgba(255,255,255,0.32) 2.8px,transparent 4px),radial-gradient(circle at 50% 50%,rgba(255,255,255,0.65) 0 1.4px,transparent 2.8px);background-size:70px 110px,70px 105px,55px 70px;animation:roc-snow-heavy 5.5s linear infinite;}.wx-fog{background-image:radial-gradient(ellipse 60% 40% at 30% 55%,rgba(255,255,255,0.22) 0%,transparent 70%),radial-gradient(ellipse 70% 45% at 75% 40%,rgba(255,255,255,0.16) 0%,transparent 70%);background-size:340px 100%,420px 100%;background-repeat:repeat-x;animation:roc-fog 60s linear infinite;}.wx-lightning::after{content:"";position:absolute;inset:0;background:rgba(255,255,255,0.95);opacity:0;animation:roc-flash 7s linear infinite;pointer-events:none;}@keyframes roc-holdfill{to{stroke-dashoffset:0;}}@keyframes roc-holdpop{0%{transform:rotate(-90deg) scale(1);}45%{transform:rotate(-90deg) scale(1.18);}100%{transform:rotate(-90deg) scale(1);}}[data-roc-na="1"]{filter:grayscale(1) brightness(.55);}.roc-hold{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px 0 0 -23px;z-index:300;pointer-events:none;filter:drop-shadow(0 1px 3px rgba(0,0,0,0.55));}.roc-hold svg{width:100%;height:100%;transform:rotate(-90deg);}.roc-hold circle{fill:none;stroke-width:3;}.roc-hold-trk{stroke:rgba(255,255,255,0.22);}.roc-hold-bar{stroke:var(--roc-hold-color,var(--primary-color,#03a9f4));stroke-linecap:round;stroke-dasharray:100.53;stroke-dashoffset:100.53;animation:roc-holdfill var(--roc-hold-dur,500ms) linear forwards;}.roc-hold.done svg{animation:roc-holdpop 0.3s ease;}.roc-hold.done .roc-hold-bar{stroke-dashoffset:0;stroke:var(--roc-hold-done-color,#37d67a);}.roc-gd{position:absolute;background:var(--primary-color,#03a9f4);z-index:998;display:none;pointer-events:none;}.roc-gd-h{left:0;right:0;height:1px;}.roc-gd-v{top:0;bottom:0;width:1px;}.zone,.badge,.ico,.lbl,.gauge,.elcont{transition:opacity .25s ease,visibility .25s ease,transform .25s ease;}ha-card{overflow:hidden;padding:0!important;background:transparent;border-radius:'+br+';display:block;transition:none;}.roc-reg{box-sizing:border-box;}.roc-regtag{position:absolute;top:2px;left:2px;z-index:400;background:rgba(190,45,45,0.85);color:#fff;font:bold 10px monospace;padding:1px 5px;border-radius:4px;pointer-events:none;}.roc-ccdock{display:flex;gap:8px;width:100%;height:100%;padding:6px;box-sizing:border-box;}.roc-ccdock.ccd-h{flex-direction:column;}.wrap{position:relative;width:100%;height:100%;overflow:hidden;}.content{position:absolute;inset:0;overflow:hidden;}.layer{position:absolute;inset:0;background-size:cover;background-position:center;pointer-events:none;}.roc-settle .layer,.roc-settle .glow{transition:none!important;}.zone{position:absolute;outline:none;}.zone:focus-visible,.ico:focus-visible,.lbl:focus-visible,.gauge:focus-visible{outline:2px solid var(--primary-color,#03a9f4);outline-offset:2px;}.zlabel{position:absolute;top:2px;left:4px;font-size:10px;color:red;font-weight:bold;pointer-events:none;text-shadow:0 0 3px white;white-space:nowrap;}.badge{position:absolute;z-index:100;display:flex;align-items:center;gap:8px;background:rgba(0,0,0,0.6);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);border:1px solid rgba(255,255,255,0.2);border-radius:12px;padding:4px 10px;white-space:nowrap;user-select:none;}.blabel{font-size:12px;color:white;font-weight:500;}.elcont{position:absolute;pointer-events:auto;}.elcont>*:not(.roc-rh){width:100%!important;height:100%!important;display:block;}.vw{display:flex;align-items:center;justify-content:center;border-radius:50%;user-select:none;transition:transform .15s ease;transform:translateZ(0);}.vw:active{transform:scale(.92) translateZ(0);}.vw-bg{position:absolute;inset:0;border-radius:50%;background:rgba(255,255,255,.16);box-shadow:0 3px 8px rgba(0,0,0,.4);transition:background .6s ease,box-shadow .6s ease;}.vw-bg::before{content:"";position:absolute;inset:3px;border-radius:50%;background:rgba(25,25,28,.62);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);border:1px solid rgba(255,255,255,.16);box-shadow:inset 0 1px 1px rgba(255,255,255,.14),inset 0 -2px 4px rgba(0,0,0,.25);transform:translateZ(0);}.vw-rest .vw-bg{background:rgba(255,255,255,.16);}.vw-rest .vw-icon{opacity:.7;}.vw-dry .vw-bg{background:#f5a623;box-shadow:0 3px 8px rgba(0,0,0,.4),0 0 10px rgba(245,166,35,.55);}.vw-dry .vw-icon{animation:roc-vac-drive 1.1s ease-in-out infinite;}.vw-wet .vw-bg{background:#03a9f4;box-shadow:0 3px 8px rgba(0,0,0,.4),0 0 10px rgba(3,169,244,.55);}.vw-wet .vw-bg::after{content:"";position:absolute;inset:0;border-radius:50%;border:2px solid rgba(3,169,244,.65);animation:roc-vac-ripple 1.6s ease-out infinite;}.vw-wet .vw-icon{animation:roc-vac-mop 1.8s ease-in-out infinite;}.vw-both .vw-bg{animation:roc-vac-duo 2.4s ease-in-out infinite;}.vw-both .vw-icon{animation:roc-vac-duo-icon 2.4s ease-in-out infinite;}.vw-active .vw-bg{background:rgba(3,169,244,.55);--roc-ac:rgba(3,169,244,.55);animation:roc-glow 2.2s ease-in-out infinite;box-shadow:0 3px 8px rgba(0,0,0,.4),0 0 10px rgba(3,169,244,.4);}.vw-error .vw-bg{background:#e74c3c;box-shadow:0 3px 8px rgba(0,0,0,.4),0 0 12px rgba(231,76,60,.65);}.vw-error .vw-icon{animation:roc-blink 1s step-end infinite;}.vw-count{position:absolute;top:-4px;right:-4px;min-width:16px;height:16px;padding:0 3px;border-radius:8px;background:#e74c3c;color:#fff;font:bold 10px/16px sans-serif;text-align:center;z-index:3;pointer-events:none;box-shadow:0 0 0 2px rgba(0,0,0,.6);}.ico.ico-ring{display:none;position:absolute;inset:-3px;border-radius:50%;z-index:3;pointer-events:none;background:conic-gradient(var(--roc-active-c) 0 var(--p,0%),rgba(255,255,255,.14) var(--p,0%) 100%);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 3px));mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 3px));}.ico-badge{position:absolute;top:-4px;right:-4px;z-index:4;min-width:18px;height:18px;padding:0 5px;box-sizing:border-box;border-radius:9px;background:var(--roc-active-c);color:#1a1206;font-size:11px;font-weight:700;line-height:18px;text-align:center;pointer-events:none;}.ico-badge:empty{display:none;}.roc-lcp-cell{min-width:0;container-type:inline-size;}.roc-lcp{position:relative;box-sizing:border-box;width:100%;border-radius:999px;border:2px solid var(--roc-border-c);background:var(--lcp-bg,#16191d);overflow:hidden;display:flex;align-items:center;gap:8px;padding:0 12px 0 3px;color:var(--roc-text-c);font-size:13px;line-height:1;cursor:pointer;touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;transition:border-color .6s ease-in-out;}.roc-lcp.unavailable{opacity:.5;}.roc-lcp-fill{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--lcp-col,rgba(255,179,92,.55));transition:width .3s ease,background-color .4s ease;pointer-events:none;}.roc-lcp.dragging .roc-lcp-fill{transition:none;}.roc-lcp-ic{position:relative;flex:none;width:calc(min(var(--lcp-h,30px) - 8px,34px));height:calc(min(var(--lcp-h,30px) - 8px,34px));border-radius:50%;display:flex;align-items:center;justify-content:center;border:1px solid rgba(255,255,255,.18);color:var(--roc-text-2-c);box-sizing:border-box;--mdc-icon-size:calc(min(var(--lcp-h,30px) - 8px,34px) * .6);}.roc-lcp.on .roc-lcp-ic{background:var(--lcp-solid,#ffb35c);border-color:transparent;color:#1a1206;}.roc-lcp-nm{position:relative;flex:1;min-width:0;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}.roc-lcp-val{position:relative;flex:none;font-variant-numeric:tabular-nums;color:var(--roc-text-2-c);}.roc-lcp.on .roc-lcp-val{color:var(--roc-text-c);font-weight:500;}.roc-lcp:focus-visible{outline:2px solid var(--roc-text-c);outline-offset:2px;}@container (max-width:120px){.roc-lcp-nm{display:none;}.roc-lcp{justify-content:space-between;}}.roc-navchip{background:var(--roc-chip-bg-c);border-radius:4px;padding:1px 5px;}.roc-nav.roc-dim .roc-thumb:not([data-act]){opacity:.8;}.roc-nav.roc-dim .roc-thumb:hover{opacity:1;}.ico-chip{box-shadow:0 3px 8px rgba(0,0,0,.4);}.ico.ico-chip::before{content:"";position:absolute;inset:0;border-radius:50%;background:rgba(255,255,255,.16);}.ico.ico-chip::after{content:"";position:absolute;inset:3px;border-radius:50%;background:rgba(25,25,28,.62);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);border:1px solid rgba(255,255,255,.16);box-shadow:inset 0 1px 1px rgba(255,255,255,.14),inset 0 -2px 4px rgba(0,0,0,.25);}'+CC_CSS+'.roc-panel-backdrop{position:absolute;inset:0;z-index:400;background:rgba(0,0,0,0.45);opacity:0;visibility:hidden;transition:opacity .25s ease,visibility .25s ease;}@media (prefers-reduced-motion:reduce){*:not(.roc-hold):not(.roc-hold *){animation:none!important;}.roc-panel,.roc-panel-backdrop,.content{transition:none!important;}.roc-panel.pl-sheet-right,.roc-panel.pl-sheet-bottom{transform:none!important;}}.roc-panel-backdrop.open{opacity:1;visibility:visible;}.roc-panel{position:absolute;z-index:401;background:var(--card-background-color,#1c1c1c);color:var(--primary-text-color,#fff);box-shadow:0 8px 30px rgba(0,0,0,0.5);display:flex;flex-direction:column;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .25s ease,visibility .25s ease,transform .25s ease;}.roc-panel.open{opacity:1;visibility:visible;pointer-events:auto;}.roc-panel.roc-pm[data-section-panel]{position:fixed;inset:0;width:auto;height:auto;max-height:none;border-radius:0;transform:translateY(14px);padding-bottom:env(safe-area-inset-bottom,0px);}.roc-panel.roc-pm.open[data-section-panel]{transform:none;}.roc-panel-backdrop.roc-pm{position:fixed;}.roc-panel.pl-sheet-right{top:0;right:0;bottom:0;width:min(var(--roc-panel-size,420px),92%);border-radius:12px 0 0 12px;transform:translateX(14px);}.roc-panel.pl-sheet-right.open{transform:translateX(0);}.roc-panel.pl-sheet-bottom{left:0;right:0;bottom:0;max-height:min(var(--roc-panel-size,80%),86%);border-radius:12px 12px 0 0;transform:translateY(14px);}.roc-panel.pl-sheet-bottom.open{transform:translateY(0);}.roc-panel.pl-full{inset:0;border-radius:0;}.roc-panel.pl-dialog{top:50%;left:50%;width:min(var(--roc-panel-size,620px),92%);max-height:80%;border-radius:12px;transform:translate(-50%,-46%);}.roc-panel.pl-dialog.open{transform:translate(-50%,-50%);}.roc-panel-hd{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--divider-color,rgba(255,255,255,0.12));flex:none;}.roc-panel-hd>ha-icon{--mdc-icon-size:22px;color:var(--primary-color,#03a9f4);flex:none;}.roc-panel-hd-txt{flex:1;min-width:0;}.roc-panel-title{font-size:15px;font-weight:600;display:flex;align-items:center;gap:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}.roc-panel-subtitle{font-size:12px;color:var(--secondary-text-color);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}.roc-panel-badge{min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:var(--roc-active-c);color:#1a1206;font-size:11px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;flex:none;}.roc-panel-badge:empty{display:none;}.roc-panel-close{background:none;border:none;color:var(--primary-text-color,#fff);cursor:pointer;padding:4px;flex:none;border-radius:50%;display:flex;-webkit-tap-highlight-color:transparent;}.roc-panel-body{flex:1;overflow-y:auto;padding:14px 16px;display:grid;gap:10px;grid-template-columns:repeat(var(--roc-panel-cols,2),minmax(0,1fr));align-content:start;}@media (max-width:640px){.roc-panel:not(.roc-cols-set) .roc-panel-body{grid-template-columns:1fr;}}.roc-panel-empty,.roc-panel-notice{grid-column:1/-1;font-size:13px;color:var(--secondary-text-color);text-align:center;padding:22px 8px;}.roc-panel-notice{border:1px dashed var(--divider-color,rgba(255,255,255,0.2));border-radius:8px;}.roc-panel-notice a{color:var(--primary-color,#03a9f4);}.roc-tile{position:relative;display:flex;gap:10px;align-items:center;background:var(--secondary-background-color,rgba(255,255,255,0.06));border-radius:10px;padding:10px;cursor:pointer;-webkit-tap-highlight-color:transparent;text-align:left;}.roc-tile.unavailable{opacity:0.55;}.roc-tile:not([data-tappable]){cursor:default;}.roc-tile-icon-wrap{flex:none;width:38px;height:38px;border-radius:50%;background:rgba(127,127,127,0.16);display:flex;align-items:center;justify-content:center;}.roc-tile-icon-wrap ha-icon{--mdc-icon-size:20px;color:var(--roc-icon-color,inherit);}.roc-tile-img{flex-direction:column;align-items:stretch;}.roc-tile-img-stage{position:relative;width:100%;aspect-ratio:4/3;border-radius:8px;overflow:hidden;background:rgba(127,127,127,0.12);flex:none;}.roc-tile-img-base{position:absolute;inset:0;background-size:cover;background-position:center;}.roc-tile-ov{position:absolute;inset:0;background-size:cover;background-position:center;pointer-events:none;}.roc-tile-icon.tia-spin{animation:roc-tf-spin 2.2s linear infinite;}.roc-tile-icon.tia-pulse{animation:roc-pulse 2s ease-in-out infinite;}.roc-tile-icon.tia-blink{animation:roc-blink 1s step-end infinite;}.roc-tile-body{min-width:0;flex:1;}.roc-tile-name{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}.roc-tile-state{font-size:12px;color:var(--secondary-text-color);min-height:14px;}.roc-tile-state.ts-run{color:var(--roc-active-c);font-weight:500;}.roc-tile.is-active{box-shadow:inset 0 0 0 1px var(--roc-active-c);}.roc-tile.is-active .roc-tile-progress-bar{background:var(--roc-active-c);}.roc-tile-state.ts-done{color:#37d67a;}.roc-tile-value{font-size:12px;margin-top:2px;}.roc-tile-value:empty{display:none;}.roc-tile-progress{height:4px;border-radius:2px;background:rgba(127,127,127,0.25);margin-top:6px;overflow:hidden;}.roc-tile-progress-bar{height:100%;background:var(--primary-color,#03a9f4);width:0%;transition:width .5s ease;}.roc-tile-quick{display:flex;flex-direction:column;gap:4px;flex:none;}.roc-tile-img .roc-tile-quick{flex-direction:row;flex-wrap:wrap;justify-content:center;margin-top:2px;}.roc-tile-quick button{background:rgba(127,127,127,0.18);border:none;border-radius:50%;width:26px;height:26px;display:flex;align-items:center;justify-content:center;color:inherit;cursor:pointer;--mdc-icon-size:15px;}.roc-card-tile-host{border-radius:10px;overflow:hidden;grid-column:1/-1;}'+(_ovAny||_fpAny?ROC_OV_CSS:'')+(_fpAny?ROC_FP_CSS+ROC_FPD_CSS:'')+(_ovAny&&rocSigAny(cAll)?ROC_SIG_CSS:'')+'</style>'+(this._rocExtraCss?'<style class="roc-xcss">'+this._rocExtraCss+'</style>':'')+'<ha-card style="'+escA('height:'+_rootH+';')+'"><div class="roc-grid" style="'+escA(''+rocGridCss(_lp,(cAll.layout&&cAll.layout.gap)||'')+'')+'">'+_regPre+'<div class="wrap"'+_wrapAspect+'><div class="content"'+(_ovOn||_fpOn?' style="position:absolute;inset:0;"':'')+'><div class="layer base" style="'+escA(''+(c.base_image?'background-image:url(\''+escUrl(c.base_image)+'\');':'')+'transition:filter '+(c.filter_transition??'2s ease')+';will-change:filter,transform;transform:translateZ(0);')+'"></div>'+_ovHtml+glowHtml+ovHtml+wxHtml+grpHtml+zHtml+bHtml+icoHtml+vwHtml+glowEditHtml+lblHtml+gaugeHtml+_ccPop+(tm?'<div class="tm-info" style="position:absolute;top:6px;left:6px;z-index:200;background:rgba(0,0,0,0.72);color:#fff;border:1px solid rgba(255,255,255,0.3);border-radius:6px;padding:4px 8px;font-size:11px;font-weight:bold;font-family:monospace;line-height:1.35;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);user-select:none;pointer-events:none;">&#128208; '+Math.round(this._vpW())+'&#215;'+Math.round(this._vpH())+'<br><span style="font-weight:normal;opacity:0.85;">profile: '+_rt+'</span></div><button class="tm-flip" style="'+escA('position:absolute;top:6px;right:6px;z-index:200;background:'+(this._testFlipped?'rgba(220,80,0,0.9)':'rgba(0,0,0,0.72)')+';color:#fff;border:1px solid rgba(255,255,255,0.35);border-radius:6px;padding:4px 12px;font-size:11px;font-weight:bold;cursor:pointer;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);user-select:none;letter-spacing:0.04em;')+'">&#8644; '+(this._testFlipped?'FLIPPED':'FLIP')+'</button>'+(c._roc_studio?'':'<button class="tm-prof" style="'+escA('position:absolute;top:6px;right:96px;z-index:200;background:'+(this._profFlipped?'rgba(30,90,160,0.92)':'rgba(0,0,0,0.72)')+';color:#fff;border:1px solid rgba(255,255,255,0.35);border-radius:6px;padding:4px 12px;font-size:11px;font-weight:bold;cursor:pointer;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);user-select:none;letter-spacing:0.04em;')+'">&#8645; '+_rt.toUpperCase()+'</button>')+''+(c._roc_preview||c._roc_studio?'':'<button class="tm-studio" title="Open the full-screen Room Card Studio" style="position:absolute;top:38px;right:96px;z-index:200;background:rgba(40,70,140,0.88);color:#fff;border:1px solid rgba(255,255,255,0.35);border-radius:6px;padding:4px 12px;font-size:11px;font-weight:bold;cursor:pointer;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);user-select:none;letter-spacing:0.04em;">&#9998; Studio</button><button class="tm-save" style="position:absolute;top:38px;right:6px;z-index:200;background:rgba(20,100,20,0.82);color:#fff;border:1px solid rgba(255,255,255,0.35);border-radius:6px;padding:4px 12px;font-size:11px;font-weight:bold;cursor:pointer;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);user-select:none;letter-spacing:0.04em;">&#128190; Save</button>'):'')+'</div>'+secPanelHtml+'</div>'+(tm?'<div class="roc-regtag">image</div>':'')+'</div>'+_regPost+'</div></ha-card>';
+    this.shadowRoot.innerHTML='<style>:host{display:block;--roc-active-c:var(--roc-active,#ffb35c);--roc-cold-c:var(--roc-cold,#6cb8ff);--roc-alert-c:var(--roc-alert,#ff7a6e);--roc-surface-c:var(--roc-surface,rgba(20,22,26,.85));--roc-border-c:var(--roc-border,rgba(255,255,255,.08));--roc-text-c:var(--roc-text,#f2f3f5);--roc-text-2-c:var(--roc-text-2,#9aa3ad);--roc-chip-bg-c:var(--roc-chip-bg,rgba(10,12,15,.55));}@keyframes roc-pulse{0%,100%{opacity:1}50%{opacity:.25}}@keyframes roc-glow{0%,100%{opacity:1;filter:drop-shadow(0 0 0px var(--roc-ac,transparent))}50%{opacity:.7;filter:drop-shadow(0 0 8px var(--roc-ac,rgba(255,0,0,.6)))}}@keyframes roc-blink{0%,49.9%{opacity:1}50%,100%{opacity:0}}@keyframes roc-gw-flicker{0%,100%{opacity:1}8%{opacity:.72}14%{opacity:.96}22%{opacity:.62}30%{opacity:1}44%{opacity:.8}52%{opacity:.98}66%{opacity:.7}78%{opacity:.93}90%{opacity:.78}}@keyframes roc-gw-pulse{0%,100%{opacity:1}50%{opacity:.62}}@keyframes roc-tf-spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}@keyframes roc-tf-spin-x{from{transform:rotateX(0deg)}to{transform:rotateX(360deg)}}@keyframes roc-tf-spin-y{from{transform:rotateY(0deg)}to{transform:rotateY(360deg)}}.glow{pointer-events:none;will-change:opacity;}.glow-fx{pointer-events:none;}.glow-edit{pointer-events:auto;box-sizing:border-box;overflow:visible;-webkit-tap-highlight-color:transparent;}.glow-tag{position:absolute;top:-10px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,0.75);color:#ffd67a;font:600 10px/1.5 monospace;padding:1px 6px;border-radius:6px;white-space:nowrap;pointer-events:none;}@keyframes roc-vac-drive{0%,100%{transform:translateX(0) rotate(0deg)}25%{transform:translateX(-9%) rotate(-7deg)}75%{transform:translateX(9%) rotate(7deg)}}@keyframes roc-vac-ripple{0%{transform:scale(.55);opacity:.9}100%{transform:scale(1.5);opacity:0}}@keyframes roc-vac-duo{0%,40%{background:#f5a623;box-shadow:0 3px 8px rgba(0,0,0,.4),0 0 10px rgba(245,166,35,.6)}50%,90%{background:#03a9f4;box-shadow:0 3px 8px rgba(0,0,0,.4),0 0 10px rgba(3,169,244,.6)}100%{background:#f5a623;box-shadow:0 3px 8px rgba(0,0,0,.4),0 0 10px rgba(245,166,35,.6)}}@keyframes roc-vac-mop{0%,100%{transform:translateX(0)}30%{transform:translateX(-11%)}70%{transform:translateX(11%)}}@keyframes roc-vac-duo-icon{0%,100%{transform:translateX(0) rotate(0deg)}10%{transform:translateX(-9%) rotate(-7deg)}30%{transform:translateX(9%) rotate(7deg)}40%,50%{transform:translateX(0) rotate(0deg)}65%{transform:translateX(-11%) rotate(0deg)}85%{transform:translateX(11%) rotate(0deg)}}@keyframes roc-border-pulse{0%,100%{box-shadow:inset 0 0 0 2px var(--roc-ac,rgba(255,0,0,.8)),inset 0 0 8px var(--roc-ac,rgba(255,0,0,.3))}50%{box-shadow:inset 0 0 0 2px transparent,inset 0 0 0 transparent}}@keyframes roc-border-blink{0%,49.9%{box-shadow:inset 0 0 0 2px var(--roc-ac,rgba(255,0,0,.8))}50%,100%{box-shadow:none}}@keyframes roc-rain{from{background-position:0 0,0 0}to{background-position:-60px 240px,-30px 120px}}@keyframes roc-snow{0%{background-position:0 0,40px 60px,20px 30px}100%{background-position:90px 280px,-50px 340px,110px 240px}}@keyframes roc-snow-heavy{0%{background-position:0 0,30px 40px,15px 20px}100%{background-position:70px 220px,-40px 250px,70px 160px}}@keyframes roc-fog{0%{background-position:0 0,0 0}100%{background-position:340px 0,-260px 0}}@keyframes roc-flash{0%,91.5%,94.2%,100%{opacity:0}92%,92.6%{opacity:.85}93.4%{opacity:.35}}.wx{transition:opacity 1.5s ease;}.wx-rain{background-image:repeating-linear-gradient(var(--roc-rain-angle,105deg),rgba(255,255,255,0.16) 0px,rgba(255,255,255,0.16) 1px,transparent 1px,transparent 26px),repeating-linear-gradient(calc(var(--roc-rain-angle,105deg) - 5deg),rgba(255,255,255,0.10) 0px,rgba(255,255,255,0.10) 1px,transparent 1px,transparent 17px);background-size:60px 240px,30px 120px;animation:roc-rain 0.55s linear infinite;}.wx-rain.wx-heavy{background-size:42px 200px,22px 100px;animation-duration:0.32s;}.wx-snow{background-image:radial-gradient(circle at 50% 50%,rgba(255,255,255,0.95) 0 2.2px,rgba(255,255,255,0.35) 3px,transparent 4.2px),radial-gradient(circle at 50% 50%,rgba(255,255,255,0.85) 0 1.7px,rgba(255,255,255,0.3) 2.4px,transparent 3.4px),radial-gradient(circle at 50% 50%,rgba(255,255,255,0.65) 0 1.2px,transparent 2.4px);background-size:90px 140px,90px 140px,90px 105px;animation:roc-snow 9s linear infinite;}.wx-snow.wx-heavy{background-image:radial-gradient(circle at 50% 50%,rgba(255,255,255,0.95) 0 2.6px,rgba(255,255,255,0.4) 3.6px,transparent 5px),radial-gradient(circle at 50% 50%,rgba(255,255,255,0.85) 0 2px,rgba(255,255,255,0.32) 2.8px,transparent 4px),radial-gradient(circle at 50% 50%,rgba(255,255,255,0.65) 0 1.4px,transparent 2.8px);background-size:70px 110px,70px 105px,55px 70px;animation:roc-snow-heavy 5.5s linear infinite;}.wx-fog{background-image:radial-gradient(ellipse 60% 40% at 30% 55%,rgba(255,255,255,0.22) 0%,transparent 70%),radial-gradient(ellipse 70% 45% at 75% 40%,rgba(255,255,255,0.16) 0%,transparent 70%);background-size:340px 100%,420px 100%;background-repeat:repeat-x;animation:roc-fog 60s linear infinite;}.wx-lightning::after{content:"";position:absolute;inset:0;background:rgba(255,255,255,0.95);opacity:0;animation:roc-flash 7s linear infinite;pointer-events:none;}@keyframes roc-holdfill{to{stroke-dashoffset:0;}}@keyframes roc-holdpop{0%{transform:rotate(-90deg) scale(1);}45%{transform:rotate(-90deg) scale(1.18);}100%{transform:rotate(-90deg) scale(1);}}[data-roc-na="1"]{filter:grayscale(1) brightness(.55);}.roc-hold{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px 0 0 -23px;z-index:300;pointer-events:none;filter:drop-shadow(0 1px 3px rgba(0,0,0,0.55));}.roc-hold svg{width:100%;height:100%;transform:rotate(-90deg);}.roc-hold circle{fill:none;stroke-width:3;}.roc-hold-trk{stroke:rgba(255,255,255,0.22);}.roc-hold-bar{stroke:var(--roc-hold-color,var(--primary-color,#03a9f4));stroke-linecap:round;stroke-dasharray:100.53;stroke-dashoffset:100.53;animation:roc-holdfill var(--roc-hold-dur,500ms) linear forwards;}.roc-hold.done svg{animation:roc-holdpop 0.3s ease;}.roc-hold.done .roc-hold-bar{stroke-dashoffset:0;stroke:var(--roc-hold-done-color,#37d67a);}.roc-gd{position:absolute;background:var(--primary-color,#03a9f4);z-index:998;display:none;pointer-events:none;}.roc-gd-h{left:0;right:0;height:1px;}.roc-gd-v{top:0;bottom:0;width:1px;}.zone,.badge,.ico,.lbl,.gauge,.elcont{transition:opacity .25s ease,visibility .25s ease,transform .25s ease;}ha-card{overflow:hidden;padding:0!important;background:transparent;border-radius:'+br+';display:block;transition:none;}.roc-reg{box-sizing:border-box;}.roc-regtag{position:absolute;top:2px;left:2px;z-index:400;background:rgba(190,45,45,0.85);color:#fff;font:bold 10px monospace;padding:1px 5px;border-radius:4px;pointer-events:none;}.roc-ccdock{display:flex;gap:8px;width:100%;height:100%;padding:6px;box-sizing:border-box;}.roc-ccdock.ccd-h{flex-direction:column;}.wrap{position:relative;width:100%;height:100%;overflow:hidden;}.content{position:absolute;inset:0;overflow:hidden;}.layer{position:absolute;inset:0;background-size:cover;background-position:center;pointer-events:none;}.roc-settle .layer,.roc-settle .glow{transition:none!important;}.zone{position:absolute;outline:none;}.zone:focus-visible,.ico:focus-visible,.lbl:focus-visible,.gauge:focus-visible{outline:2px solid var(--primary-color,#03a9f4);outline-offset:2px;}.zlabel{position:absolute;top:2px;left:4px;font-size:10px;color:red;font-weight:bold;pointer-events:none;text-shadow:0 0 3px white;white-space:nowrap;}.badge{position:absolute;z-index:100;display:flex;align-items:center;gap:8px;background:rgba(0,0,0,0.6);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);border:1px solid rgba(255,255,255,0.2);border-radius:12px;padding:4px 10px;white-space:nowrap;user-select:none;}.blabel{font-size:12px;color:white;font-weight:500;}.elcont{position:absolute;pointer-events:auto;}.elcont>*:not(.roc-rh){width:100%!important;height:100%!important;display:block;}.vw{display:flex;align-items:center;justify-content:center;border-radius:50%;user-select:none;transition:transform .15s ease;transform:translateZ(0);}.vw:active{transform:scale(.92) translateZ(0);}.vw-bg{position:absolute;inset:0;border-radius:50%;background:rgba(255,255,255,.16);box-shadow:0 3px 8px rgba(0,0,0,.4);transition:background .6s ease,box-shadow .6s ease;}.vw-bg::before{content:"";position:absolute;inset:3px;border-radius:50%;background:rgba(25,25,28,.62);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);border:1px solid rgba(255,255,255,.16);box-shadow:inset 0 1px 1px rgba(255,255,255,.14),inset 0 -2px 4px rgba(0,0,0,.25);transform:translateZ(0);}.vw-rest .vw-bg{background:rgba(255,255,255,.16);}.vw-rest .vw-icon{opacity:.7;}.vw-dry .vw-bg{background:#f5a623;box-shadow:0 3px 8px rgba(0,0,0,.4),0 0 10px rgba(245,166,35,.55);}.vw-dry .vw-icon{animation:roc-vac-drive 1.1s ease-in-out infinite;}.vw-wet .vw-bg{background:#03a9f4;box-shadow:0 3px 8px rgba(0,0,0,.4),0 0 10px rgba(3,169,244,.55);}.vw-wet .vw-bg::after{content:"";position:absolute;inset:0;border-radius:50%;border:2px solid rgba(3,169,244,.65);animation:roc-vac-ripple 1.6s ease-out infinite;}.vw-wet .vw-icon{animation:roc-vac-mop 1.8s ease-in-out infinite;}.vw-both .vw-bg{animation:roc-vac-duo 2.4s ease-in-out infinite;}.vw-both .vw-icon{animation:roc-vac-duo-icon 2.4s ease-in-out infinite;}.vw-active .vw-bg{background:rgba(3,169,244,.55);--roc-ac:rgba(3,169,244,.55);animation:roc-glow 2.2s ease-in-out infinite;box-shadow:0 3px 8px rgba(0,0,0,.4),0 0 10px rgba(3,169,244,.4);}.vw-error .vw-bg{background:#e74c3c;box-shadow:0 3px 8px rgba(0,0,0,.4),0 0 12px rgba(231,76,60,.65);}.vw-error .vw-icon{animation:roc-blink 1s step-end infinite;}.vw-count{position:absolute;top:-4px;right:-4px;min-width:16px;height:16px;padding:0 3px;border-radius:8px;background:#e74c3c;color:#fff;font:bold 10px/16px sans-serif;text-align:center;z-index:3;pointer-events:none;box-shadow:0 0 0 2px rgba(0,0,0,.6);}.ico.ico-ring{display:none;position:absolute;inset:-3px;border-radius:50%;z-index:3;pointer-events:none;background:conic-gradient(var(--roc-active-c) 0 var(--p,0%),rgba(255,255,255,.14) var(--p,0%) 100%);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 3px));mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 3px));}.ico-badge{position:absolute;top:-4px;right:-4px;z-index:4;min-width:18px;height:18px;padding:0 5px;box-sizing:border-box;border-radius:9px;background:var(--roc-active-c);color:#1a1206;font-size:11px;font-weight:700;line-height:18px;text-align:center;pointer-events:none;}.ico-badge:empty{display:none;}.roc-lcp-cell{min-width:0;container-type:inline-size;}.roc-lcp{position:relative;box-sizing:border-box;width:100%;border-radius:999px;border:2px solid var(--roc-border-c);background:var(--lcp-bg,#16191d);overflow:hidden;display:flex;align-items:center;gap:8px;padding:0 12px 0 3px;color:var(--roc-text-c);font-size:13px;line-height:1;cursor:pointer;touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;transition:border-color .6s ease-in-out;}.roc-lcp.unavailable{opacity:.5;}.roc-lcp-fill{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--lcp-col,rgba(255,179,92,.55));transition:width .3s ease,background-color .4s ease;pointer-events:none;}.roc-lcp.dragging .roc-lcp-fill{transition:none;}.roc-lcp-ic{position:relative;flex:none;width:calc(min(var(--lcp-h,30px) - 8px,34px));height:calc(min(var(--lcp-h,30px) - 8px,34px));border-radius:50%;display:flex;align-items:center;justify-content:center;border:1px solid rgba(255,255,255,.18);color:var(--roc-text-2-c);box-sizing:border-box;--mdc-icon-size:calc(min(var(--lcp-h,30px) - 8px,34px) * .6);}.roc-lcp.on .roc-lcp-ic{background:var(--lcp-solid,#ffb35c);border-color:transparent;color:#1a1206;}.roc-lcp-nm{position:relative;flex:1;min-width:0;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}.roc-lcp-val{position:relative;flex:none;font-variant-numeric:tabular-nums;color:var(--roc-text-2-c);}.roc-lcp.on .roc-lcp-val{color:var(--roc-text-c);font-weight:500;}.roc-lcp:focus-visible{outline:2px solid var(--roc-text-c);outline-offset:2px;}@container (max-width:120px){.roc-lcp-nm{display:none;}.roc-lcp{justify-content:space-between;}}.roc-navchip{background:var(--roc-chip-bg-c);border-radius:4px;padding:1px 5px;}.roc-nav.roc-dim .roc-thumb:not([data-act]){opacity:.8;}.roc-nav.roc-dim .roc-thumb:hover{opacity:1;}.ico-chip{box-shadow:0 3px 8px rgba(0,0,0,.4);}.ico.ico-chip::before{content:"";position:absolute;inset:0;border-radius:50%;background:rgba(255,255,255,.16);}.ico.ico-chip::after{content:"";position:absolute;inset:3px;border-radius:50%;background:rgba(25,25,28,.62);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);border:1px solid rgba(255,255,255,.16);box-shadow:inset 0 1px 1px rgba(255,255,255,.14),inset 0 -2px 4px rgba(0,0,0,.25);}'+CC_CSS+'.roc-panel-backdrop{position:absolute;inset:0;z-index:400;background:rgba(0,0,0,0.45);opacity:0;visibility:hidden;transition:opacity .25s ease,visibility .25s ease;}@media (prefers-reduced-motion:reduce){*:not(.roc-hold):not(.roc-hold *){animation:none!important;}.roc-panel,.roc-panel-backdrop,.content{transition:none!important;}.roc-panel.pl-sheet-right,.roc-panel.pl-sheet-bottom{transform:none!important;}}.roc-panel-backdrop.open{opacity:1;visibility:visible;}.roc-panel{position:absolute;z-index:401;background:var(--card-background-color,#1c1c1c);color:var(--primary-text-color,#fff);box-shadow:0 8px 30px rgba(0,0,0,0.5);display:flex;flex-direction:column;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .25s ease,visibility .25s ease,transform .25s ease;}.roc-panel.open{opacity:1;visibility:visible;pointer-events:auto;}.roc-panel.roc-pm[data-section-panel]{position:fixed;inset:0;width:auto;height:auto;max-height:none;border-radius:0;transform:translateY(14px);padding-bottom:env(safe-area-inset-bottom,0px);}.roc-panel.roc-pm.open[data-section-panel]{transform:none;}.roc-panel-backdrop.roc-pm{position:fixed;}.roc-panel.pl-sheet-right{top:0;right:0;bottom:0;width:min(var(--roc-panel-size,420px),92%);border-radius:12px 0 0 12px;transform:translateX(14px);}.roc-panel.pl-sheet-right.open{transform:translateX(0);}.roc-panel.pl-sheet-bottom{left:0;right:0;bottom:0;max-height:min(var(--roc-panel-size,80%),86%);border-radius:12px 12px 0 0;transform:translateY(14px);}.roc-panel.pl-sheet-bottom.open{transform:translateY(0);}.roc-panel.pl-full{inset:0;border-radius:0;}.roc-panel.pl-dialog{top:50%;left:50%;width:min(var(--roc-panel-size,620px),92%);max-height:80%;border-radius:12px;transform:translate(-50%,-46%);}.roc-panel.pl-dialog.open{transform:translate(-50%,-50%);}.roc-panel-hd{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--divider-color,rgba(255,255,255,0.12));flex:none;}.roc-panel-hd>ha-icon{--mdc-icon-size:22px;color:var(--primary-color,#03a9f4);flex:none;}.roc-panel-hd-txt{flex:1;min-width:0;}.roc-panel-title{font-size:15px;font-weight:600;display:flex;align-items:center;gap:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}.roc-panel-subtitle{font-size:12px;color:var(--secondary-text-color);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}.roc-panel-badge{min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:var(--roc-active-c);color:#1a1206;font-size:11px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;flex:none;}.roc-panel-badge:empty{display:none;}.roc-panel-close{background:none;border:none;color:var(--primary-text-color,#fff);cursor:pointer;padding:4px;flex:none;border-radius:50%;display:flex;-webkit-tap-highlight-color:transparent;}.roc-panel-body{flex:1;overflow-y:auto;padding:14px 16px;display:grid;gap:10px;grid-template-columns:repeat(var(--roc-panel-cols,2),minmax(0,1fr));align-content:start;}@media (max-width:640px){.roc-panel:not(.roc-cols-set) .roc-panel-body{grid-template-columns:1fr;}}.roc-panel-empty,.roc-panel-notice{grid-column:1/-1;font-size:13px;color:var(--secondary-text-color);text-align:center;padding:22px 8px;}.roc-panel-notice{border:1px dashed var(--divider-color,rgba(255,255,255,0.2));border-radius:8px;}.roc-panel-notice a{color:var(--primary-color,#03a9f4);}.roc-tile{position:relative;display:flex;gap:10px;align-items:center;background:var(--secondary-background-color,rgba(255,255,255,0.06));border-radius:10px;padding:10px;cursor:pointer;-webkit-tap-highlight-color:transparent;text-align:left;}.roc-tile.unavailable{opacity:0.55;}.roc-tile:not([data-tappable]){cursor:default;}.roc-tile-icon-wrap{flex:none;width:38px;height:38px;border-radius:50%;background:rgba(127,127,127,0.16);display:flex;align-items:center;justify-content:center;}.roc-tile-icon-wrap ha-icon{--mdc-icon-size:20px;color:var(--roc-icon-color,inherit);}.roc-tile-img{flex-direction:column;align-items:stretch;}.roc-tile-img-stage{position:relative;width:100%;aspect-ratio:4/3;border-radius:8px;overflow:hidden;background:rgba(127,127,127,0.12);flex:none;}.roc-tile-img-base{position:absolute;inset:0;background-size:cover;background-position:center;}.roc-tile-ov{position:absolute;inset:0;background-size:cover;background-position:center;pointer-events:none;}.roc-tile-icon.tia-spin{animation:roc-tf-spin 2.2s linear infinite;}.roc-tile-icon.tia-pulse{animation:roc-pulse 2s ease-in-out infinite;}.roc-tile-icon.tia-blink{animation:roc-blink 1s step-end infinite;}.roc-tile-body{min-width:0;flex:1;}.roc-tile-name{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}.roc-tile-state{font-size:12px;color:var(--secondary-text-color);min-height:14px;}.roc-tile-state.ts-run{color:var(--roc-active-c);font-weight:500;}.roc-tile.is-active{box-shadow:inset 0 0 0 1px var(--roc-active-c);}.roc-tile.is-active .roc-tile-progress-bar{background:var(--roc-active-c);}.roc-tile-state.ts-done{color:#37d67a;}.roc-tile-value{font-size:12px;margin-top:2px;}.roc-tile-value:empty{display:none;}.roc-tile-progress{height:4px;border-radius:2px;background:rgba(127,127,127,0.25);margin-top:6px;overflow:hidden;}.roc-tile-progress-bar{height:100%;background:var(--primary-color,#03a9f4);width:0%;transition:width .5s ease;}.roc-tile-quick{display:flex;flex-direction:column;gap:4px;flex:none;}.roc-tile-img .roc-tile-quick{flex-direction:row;flex-wrap:wrap;justify-content:center;margin-top:2px;}.roc-tile-quick button{background:rgba(127,127,127,0.18);border:none;border-radius:50%;width:26px;height:26px;display:flex;align-items:center;justify-content:center;color:inherit;cursor:pointer;--mdc-icon-size:15px;}.roc-card-tile-host{border-radius:10px;overflow:hidden;grid-column:1/-1;}'+(_ovAny||_fpAny?ROC_OV_CSS+ROC_HG_CSS:'')+(_fpAny?ROC_FP_CSS+ROC_FPD_CSS:'')+(_ovAny&&rocSigAny(cAll)?ROC_SIG_CSS:'')+'</style>'+(this._rocExtraCss?'<style class="roc-xcss">'+this._rocExtraCss+'</style>':'')+'<ha-card style="'+escA('height:'+_rootH+';')+'"><div class="roc-grid" style="'+escA(''+rocGridCss(_lp,(cAll.layout&&cAll.layout.gap)||'')+'')+'">'+_regPre+'<div class="wrap"'+_wrapAspect+'><div class="content"'+(_ovOn||_fpOn?' style="position:absolute;inset:0;"':'')+'><div class="layer base" style="'+escA(''+(c.base_image?'background-image:url(\''+escUrl(c.base_image)+'\');':'')+'transition:filter '+(c.filter_transition??'2s ease')+';will-change:filter,transform;transform:translateZ(0);')+'"></div>'+_ovHtml+glowHtml+ovHtml+wxHtml+grpHtml+zHtml+bHtml+icoHtml+vwHtml+glowEditHtml+lblHtml+gaugeHtml+_ccPop+(tm?'<div class="tm-info" style="position:absolute;top:6px;left:6px;z-index:200;background:rgba(0,0,0,0.72);color:#fff;border:1px solid rgba(255,255,255,0.3);border-radius:6px;padding:4px 8px;font-size:11px;font-weight:bold;font-family:monospace;line-height:1.35;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);user-select:none;pointer-events:none;">&#128208; '+Math.round(this._vpW())+'&#215;'+Math.round(this._vpH())+'<br><span style="font-weight:normal;opacity:0.85;">profile: '+_rt+'</span></div><button class="tm-flip" style="'+escA('position:absolute;top:6px;right:6px;z-index:200;background:'+(this._testFlipped?'rgba(220,80,0,0.9)':'rgba(0,0,0,0.72)')+';color:#fff;border:1px solid rgba(255,255,255,0.35);border-radius:6px;padding:4px 12px;font-size:11px;font-weight:bold;cursor:pointer;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);user-select:none;letter-spacing:0.04em;')+'">&#8644; '+(this._testFlipped?'FLIPPED':'FLIP')+'</button>'+(c._roc_studio?'':'<button class="tm-prof" style="'+escA('position:absolute;top:6px;right:96px;z-index:200;background:'+(this._profFlipped?'rgba(30,90,160,0.92)':'rgba(0,0,0,0.72)')+';color:#fff;border:1px solid rgba(255,255,255,0.35);border-radius:6px;padding:4px 12px;font-size:11px;font-weight:bold;cursor:pointer;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);user-select:none;letter-spacing:0.04em;')+'">&#8645; '+_rt.toUpperCase()+'</button>')+''+(c._roc_preview||c._roc_studio?'':'<button class="tm-studio" title="Open the full-screen Room Card Studio" style="position:absolute;top:38px;right:96px;z-index:200;background:rgba(40,70,140,0.88);color:#fff;border:1px solid rgba(255,255,255,0.35);border-radius:6px;padding:4px 12px;font-size:11px;font-weight:bold;cursor:pointer;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);user-select:none;letter-spacing:0.04em;">&#9998; Studio</button><button class="tm-save" style="position:absolute;top:38px;right:6px;z-index:200;background:rgba(20,100,20,0.82);color:#fff;border:1px solid rgba(255,255,255,0.35);border-radius:6px;padding:4px 12px;font-size:11px;font-weight:bold;cursor:pointer;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);user-select:none;letter-spacing:0.04em;">&#128190; Save</button>'):'')+'</div>'+secPanelHtml+'</div>'+(tm?'<div class="roc-regtag">image</div>':'')+'</div>'+_regPost+'</div></ha-card>';
 
     // Structural refs the layout engine measures every pass — cached here
     // (see _elWrap/_elContent/_elCard) instead of re-queried per call.
@@ -8407,6 +8654,8 @@ navSelf._navChipInto(chipCont,chCfg,r);
     for(const _p of(this._ovPills||[]))if(_p.def.entity&&!_p.def.template)_ex.ids.add(_p.def.entity);
     // 7.9.2: the overview dock's lens panels (overview.dock.lenses) — what their badges read, as on
     // the plan's lens buttons; without these a thermostat or a vacuum changed and the badge did not
+    // 8.3.0: the heater guard — the request and the relay (never the phases: they change every few seconds)
+    if(this._hass&&(this._ovActive||_fpOn)){const _hg=rocHpHouse(this._hass,cAll);if(_hg.boiler)_ex.ids.add(_hg.boiler);if(_hg.relay)_ex.ids.add(_hg.relay);}
     if(this._ovActive&&this._hass){
       const _ovd=rocOvCfg(cAll,this._roomIdx),_ovl=rocOvLenses(cAll,_ovd&&_ovd.dock),_pd=rocFpCfgAny(cAll,-1);
       if(_ovl.indexOf('heating')>=0){
@@ -10327,6 +10576,7 @@ navSelf._navChipInto(chipCont,chCfg,r);
     if(this._confirmDone)this._confirmDone(false); // a confirmation is cancelled when the card leaves the page
     if(this._tmKeyHandler)document.removeEventListener('keydown',this._tmKeyHandler);
     if(this._secKeyHandler)document.removeEventListener('keydown',this._secKeyHandler);
+    if(this._hgT){clearTimeout(this._hgT);this._hgT=null;} // 8.3.0: the heater guard; the next update starts it again
     if(this._heat)rocHcClose(this);
     if(this._hp)rocHpClose(this);
     if(this._lc)rocLcClose(this);if(this._xp)rocXpClose(this);

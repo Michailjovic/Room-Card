@@ -35,7 +35,8 @@ const ROC_AD_STR={
     w_spi_off:'{r}: SmartPI learning is off',w_spi_off_x:'It stays with the model it has.',
     i_spi_blk:'{r}: SmartPI learning paused',i_spi_blk_x:'Reason: {b}.',spi_b_unav:'heating unavailable',spi_b_dist:'a disturbance',spi_b_paused:'paused by hand',
     w_spi_deg:'{r}: SmartPI model unreliable',w_spi_deg_x:'Its history is full but the time constant of the room is not reliable.',
-    w_boil0:'The heater draws no current',w_boil0_x:'VTherm has called it for {d}, its phases have been near 0 A for {m}. Check its breaker.',
+    w_boil0:'The heater draws no current',w_boil0_x:'VTherm has called it for {d}, its phases have been near 0 A for {m}. Check its breaker.',a_relay_x:'Relay: {e}.',h_central:'Central configuration',
+    w_keep:'A lost command to the heater is never repeated',w_keep_x:'VTherm sends the heater one "turn on". If its relay is unavailable just then (a restart, a Wi-Fi drop), the heater stays off until the next change. Set the central boiler\'s keep-alive delay in VTherm to 60 s, for example.',
     open_ha:'Open in Home Assistant:',
     i_au:'Room changes are not written into the journal',i_au_off:'The automation writing room changes into the journal is off',i_au_x:'Heating › Strategy › Room changes in the journal.',
     a_hf:'{r}: heating failure',a_hf_x:'The room did not warm up although it heated. Check the heater, the pump and the loop\'s valve.',
@@ -78,7 +79,8 @@ const ROC_AD_STR={
     w_spi_off:'{r}: učení SmartPI je vypnuté',w_spi_off_x:'Zůstane u modelu, který má.',
     i_spi_blk:'{r}: učení SmartPI pozastaveno',i_spi_blk_x:'Důvod: {b}.',spi_b_unav:'topení nedostupné',spi_b_dist:'rušení',spi_b_paused:'pozastaveno ručně',
     w_spi_deg:'{r}: model SmartPI je nespolehlivý',w_spi_deg_x:'Historie je plná, ale časová konstanta místnosti není spolehlivá.',
-    w_boil0:'Kotel nebere proud',w_boil0_x:'VTherm ho volá {d} a jeho fáze mají už {m} skoro 0 A. Zkontroluj jistič kotle.',
+    w_boil0:'Kotel nebere proud',w_boil0_x:'VTherm ho volá {d} a jeho fáze mají už {m} skoro 0 A. Zkontroluj jistič kotle.',a_relay_x:'Relé: {e}.',h_central:'Centrální konfigurace',
+    w_keep:'Ztracený povel kotli se nezopakuje',w_keep_x:'VTherm pošle kotli jedno „zapnout“. Když je jeho relé zrovna nedostupné (restart, výpadek Wi-Fi), kotel zůstane stát až do další změny. Nastav ve VTherm u centrálního kotle keep-alive třeba na 60 s.',
     open_ha:'Otevřít v Home Assistantu:',
     i_au:'Změny místností se nezapisují do deníku',i_au_off:'Automatizace zápisu změn místností do deníku je vypnutá',i_au_x:'Topení › Strategie › Změny místností v deníku.',
     a_hf:'{r}: porucha topení',a_hf_x:'Místnost se neohřála, přestože topila. Zkontroluj kotel, čerpadlo a ventil okruhu.',
@@ -222,9 +224,10 @@ function rocAdCheck(hass,cAll,lang,now,bz){
   const ex=V.map(function(x){return x.f.ext;}).find(isFinite);
   if(isFinite(ex))sens.push({k:T('out'),v:F(ex)+' °C',c:n});
   const hs=[];
+  const hgW=house.boiler&&S[house.boiler]?rocHgWord(lang,S[house.boiler],rocHgState(hass,cAll,house,bz,now),rocHgAmps({states:S},L.boilerPhases)):{t:'',c:''}; // 8.3.0
   const stv=function(id){const s=S[id];return s?String(s.state):'';};
   if(house.mode&&S[house.mode])hs.push({k:T('h_mode'),v:rocHpT(lang,'m_'+stv(house.mode)),c:stv(house.mode)==='Stopped'?warn:ok});
-  if(house.boiler&&S[house.boiler])hs.push({k:T('h_boiler'),v:rocHpT(lang,stv(house.boiler)==='on'?'b_on':'b_off'),c:n});
+  if(house.boiler&&S[house.boiler])hs.push({k:T('h_boiler'),v:hgW.t,c:hgW.c==='bad'?'alert':n});
   if(house.tariff&&S[house.tariff.entity])hs.push({k:T('h_tariff'),v:rocHpT(lang,stv(house.tariff.entity)===house.tariff.high?'high':'low'),c:n});
   const lst=function(ids,k){ids.forEach(function(id){if(!S[id])return;const a=S[id].attributes||{};hs.push({k:T(k)+' · '+(a.friendly_name||id),v:rocAdState(lang,S[id].state),c:S[id].state==='on'&&k==='h_over'?warn:n});});};
   lst(L.cooking,'h_cook');lst(L.overload,'h_over');
@@ -252,16 +255,15 @@ function rocAdCheck(hass,cAll,lang,now,bz){
   add('warn','w_under',function(f){return f.under.length>0;},function(f){return{e:f.under.join(', ')};});
   add('warn','w_spi_off',function(f){return!!(f.spi&&f.spi.diag&&!f.spi.on);});
   add('warn','w_spi_deg',function(f){return!!(f.spi&&f.spi.diag&&f.spi.on&&f.spi.stage==='degraded');});
-  // the heater called but drawing nothing (a tripped breaker): VTherm's central boiler on for ROC_AD_IDLE_MIN and no
-  // phase of heating.log.boiler_phases at ROC_AD_IDLE_A or more for as long — from their history (bz, rocAdBoilerLoad:
-  // a meter's noise of a few hundredths of an ampere keeps changing the state, so its last_changed says nothing).
-  // An electric heater idles on its own thermostat for a while — hence the long window.
-  const bS=house.boiler&&S[house.boiler];
-  if(bS&&bS.state==='on'&&L.boilerPhases.length&&bz&&isFinite(bz.idle)&&now-bz.at<ROC_AD_BZ_TTL*2){
-    const bt=Date.parse(bS.last_changed||bS.last_updated||''),bm=isFinite(bt)?(now-bt)/60000:NaN;
-    const ph=L.boilerPhases.map(function(id){return S[id];});
-    if(ph.every(function(x){const v=x&&rocHcNum(x.state);return isFinite(v)&&Math.abs(v)<ROC_AD_IDLE_A;})&&bz.idle>=ROC_AD_IDLE_MIN&&bm>=ROC_AD_IDLE_MIN)
-      out.push({lvl:warn,title:T('w_boil0'),text:T('w_boil0_x',{d:rocAdDur(lang,Math.round(bm)),m:rocAdDur(lang,Math.round(bz.idle))+(bz.full?'+':'')})});
+  // 8.3.0: the heater guard (76-heat-guard.js): the relay VTherm switches, or the phases, say it does not heat
+  const bS=house.boiler&&S[house.boiler],hg=rocHgState(hass,cAll,house,bz,now);
+  if(hg&&hg.kind==='power'){const p=rocHgPower(bS,0,bz,now);out.push({lvl:'alert',title:T('w_boil0'),text:T('w_boil0_x',{d:rocAdDur(lang,Math.round(p.called)),m:rocAdDur(lang,Math.round(bz.idle))+(bz.full?'+':'')})});}
+  else if(hg){const x=rocHgText(hass,lang,hg,rooms);out.push({lvl:hg.kind==='stuck'?'warn':'alert',title:x.title,text:x.text+' '+T('a_relay_x',{e:hg.relay})});}
+  // one command a call: lost while the relay is unavailable (a restart), and VTherm never repeats it
+  const bm=bS&&bS.attributes&&bS.attributes.central_boiler_manager;
+  if(bm&&typeof bm==='object'&&rocHgRelay(bS)&&rocHcNum(bm.keep_alive_boiler_delay_sec)===0){
+    const be=((hass&&hass.entities)||{})[house.boiler];
+    out.push({lvl:'warn',title:T('w_keep'),text:T('w_keep_x'),links:be&&be.device_id?[{name:T('h_central'),dev:be.device_id}]:[]});
   }
   if(V.length&&!hfOff&&V.every(function(x){return x.f.hfCfg;}))out.push({lvl:ok,title:T('o_hf'),text:T('o_hf_x',{d:rocAdDur(lang,V[0].f.hfDelay)})});
   if(V.length&&!sfOff&&V.every(function(x){return x.f.sfCfg;}))out.push({lvl:ok,title:T('o_sf'),text:T('o_sf_x',{d:isFinite(V[0].f.sfDelay)?V[0].f.sfDelay:'?',p:isFinite(V[0].f.sfPct)?Math.round(V[0].f.sfPct*100):'?'})});

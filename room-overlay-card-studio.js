@@ -49,7 +49,7 @@
  */
 (function(){
 'use strict';
-const ROC_STUDIO_VERSION='8.2.0';
+const ROC_STUDIO_VERSION='8.3.0';
 // The schema registry (src/schema/roc-schema.js) is bundled here for the validation status. Its
 // UMD footer exports to `module.exports` when `module` exists — this wrapper provides one, so the
 // registry stays private to the studio instead of becoming window globals.
@@ -163,6 +163,8 @@ const S={
     admin:{t:'bool',d:true,since:'7.5.0'},log:{t:'obj:hcLog',since:'7.5.0'},
     // 8.0.0-beta.6: false = VTherm's heating failure detection is off on purpose — the check notes it, does not warn
     failure_detection:{t:'bool',d:true,since:'8.0.0'},
+    // 8.3.0: the heater guard — called but not heating: the alert on the overview, the plan and the house panel
+    heater_alert:{t:'bool',d:true,since:'8.3.0'},
     // 8.0.0: the heating strategy — is the heater's flow temperature right (HEATING_STRATEGY_PLAN.md)
     strategy:{t:'obj:hcStrategy',since:'8.0.0'}}},
   hcStrategy:{keys:{flow:{t:'entity'},journal:{t:'entity'},outdoor:{t:'entity'},blocked:{t:'entity|bool|obj:hcBlocked'},rooms:{t:'list:hcStratRoom'},
@@ -930,6 +932,7 @@ en:{
   'heating.rooms':'Rooms|One per thermostat; each can change the quick temperatures, the step and the range',
   'heating.central_mode':'Central mode|VTherm\'s central mode select — found by itself; off hides it','heating.water_heater':'Water heater',
   'heating.boiler':'Heater|VTherm\'s central heater sensor — found by itself; off hides it','heating.tariff':'Tariff (HDO)|High / low tariff',
+  'heating.heater_alert':'Heater alert|Called but not heating: a red strip on the overview, the plan and the heating panel',
   'heating.supply':'Main supply|Sensors shown in the house panel, one row each',
   'heating.simple':'Quick mode (B)|never · on phones (under 600 px) · always','heating.normal':'Usual temperature (°C)|The quick mode\'s "usual"',
   'heating.guard':'Guarding temperature (°C)|"No heating, only guarding"','heating.away':'"We are leaving" button|Frost protection for the whole home',
@@ -1045,6 +1048,7 @@ cs:{
   'heating.rooms':'Místnosti|Jedna na termostat; každá může mít vlastní rychlé teploty, krok a rozsah',
   'heating.central_mode':'Centrální režim|Select centrálního režimu VTherm — najde se sám; vypnuto ho skryje','heating.water_heater':'Ohřívač vody',
   'heating.boiler':'Kotel|Senzor centrálního kotle VTherm — najde se sám; vypnuto ho skryje','heating.tariff':'Tarif (HDO)|Vysoký / nízký tarif',
+  'heating.heater_alert':'Hlídání kotle|Volaný, ale netopí: červený pruh na Přehledu, na plánu a v panelu topení',
   'heating.supply':'Hlavní přívod|Senzory v panelu domu, každý na řádku','heating.simple':'Rychlý režim (B)|never nikdy · phone na telefonu (pod 600 px) · always vždy',
   'heating.normal':'Obvyklá teplota (°C)|„Obvyklá“ v rychlém režimu','heating.guard':'Temperování (°C)|„Netopit, jen hlídat“',
   'heating.away':'Tlačítko „Odcházíme“|Protimrazová ochrana pro celý byt','heating.admin':'Administrace|Kontrola nastavení a záznam událostí pro adminy','heating.log':'Záznam událostí',
@@ -2173,7 +2177,7 @@ const RS_SUBS={
     ['nav_chips',['chips']],['nav_cards',['cards']],['nav_mini',['mini']]]},
   heating:{owner:'card',key:'heating',schema:'heating',icon:'mdi:radiator',title:'hc_form',fn:'heat',groups:[
     ['hc_rooms',['rooms']],['hc_quick',['quick','step','range','durations','evening','morning']],['hc_simple',['simple','normal','guard','away']],
-    ['hc_house',['central_mode','water_heater','boiler','tariff','supply']],['hc_admin',['admin','failure_detection','log']],['hc_strategy',['strategy']]]},
+    ['hc_house',['central_mode','water_heater','boiler','heater_alert','tariff','supply']],['hc_admin',['admin','failure_detection','log']],['hc_strategy',['strategy']]]},
   lights:{owner:'room',key:'light_controls',schema:'lightControls',icon:'mdi:tune-vertical',title:'lc_form',fn:'ctl',groups:[
     ['lc_lights',['entities']],['look',['style','columns','height','color_low','color_high','bg_off']],['lc_lux',['lux_sensor','lux_max']]]},
   // the overview page's own settings, one outline row per part (7.7.0)

@@ -194,9 +194,9 @@ const CFG={type:'custom:room-overlay-card',base_image:'/x.png',heating:{quick:[2
     const U=pure('rocAnUse')(ud,dayOf(30));
     t('use: yesterday, 7 and 30 days; a day with the heating off has no degree-day value; per degree-day = kWh ÷ (18 − outside)',
       U.y===50&&U.w7===302&&U.m30===452&&!isFinite(U.days[5].dd)&&U.days[0].dd===5&&U.dd7===5);
-    const UH=pure('rocAnUseHtml')('cs',{use:U,journal:[{type:'heater',t:new Date(dayOf(3)+'T10:00').getTime(),summary:'Kotel 35 °C'}],sig:{sat:true}});
-    t('use: the card — KPIs, the two charts, the outdoor line on its own scale, the journal mark, the saturation note',
-      /Včera<\/span><b>50,0 kWh/.test(UH)&&(UH.match(/<svg/g)||[]).length===2&&/class="r"/.test(UH)&&/Kotel 35 °C/.test(UH)&&/jede na strop/.test(UH));
+    const UH=pure('rocAnUseHtml')('cs',{use:U,journal:[{type:'heater',t:new Date(dayOf(3)+'T10:00').getTime(),summary:'Kotel 35 °C'}],sig:{sat:true},full:'Ložnice'});
+    t('use: the card — KPIs, the two charts, the outdoor line on its own scale, the journal mark, the note about the room at full time',
+      /Včera<\/span><b>50,0 kWh/.test(UH)&&(UH.match(/<svg/g)||[]).length===2&&/class="r"/.test(UH)&&/Kotel 35 °C/.test(UH)&&/Ložnice teď topí celý povolený čas/.test(UH));
     {const box=w.document.createElement('div');box.innerHTML=UH;const hits=box.querySelectorAll('.an-hit');
       pure('rocAnTip')(box,hits[9]);const tip=box.querySelector('.an-ch .an-tip');
       const ok1=hits.length===20&&!tip.hidden&&/50,0 kWh/.test(tip.textContent)&&/venku 8,0 °C/.test(tip.textContent)&&box.querySelector('.an-gd').getAttribute('visibility')==='visible'&&!box.querySelectorAll('.an-tip')[1].hidden===false;
@@ -357,7 +357,7 @@ const CFG={type:'custom:room-overlay-card',base_image:'/x.png',heating:{quick:[2
     t('strategy: the settle verdict names the day the verdict comes',/verdikt bude/.test(X('cs',sR,cfg).text)&&sR.settleEnd===now+2*D);
     const sh=run(rooms(76,27,21.44));
     t('strategy: a room below target that did not use all the allowed time → the water is not the limit (real data, 26.–29. 11.)',sh.kind==='short'&&sh.short==='climate.bed'
-      &&/Ložnice je 0,6 °C pod cílem, ale topila jen 76 %/.test(X('cs',sh,cfg).text)&&X('cs',sh,cfg).action==='Nic neměň.');
+      &&/Ložnice je 0,6 °C pod cílem, ale když pod ním byla, topila jen 76 %/.test(X('cs',sh,cfg).text)&&X('cs',sh,cfg).action==='Nic neměň.');
     const rs2=rooms(100,47,21.6);rs2[1].power=bl.concat([[now-D,'Heat only']]).sort((x,y)=>x[0]-y[0]).map(p=>[p[0],p[1]==='Stopped'?0:(p[0]<now-D?25:100)]);rs2[1].safety=[[now-4*D,'on'],[now-D,'off']];
     const R2=run(rs2),b2=R2.rooms.find(r=>r.entity==='climate.bed');
     t('strategy: time in safety mode (a fixed 25 %) is left out of the room\'s share',Math.abs(b2.duty-1)<1e-9&&R2.kind==='raise');
@@ -368,6 +368,76 @@ const CFG={type:'custom:room-overlay-card',base_image:'/x.png',heating:{quick:[2
     t('strategy: a journal event is read; someone else\'s event is ignored',pe&&pe.type==='heater'&&pe.flow===35&&pe.t===Date.parse('2026-11-29T07:50:00+01:00')&&PA({start:'2026-11-29',description:'party'})===null);
     const ev=pure('rocStEvent')('heater',{flow:37},'Kotel · výstup 37 °C',new w.Date(2026,10,29,8,5).getTime());
     t('strategy: a journal event is written with the prefix and local times',ev.description==='roc-heating:{"v":1,"type":"heater","flow":37}'&&ev.start_date_time==='2026-11-29 08:05:00'&&ev.end_date_time==='2026-11-29 08:06:00');
+  }
+  // ---- 8.3.0: the heater guard and the verdicts that listen to it
+  {
+    const now=Date.now(),MIN=60000,ago=m=>new Date(now-m*MIN).toISOString();
+    const boiler=(state,m,o)=>({state:state,last_changed:ago(m),attributes:{central_boiler_manager:Object.assign({keep_alive_boiler_delay_sec:0,
+      service_activate:{service_domain:'switch',service_name:'turn_on',entity_id:'switch.heater',data:{}},service_deactivate:{service_domain:'switch',service_name:'turn_off',entity_id:'switch.heater',data:{}}},o||{})}});
+    const CG={type:'custom:room-overlay-card',base_image:'/x.png',heating:{rooms:[{climate:'climate.bed',name:'Ložnice'}],boiler:'binary_sensor.boiler',log:{boiler_phases:['sensor.p1','sensor.p2']}}};
+    const st=(b,relay,m,amps)=>({'climate.bed':vt(),'binary_sensor.boiler':b,'switch.heater':{state:relay,last_changed:ago(m),attributes:{}},
+      'sensor.p1':{state:String(amps||0),attributes:{}},'sensor.p2':{state:'0.05',attributes:{}}});
+    const G=(s,bz)=>{const h={states:s,entities:{},language:'cs'};return pure('rocHgState')(h,CG,pure('rocHpHouse')(h,CG),bz,now);};
+    const lost=G(st(boiler('on',10),'off',12));
+    t('guard: called, the relay VTherm switches is off → a fault since the later of the two, with the call that fixes it',lost&&lost.kind==='relay'&&Math.round((now-lost.since)/MIN)===10&&lost.relay==='switch.heater'&&lost.call.service==='turn_on'&&lost.call.entity==='switch.heater');
+    t('guard: not in the first 3 minutes, not when the relay is on, not when nothing calls',!G(st(boiler('on',2),'off',30))&&!G(st(boiler('on',30),'on',29,4.2))&&!G(st(boiler('off',30),'off',30)));
+    t('guard: the relay does not answer → a fault without a button',(f=>f&&f.kind==='gone'&&f.call===null)(G(st(boiler('on',10),'unavailable',9))));
+    t('guard: a heater that draws current heats, whatever its relay says',!G(st(boiler('on',30),'off',30,4.2)));
+    const stuck=G(st(boiler('off',44),'on',44,8.5));
+    t('guard: nobody calls and the relay stays on for 5 min → stuck, with "turn off"; quiet when it draws nothing',stuck&&stuck.kind==='stuck'&&stuck.call.service==='turn_off'&&!G(st(boiler('off',44),'on',44,0))&&!G(st(boiler('off',4),'on',44,8.5)));
+    t('guard: relay on, no current for 45 min → power (from the phases\' history)',(f=>f&&f.kind==='power')(G(st(boiler('on',80),'on',80),{at:now,idle:50}))&&!G(st(boiler('on',80),'on',80),{at:now,idle:20}));
+    t('guard: another kind of command (a script, a climate) is no relay',pure('rocHgRelay')(boiler('on',1,{service_activate:{service_domain:'climate',service_name:'set_hvac_mode',entity_id:'climate.x'}}))===''&&pure('rocHgRelay')({state:'on',attributes:{}})==='');
+    const CK=(s)=>pure('rocAdCheck')({states:s,entities:{'binary_sensor.boiler':{device_id:'cc'}},user:{is_admin:true},language:'cs'},CG,'cs',now).checks;
+    const ck1=CK(st(boiler('on',10),'off',12)),ck2=CK(st(boiler('on',10,{keep_alive_boiler_delay_sec:60}),'on',9,4));
+    t('check: keep-alive 0 → a warning with a link to the central configuration; 60 s → none',ck1.some(c=>c.lvl==='warn'&&/nezopakuje/.test(c.title)&&c.links[0].dev==='cc')&&!ck2.some(c=>/nezopakuje/.test(c.title)));
+    t('check: the fault comes first and names the relay',ck1[0].lvl==='alert'&&ck1[0].title==='Kotel netopí'&&/switch\.heater/.test(ck1[0].text));
+    // the past: 2026-12-23, as Home Assistant recorded it
+    const T=x=>Date.parse('2026-12-'+x+':00+01:00'),O=pure('rocHgOutages');
+    const bo=[[T('23T20:00'),'on'],[T('23T21:14'),'off'],[T('23T22:01'),'on'],[T('23T22:32'),'off'],[T('23T22:33'),'on'],[T('24T01:44'),'off'],[T('24T02:15'),'on']];
+    const re=[[T('23T20:00'),'on'],[T('23T21:14'),'off'],[T('23T22:28'),'unavailable'],[T('23T22:33'),'off'],[T('24T02:15'),'on']];
+    const ou=O(bo,re,[],T('23T20:00'),T('24T03:00'));
+    t('outages (real data): one, 22:01 – 1:44; a restart in the middle does not split it, the tariff pause is none',ou.length===1&&ou[0][0]===T('23T22:01')&&ou[0][1]===T('24T01:44'));
+    t('outages: from the phases alone — idle for 45 min while called; shorter idling is the heater\'s own thermostat',O(bo,[],[[T('23T20:10'),T('23T20:40')],[T('23T22:05'),T('24T01:40')]],T('23T20:00'),T('24T03:00')).length===1);
+    const B0=T('23T20:00'),sp=pure('rocHgIdleSpans')({a:[0,1,2,3].map(i=>({start:B0+i*300000,max:i===1?4:0.05})),b:[0,1,2,3].map(i=>({start:B0+i*300000,max:0}))},['a','b']);
+    t('outages: five-minute maxima → idle spans; a phase without statistics → none',JSON.stringify(sp.map(p=>p.map(x=>x-B0)))==='[[0,300000],[600000,1200000]]'&&pure('rocHgIdleSpans')({a:[{start:0,max:0}]},['a','b']).length===0);
+    // the verdict: two days at full power and still short, one mild day before them
+    const CF=pure('rocStCfg')({states:{},entities:{}},{heating:{rooms:[{climate:'climate.bed',name:'Ložnice'}],strategy:{flow:'input_number.f',journal:'calendar.j'}}});
+    const H=3600000,D=24*H,n0=Date.UTC(2026,11,23,20);
+    const run=(ema,power,out)=>pure('rocStCompute')({now:n0,cfg:CF,rooms:[{entity:'climate.bed',name:'Ložnice',role:'evaluated',target:22.5,cur:22.1,power:power,ema:ema}],blocked:[],outdoor:[[n0-4*D,3]],outages:out||[],journal:[],flow:{v:36}});
+    const v1=run([[n0-4*D,22.4],[n0-2*D,22]],[[n0-4*D,60],[n0-2*D,98]]);
+    t('strategy: a mild day in the window no longer hides two days at full power → raise, not "the water is not the limit" (the share is 85 %)',v1.kind==='raise'&&v1.raise==='climate.bed'&&Math.abs(v1.rooms[0].duty-0.8533)<0.01&&Math.abs(v1.rooms[0].lowDuty-0.98)<1e-9);
+    const x1=pure('rocStText')('cs',v1,CF);
+    t('…and says why: how long it was below and how hard it heated then',/48 hodin pod cílem/.test(x1.text)&&/topila 98 %/.test(x1.text)&&x1.action==='Zvyš ji o 2,0 °C — z 36 na 38 °C.');
+    const v2=run([[n0-4*D,22.7],[n0-D,22.1]],[[n0-4*D,60],[n0-D,98]]);
+    t('strategy: it holds on average, but at full power whenever it was below → on the edge',v2.kind==='edge'&&/nemá rezervu/.test(pure('rocStText')('cs',v2,CF).text)&&/24 hodin/.test(pure('rocStText')('cs',v2,CF).text));
+    const v3=run([[n0-4*D,22.4],[n0-10*H,21.6]],[[n0-4*D,70],[n0-10*H,100]],[[n0-10*H,n0-5*H]]);
+    t('strategy: an outage and as long after it are left out — the cold it made is not the water\'s fault',v3.kind==='hold'&&v3.outages.length===1&&Math.abs(v3.rooms[0].duty-0.7)<1e-9&&v3.rooms[0].lowMs===0);
+    // odd days
+    const RN=pure('rocAnRuns'),dy=(d,dev,o)=>Object.assign({day:'2026-11-'+d,dev:dev,kwh:46,out:0,exp:58,excl:false,note:''},o||{});
+    const rn=RN([dy(30,0.2),dy(27,-0.2),dy(26,-0.19),dy(25,-0.21),dy(24,-0.2),dy(20,-0.2),dy(19,-0.2)]);
+    t('odd days: four neighbours off the line the same way are one period, asked about once; two stay two days',rn.length===4&&rn[1].run===true&&rn[1].days.join()==='2026-11-24,2026-11-25,2026-11-26,2026-11-27'&&!rn[2].run);
+    t('the room that heats all the time it may comes from the strategy, not from the slope',pure('rocAnFull')({bott:'a',rooms:[{entity:'a',name:'A',duty:0.97}]},CF)==='A'&&pure('rocAnFull')({bott:'a',rooms:[{entity:'a',name:'A',duty:0.88}]},CF)===''&&pure('rocAnFull')(null,CF)==='');
+    // the overview: a strip while it lasts, the grid as it was after it
+    const OV=Object.assign({type:'custom:room-overlay-card',heating:CG.heating},{rooms:[{id:'ov',name:'Přehled',overview:{header:{items:[{pill:{text:'x'}}]},dock:{lenses:['heating'],sections:[]}}},{id:'bed',name:'Ložnice',base_image:'/x.png'}]});
+    const e=w.document.createElement('room-overlay-card');e.setConfig(JSON.parse(JSON.stringify(OV)));
+    const mk=s=>{const h=mkHass(s);h.entities={'climate.bed':{device_id:'d1'}};return h;};
+    e.hass=mk(st(boiler('on',30),'on',29,4.2));w.document.body.appendChild(e);await sleep(30);
+    const R=()=>e.shadowRoot.querySelector('[data-ov-root]'),strip=()=>R().querySelector('[data-hg-ov]'),rows=R().style.gridTemplateRows;
+    t('overview: nothing while the heater heats',!strip());
+    e.hass=mk(st(boiler('on',30),'off',30,0));await sleep(30);
+    t('overview: the alert has a row of its own, above everything, with the room it matters to',!!strip()&&R().firstElementChild===strip()&&strip().getAttribute('role')==='alert'&&/Kotel netopí/.test(strip().textContent)&&/Ložnice 21,6 °C, cíl 22,0 °C/.test(strip().textContent)&&R().style.gridTemplateRows==='auto '+rows);
+    t('overview: the heating button carries "!" and says why',e.shadowRoot.querySelector('[data-ico="__ovlens_heating"] [data-ico-badge]').textContent==='!'&&/Kotel netopí/.test(e.shadowRoot.querySelector('[data-ico="__ovlens_heating"]').title));
+    calls.length=0;strip().querySelector('[data-hg="call"]').click();
+    t('overview: "Zapnout kotel" repeats VTherm\'s own command, once',calls.filter(c=>c[1]==='turn_on').length===1&&calls[0][0]==='switch'&&calls[0][2].entity_id==='switch.heater'&&strip().querySelector('[data-hg="call"]').disabled);
+    strip().querySelector('[data-hg="open"]').click();await sleep(20);
+    const hp=()=>e.shadowRoot.querySelector('.roc-hp');
+    t('house panel: the same alert on top, and the heater "netopí", not "běží"',!!hp()&&!hp().querySelector('[data-hp-hg]').hidden&&/Kotel netopí/.test(hp().querySelector('[data-hp-facts]').textContent)&&!!hp().querySelector('[data-hp-facts] .bad')&&/Čeká na teplo/.test(hp().querySelector('[data-hp-rooms]').textContent));
+    e.hass=mk(st(boiler('on',30),'on',0,4.2));await sleep(30);
+    t('it heats again → the strip goes, the grid is as it was; the panel says it runs',!strip()&&R().style.gridTemplateRows===rows&&hp().querySelector('[data-hp-hg]').hidden&&/Kotel běží/.test(hp().querySelector('[data-hp-facts]').textContent));
+    e.remove();
+    t('guard: the minute timer stops with the card',!e._hgT);
+    const e2=w.document.createElement('room-overlay-card');const c2=JSON.parse(JSON.stringify(OV));c2.heating.heater_alert=false;e2.setConfig(c2);e2.hass=mk(st(boiler('on',30),'off',30,0));w.document.body.appendChild(e2);await sleep(30);
+    t('heating.heater_alert: false → no strip, no timer',!e2.shadowRoot.querySelector('[data-hg-ov]')&&!e2._hgT);e2.remove();
   }
   // ---- the Strategy tab in the administration
   {
@@ -551,7 +621,7 @@ const CFG={type:'custom:room-overlay-card',base_image:'/x.png',heating:{quick:[2
     const sq=cl.find(c=>c[1]==='recorder/statistics_during_period');
     t('Analysis tab (Analýza): daily statistics of the energy and the outdoor temperature',AD().querySelector('[data-ad="tab"][data-v="analysis"]').textContent==='Analýza'
       &&!!sq&&sq[2].period==='day'&&sq[2].statistic_ids.join()==='sensor.kotel,sensor.owm');
-    t('…the signature chart with the ten days, saturated',AD().querySelectorAll('.an-sig .an-svg circle').length===10&&!!AD().querySelector('.an-sig .an-sat'));
+    t('…the signature chart with the ten days; the part that does not follow the frost is named, no "at its ceiling" from the slope alone (8.3.0)',AD().querySelectorAll('.an-sig .an-svg circle').length===10&&!AD().querySelector('.an-sig .an-sat')&&/na mrazu nezávisí/.test(AD().querySelector('.an-sig').textContent));
     t('…and above it the consumption card (8.0.0-beta.6): KPIs and two day charts',!!AD().querySelector('.an-use .hl-kpi')&&AD().querySelectorAll('.an-use .an-svg').length===2&&AD().querySelector('.an-use').compareDocumentPosition(AD().querySelector('.an-sig'))===4);
     t('…the two days that stand out ask what changed',AD().querySelectorAll('.an-odd .an-q').length===2&&/čekalo se/.test(AD().querySelector('.an-odd').textContent));
     cl.length=0;

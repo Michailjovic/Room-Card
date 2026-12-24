@@ -1038,6 +1038,7 @@ heating {
   admin: bool = true @7.5.0;
   log: hcLog @7.5.0;
   failure_detection: bool = true @8.0.0;
+  heater_alert: bool = true @8.3.0;
   strategy: hcStrategy @8.0.0;
 }
 hcRoom (or a bare climate string) {

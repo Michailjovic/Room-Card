@@ -86,10 +86,10 @@ function rocHpHouse(hass,cAll){
   const whs=Object.keys(S).filter(function(id){return id.indexOf('water_heater.')===0;});
   const wh=typeof H.water_heater==='string'?H.water_heater:(H.water_heater===false?'':(whs.length===1?whs[0]:''));
   const sup=(Array.isArray(H.supply)?H.supply:[]).map(function(x){return x&&typeof x==='object'?{entity:String(x.entity||''),name:x.name||''}:{entity:String(x||''),name:''};}).filter(function(x){return x.entity;});
-  return{mode:mode,boiler:boiler,tariff:tf,supply:sup,water:wh};
+  return{mode:mode,boiler:boiler,relay:rocHgRelay(boiler&&S[boiler]),tariff:tf,supply:sup,water:wh};
 }
 // What the heating lens's badge and the banner say, from the thermostats' states (pure).
-function rocHeatSum(hass,rooms,house){
+function rocHeatSum(hass,rooms,house,fault){
   const S=(hass&&hass.states)||{};
   const o={heat:0,pw:0,pause:false,since:'',warn:[],high:false};
   rooms.forEach(function(r){
@@ -101,14 +101,15 @@ function rocHeatSum(hass,rooms,house){
   });
   if(house&&house.tariff){const t=S[house.tariff.entity];o.high=!!t&&String(t.state)===house.tariff.high;}
   // one badge: ! (a thermostat to check) > ❚❚ (paused) > VT (high tariff) > how many heat
-  o.badge=o.warn.length?{t:'!',c:'var(--roc-alert-c)'}:(o.pause?{t:'II',c:'#f5b041'}:(o.high?{t:'VT',c:'#9aa3ad'}:(o.heat?{t:String(o.heat),c:''}:null)));
+  if(fault)o.fault=rocHgT(rocHcLang(hass),'t_'+fault.kind); // 8.3.0: the heater guard
+  o.badge=o.warn.length||o.fault?{t:'!',c:'var(--roc-alert-c)'}:(o.pause?{t:'II',c:'#f5b041'}:(o.high?{t:'VT',c:'#9aa3ad'}:(o.heat?{t:String(o.heat),c:''}:null)));
   return o;
 }
 const ROC_FPD_CSS='.roc-fp-dk{position:absolute;left:0;right:0;bottom:0;height:var(--roc-fpd-h,60px);display:flex;align-items:center;justify-content:safe center;gap:var(--roc-ov-dgap,clamp(6px,2.2vw,14px));padding:0 10px;box-sizing:border-box;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;z-index:2;}.roc-fp-dk::-webkit-scrollbar{display:none}.roc-fp-dk>*{flex:none}'
   +'.roc-fp-dk .ico{position:relative!important;}.roc-fp-dk .ico.roc-lens-on{box-shadow:0 0 0 2px var(--roc-active-c);}'
   +'.roc-fp-sep{width:1px;height:26px;background:rgba(255,255,255,.18);}'
   +'.roc-fp-ban{position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:3;max-width:calc(100% - 24px);box-sizing:border-box;display:flex;align-items:center;gap:8px;padding:6px 14px;border-radius:16px;background:rgba(40,30,10,.82);border:1px solid #f5b041;color:#ffe2b0;font:600 13px/1.3 var(--paper-font-body1_-_font-family,system-ui,sans-serif);cursor:pointer;flex-wrap:wrap;justify-content:center;text-align:center;-webkit-tap-highlight-color:transparent;}'
-  +'.roc-fp-ban[hidden]{display:none;}.roc-fp-ban b{font-weight:800;letter-spacing:1px;}.roc-fp-ban span{opacity:.8;font-weight:500;}';
+  +'.roc-fp-ban.roc-fp-alarm{background:#4a1719;border-color:#ff8f8f;color:#fff;}.roc-fp-ban[hidden]{display:none;}.roc-fp-ban b{font-weight:800;letter-spacing:1px;}.roc-fp-ban span{opacity:.8;font-weight:500;}';
 // The dock under the plan: lens buttons, then (floorplan.dock) section launchers. Its buttons go
 // through the card's icon pipeline (listeners, section ring and badge), like the overview's dock.
 function rocFpDockBuild(card,cAll,def){
@@ -138,7 +139,7 @@ function rocFpDockBuild(card,cAll,def){
       h+=btn(id,ic,d.title||d.id);
     });
   }
-  const ban=def.pause_banner!==false&&lenses.indexOf('heating')>=0?'<div class="roc-fp-ban" data-fp-ban role="status" hidden></div>':'';
+  const ban=lenses.indexOf('heating')>=0?'<div class="roc-fp-ban" data-fp-ban role="status" hidden></div>':'';
   return{html:(h?'<div class="roc-fp-dk" data-fp-dock>'+h+'</div>':'')+ban,icons:icons,dock:!!h};
 }
 // Badges, ring, the active lens and the banner — every state update while the plan page shows.
@@ -146,7 +147,8 @@ function rocFpDockUpdate(card){
   const sr=card.shadowRoot,cAll=card._config,hass=card._hass;if(!sr||!hass)return;
   const def=rocFpCfg(cAll,card._roomIdx);if(!def)return;
   const lenses=rocFpLenses(def),cur=rocFpLensCur(card,def),lang=rocHcLang(hass);
-  const rooms=rocHpRooms(cAll,def),house=rocHpHouse(hass,cAll),sum=rocHeatSum(hass,rooms,house);
+  const rooms=rocHpRooms(cAll,def),house=rocHgHouse(card),fault=rocHgNow(card,house),sum=rocHeatSum(hass,rooms,house,fault);
+  rocHgWatch(card);
   const other=lenses.some(function(l){return l==='lights'||l==='cleaning';})?rocFpLensBadges(card,def,lang):{};
   lenses.forEach(function(l){
     const el=sr.querySelector('[data-ico="__fplens_'+l+'"]');if(!el)return;
@@ -155,7 +157,9 @@ function rocFpDockUpdate(card){
   });
   const ban=sr.querySelector('[data-fp-ban]');
   if(ban){
-    if(!sum.pause){ban.hidden=true;return;}
+    ban.classList.toggle('roc-fp-alarm',!!fault);
+    if(fault){const x=rocHgText(hass,lang,fault,rooms);rocHtml(ban,'<b>!</b>'+rocHcEsc(x.title)+'<span>· '+rocHcEsc(x.text)+'</span>');ban.hidden=false;return;}
+    if(!sum.pause||def.pause_banner===false){ban.hidden=true;return;}
     const ms=house.mode&&hass.states[house.mode],d=sum.since?new Date(sum.since):null;
     const parts=[ms?rocHpT(lang,'ban_mode',{m:rocHpT(lang,'m_'+ms.state)}):'',d&&!isNaN(d)?rocHpT(lang,'since',{t:d.toLocaleTimeString(lang,rocTO({hour:'2-digit',minute:'2-digit'}))}):''].filter(Boolean);
     const html='<b>II</b>'+rocHcEsc(rocHpT(lang,'ban_central'))+(parts.length?'<span>· '+rocHcEsc(parts.join(' · '))+'</span>':'');
@@ -203,18 +207,19 @@ function rocLensPaint(el,l,o,sum,lang){
   if(b){if(b.textContent!==bt)b.textContent=bt;b.style.background=sum.badge&&sum.badge.c?sum.badge.c:'';b.style.color=sum.badge&&sum.badge.c&&sum.badge.t!=='!'?'#1a1206':'';}
   if(ring){ring.style.display=sum.heat?'block':'none';ring.style.setProperty('--p',Math.round(sum.pw||0)+'%');}
   if(ic)ic.style.color=sum.heat?'var(--roc-active-c)':'';
-  const ttl=rocHpT(lang,'lens_heating')+' · '+(sum.heat?rocHpT(lang,'heat_n',{n:sum.heat}):rocHpT(lang,'none_heat'))+(sum.warn.length?' · '+rocHpT(lang,'warn',{r:sum.warn.join(', ')}):'');
+  const ttl=rocHpT(lang,'lens_heating')+' · '+(sum.heat?rocHpT(lang,'heat_n',{n:sum.heat}):rocHpT(lang,'none_heat'))+(sum.warn.length?' · '+rocHpT(lang,'warn',{r:sum.warn.join(', ')}):'')+(sum.fault?' · '+sum.fault:'');
   el.setAttribute('title',ttl);el.setAttribute('aria-label',ttl);
 }
 // every state update while the overview page shows
 function rocOvLensUpdate(card){
   const sr=card.shadowRoot,cAll=card._config,hass=card._hass;if(!sr||!hass)return;
+  rocHgWatch(card);rocHgPaint(card); // 8.3.0: the heater guard — whether or not the dock has the heating button
   const els=sr.querySelectorAll('[data-ico^="__ovlens_"]');if(!els.length)return;
   const lang=rocHcLang(hass),def=rocFpCfgAny(cAll,-1);
   let sum=null,other=null;
   els.forEach(function(el){
     const l=el.getAttribute('data-ico').slice(9);
-    if(l==='heating'){if(!sum){const rooms=rocHpRooms(cAll,def);sum=rocHeatSum(hass,rooms,rocHpHouse(hass,cAll));}rocLensPaint(el,l,null,sum,lang);}
+    if(l==='heating'){if(!sum){const rooms=rocHpRooms(cAll,def);const hs=rocHgHouse(card);sum=rocHeatSum(hass,rooms,hs,rocHgNow(card,hs));}rocLensPaint(el,l,null,sum,lang);}
     else{if(!other)other=def?rocFpLensBadges(card,def,lang):{};rocLensPaint(el,l,other[l],null,lang);}
   });
 }
@@ -233,9 +238,9 @@ const ROC_HP_CSS='.roc-hp-bd{position:absolute;inset:0;z-index:408;background:rg
   +'.roc-hp{position:absolute;z-index:409;left:0;right:0;bottom:0;max-height:78%;overflow-y:auto;box-sizing:border-box;background:var(--card-background-color,#1c1f24);color:var(--primary-text-color,#f2f3f5);border-radius:14px 14px 0 0;box-shadow:0 -8px 30px rgba(0,0,0,.45);padding:14px 18px 18px;display:flex;flex-direction:column;gap:14px;font:14px/1.4 var(--paper-font-body1_-_font-family,system-ui,sans-serif);}'
   +'.hp-hd{display:flex;align-items:center;gap:10px}.hp-hd h3{flex:1;margin:0;font-size:16px;font-weight:600}.hp-x{background:none;border:0;color:inherit;width:40px;height:40px;border-radius:50%;cursor:pointer;font-size:22px;line-height:1}'
   +'.hp-lbl{font-size:11px;color:var(--secondary-text-color,#9aa3ad);margin-bottom:-8px;text-transform:uppercase;letter-spacing:.04em}'
-  +'.hp-modes{display:flex;flex-wrap:wrap;gap:8px}.hp-modes button{flex:1 1 0;min-width:84px;min-height:40px;border-radius:10px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);color:inherit;font:inherit;cursor:pointer}'
+  +'.hp-modes{display:flex;flex-wrap:wrap;gap:8px}.hp-modes button{flex:1 1 0;min-width:104px;min-height:40px;border-radius:10px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);color:inherit;font:inherit;cursor:pointer}'
   +'.hp-modes button.on{background:rgba(255,122,92,.18);border-color:#ff7a5c;color:#ffd6cb}'
-  +'.hp-facts{display:flex;flex-wrap:wrap;gap:6px 8px;font-size:13px}.hp-facts>div{border:1px solid rgba(255,255,255,.1);border-radius:14px;background:rgba(255,255,255,.03);padding:3px 10px;white-space:nowrap}.hp-facts span{color:var(--secondary-text-color,#9aa3ad)}.hp-facts b{font-weight:600}.hp-facts b.hot{color:#ffb35c}.hp-facts:empty{display:none}'
+  +'.hp-facts{display:flex;flex-wrap:wrap;gap:6px 8px;font-size:13px}.hp-facts>div{border:1px solid rgba(255,255,255,.1);border-radius:14px;background:rgba(255,255,255,.03);padding:3px 10px;white-space:nowrap}.hp-facts span{color:var(--secondary-text-color,#9aa3ad)}.hp-facts b{font-weight:600}.hp-facts b.hot{color:#ffb35c}.hp-facts b.bad{color:#ff8f8f}.hp-facts:empty{display:none}'
   +'.hp-rooms{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}'
   +'.hp-room{text-align:left;border-radius:12px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);color:inherit;font:inherit;padding:10px 12px;cursor:pointer;display:flex;flex-direction:column;gap:2px;min-height:44px}'
   +'.hp-room .n{font-size:12px;font-weight:600;color:var(--secondary-text-color,#9aa3ad)}.hp-room .t{font-size:22px;font-weight:600;font-variant-numeric:tabular-nums}.hp-room .t small{font-size:13px;font-weight:400;color:var(--secondary-text-color,#9aa3ad);margin-left:6px}'
@@ -251,12 +256,14 @@ function rocHpOpen(card){
   const lang=rocHcLang(card._hass),T=function(k,v){return rocHcEsc(rocHpT(lang,k,v));};
   const bd=document.createElement('div');bd.className='roc-hp-bd';bd.addEventListener('click',function(){rocHpClose(card);});
   const el=document.createElement('div');el.className='roc-hp';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label',rocHpT(lang,'house'));
-  el.innerHTML='<style>'+ROC_HP_CSS+'</style><div class="hp-hd"><h3>'+T('house')+'</h3><button class="hp-x" data-hp="close" aria-label="'+T('close')+'">×</button></div>'
+  el.innerHTML='<style>'+ROC_HP_CSS+ROC_HG_CSS+'</style><div class="hp-hd"><h3>'+T('house')+'</h3><button class="hp-x" data-hp="close" aria-label="'+T('close')+'">×</button></div>'
+    +'<div class="roc-hg" data-hp-hg role="alert" hidden></div>'
     +'<div data-hp-modew><div class="hp-lbl">'+T('mode')+'</div><div class="hp-modes" data-hp-modes style="margin-top:14px"></div></div>'
     +'<div class="hp-facts" data-hp-facts></div>'
     +'<div class="hp-lbl">'+T('rooms')+'</div><div class="hp-rooms" data-hp-rooms></div>'
     +(rocAdAllowed(card._hass,card._config)?'<div class="hp-ad"><button data-hp="admin" data-v="strategy" data-hp-st>'+rocHcEsc(rocStT(lang,'t_strat'))+'</button><button data-hp="admin" data-v="check" data-hp-ck>'+rocHcEsc(rocAdT(lang,'t_check'))+'</button><button data-hp="admin" data-v="log">'+rocHcEsc(rocAdT(lang,'t_log'))+'</button></div>':''); // 7.5.0: admins only
   el.addEventListener('click',function(e){
+    if(e.target.closest&&e.target.closest('[data-hg]')){rocHgClick(card,e);return;} // 8.3.0
     const b=e.target.closest&&e.target.closest('[data-hp]');if(!b)return;
     const k=b.getAttribute('data-hp');
     if(k==='close')rocHpClose(card);
@@ -290,10 +297,14 @@ function rocHpUpdate(card){
   q('[data-hp-modew]').style.display=opts.length?'':'none';
   const mh=opts.filter(function(o){return o!=='Cool only'||cool;}).map(function(o){return'<button data-hp="mode" data-v="'+rocHcEsc(o)+'"'+(ms.state===o?' class="on" aria-pressed="true"':' aria-pressed="false"')+'>'+rocHcEsc(rocHpT(lang,'m_'+o))+'</button>';}).join('');
   rocHtml(q('[data-hp-modes]'),mh);
+  // 8.3.0: the heater guard — the fault, and what the heater does rather than what it is told
+  const hgE=q('[data-hp-hg]'),hgF=rocHgNow(card,house),amps=rocHgAmps(hass,rocAdLog(cAll).boilerPhases);
+  hgE.hidden=!hgF;hgE.className='roc-hg'+(hgF?' '+hgF.kind:'');
+  rocHtml(hgE,hgF?rocHgHtml(lang,hgF,rocHgText(hass,lang,hgF,rooms),false,rocHgBusy(card)):'');
   // boiler · tariff · main supply
   const facts=[];
   const bs=house.boiler&&S[house.boiler];
-  if(bs)facts.push('<div><span>'+rocHcEsc(rocHpT(lang,'boiler'))+'</span> <b'+(bs.state==='on'?' class="hot"':'')+'>'+rocHcEsc(rocHpT(lang,bs.state==='on'?'b_on':'b_off'))+'</b></div>');
+  if(bs){const w=rocHgWord(lang,bs,hgF,amps);facts.push('<div><span>'+rocHcEsc(rocHpT(lang,'boiler'))+'</span> <b'+(w.c?' class="'+w.c+'"':'')+'>'+rocHcEsc(w.t)+'</b></div>');}
   const ws=house.water&&S[house.water];
   if(ws){const wa=ws.attributes||{},wc=rocHcNum(wa.current_temperature),wt=rocHcNum(wa.temperature),wh=wa.hvac_action==='heating'||ws.state==='heating';
     facts.push('<div><span>'+rocHcEsc(rocHpT(lang,'hot_water'))+'</span> <b'+(wh?' class="hot"':'')+'>'+rocHcEsc(rocHcFmt(lang,wc))+' °C</b>'+(isFinite(wt)?' <span>'+rocHcEsc(rocHpT(lang,'hw_target',{t:rocHcFmt(lang,wt,0)+' °C'}))+'</span>':'')+'</div>');}
@@ -309,6 +320,7 @@ function rocHpUpdate(card){
   // the rooms: now, target, status — a tap opens the room's controller
   const rh=rooms.map(function(r){
     const st=S[r.entity],m=rocHcModel(st),s=rocHcStatus(lang,m,m.target);
+    if(hgF&&hgF.kind!=='stuck'&&s.cls==='heat'){s.cls='warn';s.text=rocHgT(lang,'waits');} // 8.3.0: its valve is open, the water is cold
     return'<button class="hp-room '+s.cls+'" data-hp="room" data-v="'+rocHcEsc(r.entity)+'"><span class="n">'+rocHcEsc(rocHpName(hass,r))+'</span>'
       +'<span class="t">'+rocHcEsc(rocHcFmt(lang,m.cur))+'°'+(isFinite(m.target)?'<small>→ '+rocHcEsc(rocHcFmt(lang,m.target))+'°</small>':'')+'</span>'
       +'<span class="s"><i></i>'+rocHcEsc(s.text)+'</span></button>';

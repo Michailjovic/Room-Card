@@ -69,7 +69,9 @@ the house panel at the bottom. *(7.9.0)* It also opens from the overview's dock
 - **House mode** — Versatile Thermostat's central mode (*Auto*, *Stopped*, *Heat only*,
   *Frost protection*; *Cool only* only when a thermostat can cool). A tap sets it. An automation
   that drives the central mode (by the tariff, say) keeps doing so — the panel shows what it set.
-- **Heater** (*kotel*) — running / off, from VTherm's central boiler: what heats the floor. The
+- **Heater** (*kotel*) — what heats the floor. *(8.3.0)* What it does, not only what VTherm asks of
+  it: running, *on, drawing nothing now* (with `log.boiler_phases`), off, or **not heating** (see
+  [the heater guard](#the-heater-guard)). The
   English labels call it the heater so it is not mistaken for the hot-water boiler (*bojler*); the
   config key stays `boiler`.
 - **Hot water** *(7.4.0)* — the water heater (*bojler*): its temperature and target. The only
@@ -97,6 +99,30 @@ heating:
       name: Main supply
 ```
 
+
+## The heater guard
+
+*(8.3.0)* Versatile Thermostat's central boiler sensor says that the heater is *called*, not that it
+heats. The command goes out once; if the relay is unavailable just then — Home Assistant restarts, the
+Wi-Fi drops — it is lost, and the home gets cold while everything says *running*. The card compares the
+call with the relay and with the heater's own current, and shows a red strip on top of the
+[overview](OVERVIEW.md), on the floor plan and in the house panel, and `!` on the heating button:
+
+| Fault | When |
+|---|---|
+| **The heater is not heating** | called for 3 min and its relay is off, or does not answer |
+| **The heater draws no current** | called, no phase of `log.boiler_phases` at 0.3 A or more for 45 min (an electric heater idles on its own thermostat for a while) |
+| **The heater runs although no room calls it** | not called, the relay on for 5 min (amber) |
+
+- The strip says since when, which room is furthest below its target, and has a button: **Turn the
+  heater on** (or off) sends VTherm's own command again — nothing is ever switched by itself.
+- The relay is read from VTherm (the entity its central boiler turns on), so there is nothing to set
+  up. It works for a `switch` or an `input_boolean`; with a script or a climate entity only the current
+  is watched. A heater that draws current counts as heating, whatever its relay says.
+- `heating.heater_alert: false` hides the strip and the badge; the settings check still lists the fault.
+- **Fix the cause:** set the **keep-alive delay** of the central boiler in VTherm's central
+  configuration (60 s, for example) — VTherm then repeats the command. The [settings
+  check](#settings-check) warns while it is 0.
 
 ## The quick mode (B)
 
@@ -154,10 +180,10 @@ administration; `view: strategy`; a button in the house panel) says in one sente
 
 | Verdict | When |
 |---|---|
-| **Raise the flow temperature** | the bottleneck heats ≥ 95 % of the allowed time and is still more than 0.3 °C below its target |
+| **Raise the flow temperature** | a room is on average more than 0.3 °C below its target although it heats ≥ 95 % of the allowed time |
 | **You can lower it** | the bottleneck heats < 60 % of the allowed time and every evaluated room holds its target |
-| **Right** / **Right, but on the edge** | in between (on the edge: above 90 % while still holding) |
-| **The water is not what limits it** | a room is below its target but did not use all the allowed time — its thermostat still has reserve (safety mode, learning); a warmer heater would not help it |
+| **Right** / **Right, but on the edge** | in between (on the edge: above 90 % while still holding, or *(8.3.0)* holding on average but at ≥ 95 % whenever it was below) |
+| **The water is not what limits it** | a room is below its target but does not use all the allowed time — its thermostat still has reserve (safety mode, learning); a warmer heater would not help it |
 | **Wait — evaluating** | the heater was changed less than 3 days ago (the floor settles, the thermostats relearn) |
 
 - **The bottleneck decides.** One flow temperature serves every loop; rooms that need less are
@@ -168,6 +194,12 @@ administration; `view: strategy`; a button in the house panel) says in one sente
   mode is `Stopped` (tariff block, cooking, overload) does not count, nor does time a room spent in
   safety mode (a fixed share, not what the room asks for). The room temperature comes from its
   *EMA temperature* sensor.
+- **Judged when it matters** *(8.3.0)*. A room that spent 6 h or more at least 0.3 °C below its target
+  is judged by how it heated *in those hours*, not by the average of the whole window — a mild day in
+  the window used to hide two days at full power and the verdict said the water was not the limit.
+- **Outages do not count** *(8.3.0)*. The time the heater was called but did not heat (its relay off, or
+  no current on `log.boiler_phases` for 45 min), and as long after it (6 h at most) while the floor
+  catches up, are left out of the shares and the temperatures. The tab lists them.
 - **"I changed the heater"** sets the flow-temperature helper and writes the change into the
   **journal** — a Home Assistant *Local Calendar*, one event per change (the description holds
   the card's data after `roc-heating:`; you can read and correct it in HA's Calendar). Every copy
@@ -228,7 +260,8 @@ consumption:
   temperature), which takes the weather out, so weeks of different weather compare — with its
   7-day mean and the day's mean outdoor temperature on a scale of its own (right). Journal entries
   that change the heating (`heater`, `manifold`, an experiment's start) are marked on both. While
-  the heating is saturated (below), frosty days come out lower per degree-day — the card says so.
+  the bottleneck uses all the time it may heat (the strategy's window), frosty days come out lower per
+  degree-day — the card says so.
 
 - **The flat's energy signature.** The heater's energy per day (`energy`, the daily change of its
   long-term statistics) against the day's mean outdoor temperature (`outdoor`), the last 30 days —
@@ -237,13 +270,15 @@ consumption:
   counted. The line is the median of the slopes between every two days (Theil–Sen — one odd day
   cannot tilt it) and gives the kWh each degree of frost costs and the outdoor temperature the
   heating would stop at. Fewer than
-  `signature_days` days → the line can still move. **Saturated** — a balance point above 25 °C or
-  a consumption that barely grows with the frost: the heating runs at its ceiling, limited by the
-  time it may run and the water temperature; the real signature shows once the bottleneck stops
-  running at its limit.
+  `signature_days` days → the line can still move. A balance point above 25 °C or a consumption that
+  barely grows with the frost means a large part of the energy does not follow the weather: the card
+  names its size — heat that leaves another way than outside (a cellar, the ground, a neighbour) or
+  cold days the heating could not keep up with. *(Until 8.3.0 it concluded "at its ceiling" from the
+  line alone, which a ground-floor flat always looks like.)*
 - **Days that stand out** — more than 15 % above or below the line, newest first, with *what changed
   that day?*: **Add a note** (journal `note` with `day`) or **Leave it out** (journal `exclude` with
-  `day`; the day stays in the chart as a hollow dot and is not fitted).
+  `day`; the day stays in the chart as a hollow dot and is not fitted). *(8.3.0)* Three or more neighbouring
+  days off the line the same way are one entry — a period, asked about once.
 - **Your heating curve.** When the verdict is *right* and the bottleneck heats `lower_below`–
   `ideal_to` % of the allowed time, the card (opened by an admin) writes a `point` into the
   journal: the window's mean outdoor temperature → the flow temperature. One per setting and per
@@ -325,6 +360,8 @@ warnings first:
 - auto-TPI learning standing still (`power_out_of_range`: the loop runs at full power);
 - *(8.0.0-beta.6)* SmartPI learning turned off or its model unreliable (warnings), still
   learning (on / off until it has a model) or paused, with the reason (notes);
+- *(8.3.0)* the [heater guard](#the-heater-guard)'s fault, with the relay's name (alert), and a central
+  boiler whose **keep-alive delay is 0**: a lost command is never repeated (warning);
 - *(8.0.0-beta.6)* **the heater draws no current**: VTherm's central boiler has called it for 45 min
   and no phase of `log.boiler_phases` has reached 0.3 A for 45 min — a tripped breaker, say. *(8.0.0-beta.7)* Read
   from the phases' last hour of history (at most every 5 min while the heater is called), because

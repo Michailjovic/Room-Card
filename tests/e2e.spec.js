@@ -320,6 +320,38 @@ test.describe('overview page (v6.30.0)',()=>{
     expect(Math.abs(b.grid.l-b.root.l)).toBeLessThanOrEqual(13); // only the padding left of it
   });
 
+  // 8.3.0: the heater guard — a row of its own while the fault lasts, nothing covered, nothing left behind
+  for(const [name,size] of [['wide',{width:1280,height:800}],['phone',{width:390,height:844}]]){
+    test(name+': the heater alert takes its own row and gives it back',async({page})=>{
+      await page.setViewportSize(size);
+      await ovConfig(page,Object.assign({},ALL,{dock:{lenses:['heating']}}),{heating:{boiler:'binary_sensor.boiler',rooms:[{climate:'climate.bed',name:'Bedroom'}]}});
+      const before=await geoOv(page);
+      const setRelay=st=>page.evaluate(async st=>{
+        const card=window.__harness.card,h=card._hass,t=new Date(Date.now()-600000).toISOString();
+        const S=Object.assign({},h.states,{'switch.heater':{entity_id:'switch.heater',state:st,attributes:{},last_changed:t,last_updated:t},
+          'climate.bed':{entity_id:'climate.bed',state:'heat',attributes:{current_temperature:21.4,temperature:22.5,hvac_action:'heating'},last_changed:t,last_updated:t},
+          'binary_sensor.boiler':{entity_id:'binary_sensor.boiler',state:'on',last_changed:t,last_updated:t,attributes:{central_boiler_manager:{service_activate:{service_domain:'switch',service_name:'turn_on',entity_id:'switch.heater',data:{}}}}}});
+        card.hass=Object.assign(Object.create(Object.getPrototypeOf(h)),h,{states:S});
+        if(!card._relevantEntities.includes('switch.heater'))card._render();
+        await new Promise(r=>setTimeout(r,500));
+      },st);
+      await setRelay('off');
+      const al=await page.evaluate(()=>{const e=window.__harness.card.shadowRoot.querySelector('[data-hg-ov]');if(!e)return null;const b=e.getBoundingClientRect();return{t:b.top,b:b.bottom,l:b.left,r:b.right,btn:Math.min(...[...e.querySelectorAll('button')].map(x=>x.getBoundingClientRect().height)),over:e.scrollWidth>e.clientWidth+1};});
+      const g=await geoOv(page);
+      expect(al).not.toBeNull();
+      expect(al.b).toBeLessThanOrEqual(g.hd.t);
+      expect(al.r-al.l).toBeGreaterThan(g.root.w-40);
+      expect(al.btn).toBeGreaterThanOrEqual(44);
+      expect(al.over).toBe(false);
+      expect(g.pageOverflow).toBeLessThanOrEqual(1);
+      expect(g.dock.b).toBeLessThanOrEqual(g.innerH);
+      await setRelay('on');
+      const after=await geoOv(page);
+      expect(await page.evaluate(()=>!!window.__harness.card.shadowRoot.querySelector('[data-hg-ov]'))).toBe(false);
+      expect(after.grid.t).toBeCloseTo(before.grid.t,0);expect(after.grid.h).toBeCloseTo(before.grid.h,0);
+    });
+  }
+
   for(const style of ['card','row']){
     test('phone ('+style+'): header and dock stay in view while the grid scrolls',async({page})=>{
       await page.setViewportSize({width:390,height:520});

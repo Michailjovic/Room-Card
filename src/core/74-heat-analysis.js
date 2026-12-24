@@ -3,8 +3,9 @@
 // statistics — they never purge) against the day's mean outdoor temperature. A line through the
 // ordinary days; every day's deviation from it; the days more than 15 % off are asked "what changed
 // that day?" — a note or "leave it out" (journal entries `note` / `exclude` with `day`). A slope near
-// zero, or a balance point above 25 °C, means the heating is SATURATED: limited by the time it may
-// run and the water temperature, not by what the flat needs.
+// zero, or a balance point above 25 °C, means a large part of the energy does not follow the weather
+// (heat into a cellar, days the heating could not keep up); the card names its size (8.3.0 — it used
+// to claim "at its ceiling" from the slope alone, which a ground-floor flat always looks like).
 // YOUR HEATING CURVE: a `point` (the window's mean outdoor temperature → the flow temperature) is
 // written when a setting held every evaluated room with the bottleneck at lower_below–ideal_to %;
 // one per setting and per 2 °C of outdoor temperature; points from before a manifold change are
@@ -19,7 +20,9 @@ const ROC_AN_STR={
     sig:'The flat\'s energy signature',sig_x:'The heater\'s energy per day against the day\'s mean outdoor temperature · the last {n}',sig_off:'Days with the heating off (grey) are not counted: {n}.',
     sig_k:'Each degree colder costs about {k} kWh a day; the heating would stop at about {t} °C outside.',
     sig_few:'Only {n} so far — a reliable signature needs {m}. Until then the line can still move.',
-    sat:'The consumption barely grows with the frost — the heating runs at its ceiling: what limits it is the time it may run and the water temperature, not what the flat needs. The real signature shows once the bottleneck stops running at its limit.',
+    base:'Each degree colder costs about {k} kWh a day. About {c} kWh a day does not depend on the frost: heat that leaves another way than outside (into a cellar, the ground, a neighbour), or cold days on which the heating could not keep up.',
+    base0:'The consumption barely depends on the frost: about {c} kWh a day whatever the weather.',
+    run_x:'{d}: {n}, on average {p} against the line. That is another period (a setting changed, the heating was limited) rather than odd days.',run_q:'What was different then?',
     odd:'Days that stand out',odd_none:'No day stands out from the line.',
     odd_x:'{d}: {e} at {o} — {p} against the line.',what:'What changed that day?',add_note:'Add a note',leave:'Leave it out',left:'left out',
     expected:'expected {e}',save:'Save',cancel:'Cancel',note_ph:'What happened? (guests, an open window, a test…)',
@@ -32,14 +35,16 @@ const ROC_AN_STR={
     j_point:'Curve point · {o} → {f} °C',j_excl:'Left out of the signature · {d}',j_noted:'Note · {d}: {x}',
     use:'Consumption',use_x:'The heater\'s energy (its meter) · the last {n}',u_y:'Yesterday',u_7:'Last 7 days',u_30:'Last 30 days',u_dd:'Per degree-day (7 days)',
     u_a:'kWh a day',u_b:'kWh per degree-day: the day\'s energy ÷ ({b} °C − the day\'s mean outdoor temperature)',u_day:'day',u_ma:'7-day mean',u_out:'outside (°C, right scale)',u_mk:'journal entry',
-    u_sat:'The heating runs at its ceiling now, so frosty days come out lower per degree-day: compare days of a similar outdoor temperature.',
+    u_sat:'{r} uses all the time it may heat now, so frosty days come out lower per degree-day: compare days of a similar outdoor temperature.',
     u_tip:'{d} · {e} · outside {o}',u_tip2:'{d} · {i} kWh/°C·day · 7-day mean {m} · outside {o}'},
   cs:{t_an:'Analýza',loading:'Načítám statistiky…',err:'Statistiky se nepodařilo načíst: {e}',
     need:'Energetický podpis potřebuje senzor energie kotle (kWh) a venkovní teplotu — ve Studiu: Topení › Strategie.',
     sig:'Energetický podpis bytu',sig_x:'Energie kotle za den proti průměrné venkovní teplotě dne · posledních {n}',sig_off:'Dny s vypnutým topením (šedě) se nepočítají: {n}.',
     sig_k:'Každý stupeň mrazu navíc stojí asi {k} kWh denně; topení by se zastavilo zhruba při {t} °C venku.',
     sig_few:'Zatím jen {n} — spolehlivý podpis potřebuje {m}. Do té doby se čára ještě může posunout.',
-    sat:'Spotřeba s mrazem skoro neroste — topení jede na strop: brzdí ho čas, kdy smí běžet, a teplota vody, ne potřeba bytu. Skutečný podpis se ukáže, až úzké hrdlo přestane jet na doraz.',
+    base:'Každý stupeň mrazu navíc stojí asi {k} kWh denně. Zhruba {c} kWh denně na mrazu nezávisí: teplo, které uniká jinam než ven (do sklepa, do země, k sousedům), nebo mrazivé dny, kdy topení nestačilo.',
+    base0:'Spotřeba na mrazu skoro nezávisí: asi {c} kWh denně za každého počasí.',
+    run_x:'{d}: {n}, v průměru {p} proti čáře. To je spíš jiné období (změněné nastavení, omezené topení) než divné dny.',run_q:'Co tehdy bylo jinak?',
     odd:'Dny, které vybočují',odd_none:'Žádný den z čáry nevybočuje.',
     odd_x:'{d}: {e} při {o} — {p} proti čáře.',what:'Co se ten den změnilo?',add_note:'Přidat poznámku',leave:'Vynechat',left:'vynecháno',
     expected:'čekalo se {e}',save:'Uložit',cancel:'Zrušit',note_ph:'Co se stalo? (návštěva, otevřené okno, pokus…)',
@@ -52,7 +57,7 @@ const ROC_AN_STR={
     j_point:'Bod křivky · {o} → {f} °C',j_excl:'Vynecháno z podpisu · {d}',j_noted:'Poznámka · {d}: {x}',
     use:'Spotřeba',use_x:'Energie kotle (jeho elektroměr) · posledních {n}',u_y:'Včera',u_7:'Posledních 7 dní',u_30:'Posledních 30 dní',u_dd:'Na denostupeň (7 dní)',
     u_a:'kWh za den',u_b:'kWh na denostupeň: energie dne ÷ ({b} °C − průměrná venkovní teplota dne)',u_day:'den',u_ma:'průměr 7 dní',u_out:'venku (°C, pravá osa)',u_mk:'záznam v deníku',
-    u_sat:'Topení teď jede na strop, proto mrazivé dny vycházejí na denostupeň níž: srovnávej dny s podobnou venkovní teplotou.',
+    u_sat:'{r} teď topí celý povolený čas, proto mrazivé dny vycházejí na denostupeň níž: srovnávej dny s podobnou venkovní teplotou.',
     u_tip:'{d} · {e} · venku {o}',u_tip2:'{d} · {i} kWh/°C·den · průměr 7 dní {m} · venku {o}'}
 };
 function rocAnT(lang,k,v){const t=ROC_AN_STR[lang]||ROC_AN_STR.en;let s=t[k]!=null?t[k]:(ROC_AN_STR.en[k]!=null?ROC_AN_STR.en[k]:k);if(v)for(const x in v)s=s.split('{'+x+'}').join(v[x]);return s;}
@@ -172,11 +177,15 @@ function rocAnFetch(hass,cAll){
   });
   });
 }
+// the room that heats all the time it may now, or '' (pure)
+function rocAnFull(R,C){const b=R&&R.rooms&&R.rooms.find(function(r){return r.entity===R.bott;});return b&&b.duty>=C.raise-1e-9?b.name:'';}
 function rocAnLoad(card){
   const A=card._ad;if(!A)return;
   if(!rocStCfg(card._hass,card._config)){A.an={none:true};rocAdUpdate(card);return;}
   const now=Date.now();A.an={loading:true,at:now};rocAdUpdate(card);
-  rocAnFetch(card._hass,card._config).then(function(r){if(card._ad!==A)return;A.an=r?Object.assign({data:r},{at:now}):{none:true};A.sig='';rocAdUpdate(card);})
+  // 8.3.0: "heats all the time it may" comes from the strategy's window (read already, or read now without writing)
+  const st=A.st&&A.st.data?Promise.resolve(A.st.data):rocStFetch(card._hass,card._config,false).then(function(x){return x&&x.R;}).catch(function(){return null;});
+  Promise.all([rocAnFetch(card._hass,card._config),st]).then(function(z){const r=z[0];if(card._ad!==A)return;if(r)r.full=rocAnFull(z[1],r.C);A.an=r?Object.assign({data:r},{at:now}):{none:true};A.sig='';rocAdUpdate(card);})
     .catch(function(e){if(card._ad!==A)return;A.an={err:String((e&&(e.message||e.code))||e),at:now};A.sig='';rocAdUpdate(card);});
 }
 // 8.0.0-beta.6: CONSUMPTION — the heater's energy per day and per DEGREE-DAY: the day's kWh ÷ (ROC_AN_DD_BASE −
@@ -196,6 +205,25 @@ function rocAnUse(days,from){
   const last=D[D.length-1];
   return{days:D,y:last&&last.day===rocAnDay(y.getTime())?last.kwh:NaN,w7:D.length>=7?sum(D.slice(-7)):NaN,m30:sum(D),
     dd7:last?last.ma:NaN};
+}
+// 8.3.0: three or more neighbouring days off the line the same way (newest first in, newest first out) are one
+// entry — a period, asked about once. day = its days joined by commas (what the note / leave-out buttons send). (pure)
+function rocAnRuns(odd){
+  const out=[],nx=function(a,b){return Math.round((new Date(a+'T12:00:00')-new Date(b+'T12:00:00'))/86400000)===1;};
+  const key=function(p){return[!!p.excl,p.note||'',p.dev>0].join('|');};
+  for(let i=0;i<odd.length;){
+    let j=i+1;while(j<odd.length&&nx(odd[j-1].day,odd[j].day)&&key(odd[j])===key(odd[i]))j++;
+    const g=odd.slice(i,j);
+    if(g.length>=3){const s=function(k){return g.reduce(function(a,p){return a+p[k];},0)/g.length;};
+      out.push({run:true,days:g.map(function(p){return p.day;}).reverse(),day:g.map(function(p){return p.day;}).join(','),dev:s('dev'),kwh:s('kwh'),out:s('out'),exp:s('exp'),excl:g[0].excl,note:g[0].note,flag:true});}
+    else g.forEach(function(p){out.push(p);});
+    i=j;
+  }
+  return out;
+}
+function rocAnSpanLbl(lang,days){
+  const f=function(d){const m=/^(\d+)-(\d+)-(\d+)$/.exec(d);return new Date(+m[1],+m[2]-1,+m[3]).toLocaleDateString(lang,{day:'numeric',month:'numeric'});};
+  return f(days[0])+' – '+f(days[days.length-1]);
 }
 // a chart over the days (pure SVG): bars (kWh) or lines on the left scale, an optional series on a right scale,
 // journal entries as dashed marks. o: {bars, lines:[{v, c, dash, dots}], right:{v, c, dash, unit}, marks:[{i, title}], tip(i)}
@@ -261,7 +289,7 @@ function rocAnUseHtml(lang,D){
     right:{v:P.map(function(d){return d.out;}),c:'#8fd9a6',dash:'7 4'},marks:marks,
     tip:function(i){return rocAnT(lang,'u_tip2',{d:rocAnDayLbl(lang,P[i].day),i:isFinite(P[i].dd)?rocHcFmt(lang,P[i].dd,2):'—',m:isFinite(P[i].ma)?rocHcFmt(lang,P[i].ma,2):'—',o:deg(P[i].out)});}});
   h+='<div class="an-lg"><span><i class="b"></i>'+T('u_day')+'</span><span><i class="m"></i>'+T('u_ma')+'</span><span><i class="o"></i>'+T('u_out')+'</span>'+(marks.length?'<span><i class="j"></i>'+T('u_mk')+'</span>':'')+'</div>';
-  if(D.sig&&D.sig.sat)h+='<p class="an-sat">'+T('u_sat')+'</p>';
+  if(D.full)h+='<p class="an-sat">'+T('u_sat',{r:rocHcEsc(D.full)})+'</p>'; // 8.3.0: from the strategy's window, not from the slope
   return h+'</div>';
 }
 // the signature as a small SVG chart (the line, the days, the ones that stand out)
@@ -296,19 +324,19 @@ function rocAnHtml(card){
     h+=rocAnUseHtml(lang,D); // 8.0.0-beta.6
     h+='<div class="ad-card an-sig"><h4>'+T('sig')+'</h4><div class="st-sub">'+T('sig_x',{n:rocHcEsc(rocStPl(lang,'day',ROC_AN_DAYS))})+'</div>'+rocAnSvg(lang,S);
     if(isFinite(S.k)&&!S.sat)h+='<p>'+T('sig_k',{k:rocHcFmt(lang,-S.k,1),t:rocHcFmt(lang,S.T0,0)})+'</p>';
-    if(S.sat&&isFinite(S.k))h+='<p class="an-sat">'+T('sat')+'</p>';
+    if(S.sat&&isFinite(S.k)){const c0=Math.max(0,S.k*ROC_AN_DD_BASE+S.b);h+='<p>'+(S.k>-0.2?T('base0',{c:rocHcFmt(lang,S.b,0)}):T('base',{k:rocHcFmt(lang,-S.k,1),c:rocHcFmt(lang,c0,0)}))+'</p>';} // 8.3.0
     if(S.off)h+='<p class="st-sub">'+T('sig_off',{n:rocHcEsc(rocStPl(lang,'day',S.off))})+'</p>';
     if(S.n<C.sigDays)h+='<p class="st-sub">'+T('sig_few',{n:rocHcEsc(rocStPl(lang,'day',S.n)),m:rocHcEsc(rocStPl(lang,'day',C.sigDays))})+'</p>';
     h+='</div>';
     // the days that stand out: newest first; the ones without a note or a "leave out" ask what changed
     const odd=(S.win||S.pts).filter(function(p){return p.flag||p.excl;}).sort(function(a,b){return a.day<b.day?1:-1;});
-    h+='<div class="ad-card an-odd"><h4>'+T('odd')+'</h4>'+(odd.length?odd.map(function(p){
+    h+='<div class="ad-card an-odd"><h4>'+T('odd')+'</h4>'+(odd.length?rocAnRuns(odd).map(function(p){
       const pc=isFinite(p.dev)?(p.dev>0?'+':'−')+Math.abs(Math.round(p.dev*100))+' %':'';
-      let x='<div class="an-d'+(p.excl?' ex':'')+'"><div><b>'+T('odd_x',{d:rocHcEsc(rocAnDayLbl(lang,p.day)),e:kwh(p.kwh),o:deg(p.out),p:pc})+'</b>'+(isFinite(p.exp)?' <span>'+T('expected',{e:kwh(p.exp)})+'</span>':'')+'</div>';
+      let x='<div class="an-d'+(p.excl?' ex':'')+'"><div><b>'+(p.run?T('run_x',{d:rocHcEsc(rocAnSpanLbl(lang,p.days)),n:rocHcEsc(rocStPl(lang,'day',p.days.length)),p:pc}):T('odd_x',{d:rocHcEsc(rocAnDayLbl(lang,p.day)),e:kwh(p.kwh),o:deg(p.out),p:pc}))+'</b>'+(p.run?'':isFinite(p.exp)?' <span>'+T('expected',{e:kwh(p.exp)})+'</span>':'')+'</div>';
       if(p.excl)x+='<div class="st-sub">'+T('left')+(p.note?' · '+rocHcEsc(p.note):'')+'</div>';
       else if(p.note)x+='<div class="st-sub">'+rocHcEsc(p.note)+'</div>';
       else if(A.anNote===p.day)x+='<div class="st-ed"><input type="text" data-an-text maxlength="200" value="'+rocHcEsc(A.anText||'')+'" placeholder="'+T('note_ph')+'"><button data-ad="an-save">'+T('save')+'</button><button data-ad="an-cancel">'+T('cancel')+'</button></div>';
-      else x+='<div class="an-q"><span>'+T('what')+'</span><button class="st-chg" data-ad="an-note" data-v="'+rocHcEsc(p.day)+'">'+T('add_note')+'</button><button class="st-chg" data-ad="an-excl" data-v="'+rocHcEsc(p.day)+'">'+T('leave')+'</button></div>';
+      else x+='<div class="an-q"><span>'+T(p.run?'run_q':'what')+'</span><button class="st-chg" data-ad="an-note" data-v="'+rocHcEsc(p.day)+'">'+T('add_note')+'</button><button class="st-chg" data-ad="an-excl" data-v="'+rocHcEsc(p.day)+'">'+T('leave')+'</button></div>';
       return x+'</div>';
     }).join(''):'<div class="st-sub">'+T('odd_none')+'</div>')+'</div>';
   }
@@ -337,7 +365,8 @@ function rocAnWrite(card,type,d){
   else if(type==='exclude')d={day:d.day};else return;
   if(!C.journal||!hass.states[C.journal]){A.an={err:rocStT(A.lang,'no_journal',{e:C.journal||'calendar'}),at:Date.now()};A.sig='';rocAdUpdate(card);return;}
   A.anNote='';A.anText='';A.an={loading:true,at:Date.now()};A.sig='';rocAdUpdate(card);
-  Promise.resolve(hass.callService('calendar','create_event',Object.assign({entity_id:C.journal},rocStEvent(type,d,rocStSummary(A.lang,C,Object.assign({type:type},d))))))
+  Promise.all(String(d.day).split(',').map(function(day){const e=Object.assign({},d,{day:day}); // 8.3.0: a period is several days
+    return Promise.resolve(hass.callService('calendar','create_event',Object.assign({entity_id:C.journal},rocStEvent(type,e,rocStSummary(A.lang,C,Object.assign({type:type},e))))));}))
     .then(function(){setTimeout(function(){if(card._ad===A)rocAnLoad(card);},800);},function(e){if(card._ad!==A)return;A.an={err:String((e&&e.message)||e),at:Date.now()};A.sig='';rocAdUpdate(card);});
 }
 function rocAnSubmit(card){const A=card._ad;if(!A||!A.anNote)return;const i=A.el.querySelector('[data-an-text]');rocAnWrite(card,'note',{day:A.anNote,text:i?i.value:A.anText});}

@@ -107,6 +107,8 @@ const S={
     admin:{t:'bool',d:true,since:'7.5.0'},log:{t:'obj:hcLog',since:'7.5.0'},
     // 8.0.0-beta.6: false = VTherm's heating failure detection is off on purpose — the check notes it, does not warn
     failure_detection:{t:'bool',d:true,since:'8.0.0'},
+    // 8.3.0: the heater guard — called but not heating: the alert on the overview, the plan and the house panel
+    heater_alert:{t:'bool',d:true,since:'8.3.0'},
     // 8.0.0: the heating strategy — is the heater's flow temperature right (HEATING_STRATEGY_PLAN.md)
     strategy:{t:'obj:hcStrategy',since:'8.0.0'}}},
   hcStrategy:{keys:{flow:{t:'entity'},journal:{t:'entity'},outdoor:{t:'entity'},blocked:{t:'entity|bool|obj:hcBlocked'},rooms:{t:'list:hcStratRoom'},

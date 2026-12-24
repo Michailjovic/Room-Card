@@ -116,7 +116,7 @@ function rocExWindow(hass,C,a,b){
   const rooms=rocStRoomsNow(hass,C);
   return rocStHist(hass,C,rooms,a,b).then(function(H){
     const sr=rocStSeries(C,rooms,H||{},b);
-    return rocStWindow({cfg:C,rooms:sr.rooms,blocked:sr.blocked,outdoor:sr.outdoor},a,b);
+    return rocStWindow({cfg:C,rooms:sr.rooms,blocked:sr.blocked,outdoor:sr.outdoor,outages:sr.outages},a,b);
   });
 }
 // admins: an experiment whose time is up (or that a change cut short) gets its "after" → Promise [entries written]

@@ -1,5 +1,38 @@
 # Changelog
 
+## [8.3.0] - 2026-12-24
+
+Release notes: [`RELEASE_NOTES_v8.3.0.md`](docs/releases/RELEASE_NOTES_v8.3.0.md). No configuration
+change; one new optional key, `heating.heater_alert`.
+
+### Added
+
+- **The heater guard.** Versatile Thermostat says the heater is *called*, not that it heats: its command
+  goes out once, and when the relay is unavailable at that moment it is lost. The card now compares the
+  call with the relay (read from VTherm, nothing to set up) and with the heater's current
+  (`heating.log.boiler_phases`). A fault shows after 3 minutes as a red strip on the overview, on the floor
+  plan and in the house panel, with the room it matters to and a button that sends the command again. A
+  heater that runs although nothing calls it shows in amber. `heating.heater_alert: false` hides it.
+- **Settings check:** a warning while the central boiler's keep-alive delay is 0 — the setting that makes
+  VTherm repeat a lost command.
+
+### Changed
+
+- **The house panel shows what the heater does,** not what it is told: running, on but drawing nothing,
+  not heating, off. While it does not heat, the rooms say *Waiting for heat* instead of *Heating*.
+- **Strategy: a room is judged by how it heated while it was below its target,** not by the average of the
+  window. One mild day hid two days at full power, and the verdict was "the water is not what limits it".
+- **Strategy and experiments leave outages out** — the time the heater was called but did not heat, and as
+  long after it — and the Strategy tab lists them.
+- **Analysis: days in a row off the line are one period,** asked about once.
+
+### Fixed
+
+- **Analysis claimed "the heating runs at its ceiling" from the slope alone,** which is always so in a flat
+  that loses heat into a cellar. It now names the part of the energy that does not follow the frost, and
+  says *all the time it may heat* only when the strategy measured it.
+- **House panel on a phone:** *Automatically* no longer runs out of its button.
+
 ## [8.2.0] - 2026-12-24
 
 Release notes: [`RELEASE_NOTES_v8.2.0.md`](docs/releases/RELEASE_NOTES_v8.2.0.md). No configuration

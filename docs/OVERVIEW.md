@@ -133,6 +133,9 @@ plan's lens buttons open into the overview's dock, so they are one tap away with
 plan: **heating** opens the [house panel](HEATING.md#the-house-panel) (house mode, heater, hot water,
 tariff, every room → its controller), **cleaning** the [cleaning panel](FLOORPLAN.md#lenses)
 (vacuums, mode, the rooms to queue, AnyVac's plan, the running job), **lights** every room's lights.
+*(8.3.0)* When the heater is called but does not heat, a red strip with a button appears above
+everything on the page — with or without the heating button in the dock ([the heater
+guard](HEATING.md#the-heater-guard)); it goes when the heater heats again.
 The buttons carry the same badges as on the plan (heating rooms, `!`, `II`, `VT`; vacuums cleaning or
 rooms queued; rooms lit). A button shows only when its panel has something: heating a thermostat (a
 plan room's `climate` or `heating.rooms`), cleaning and lights a floor plan page with vacuums /
