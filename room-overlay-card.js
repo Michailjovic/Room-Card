@@ -5,7 +5,7 @@
  * GENERATED FILE — assembled from src/ by `npm run assemble` (tools/assemble.js).
  * Edit the parts under src/ and re-assemble; CI fails when this file is out of date.
  */
-const ROC_VERSION='8.5.1';
+const ROC_VERSION='8.5.2';
 // 8.0.0: the user's time format from Home Assistant's profile (12 / 24 hours, else the language's);
 // set from every card's hass, read by the panels' clock times (rocTO)
 let ROC_TIME_FMT='';
@@ -1968,6 +1968,17 @@ function rocIdleGo(card){
   if(card._hp)rocHpClose(card);
   if(card._lc)rocLcClose(card);if(card._xp)rocXpClose(card);
   if(card._hs)rocHsClose(card);if(card._ad)rocAdClose(card);
+}
+
+// ----- Leaving for another page (v8.5.2) ---------------------------------------------------------
+// Home Assistant's back arrow goes back only from an entry that says where it came from (`from` in the
+// history state, common/navigate.ts); without it a subview's arrow leads to the first view of its own
+// dashboard. Replacing an entry keeps what it said, as Home Assistant does.
+function rocNavState(replace){
+  const h=history.state;
+  if(!replace)return{from:location.pathname+location.search+location.hash};
+  const o={};if(h&&h.root)o.root=true;if(h&&h.from!==undefined)o.from=h.from;
+  return Object.keys(o).length?o:null;
 }
 // ----- Floor plan page (v6.47.0, V7_PLAN.md §6) ------------------------------------------------
 // One room in `rooms:` can be a floor plan page: a `floorplan:` block draws the home as a vector
@@ -11180,7 +11191,7 @@ navSelf._navChipInto(chipCont,chCfg,r);
   _execAct(a){
     if(this._config.haptic!==false)try{window.dispatchEvent(new CustomEvent('haptic',{detail:'light'}));}catch(_){}
     switch(a.action){
-      case'navigate':{const p=a.navigation_path||a.path;if(p){const rep=!!a.navigation_replace;if(rep)history.replaceState(null,'',p);else history.pushState(null,'',p);const _lc=new Event('location-changed',{bubbles:true,composed:true});_lc.detail={replace:rep};window.dispatchEvent(_lc);window.dispatchEvent(new PopStateEvent('popstate'));}}break;
+      case'navigate':{const p=a.navigation_path||a.path;if(p){const rep=!!a.navigation_replace;if(rep)history.replaceState(rocNavState(true),'',p);else history.pushState(rocNavState(false),'',p);const _lc=new Event('location-changed',{bubbles:true,composed:true});_lc.detail={replace:rep};window.dispatchEvent(_lc);window.dispatchEvent(new PopStateEvent('popstate'));}}break;
       case'url':{const u=a.url_path||a.url;if(u)window.open(u,a.new_tab===false?'_self':'_blank');}break;
       case'more-info':if(a.entity)this.dispatchEvent(new CustomEvent('hass-more-info',{bubbles:true,composed:true,detail:{entityId:a.entity}}));break;
       case'perform-action':

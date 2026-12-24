@@ -5038,7 +5038,7 @@ navSelf._navChipInto(chipCont,chCfg,r);
   _execAct(a){
     if(this._config.haptic!==false)try{window.dispatchEvent(new CustomEvent('haptic',{detail:'light'}));}catch(_){}
     switch(a.action){
-      case'navigate':{const p=a.navigation_path||a.path;if(p){const rep=!!a.navigation_replace;if(rep)history.replaceState(null,'',p);else history.pushState(null,'',p);const _lc=new Event('location-changed',{bubbles:true,composed:true});_lc.detail={replace:rep};window.dispatchEvent(_lc);window.dispatchEvent(new PopStateEvent('popstate'));}}break;
+      case'navigate':{const p=a.navigation_path||a.path;if(p){const rep=!!a.navigation_replace;if(rep)history.replaceState(rocNavState(true),'',p);else history.pushState(rocNavState(false),'',p);const _lc=new Event('location-changed',{bubbles:true,composed:true});_lc.detail={replace:rep};window.dispatchEvent(_lc);window.dispatchEvent(new PopStateEvent('popstate'));}}break;
       case'url':{const u=a.url_path||a.url;if(u)window.open(u,a.new_tab===false?'_self':'_blank');}break;
       case'more-info':if(a.entity)this.dispatchEvent(new CustomEvent('hass-more-info',{bubbles:true,composed:true,detail:{entityId:a.entity}}));break;
       case'perform-action':

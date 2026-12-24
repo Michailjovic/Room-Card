@@ -388,6 +388,17 @@ w.document.body.appendChild(badEl);
     el.shadowRoot.querySelector('[data-z="z"]').dispatchEvent(new w.MouseEvent('click',{bubbles:true}));
     w.history.pushState=hp;w.history.replaceState=hr;
     t('beta.4: navigate honours navigation_replace',how==='replace:/x'&&rep===true);}
+  // 8.5.2: HA's back arrow needs to know where the page was opened from
+  {const el=mkCard({base_image:IMG,layout:{},zones:[{id:'z',top:'1%',left:'1%',width:'9%',height:'9%',tap_action:{action:'navigate',navigation_path:'/dashboard-b/sub'}},
+      {id:'r',top:'1%',left:'20%',width:'9%',height:'9%',tap_action:{action:'navigate',navigation_path:'/dashboard-b/other',navigation_replace:true}}]},{});
+    await tick();const H=w.history,L=w.location,here=L.pathname+L.search+L.hash,hp=H.pushState,hr=H.replaceState,st0=H.state;let got;
+    const tap=id=>{got='none';H.pushState=function(a,b,u){got=['push',a,u];};H.replaceState=function(a,b,u){got=['replace',a,u];};
+      el.shadowRoot.querySelector('[data-z="'+id+'"]').dispatchEvent(new w.MouseEvent('click',{bubbles:true}));H.pushState=hp;H.replaceState=hr;return JSON.stringify(got);};
+    t('8.5.2: navigate says where it came from',tap('z')===JSON.stringify(['push',{from:here},'/dashboard-b/sub']),JSON.stringify(got));
+    hr.call(H,{from:'/dashboard-a/0#room=kitchen'},'');
+    t('8.5.2: …a replaced entry keeps it',tap('r')===JSON.stringify(['replace',{from:'/dashboard-a/0#room=kitchen'},'/dashboard-b/other']),JSON.stringify(got));
+    hr.call(H,{root:true},'');t('8.5.2: …and the root stays the root',tap('r')===JSON.stringify(['replace',{root:true},'/dashboard-b/other']),JSON.stringify(got));
+    hr.call(H,st0,'');}
 }
 
 await new Promise(r=>setTimeout(r,300));

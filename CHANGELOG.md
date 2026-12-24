@@ -1,5 +1,14 @@
 # Changelog
 
+## [8.5.2] - 2026-12-24
+
+Release notes: [`RELEASE_NOTES_v8.5.2.md`](docs/releases/RELEASE_NOTES_v8.5.2.md). No configuration change.
+
+### Fixed
+- **Home Assistant's back arrow after a `navigate` action.** A subview opened from the card led back to the first
+  view of its own dashboard instead of the page it was opened from. The card now leaves the note Home Assistant looks
+  for in the browser history, so the arrow returns to the same dashboard and, with `url_sync`, the same room.
+
 ## [8.5.1] - 2026-12-24
 
 Release notes: [`RELEASE_NOTES_v8.5.1.md`](docs/releases/RELEASE_NOTES_v8.5.1.md). No configuration change.

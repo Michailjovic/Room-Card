@@ -80,3 +80,14 @@ function rocIdleGo(card){
   if(card._lc)rocLcClose(card);if(card._xp)rocXpClose(card);
   if(card._hs)rocHsClose(card);if(card._ad)rocAdClose(card);
 }
+
+// ----- Leaving for another page (v8.5.2) ---------------------------------------------------------
+// Home Assistant's back arrow goes back only from an entry that says where it came from (`from` in the
+// history state, common/navigate.ts); without it a subview's arrow leads to the first view of its own
+// dashboard. Replacing an entry keeps what it said, as Home Assistant does.
+function rocNavState(replace){
+  const h=history.state;
+  if(!replace)return{from:location.pathname+location.search+location.hash};
+  const o={};if(h&&h.root)o.root=true;if(h&&h.from!==undefined)o.from=h.from;
+  return Object.keys(o).length?o:null;
+}
