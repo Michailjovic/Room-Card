@@ -360,6 +360,12 @@ const sr=el=>el.shadowRoot;
       p.remove();t('…nothing keeps listening',!p._hereVis);
       const q=clone(cp);q.room_entity={default:'sensor.me'};const p2=w.document.createElement('room-overlay-card');p2.setConfig(q);p2.hass=h4('Area '+ids[1]);w.document.body.appendChild(p2);await sleep(40);
       t('…a device without a position of its own has the plain grid',!sr(p2).querySelector('[data-ov-me]')&&p2._roomIdx===0);p2.remove();
+      { // 8.7.2: by user — every device the person is signed in on; an entry for the device itself wins
+        const u=clone(cp);u.room_entity={default:'sensor.other',by_user:{EVA:'sensor.me'},by_browser:{'pc-1':'sensor.pc'}};
+        const as=function(name){const p3=w.document.createElement('room-overlay-card');p3.setConfig(u);p3.hass=Object.assign({},h4('Area '+ids[1]),{user:{name:name}});return p3._followBtnEntity();};
+        t('8.7.2: a user\'s position on whatever device they are signed in',as('Eva')==='sensor.me'&&as('Adam')===null);
+        w.browser_mod={browserID:'pc-1'};t('…but the device\'s own entry wins',as('Eva')==='sensor.pc');delete w.browser_mod;
+      }
       w.innerWidth=W0;w.innerHeight=H0;
       // 8.7.1: landscape with whole photos — the room you are in is first, on a row of its own
       {

@@ -740,21 +740,74 @@ function rsFormSpec(ctx,target){
   }
   return null;
 }
-// 7.6.0 (from the classic editor): which presence sensor THIS device follows — room_entity's
-// by_browser entry for its browser_mod ID. Shown only where browser_mod runs.
-function rsBrowserMap(ctx,item){
-  const bm=typeof window!=='undefined'&&window.browser_mod,id=bm&&(bm.browserID||bm.browser_id);
-  if(!id)return null;
-  const re=item.room_entity,obj=re&&typeof re==='object'?re:null,cur=obj&&obj.by_browser&&typeof obj.by_browser==='object'?obj.by_browser[id]||'':'';
-  const box=rsFieldBox(ctx.t('bm_this',{id:id}),'_bm',true);
-  box.appendChild(rsEntityInput(ctx,cur,['sensor','input_select','device_tracker','person'],function(v){
-    const n=obj?JSON.parse(JSON.stringify(obj)):(re?{default:re}:{});
-    n.by_browser=Object.assign({},n.by_browser&&typeof n.by_browser==='object'?n.by_browser:{});
-    if(v)n.by_browser[id]=v;else delete n.by_browser[id];
-    if(!Object.keys(n.by_browser).length)delete n.by_browser;
-    ctx.set('room_entity',Object.keys(n).length?(Object.keys(n).length===1&&n.default?n.default:n):undefined);
-  }));
-  box.appendChild(rsEl('div',{class:'pf-sub',text:ctx.t('bm_hint')}));
+// 8.7.2: whose position is whose — room_entity.by_user, a row for each Home Assistant user. Every device somebody is
+// signed in on follows their sensor, so a laptop shows where their phone is. browser_mod's IDs come and go with the
+// browser's storage; they are only for a device that differs from its user (by_browser wins over by_user), folded
+// away until one is set. The list of users is for admins; anyone else gets themselves and the names already set.
+let RS_USERS=null; // null: not asked · a promise · the names
+function rsUsers(hass){
+  if(RS_USERS)return RS_USERS;
+  if(!hass||typeof hass.callWS!=='function'||!(hass.user&&hass.user.is_admin))return[];
+  let p;try{p=Promise.resolve(hass.callWS({type:'config/auth/list'}));}catch(_){return[];}
+  RS_USERS=p.then(function(l){RS_USERS=(Array.isArray(l)?l:[]).filter(function(u){return u&&u.name&&!u.system_generated&&u.is_active!==false;}).map(function(u){return String(u.name);});return RS_USERS;},function(){RS_USERS=null;return[];});
+  return RS_USERS;
+}
+// room_entity with one entry of by_user / by_browser set or taken out; a lone default goes back to the plain entity
+function rsPresenceSet(re,map,key,v){
+  const n=re&&typeof re==='object'?JSON.parse(JSON.stringify(re)):(re?{default:re}:{});
+  const m=n[map]=n[map]&&typeof n[map]==='object'?n[map]:{},lc=String(key).toLowerCase();
+  const old=Object.keys(m).filter(function(k){return map==='by_user'?k.toLowerCase()===lc:k===key;});
+  if(v)m[old[0]||key]=v;else old.forEach(function(k){delete m[k];});
+  if(!Object.keys(m).length)delete n[map];
+  const ks=Object.keys(n);
+  return ks.length?(ks.length===1&&n.default?n.default:n):undefined;
+}
+function rsPresenceMap(ctx,item){
+  const DOM=['sensor','input_select','device_tracker','person'];let re=item.room_entity;const obj=re&&typeof re==='object'?re:{};
+  const bu=obj.by_user&&typeof obj.by_user==='object'?obj.by_user:{},bb=obj.by_browser&&typeof obj.by_browser==='object'?obj.by_browser:{};
+  const me=String((ctx.hass&&ctx.hass.user&&ctx.hass.user.name)||''),box=rsFieldBox(ctx.t('pu_title'),'_users',true),list=rsEl('div',{class:'pf-users'});
+  // the form is built again after a change (the field above shows the same key); the cursor stays with its user
+  const put=function(map,key,v){
+    re=rsPresenceSet(re,map,key,v);ctx.set('room_entity',re,map+'.'+key);
+    setTimeout(function(){
+      if(!box.isConnected)return;
+      const root=box.getRootNode(),a=root.activeElement,r=a&&box.contains(a)&&a.closest('[data-user]'),n=r&&r.getAttribute('data-user');
+      ctx.rerender();
+      const to=n&&Array.prototype.slice.call(root.querySelectorAll('.pf-users [data-user]')).find(function(x){return x.getAttribute('data-user')===n;}),inp=to&&to.querySelector('input');
+      if(inp)inp.focus({preventScroll:true});
+    },0);
+  };
+  const fill=function(names){
+    const seen={},rows=[],known={};names.forEach(function(n){known[n.toLowerCase()]=1;});
+    [me].concat(names,Object.keys(bu)).forEach(function(n){const l=n.toLowerCase();if(n&&!seen[l]){seen[l]=1;rows.push(n);}});
+    list.textContent='';
+    rows.forEach(function(n){
+      const l=n.toLowerCase(),k=Object.keys(bu).find(function(x){return x.toLowerCase()===l;}),row=rsEl('div',{class:'pf-sub2','data-user':n});
+      row.appendChild(rsEl('label',{class:'pf-l',text:n+(n===me?' · '+ctx.t('pu_you'):'')}));
+      row.appendChild(rsEntityInput(ctx,k?bu[k]:'',DOM,function(v){put('by_user',n,v);},'sensor.phone_area'));
+      if(names.length&&!known[l]&&n!==me)row.appendChild(rsEl('div',{class:'pf-sub warn',text:ctx.t('pu_gone')}));
+      list.appendChild(row);
+    });
+  };
+  const u=rsUsers(ctx.hass);
+  fill(Array.isArray(u)?u:[]);
+  if(!Array.isArray(u))u.then(function(l){if(!list.contains(list.getRootNode().activeElement))fill(l);});
+  box.appendChild(list);
+  box.appendChild(rsEl('div',{class:'pf-hint',text:ctx.t('pu_hint')}));
+  // the exception: this very device
+  const bm=typeof window!=='undefined'&&window.browser_mod,id=bm&&(bm.browserID||bm.browser_id),nb=Object.keys(bb).length;
+  if(id||nb){
+    const d=rsEl('details',{class:'pf-bm'});if(nb||ctx.open.has('n:_bm'))d.open=true;
+    d.addEventListener('toggle',function(){if(d.open)ctx.open.add('n:_bm');else ctx.open.delete('n:_bm');});
+    d.appendChild(rsEl('summary',{text:ctx.t('bm_sum')+(nb?' ('+nb+')':'')}));
+    if(id){
+      const f=rsFieldBox(ctx.t('bm_this',{id:id}),'_bm',true);
+      f.appendChild(rsEntityInput(ctx,bb[id]||'',DOM,function(v){put('by_browser',id,v);}));
+      d.appendChild(f);
+    }
+    d.appendChild(rsEl('div',{class:'pf-hint',text:ctx.t('bm_hint')}));
+    box.appendChild(d);
+  }
   return box;
 }
 // ---- 8.0.0-beta.2: the heating strategy sets itself up (HEATING_STRATEGY_PLAN.md, decision 16) ----
@@ -1013,7 +1066,7 @@ function rsBuildProps(ctx,target){
       shown.add(k);
       const inh=ctx.shared&&schemaKeys[k].room?ctx.shared[k]:undefined;
       grid.appendChild(rsKeyField(ctx,k,schemaKeys[k],item[k],function(v){ctx.set(k,v);},{depth:0,rel:k,item:item,inherit:item[k]===undefined?inh:undefined,schema:spec.schema,lschema:spec.lschema}));
-      if(k==='room_entity'&&target.kind==='card'){const bm=rsBrowserMap(ctx,item);if(bm)grid.appendChild(bm);}
+      if(k==='room_entity'&&target.kind==='card')grid.appendChild(rsPresenceMap(ctx,item));
     });
     sec.appendChild(grid);
     root.appendChild(sec);

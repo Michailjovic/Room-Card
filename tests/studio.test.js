@@ -878,7 +878,29 @@ const layerBtn=(S,act)=>S._sr.querySelector('.layer [data-act="'+act+'"]');
     if(bmIn){bmIn.value='sensor.bermuda_hall';bmIn.dispatchEvent(new w.Event('change',{bubbles:true}));}
     await wait(20);
     check('…mapping it writes room_entity.by_browser and keeps the default',J(S3.work.room_entity)===J({default:'sensor.bermuda_a',by_browser:{'tablet-hall':'sensor.bermuda_hall'}}),J(S3.work.room_entity));
+    check('8.7.2: …an exception that is set is shown unfolded',!!S3._propsPane.querySelector('details.pf-bm[open]'));
     S3.close();delete w.browser_mod;
+    // 8.7.2: whose position is whose — a row for each Home Assistant user
+    {
+      let asked=0;
+      const h2=Object.assign({},hass,{user:{name:'Eva',is_admin:true},callWS(m){if(m.type!=='config/auth/list')return Promise.reject(new Error('x'));asked++;
+        return Promise.resolve([{name:'Eva',is_active:true},{name:'Wall tablet',is_active:true},{name:'Supervisor',system_generated:true,is_active:true},{name:'Old',is_active:false}]);}});
+      const S4=await C._rocStudio.open({config:Object.assign(multi(),{room_entity:{default:'sensor.eva_area',by_user:{'wall TABLET':'sensor.wall_area',Gone:'sensor.gone'}}}),hass:h2});await wait(40);
+      S4.selectCard('behaviour');S4._propsOpen.add('presence');S4._syncProps(true);await wait(20);
+      const rows=()=>[...S4._propsPane.querySelectorAll('.pf-field[data-key="_users"] [data-user]')],set=(n,v)=>{const i=rows().find(x=>x.dataset.user===n).querySelector('input');i.value=v;i.dispatchEvent(new w.Event('change',{bubbles:true}));};
+      check('8.7.2: Behaviour lists the users: yourself first, no system or inactive ones, a name only the config knows last',rows().map(x=>x.dataset.user).join()==='Eva,Wall tablet,Gone'&&asked===1,rows().map(x=>x.dataset.user).join()+' '+asked);
+      check('…a user is found whatever the case, an unknown one gets a warning',rows()[1].querySelector('input').value==='sensor.wall_area'&&!!rows()[2].querySelector('.warn')&&!rows()[1].querySelector(':scope > .warn'));
+      check('…without browser_mod there is nothing about devices',!S4._propsPane.querySelector('details.pf-bm'));
+      set('Eva','sensor.eva_area');await wait(20);set('Wall tablet','sensor.hall');await wait(20);set('Gone','');await wait(20);
+      check('…it writes room_entity.by_user under the name already there',J(S4.work.room_entity)===J({default:'sensor.eva_area',by_user:{'wall TABLET':'sensor.hall',Eva:'sensor.eva_area'}}),J(S4.work.room_entity));
+      set('Eva','');await wait(20);set('Wall tablet','');await wait(20);
+      check('…with nobody left it is the plain entity again',S4.work.room_entity==='sensor.eva_area',J(S4.work.room_entity));
+      S4.close();
+      const S5=await C._rocStudio.open({config:multi(),hass});await wait(40);
+      S5.selectCard('behaviour');S5._propsOpen.add('presence');S5._syncProps(true);
+      check('…a user who may not list the others still gets a row',S5._propsPane.querySelectorAll('[data-user="x"]').length===1);
+      S5.close();
+    }
   }
 
   // ---- 7.7.0: one place per thing — the outline in four places, colours by function, the

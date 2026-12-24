@@ -1496,10 +1496,11 @@ aspect_ratio: "16/9"            # card-level keys are shared by all rooms
 card_id: flat_main              # pairing key (editor/save matching)
 room_entity:                    # string, or per-device mapping:
   default: sensor.phone_alice_area       # Bermuda area sensor / input_select
-  by_user:                      # logged-in HA user (case-insensitive)
+  by_user:                      # signed-in HA user (case-insensitive), on every device they use
     Alice: sensor.phone_alice_area
-  by_browser:                   # browser_mod browser ID (wall tablets)
-    wall_tablet_living: sensor.phone_alice_area
+    Wall tablet: sensor.tablet_living_area   # a wall tablet with an account of its own
+  by_browser:                   # one device, wins over by_user; the browser_mod ID changes when the app's data is cleared
+    browser_mod_1a2b3c4d_5e6f7a8b: sensor.tablet_hall_area
 follow_hold: 60                 # s — manual navigation outranks presence
 follow_mode: always             # always | initial (only on load) | manual (button only) | overview (8.7.0: your room
                                 # first on a phone's overview, the card never switches by itself)

@@ -268,8 +268,9 @@ overview:
 
 ```yaml
 room_entity:
-  by_browser:
-    my_phone: sensor.my_phone_area      # e.g. a Bermuda area; the states match the rooms' area_match, name or id
+  by_user:                              # the names of Home Assistant users
+    Alice: sensor.alice_phone_area      # e.g. a Bermuda area; the states match the rooms' area_match, name or id
+    Wall tablet: sensor.wall_tablet_area
 follow_mode: overview
 rooms:
   - id: overview
@@ -289,11 +290,14 @@ rooms:
 ```
 
 - **`follow_mode: overview`** never switches the card by itself. The wide tile is for a device with a position of its
-  own — a plain `room_entity`, or this device in `by_browser` / `by_user`, as for the follow button. With `grid.style: row` the page
+  own — a plain `room_entity`, its user in `by_user` or the device in `by_browser`, as for the follow button. With `grid.style: row` the page
   stays as it is.
 - **In landscape** *(8.7.1)*, with `photo: whole` and no set number of `columns`, your room is the big picture on top and
   the others are below it. While the position is not known, all rooms are equal.
-- **A tablet on the wall** can name its room instead of a sensor: `by_browser: { wall_tablet: living_room }`.
+- **By user, not by device.** `by_user` holds on every device the person is signed in on: a laptop shows the room their
+  phone is in. Give each wall tablet a Home Assistant user of its own. `by_browser` is for an exception and wins over
+  `by_user`; a browser_mod ID changes when the app's or browser's data is cleared.
+- **A tablet on the wall** can name its room instead of a sensor: `by_user: { Wall tablet: living_room }`.
 - **It does not jump.** Opening the page (or waking the phone) shows the room you are in at once. After that a new
   room has to last 30 seconds, and nothing moves for `follow_hold` seconds after a touch. While the position is not
   known, the tile keeps the last room; a phone's page opened without it starts with the first one.

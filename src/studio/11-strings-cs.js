@@ -49,7 +49,7 @@ ROC_STUDIO_STR.cs={
   al_left:'Zarovnat levé okraje',al_center:'Zarovnat středy (vodorovně)',al_right:'Zarovnat pravé okraje',al_top:'Zarovnat horní okraje',
   al_middle:'Zarovnat středy (svisle)',al_bottom:'Zarovnat dolní okraje',dist_h:'Rozmístit vodorovně (stejné mezery)',dist_v:'Rozmístit svisle (stejné mezery)',
   al_skipped:'{n} neposunuto (poloha není v %)',copy_suffix:'(kopie)',room_dup:'Duplikovat tuto místnost',
-  bm_this:'Toto zařízení ({id}) sleduje',bm_hint:'Jeho vlastní senzor přítomnosti (např. jeho oblast v Bermudě) — zapíše se do room_entity.by_browser pro toto ID browser_mod; Studio otevři na každém zařízení zvlášť.',
+  bm_this:'Toto zařízení ({id}) sleduje',bm_sum:'Výjimka pro jedno zařízení (browser_mod)',bm_hint:'Jen když se má zařízení chovat jinak než přihlášený uživatel, nebo když je víc zařízení pod jedním účtem — má přednost před uživatelem. ID browser_mod se změní, když se smažou data aplikace nebo prohlížeče; pak je potřeba ho nastavit znovu.',pu_title:'Čí poloha je čí',pu_you:'ty',pu_gone:'Uživatel s tímhle jménem v Home Assistantu není (přejmenovaný nebo smazaný?)',pu_hint:'Každé zařízení, kde je uživatel přihlášený, sleduje jeho senzor — notebook tak ukáže místnost, kde má telefon. Tabletu na zdi dej vlastní účet. Prázdné: uživatel vlastní polohu nemá.',
   room_add_btn:'Místnost',room_add:'Přidat prázdnou místnost',room_add_single:'Přidat místnost — z karty se stane karta s místnostmi; co teď ukazuje, bude první místnost',
   ov_add_btn:'Přehled',ov_add:'Přidat stránku přehledu: každá místnost jako dlaždice, ťuknutí ji otevře',
   room_up:'Posunout místnost nahoru',room_down:'Posunout místnost dolů',room_n:'Místnost {n}',ov_name:'Přehled',

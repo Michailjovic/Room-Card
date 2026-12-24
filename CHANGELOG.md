@@ -1,5 +1,15 @@
 # Changelog
 
+## [8.7.2] - 2026-12-24
+
+Release notes: [`RELEASE_NOTES_v8.7.2.md`](docs/releases/RELEASE_NOTES_v8.7.2.md). The card itself behaves as in 8.7.1.
+
+### Changed
+- **Studio sets the position by user.** *Whole card → Behaviour → Presence* lists the Home Assistant users, each with
+  their sensor, and writes `room_entity.by_user`. All of them can be set from one computer. The browser_mod ID of the
+  device you are on is still there, folded away as an exception (`by_browser`, which wins over `by_user`).
+- Docs recommend `by_user`: a browser_mod ID changes when the app's or browser's data is cleared.
+
 ## [8.7.1] - 2026-12-24
 
 Release notes: [`RELEASE_NOTES_v8.7.1.md`](docs/releases/RELEASE_NOTES_v8.7.1.md).

@@ -148,6 +148,7 @@ textarea.pf-in{height:auto;padding:6px 8px;resize:vertical;font:12px/1.45 ui-mon
 .pf-act,.pf-yaml{display:flex;flex-direction:column;gap:6px;}
 .pf-actbody{display:flex;flex-direction:column;gap:6px;padding-left:10px;border-left:2px solid var(--rs-line);}
 .pf-actbody:empty{display:none;}
+.pf-users{display:flex;flex-direction:column;gap:8px;}.pf-bm{order:6;margin-top:4px;}.pf-bm>summary{cursor:pointer;font-size:12px;color:var(--rs-txt2);padding:4px 0;}
 .pf-sub2{display:flex;flex-direction:column;gap:3px;}
 .rs-pick{position:relative;width:100%;min-width:0;}
 .rs-list{display:none;position:absolute;left:0;right:0;top:calc(100% + 2px);z-index:20;max-height:260px;overflow:auto;background:var(--rs-panel);border:1px solid var(--rs-line);border-radius:8px;box-shadow:0 10px 30px rgba(0,0,0,.45);}
