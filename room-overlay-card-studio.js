@@ -49,7 +49,7 @@
  */
 (function(){
 'use strict';
-const ROC_STUDIO_VERSION='8.4.0';
+const ROC_STUDIO_VERSION='8.5.0';
 // The schema registry (src/schema/roc-schema.js) is bundled here for the validation status. Its
 // UMD footer exports to `module.exports` when `module` exists — this wrapper provides one, so the
 // registry stays private to the studio instead of becoming window globals.
@@ -111,6 +111,10 @@ const S={
     url_sync:{t:'bool|str'},
     // 8.4.0: the language of the card's own words (cs, en); without it Home Assistant's
     language:{t:'str',since:'8.4.0'},
+    // 8.5.0: back to the overview after so many seconds without a touch (a wall tablet); another room by idle_room
+    idle_return:{t:'prof:num',since:'8.5.0'},idle_room:{t:'str|num',since:'8.5.0'},
+    // 8.5.0: actions written once and used in many places as {action: shared, id: …}
+    actions:{t:'list:sharedAction',since:'8.5.0'},
     test_mode:{t:'bool',d:false},
     zoom:{t:'bool',d:false},
     parallax:{t:'bool|obj:parallax'},
@@ -192,7 +196,7 @@ const S={
     operator:{t:'enum:<|>|<=|>=|==|!='},value:{t:'any'},above:{t:'num',since:'7.0.0'},below:{t:'num',since:'7.0.0'},and:{t:'cond'},or:{t:'cond'}}},
   condVal:{keys:COND_VAL},
   gradStop:{keys:{value:{t:'num'},color:{t:'color'}}},
-  action:{keys:{action:{t:'enum:none|navigate|url|more-info|toggle|call-service|perform-action|browser-mod-popup|toggle-group|show-group|hide-group|switch-room|next-room|prev-room|follow-room|open-section|close-section|fire-dom-event|heating|lights|cleaning'},
+  action:{keys:{action:{t:'enum:none|navigate|url|more-info|toggle|call-service|perform-action|browser-mod-popup|toggle-group|show-group|hide-group|switch-room|next-room|prev-room|follow-room|open-section|close-section|fire-dom-event|heating|lights|cleaning|shared'},id:{t:'str',since:'8.5.0'},
     entity:{t:'entity'},entity_id:{t:'entity'},navigation_path:{t:'str'},navigation_replace:{t:'bool',since:'7.0.0'},path:{t:'str'},url:{t:'str'},url_path:{t:'str'},new_tab:{t:'bool'},
     service:{t:'str'},perform_action:{t:'str'},data:{t:'map'},service_data:{t:'map'},target:{t:'map'},
     title:{t:'str'},size:{t:'str'},content:{t:'card'},room:{t:'str|num'},entities:{t:'list:str',since:'7.4.0'},name:{t:'str',since:'7.4.0'},view:{t:'enum:controller|simple|check|log|house|strategy|analysis',since:'7.5.0'},section:{t:'str'},group:{t:'str'},
@@ -232,6 +236,7 @@ const S={
   glow:{keys:Object.assign({},POS,{entity:{t:'entity'},size:{t:'len'},shape:{t:'enum:circle|ellipse|wash'},angle:{t:'num|str'},intensity:{t:'num'},
     falloff:{t:'enum:soft|tight|wide'},color:{t:'color'},fallback_color:{t:'color'},blend:{t:'str'},animation:{t:'enum:none|flicker|pulse'},animation_speed:{t:'str'},
     min_brightness:{t:'num'},anchor:{t:'enum:center|corner'},transition:{t:'str'}},VIS,COCKPIT,PROF_OVR)},
+  sharedAction:{keys:{id:{t:'str',req:true},name:{t:'str'},do:{t:'action',req:true}}},
   group:{keys:Object.assign({id:{t:'str',req:true},grouping_code:{t:'str|num'},style:{t:'map'},visible:{t:'bool'}},PROF_OVR)},
   vacuumWidget:{keys:Object.assign({},PT,{size:{t:'len'},icon:{t:'str'},vacuums:{t:'list:vacuumRef'}},ACTS,VIS,COCKPIT,PROF_OVR)}, // 7.0.4: icon (documented, read, written by the studio) was missing
   vacuumRef:{keys:{entity:{t:'entity'},name:{t:'str'}}},
@@ -417,10 +422,13 @@ function rocLint(cfg){
   rooms.forEach(function(r){if(!isObj(r))return;[r.id,r.name].concat(Array.isArray(r.area_match)?r.area_match:(r.area_match==null?[]:[r.area_match])).forEach(function(x){if(x!=null&&x!=='')roomKeys.add(lo(x));});});
   const roomIds=new Set(rooms.filter(isObj).map(function(r){return String(r.id);})); // the grid and the plan match by id alone
   const secIds=new Set((Array.isArray(cfg.sections)?cfg.sections:[]).filter(isObj).map(function(s){return String(s.id);}));
+  const actIds=new Set((Array.isArray(cfg.actions)?cfg.actions:[]).filter(isObj).map(function(s){return String(s.id);}));
+  if(cfg.idle_room!=null&&cfg.idle_room!==''&&rooms.length&&!roomKeys.has(lo(cfg.idle_room)))warn('idle_room','no room has this id or name');
   (function walk(o,path){
     if(Array.isArray(o)){o.forEach(function(x,i){walk(x,path+'['+i+']');});return;}
     if(!isObj(o))return;
     if(o.action==='switch-room'&&o.room!=null&&typeof o.room!=='object'&&rooms.length&&!roomKeys.has(lo(o.room)))warn(path+'.room','no room has this id or name');
+    if(o.action==='shared'&&!actIds.has(String(o.id)))warn(path+'.id','no shared action has this id');
     if(o.action==='open-section'&&o.section!=null&&!secIds.has(String(o.section)))warn(path+'.section','no section has this id');
     if(o.action===undefined&&typeof o.section==='string'&&o.id!==undefined&&!secIds.has(o.section))warn(path+'.section','no section has this id');
     Object.keys(o).forEach(function(k){if(k!=='card'&&k!=='content')walk(o[k],path?path+'.'+k:k);}); // not into embedded cards
@@ -496,7 +504,13 @@ const ROC_STUDIO_STR={en:{
   k_glows:'Light glows',k_blinds:'Blinds',k_elements:'Embedded cards',k_groups:'Groups',k_vacuum_widgets:'Vacuum widgets',
   k_lights:'Light controls',
   valid_ok:'No problems',valid_err:'{e} errors',valid_warn:'{w} warnings',
-  valid_title:'Config check',valid_none:'The schema found nothing to report.',
+  valid_title:'Check',cc_written:'How it is written',cc_n:'{n} tips',cc_wait:'Looking at the pictures and the touch targets…',cc_ok:'The content is fine too: every entity and picture is there.',
+  cc_missing:'Entities that do not exist',cc_missing_h:'Renamed or removed in Home Assistant. What uses them shows nothing.',cc_silent:'Devices silent for more than a day',cc_silent_h:'Every entity of the device is unavailable. It is switched off, has a flat battery, or is gone.',cc_silent_x:'{d} days · entities used: {n}',
+  cc_noimg:'Pictures that are not there',cc_noimg_h:'The server answers that the file does not exist.',cc_dup:'The same action written more than once',cc_dup_h:'A shared action is written once; a change then shows everywhere.',cc_dup_x:'{n}× · saves {s}',cc_share:'Share it',
+  cc_zone:'Zones that do nothing',cc_zone_h:'They have no tap, hold or double tap action.',cc_small:'Small touch targets on a phone',cc_small_h:'Smaller than 32 px on one side. 44 px is comfortable for a finger.',cc_bigimg:'Heavy pictures',cc_bigimg_h:'Over 700 kB. WebP of the same size is usually several times smaller.',
+  p_actions:'Shared actions',d_p_actions:'Actions and popups written once and used in many places. In any action choose Shared action.',g_shared_actions:'Shared actions',g_idle:'Return after a while',
+  f_shared:'Shared action',sh_none:'There is no shared action yet. Make one from an existing popup with Share this action.',sh_edit:'Edit the shared action (used {n}×)',sh_copy:'Put a copy here',sh_share:'Share this action',sh_share_h:'Moves it to Shared actions and uses it from here and from every place where it is written the same',
+valid_none:'The schema found nothing to report.',
   dirty:'Unsaved changes',clean:'No unsaved changes',saved_at:'Saved {t}',applied:'Applied',
   tgt_editor:'Returns to HA\'s card editor',tgt_dash:'Saves to dashboard “{d}” · {p}',tgt_yaml:'Read-only — copy the YAML ({r})',
   r_admin:'not an administrator',r_yaml:'YAML-mode dashboard',r_strategy:'generated dashboard',r_notfound:'card not found in the dashboard',r_nows:'no connection to Home Assistant',
@@ -744,7 +758,12 @@ ROC_STUDIO_STR.cs={
   rooms:'Místnosti',elements:'Prvky',inherited:'sdílené',
   k_overlays:'Překryvné obrázky',k_zones:'Zóny',k_badges:'Odznaky',k_icons:'Ikony',k_labels:'Popisky',k_gauges:'Ukazatele',k_glows:'Záře světel',
   k_blinds:'Rolety',k_elements:'Vložené karty',k_groups:'Skupiny',k_vacuum_widgets:'Vysavače',k_lights:'Pilulky světel',
-  valid_ok:'Bez problémů',valid_err:'Chyby: {e}',valid_warn:'Varování: {w}',valid_title:'Kontrola konfigurace',valid_none:'Kontrola nic nenašla.',
+  valid_ok:'Bez problémů',valid_err:'Chyby: {e}',valid_warn:'Varování: {w}',valid_title:'Kontrola',cc_written:'Zápis',cc_n:'tipy: {n}',cc_wait:'Prohlížím obrázky a dotykové plochy…',cc_ok:'V pořádku je i obsah: všechny entity a obrázky existují.',
+  cc_missing:'Entity, které neexistují',cc_missing_h:'V Home Assistantu jsou přejmenované nebo smazané. Co je používá, nic neukazuje.',cc_silent:'Zařízení mlčící déle než den',cc_silent_h:'Nedostupné jsou všechny entity zařízení. Je vypnuté, má vybitou baterii, nebo už tu není.',cc_silent_x:'dní: {d} · použitých entit: {n}',
+  cc_noimg:'Obrázky, které chybí',cc_noimg_h:'Server odpovídá, že soubor neexistuje.',cc_dup:'Stejná akce zapsaná víckrát',cc_dup_h:'Sdílená akce je zapsaná jednou, změna se pak projeví všude.',cc_dup_x:'{n}× · ušetří {s}',cc_share:'Sdílet',
+  cc_zone:'Zóny, které nic nedělají',cc_zone_h:'Nemají akci pro klepnutí, podržení ani dvojklik.',cc_small:'Malé dotykové plochy na telefonu',cc_small_h:'Na jedné straně méně než 32 px. Pro prst je pohodlných 44 px.',cc_bigimg:'Velké obrázky',cc_bigimg_h:'Přes 700 kB. WebP ve stejném rozlišení bývá několikrát menší.',
+  p_actions:'Sdílené akce',d_p_actions:'Akce a popupy zapsané jednou a použité na víc místech. V libovolné akci vyber Sdílenou akci.',g_shared_actions:'Sdílené akce',g_idle:'Návrat po chvíli',
+  f_shared:'Sdílená akce',sh_none:'Zatím tu žádná není. Vytvoříš ji z existujícího popupu tlačítkem Sdílet tuto akci.',sh_edit:'Upravit sdílenou akci (použitá {n}×)',sh_copy:'Vložit sem kopii',sh_share:'Sdílet tuto akci',sh_share_h:'Přesune ji mezi sdílené akce a použije ji odsud i ze všech míst, kde je zapsaná stejně',valid_none:'Kontrola nic nenašla.',
   dirty:'Neuložené změny',clean:'Bez neuložených změn',saved_at:'Uloženo {t}',applied:'Použito',
   tgt_editor:'Vrátí se do editoru karty v HA',tgt_dash:'Ukládá do dashboardu „{d}“ · {p}',tgt_yaml:'Jen ke čtení — zkopíruj YAML ({r})',
   r_admin:'nejsi administrátor',r_yaml:'dashboard v režimu YAML',r_strategy:'generovaný dashboard',r_notfound:'karta nebyla v dashboardu nalezena',r_nows:'bez spojení s Home Assistantem',
@@ -971,6 +990,7 @@ en:{
   'hcLog.breaker':'Main breaker (A)','hcLog.boiler_amps':'Heater current (A)|Its full power per phase','hcLog.days':'Days',
   'lightControls.entities':'Lights','lightControls.lux_sensor':'Lux sensor|The pills\' colour follows the light in the room','lightControls.lux_max':'Lux for full',
   'lightControls.color_low':'Colour in the dark','lightControls.color_high':'Colour in full light','lightControls.bg_off':'Background when off',
+  idle_return:'Return to the overview (s)|After so many seconds without a touch; empty = never. Can differ for portrait and landscape',idle_room:'Return to another room|Empty = the overview page','sharedAction.do':'Action','sharedAction.id':'Id|Places that use it follow a rename','sharedAction.name':'Name',actions:'Shared actions',
   'overview.weather':'Weather|Drawn by the card itself','overview.status':'State of the home','ovStatus.rows':'Rows',
   'ovGrid.photo':'Photos|crop: the tile is filled, edges are cut · whole: the entire photo is visible','ovGrid.labels':'Labels|under: below the photo · over: on it. Can differ for portrait and landscape',
   'ovGrid.columns':'Columns|With whole photos: empty = as many as show the photos biggest',
@@ -1063,6 +1083,7 @@ cs:{
   // overview
   header:'Hlavička',grid:'Mřížka',dock:'Dok',signals:'Signály',pill:'Pilulka',media:'Orientace',focus:'Výřez|Kterou část fotky dlaždice ukazuje',show_name:'Ukázat název',
   chips_max:'Nejvíc čipů',info:'Informace',names:'Názvy',fill:'Vyplnit',presence:'Přítomnost',attention:'Pozornost',
+  idle_return:'Návrat na Přehled (s)|Po tolika sekundách bez dotyku; prázdné = nikdy. Na výšku a na šířku může být jinak',idle_room:'Vracet se do jiné místnosti|Prázdné = stránka přehledu','sharedAction.do':'Akce','sharedAction.id':'Id|Po přejmenování se místa, která ji používají, upraví sama','sharedAction.name':'Název',actions:'Sdílené akce',
   'overview.weather':'Počasí|Kreslí ho sama karta','overview.status':'Stav domu','ovStatus.rows':'Řádky',status:'Stav domu',weather:'Počasí',
   'ovGrid.photo':'Fotky|crop: dlaždice je plná, okraje se oříznou · whole: je vidět celá fotka','ovGrid.labels':'Popisky|under: pod fotkou · over: na fotce. Na výšku a na šířku může být každé jinak',
   'ovGrid.columns':'Sloupce|S celými fotkami: prázdné = tolik, aby byly fotky co největší',
@@ -1368,6 +1389,9 @@ details.has-warn>summary::after{background:var(--rs-warn);}
 .vl .lv{font-size:11px;font-weight:700;text-transform:uppercase;}
 .vl .lv.error{color:var(--rs-err);} .vl .lv.warn{color:var(--rs-warn);}
 .vl .m{grid-column:2;}
+.cc-h{font-size:14px;font-weight:600;margin:16px 0 4px;} .cc-h:first-child{margin-top:0;} .cc-x{margin:0 0 8px;font-size:13px;color:var(--secondary-text-color,#9aa0a6);} .cc-x:empty{display:none;}
+.vl.cc li{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px 14px;} .cc-t{display:flex;flex-wrap:wrap;gap:2px 10px;align-items:baseline;min-width:0;} .cc-t b{font-weight:500;word-break:break-word;} .cc-t span,.cc-m{font-size:12.5px;color:var(--secondary-text-color,#9aa0a6);} .cc-p{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;}
+.cc-code{text-align:left;word-break:break-all;} .cc-n{color:var(--secondary-text-color,#9aa0a6);}
 .hl{list-style:none;margin:0;padding:0;display:grid;gap:6px;}
 .hl li{display:flex;align-items:center;gap:10px;padding:6px 8px;border-radius:6px;background:var(--rs-sub);}
 .hl li span{flex:1;}
@@ -1943,6 +1967,15 @@ function rsActionWidget(ctx,value,onChange,o){
       field(ctx.t('f_data'),rsYamlWidget(ctx,same?(a.data!==undefined?a.data:a.service_data):undefined,function(v){const n=base(t);delete n.service_data;if(v&&typeof v==='object')n.data=v;else delete n.data;commit(n);},2));
     }
     else if(t==='open-section')field(ctx.t('f_section'),opts(((ctx.work.sections)||[]).map(function(s){return[String(s.id||''),String(s.title||s.id||'')];}),same?a.section:'',function(v){set(t,'section',v);}));
+    else if(t==='shared'){ // 8.5.0: one of the card's shared actions
+      const L=Array.isArray(ctx.work.actions)?ctx.work.actions:[],cur1=same?a.id:'';
+      field(ctx.t('f_shared'),opts(L.filter(rsIsObj).map(function(x){return[String(x.id),String(x.name||x.id)];}),cur1,function(v){set(t,'id',v);draw(t);}));
+      const i=L.findIndex(function(x){return x&&String(x.id)===String(cur1);});
+      if(!L.length)body.appendChild(rsEl('div',{class:'pf-hint',text:ctx.t('sh_none')}));
+      if(i>=0&&ctx.goPath)body.appendChild(rsEl('div',{class:'pf-links'},[
+        rsEl('button',{type:'button',class:'pf-link','data-act':'sh-edit',text:ctx.t('sh_edit',{n:rsActUses(ctx.work,cur1)}),onclick:function(){ctx.goPath('actions['+i+']');}}),
+        rsEl('button',{type:'button',class:'pf-link','data-act':'sh-copy',text:ctx.t('sh_copy'),onclick:function(){commit(JSON.parse(rsJ(L[i].do||{action:'none'})));ctx.rerender();}})]));
+    }
     else if(t==='switch-room')field(ctx.t('room'),opts(((ctx.work.rooms)||[]).map(function(r){return[String(r.id||''),String(r.name||r.id||'')];}),same?a.room:'',function(v){set(t,'room',v);}));
     else if(t==='toggle-group'||t==='show-group'||t==='hide-group'){
       const ids=[];[].concat(ctx.scope.groups||[],ctx.work.groups||[]).forEach(function(g){if(g&&g.id&&ids.indexOf(g.id)<0)ids.push(g.id);});
@@ -1960,6 +1993,9 @@ function rsActionWidget(ctx,value,onChange,o){
     const pop=t==='browser-mod-popup'&&same&&!rsNcIsCard(a.content)&&a.content===undefined;
     const ncb=rsNcBox(ctx,ncs,A(),function(v){commit(v);},pop?{add:function(n){const nn=base(t);nn.content=n;commit(nn);},addLabel:ctx.t('nc_choose')}:null);
     if(ncb)body.appendChild(ncb);
+    // 8.5.0: anything longer than a tap on one entity can be shared with other places
+    if(ctx.shareAct&&same&&!(o&&o.shared)&&['browser-mod-popup','perform-action','url','custom'].indexOf(t)>=0&&rsIsObj(cur)&&(cur.condition!==undefined||cur.action!==undefined))
+      body.appendChild(rsEl('div',{class:'pf-links'},[rsEl('button',{type:'button',class:'pf-link','data-act':'sh-share',title:ctx.t('sh_share_h'),text:ctx.t('sh_share'),onclick:function(){ctx.shareAct(cur);}})]));
   };
   sel.addEventListener('change',function(){
     const t=sel.value;
@@ -2121,7 +2157,7 @@ function rsKeyField(ctx,key,def,value,onChange,o){
     link(ctx.t('inh_copy'),function(){onChange(JSON.parse(rsJ(inh)));ctx.open.add('n:'+rel);ctx.rerender();},'inh-copy');
     return done(false);
   }
-  if(isAct){box.appendChild(rsActionWidget(ctx,value,onChange,{entity:o.item&&o.item.entity}));return done(false);}
+  if(isAct){box.appendChild(rsActionWidget(ctx,value,onChange,{entity:o.item&&o.item.entity,shared:(o.schema||o.lschema)==='sharedAction'}));return done(false);}
   const perProf=isProf&&rsIsObj(value)&&(('portrait'in value)||('landscape'in value));
   if(perProf){
     ['portrait','landscape'].forEach(function(p){
@@ -2204,7 +2240,8 @@ const RS_ROOM_PARTS={
 // the card's own settings, one row each in the outline
 const RS_CARD_PARTS={
   layout:[['layout',['layout']],['frame',['aspect_ratio','lock_aspect','border_radius','image_fit','image_align']]],
-  behaviour:[['presence',['room_entity','room_state_entity','follow_mode','follow_hold','url_sync']],['feedback',['haptic','hold_feedback','hold_color']],['image_fx',['zoom','parallax','filter_transition']]],
+  actions:[['shared_actions',['actions']]], // 8.5.0
+  behaviour:[['presence',['room_entity','room_state_entity','follow_mode','follow_hold','url_sync']],['idle',['idle_return','idle_room']],['feedback',['haptic','hold_feedback','hold_color']],['image_fx',['zoom','parallax','filter_transition']]],
   ha:[['ha',['card_id','grid_options','view_layout','card_mod','test_mode']]],
 };
 // objects edited as a form of their own (one level up): where they live and how they are grouped
@@ -2233,13 +2270,14 @@ const RS_PART_ROW={
   strip:{icon:'mdi:view-carousel-outline',fn:'nav',title:'p_strip'},
   layout:{icon:'mdi:view-quilt-outline',fn:'tech',title:'p_layout'},
   behaviour:{icon:'mdi:walk',fn:'tech',title:'p_behaviour'},
+  actions:{icon:'mdi:share-variant-outline',fn:'ctl',title:'p_actions'}, // 8.5.0
   ha:{icon:'mdi:code-braces',fn:'tech',title:'p_ha'},
 };
 // group → icon in the inspector
 const RS_GROUP_ICON={main:'mdi:information-outline',shows:'mdi:link-variant',look:'mdi:palette-outline',control:'mdi:tune-variant',position:'mdi:arrow-all',
   actions:'mdi:gesture-tap',visibility:'mdi:eye-outline',links:'mdi:connection',calib:'mdi:wrench-outline',advanced:'mdi:code-braces',photo:'mdi:image-outline',
   image:'mdi:weather-partly-cloudy',room_tap:'mdi:gesture-tap',cards:'mdi:view-agenda-outline',strip:'mdi:view-carousel-outline',overview:'mdi:view-dashboard-outline',
-  layout:'mdi:view-quilt-outline',frame:'mdi:crop-landscape',presence:'mdi:walk',feedback:'mdi:vibrate',image_fx:'mdi:image-filter-hdr',ha:'mdi:code-braces',
+  layout:'mdi:view-quilt-outline',frame:'mdi:crop-landscape',presence:'mdi:walk',shared_actions:'mdi:share-variant-outline',idle:'mdi:timer-refresh-outline',feedback:'mdi:vibrate',image_fx:'mdi:image-filter-hdr',ha:'mdi:code-braces',
   behaviour:'mdi:cog-outline',nav_chips:'mdi:label-outline',nav_cards:'mdi:card-bulleted-outline',nav_mini:'mdi:image-outline',
   ov_grid:'mdi:view-grid-outline',ov_status:'mdi:format-list-bulleted',ov_header:'mdi:page-layout-header',ov_sides:'mdi:page-layout-sidebar-left',ov_dock:'mdi:dock-bottom',ov_look:'mdi:palette-outline',
   hc_rooms:'mdi:door',hc_quick:'mdi:thermometer',hc_simple:'mdi:gesture-tap-button',hc_house:'mdi:home-thermometer-outline',hc_admin:'mdi:shield-account-outline',hc_strategy:'mdi:compass-outline',
@@ -2326,7 +2364,7 @@ function rsFormSpec(ctx,target){
     if(RS_CARD_PARTS[part]){
       const row=RS_PART_ROW[part];
       let groups=RS_CARD_PARTS[part];
-      if(part==='behaviour'&&!multi)groups=groups.filter(function(g){return g[0]!=='presence';});
+      if(part==='behaviour'&&!multi)groups=groups.filter(function(g){return g[0]!=='presence'&&g[0]!=='idle';});
       if(part==='ha'&&item.test_mode===undefined)groups=[['ha',['card_id','grid_options','view_layout','card_mod']]];
       return{keys:keys,title:ctx.t(row.title),icon:row.icon,type:'',rest:null,fn:row.fn,crumb:[ctx.t('ol_card')],desc:ctx.t('d_p_'+part),groups:groups};
     }
@@ -3210,6 +3248,281 @@ function rsNcOpen(ctx,cfg,onSave){
   if(isNew)pick();else{drawPreview();mountEditor();}
   return{close:close,dialog:dlg};
 }
+// ---- Shared actions and the content check (v8.5.0) ----------------------------------------------
+// The schema says whether the config is written right; this says whether it still fits the home:
+// entities that are gone, devices silent for days, zones that do nothing, pictures that are missing
+// or heavy, targets too small for a finger, the same popup written several times.
+const RS_CC_SVC=['service','perform_action','action','type','icon','image','base_image','url','url_path','navigation_path','path','id','name','title','card_id'];
+const RS_CC_DOM=['alarm_control_panel','automation','binary_sensor','button','calendar','camera','climate','counter','cover','date','datetime','device_tracker','event','fan','group','humidifier','input_boolean','input_button','input_datetime','input_number','input_select','input_text','lawn_mower','light','lock','media_player','number','person','plant','remote','scene','schedule','script','select','sensor','siren','sun','switch','text','time','timer','todo','update','vacuum','valve','wake_word','water_heater','weather','zone'];
+const RS_CC_ID=/^([a-z_]+)\.([a-z0-9_]*[a-z0-9])$/;
+const RS_CC_DAY=86400000,RS_CC_BIG=700*1024,RS_CC_MIN=32;
+function rsCcEntity(s){const m=RS_CC_ID.exec(s);return!!m&&RS_CC_DOM.indexOf(m[1])>=0;}
+// every entity the config names: {id: [path, …]} (embedded cards and templates included) (pure)
+function rsCcRefs(cfg){
+  const out={},add=function(id,path){const l=out[id]=out[id]||[];if(l.indexOf(path)<0)l.push(path);};
+  (function walk(o,path,key){
+    if(typeof o==='string'){
+      if(/\{\{|\{%/.test(o)){
+        let m;const q=/['"]([a-z_]+\.[a-z0-9_]+)['"]/g,d=/\bstates\.([a-z_]+\.[a-z0-9_]+)/g;
+        while((m=q.exec(o)))if(rsCcEntity(m[1]))add(m[1],path);
+        while((m=d.exec(o)))if(rsCcEntity(m[1]))add(m[1],path);
+      }else if(RS_CC_SVC.indexOf(key)<0)o.split(/\s*,\s*/).forEach(function(x){if(rsCcEntity(x))add(x,path);});
+      return;
+    }
+    if(Array.isArray(o)){o.forEach(function(x,i){walk(x,path+'['+i+']',key);});return;}
+    if(o&&typeof o==='object')Object.keys(o).forEach(function(k){walk(o[k],path?path+'.'+k:k,k);});
+  })(cfg,'','');
+  return out;
+}
+// every picture: {url: [path, …]} (pure)
+function rsCcImages(cfg){
+  const out={};
+  (function walk(o,path){
+    if(typeof o==='string'){if(/^(\/(?!\/)|https?:\/\/)[^\s{}]+\.(png|jpe?g|webp|avif|gif|svg)(\?[^\s]*)?$/i.test(o))(out[o]=out[o]||[]).push(path);return;}
+    if(Array.isArray(o)){o.forEach(function(x,i){walk(x,path+'['+i+']');});return;}
+    if(o&&typeof o==='object')Object.keys(o).forEach(function(k){walk(o[k],path?path+'.'+k:k);});
+  })(cfg,'');
+  return out;
+}
+// ---- shared actions (pure) ----------------------------------------------------------------------
+const RS_CC_ACT=['tap_action','hold_action','double_tap_action','then','else','do'];
+function rsActWalk(cfg,fn){ // the card's own actions (not those inside embedded cards: their cards run them)
+  (function walk(o,path,inAct){
+    if(Array.isArray(o)){o.forEach(function(x,i){walk(x,path+'['+i+']',false);});return;}
+    if(!rsIsObj(o))return;
+    Object.keys(o).forEach(function(k){
+      if(k==='card'||k==='content'||k==='data'||k==='service_data'||k==='browser_mod')return;
+      const p=path?path+'.'+k:k,v=o[k],act=rsIsObj(v)&&(RS_CC_ACT.indexOf(k)>=0&&(v.action!==undefined||v.condition!==undefined));
+      if(act&&fn(o,k,v,p)===false)return;
+      walk(v,p,act);
+    });
+  })(cfg,'',false);
+}
+function rsActName(a){
+  if(!rsIsObj(a))return'';
+  if('condition'in a)return rsActName(a.then)||rsActName(a.else);
+  if(a.title)return String(a.title);
+  const p=rsNcPopup(a);
+  if(p){
+    if(a.data&&a.data.title)return String(a.data.title);
+    let nm='';(function w(o){if(nm||!o||typeof o!=='object')return;if(Array.isArray(o)){o.forEach(w);return;}if(typeof o.name==='string'&&o.name&&!/\{/.test(o.name)&&o.type){nm=o.name;return;}w(o.cards);w(o.card);})(p[0]);
+    if(nm)return nm;
+  }
+  return String(a.perform_action||a.service||a.navigation_path||a.entity||a.url_path||a.action||'');
+}
+function rsActSlug(s){return String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_+|_+$/g,'').slice(0,40);}
+// the action `act` becomes a shared one everywhere it is written the same → {cfg, id, n}
+function rsShareAct(cfg,act,name){
+  const c=JSON.parse(rsJ(cfg)),j=rsStable(act),l=Array.isArray(c.actions)?c.actions:(c.actions=[]);
+  const have=l.find(function(x){return x&&rsStable(x.do)===j;}),nm=name||rsActName(act);
+  const id=have?String(have.id):rsUniqueId(l,'action_',rsActSlug(nm)||null);
+  let n=0;
+  rsActWalk(c,function(o,k,v,p){
+    if(/^actions\[\d+\]\.do$/.test(p))return true;
+    if(rsStable(v)!==j)return true;
+    o[k]={action:'shared',id:id};n++;return false;
+  });
+  if(!have)l.push({id:id,name:nm||id,do:JSON.parse(rsJ(act))});
+  return{cfg:c,id:id,n:n};
+}
+// key order does not make two actions different
+function rsStable(o){
+  return JSON.stringify(o,function(k,v){if(!rsIsObj(v))return v;const s={};Object.keys(v).sort().forEach(function(x){s[x]=v[x];});return s;});
+}
+// the same longer action written more than once → [{act, paths, size}], the biggest saving first
+function rsActDups(cfg){
+  const by={};
+  rsActWalk(cfg,function(o,k,v,p){
+    if(/^actions\[\d+\]\.do$/.test(p))return true;
+    const j=rsStable(v);if(j.length<200)return true;
+    (by[j]=by[j]||{act:v,paths:[],size:j.length}).paths.push(p);return true;
+  });
+  const all=Object.keys(by).map(function(j){return by[j];}).filter(function(x){return x.paths.length>1;}).sort(function(a,b){return b.size-a.size;});
+  // not the parts of one already listed
+  return all.filter(function(x,i){return!all.slice(0,i).some(function(y){return x.paths.every(function(p){return y.paths.some(function(q){return p.indexOf(q+'.')===0;});});});})
+    .sort(function(a,b){return b.size*(b.paths.length-1)-a.size*(a.paths.length-1);});
+}
+// how many places use a shared action
+function rsActUses(cfg,id){let n=0;rsActWalk(cfg,function(o,k,v){if(v.action==='shared'&&String(v.id)===String(id))n++;return true;});return n;}
+// a shared action got another id: its uses follow
+function rsActRename(c,old,now){rsActWalk(c,function(o,k,v){if(v.action==='shared'&&String(v.id)===String(old))v.id=now;return true;});}
+
+// ---- the check: what needs no measuring (pure) ---------------------------------------------------
+// → [{cat, id | n, paths, days}]
+function rsContentCheck(cfg,hass,now){
+  const out=[],S=(hass&&hass.states)||{},E=(hass&&hass.entities)||{},refs=rsCcRefs(cfg);
+  now=now||Date.now();
+  if(Object.keys(S).length){
+    // a device at rest often has a sensor or two unavailable (time left of a washer that stands):
+    // only a device that is silent as a whole counts
+    const byDev={};Object.keys(E).forEach(function(id){const d=E[id]&&E[id].device_id;if(d&&S[id])(byDev[d]=byDev[d]||[]).push(id);});
+    const dead=function(id){return S[id].state==='unavailable';};
+    const silent={};
+    Object.keys(refs).sort().forEach(function(id){
+      if(!S[id]){out.push({cat:'missing',id:id,paths:refs[id]});return;}
+      if(!dead(id))return;
+      const t=Date.parse(S[id].last_changed||''),d=E[id]&&E[id].device_id;
+      if(!(now-t>RS_CC_DAY))return;
+      if(d&&byDev[d]&&!byDev[d].every(dead))return;
+      const k=d||id;
+      if(silent[k]){silent[k].paths=silent[k].paths.concat(refs[id].filter(function(p){return silent[k].paths.indexOf(p)<0;}));silent[k].n++;silent[k].days=Math.max(silent[k].days,Math.floor((now-t)/RS_CC_DAY));return;}
+      const dv=d&&hass.devices&&hass.devices[d];
+      out.push(silent[k]={cat:'silent',id:id,name:(dv&&(dv.name_by_user||dv.name))||(S[id].attributes&&S[id].attributes.friendly_name)||id,paths:refs[id].slice(),days:Math.floor((now-t)/RS_CC_DAY),n:1});
+    });
+  }
+  const idle=[],zones=function(o,p){(Array.isArray(o.zones)?o.zones:[]).forEach(function(z,i){
+    if(!rsIsObj(z)||z.slider)return;
+    if(!['tap_action','hold_action','double_tap_action'].some(function(k){return rsIsObj(z[k])&&z[k].action!=='none';}))idle.push({cat:'zone',id:String(z.id),paths:[p+'zones['+i+']']});
+  });};
+  zones(cfg,'');(Array.isArray(cfg.rooms)?cfg.rooms:[]).forEach(function(r,i){if(rsIsObj(r))zones(r,'rooms['+i+'].');});
+  rsActDups(cfg).forEach(function(d){out.push({cat:'dup',id:rsActName(d.act),act:d.act,paths:d.paths,size:d.size});});
+  return out.concat(idle);
+}
+// pictures: the ones that are not there, the heavy ones (asks the server for the header only)
+function rsContentImages(cfg,fetcher){
+  const I=rsCcImages(cfg),urls=Object.keys(I).filter(function(u){return u[0]==='/'||u.indexOf(location.origin+'/')===0;}),out=[];
+  let k=0;const f=fetcher||function(u){return fetch(u,{method:'HEAD'});};
+  const next=function(){
+    if(k>=urls.length)return Promise.resolve();
+    const u=urls[k++];
+    return Promise.resolve().then(function(){return f(u);}).then(function(r){
+      const n=parseInt(r.headers&&r.headers.get('content-length'),10);
+      if(r.status===404)out.push({cat:'noimg',id:u,paths:I[u]});
+      else if(r.ok&&n>RS_CC_BIG)out.push({cat:'bigimg',id:u,paths:I[u],size:n});
+    }).catch(function(){}).then(next);
+  };
+  return Promise.all([next(),next(),next(),next()]).then(function(){return out.sort(function(a,b){return a.cat<b.cat?1:(a.cat>b.cat?-1:(b.size||0)-(a.size||0));});});
+}
+// touch targets on a phone: the rooms laid out in a hidden frame, only what can be tapped
+async function rsContentTouch(st){
+  const cfg=st._canvasCfg(),out=[],T=[['zones','data-z','zone'],['icons','data-ico','icon'],['badges','data-b','badge']];
+  delete cfg.test_mode;
+  // the canvas may stand on a landscape frame: the height as a phone has it
+  const lh=st.work.layout&&st.work.layout.height;if(cfg.layout){if(lh==='fill')cfg.layout.height='container';else if(lh)cfg.layout.height=lh;else delete cfg.layout.height;}
+  const slim=function(o){['overlays','glows','elements','cards_above','cards_below','blinds','weather_overlay'].forEach(function(k){delete o[k];});};
+  slim(cfg);(cfg.rooms||[]).forEach(function(r){if(rsIsObj(r))slim(r);});
+  if(rsIsObj(cfg.nav))cfg.nav=Object.assign({},cfg.nav,{cards:[],live:false});
+  const host=rsEl('div',{style:'position:fixed;left:-9999px;top:0;width:412px;height:800px;overflow:hidden;visibility:hidden;pointer-events:none;'});
+  const card=document.createElement('room-overlay-card');card._rocVp={w:412,h:800};card.style.cssText='display:block;height:100%;';
+  const R=Array.isArray(cfg.rooms)?cfg.rooms:[null];
+  try{
+    host.appendChild(card);st._app.appendChild(host);
+    for(let i=0;i<R.length;i++){
+      const r=R[i];if(r&&(r.overview||r.floorplan||r.nav_hidden))continue;
+      if(!card._hass){card.setConfig(st.I.clone(cfg));card.hass=st._canvasHass()||{states:{},language:'en'};}
+      if(card._roomIdx!==i){card._roomIdx=i;card._rendered=false;card._render();}
+      // a photo without aspect_ratio has a height only once it is here
+      for(let k=0;k<20;k++){await new Promise(function(ok){setTimeout(ok,60);});const x=card.shadowRoot&&card.shadowRoot.querySelector('.content');if(!x||x.getBoundingClientRect().height>0)break;}
+      const sr=card.shadowRoot;if(!sr)continue;
+      const owner=[[r,'rooms['+i+'].'],[cfg,'']];
+      T.forEach(function(t){
+        const w=owner.find(function(x){return x[0]&&Array.isArray(x[0][t[0]]);});if(!w)return;
+        w[0][t[0]].forEach(function(it,n){
+          if(!rsIsObj(it)||it.slider||!(it.tap_action||it.hold_action||it.double_tap_action))return;
+          const el=[...sr.querySelectorAll('.content ['+t[1]+']')].find(function(x){return x.getAttribute(t[1])===String(it.id);});if(!el)return;
+          const b=el.getBoundingClientRect(),m=Math.min(b.width,b.height);
+          if(m>0&&m<RS_CC_MIN&&!out.some(function(x){return x.paths[0]===w[1]+t[0]+'['+n+']';}))out.push({cat:'small',id:String(it.id),paths:[w[1]+t[0]+'['+n+']'],w:Math.round(b.width),h:Math.round(b.height)});
+        });
+      });
+    }
+  }finally{host.remove();}
+  return out;
+}
+
+// ---- where a path is in the studio ---------------------------------------------------------------
+const RS_CC_PART={overview_tile:'tile',light_controls:'lights',cards_above:'cards',cards_below:'cards',chips:'strip',nav_mini:'strip',base_image_conditions:'image',weather_overlay:'image',filter_conditions:'image',brightness_model:'image',tap_action:'image'};
+const RS_CC_OV={grid:'ov_grid',weather:'ov_status',status:'ov_status',header:'ov_header',left:'ov_sides',right:'ov_sides',dock:'ov_dock',signals:'ov_dock'};
+function rsCcSplit(path){return String(path).replace(/\[(\d+)\]/g,'.$1').split('.').filter(Boolean);}
+// → {room, type+id | card+id, rel, label} (pure but for the names)
+function rsCcPlace(st,path){
+  const w=st.work,p=rsCcSplit(path),o={room:-1,rel:'',label:''};
+  let base=w,i=0;
+  if(p[0]==='rooms'){o.room=+p[1];base=(w.rooms||[])[o.room]||{};i=2;o.label=String(base.name||base.id||'');}
+  const k=p[i],T=Object.keys(RS_TYPES).find(function(t){return RS_TYPES[t].key===k;});
+  const rel=function(from){let s='';p.slice(from).forEach(function(x){s+=/^\d+$/.test(x)?'['+x+']':(s?'.':'')+x;});return s;};
+  const add=function(x){if(x)o.label+=(o.label?' · ':'')+x;};
+  if(k===undefined)return o;
+  if(T&&p[i+1]!==undefined&&Array.isArray(base[k])&&base[k][+p[i+1]]){o.type=T;o.id=String(base[k][+p[i+1]].id);o.rel=rel(i+2);add(o.id);return o;}
+  if(k==='sections'&&o.room<0&&(w.sections||[])[+p[i+1]]){const s=w.sections[+p[i+1]];o.card='section';o.id=String(s.id);o.rel=rel(i+2);add(String(s.title||s.id));return o;}
+  if(k==='actions'&&o.room<0){const a=(w.actions||[])[+p[i+1]];o.card='actions';o.rel=rel(i);add(st.t('p_actions')+(a?': '+(a.name||a.id):''));return o;}
+  if(k==='overview'){o.card='ovpage';o.id=RS_CC_OV[p[i+1]]||'ov_look';o.rel=rel(i+1);add(st.t('g_'+o.id));return o;}
+  if(k==='floorplan'){o.fp=true;add(st.t('fp_page'));return o;}
+  if(k==='nav'||k==='heating'){o.card=k;o.rel=rel(i+1);add(st.t(k==='nav'?'nav_form':'hc_form'));return o;}
+  if(RS_CC_PART[k]){o.card=RS_CC_PART[k];o.rel=rel(k==='light_controls'||k==='overview_tile'?i+1:i);add(st.t(k==='overview_tile'?'tile_form':(k==='light_controls'?'lc_form':'p_'+o.card)));return o;}
+  if(k==='idle_return'||k==='idle_room'||k==='room_entity'){o.card='behaviour';add(st.t('p_behaviour'));return o;}
+  if(k==='layout'){o.card='layout';add(st.t('p_layout'));return o;}
+  add(k);return o;
+}
+function rsCcGo(st,path){
+  const o=rsCcPlace(st,path),multi=st._rooms().length>0;
+  // the parts of the form on the way to the key stand open
+  let r='';o.rel.replace(/\[\d+\]|[^.[\]]+/g,function(x){r+=x[0]==='['?x:(r?'.':'')+x;st._propsOpen.add('n:'+r);return'';});
+  st.sel=null;st.multi=[];st.cardSel=null;
+  if(multi)st._setRoom(o.room>=0?o.room:st.roomIdx,o.room<0&&!!o.type,'outline');
+  if(o.type)st._select(o.type,o.id,'outline');
+  else if(o.card)st.selectCard(o.card,o.id);
+  st._syncProps(true);
+}
+// ---- the panel -----------------------------------------------------------------------------------
+const RS_CC_CATS=['missing','silent','noimg','dup','zone','small','bigimg'];
+function rsCcText(st,f){
+  const kb=function(n){return n>=1048576?(n/1048576).toFixed(1).replace('.',(st.hass&&String(st.hass.language).slice(0,2)==='cs')?',':'.')+' MB':Math.round(n/1024)+' kB';};
+  if(f.cat==='silent')return{t:f.name,s:st.t('cc_silent_x',{d:f.days,n:f.n})};
+  if(f.cat==='dup')return{t:f.id,s:st.t('cc_dup_x',{n:f.paths.length,s:kb(f.size*(f.paths.length-1))})};
+  if(f.cat==='small')return{t:f.id,s:f.w+' × '+f.h+' px'};
+  if(f.cat==='bigimg')return{t:decodeURIComponent(f.id.split('/').pop()),s:kb(f.size)};
+  if(f.cat==='noimg')return{t:f.id,s:''};
+  return{t:f.id,s:''};
+}
+function rsCcList(st,box,list,close){
+  const head=function(txt,hint){box.appendChild(rsEl('h3',{class:'cc-h',text:txt}));if(hint)box.appendChild(rsEl('p',{class:'cc-x',text:hint}));};
+  RS_CC_CATS.forEach(function(cat){
+    const L=list.filter(function(f){return f.cat===cat;});if(!L.length)return;
+    head(st.t('cc_'+cat)+' ('+L.length+')',st.t('cc_'+cat+'_h'));
+    const ul=rsEl('ul',{class:'vl cc','data-cc':cat});box.appendChild(ul);
+    L.slice(0,60).forEach(function(f){
+      const x=rsCcText(st,f),seen=[],row=rsEl('li',null,[rsEl('div',{class:'cc-t'},[rsEl('b',{text:x.t}),x.s?rsEl('span',{text:x.s}):null])]);
+      const pl=rsEl('div',{class:'cc-p'});
+      f.paths.forEach(function(p){const l=rsCcPlace(st,p).label||p;if(seen.indexOf(l)>=0)return;seen.push(l);
+        if(seen.length<=4)pl.appendChild(rsEl('button',{type:'button',class:'pf-link','data-path':p,text:l,onclick:function(){close();rsCcGo(st,p);}}));});
+      if(seen.length>4)pl.appendChild(rsEl('span',{class:'cc-m',text:'+'+(seen.length-4)}));
+      if(cat==='dup')pl.appendChild(rsEl('button',{type:'button',class:'btn sm primary','data-act':'cc-share',onclick:function(){close();rsShareIn(st,f.act);}},[rsIcon('mdi:share-variant-outline'),rsEl('span',{text:st.t('cc_share')})]));
+      row.appendChild(pl);ul.appendChild(row);
+    });
+    if(L.length>60)box.appendChild(rsEl('p',{class:'cc-x',text:'+'+(L.length-60)}));
+  });
+}
+function rsShareIn(st,act,name){
+  const r=rsShareAct(st.work,act,name);
+  st._commit(r.cfg,'studio');
+  const i=(st.work.actions||[]).findIndex(function(x){return x&&String(x.id)===r.id;});
+  if(i>=0)rsCcGo(st,'actions['+i+']');
+  return r;
+}
+function rsShowCheck(st){
+  const f=st._findings||st._validate();
+  let close=function(){};
+  const cl=function(){close();},body=[];
+  body.push(rsEl('h3',{class:'cc-h',text:st.t('cc_written')}));
+  if(!f.length)body.push(rsEl('p',{class:'cc-x',text:st.t('valid_none')}));
+  else{
+    const ul=rsEl('ul',{class:'vl'});
+    f.slice(0,200).forEach(function(x){ul.appendChild(rsEl('li',null,[rsEl('span',{class:'lv '+x.level,text:x.level}),
+      rsEl('button',{type:'button',class:'pf-link cc-code','data-path':x.path||'',text:x.path||'(card)',onclick:function(){cl();rsCcGo(st,x.path||'');}}),rsEl('span',{class:'m',text:x.msg})]));});
+    body.push(ul);
+  }
+  const box=rsEl('div',{class:'cc-box'}),wait=rsEl('p',{class:'cc-x','data-cc-wait':'',text:st.t('cc_wait')});
+  body.push(box,wait);
+  let list=rsContentCheck(st.work,st.hass);
+  const draw=function(done){
+    box.innerHTML='';rsCcList(st,box,list,cl);
+    if(done){wait.textContent=list.length?'':st.t('cc_ok');wait.setAttribute('data-cc-done','');}
+  };
+  draw(false);
+  close=st._panel(st.t('valid_title'),body,[{label:st.t('close'),id:'close'}]);
+  const more=function(p){return Promise.resolve(p).then(function(x){list=list.concat(x||[]);if(box.isConnected)draw(false);},function(e){console.warn('[room-overlay-card] content check:',e);});};
+  return Promise.all([more(rsContentImages(st.work)),more(rsContentTouch(st))]).then(function(){if(box.isConnected)draw(true);});
+}
 // ---- The studio -----------------------------------------------------------------------------
 // Device frames for the canvas. The card chooses its layout profile from the frame's size (its
 // _rocVp viewport override), so "Tablet portrait" shows the portrait profile on a landscape PC.
@@ -3379,7 +3692,7 @@ class RocStudio{
 
     // status bar
     const stb=rsEl('footer',{class:'status'});
-    this._vBtn=rsEl('button',{class:'vbtn',onclick:function(){self._showValidation();}});
+    this._vBtn=rsEl('button',{class:'vbtn',onclick:function(){self._showCheck();}});
     this._dirtyEl=rsEl('span');
     this._tgtEl=rsEl('span',{class:'tgt'});
     this._verEl=rsEl('span',{class:'warn'});
@@ -4249,6 +4562,7 @@ class RocStudio{
         if(key==='lenses'&&(schema==='ovDock'||schema==='ovPageDock'))return[['Heating','heating'],['Cleaning','cleaning'],['Lights','lights']]; // 7.9.0: the floor plan's panels in the overview dock
         if(key==='lenses'&&(schema==='fpPage'||schema==='floorplan'))return[['Overview','overview'],['Lights','lights'],['Heating','heating'],['Cleaning','cleaning']]; // 7.3.0, 7.4.0
         if(key==='room'&&schema==='fpRoom')return rsFpPageRooms(w).map(function(x){return[String((x.r.overview_tile&&x.r.overview_tile.name)||x.r.name||x.r.id)+' ('+x.r.id+')',String(x.r.id)];});
+        if(key==='idle_room')return pair(ids(self._rooms())); // 8.5.0
         if(key==='rooms'||key==='focus')return pair(ids(self._rooms()));
         if(key==='area'&&schema==='fpRoom'){const a=(self.hass&&self.hass.areas)||{};return Object.keys(a).map(function(k){return[k,String(a[k].name||k)];});} // 7.8.0: the room's area for vacuum.clean_area
         if(key==='area_match'){const a=(self.hass&&self.hass.areas)||{};return Object.keys(a).map(function(k){return[String(a[k].name||k),k];});}
@@ -4256,6 +4570,7 @@ class RocStudio{
         return null;
       },
       members:function(id){return self._members(id);},
+      goPath:function(p){rsCcGo(self,p);},shareAct:function(a){return rsShareIn(self,a);}, // 8.5.0
       select:function(type,id,roomIdx){
         if(roomIdx>=0)self._setRoom(roomIdx,false,'outline');else if(self._rooms().length)self._setRoom(self.roomIdx,true,'outline');
         self._select(type,id,'outline');
@@ -4295,9 +4610,14 @@ class RocStudio{
     else if(tg.kind==='fproom'||tg.kind==='fpdoor'||tg.kind==='fpitem')it=this._fpItem(c,tg);
     else it=c;
     if(!it||typeof it!=='object')return;
+    const acts0=tg.kind==='card'&&key==='actions'&&Array.isArray(c.actions)?c.actions.map(function(x){return x&&x.id;}):null; // 8.5.0
     const oldRoomId=tg.kind==='room'&&it.id!=null&&it.id!==''?String(it.id):null;
     mut(it);
     if(tg.kind==='nav'&&key==='position')rsNavPlace(c,it.position); // 8.0.1: Position moves the strip in the layout
+    if(acts0&&Array.isArray(c.actions)&&c.actions.length===acts0.length){ // a shared action renamed: its uses follow
+      const d=c.actions.map(function(x,i){return x&&x.id!==acts0[i]?i:-1;}).filter(function(i){return i>=0;});
+      if(d.length===1&&acts0[d[0]]&&c.actions[d[0]].id)rsActRename(c,acts0[d[0]],c.actions[d[0]].id);
+    }
     const reRoom=oldRoomId!==null&&it.id!=null&&it.id!==''&&String(it.id)!==oldRoomId;
     if(reRoom)this._roomIdRefs(c,oldRoomId,it);
     if(subOwner&&!Object.keys(it).length){ // emptied: no `nav: {}` left behind (the overview page stays one)
@@ -4464,6 +4784,7 @@ class RocStudio{
       b.classList.add('ol-el');
     });
     row('heating',null,'mdi:radiator',this.t('hc_form'),'heating','heat');
+    {const na=Array.isArray(this.work.actions)?this.work.actions.length:0;const b=row('actions',null,'mdi:share-variant-outline',this.t('p_actions'),'actions','ctl');if(na)b.appendChild(rsEl('span',{class:'n',text:String(na)}));} // 8.5.0
     row('layout',null,'mdi:view-quilt-outline',this.t('p_layout'),'layout','tech');
     row('behaviour',null,'mdi:walk',this.t('p_behaviour'),null,'tech');
     if(rooms.length)box.appendChild(this._olBtn({act:'global',fn:'tech',icon:'mdi:home-group',label:this.t('all_rooms'),title:this.t('all_rooms_hint'),cur:this.global&&!this.sel&&!cs,
@@ -4703,6 +5024,14 @@ class RocStudio{
     }
     this._findings=f;
     this._applyMarks();
+    // 8.5.0: what the content check would say, counted when the hands are off
+    const self=this;clearTimeout(this._ccT);
+    this._ccT=setTimeout(function(){
+      if(!self._vBtn||!self._vBtn.isConnected)return;
+      let n=0;try{n=rsContentCheck(self.work,self.hass).length;}catch(e){console.warn('[room-overlay-card] content check:',e);}
+      const o=self._vBtn.querySelector('.cc-n');if(o)o.remove();
+      if(n)self._vBtn.appendChild(rsEl('span',{class:'cc-n',text:' · '+self.t('cc_n',{n:n})}));
+    },700);
   }
 
 
@@ -4791,17 +5120,7 @@ class RocStudio{
       {label:this.t('close'),id:'close'},
     ]);
   }
-  _showValidation(){
-    const f=this._findings||this._validate();
-    const body=[];
-    if(!f.length)body.push(this.t('valid_none'));
-    else{
-      const ul=rsEl('ul',{class:'vl'});
-      f.slice(0,200).forEach(function(x){ul.appendChild(rsEl('li',null,[rsEl('span',{class:'lv '+x.level,text:x.level}),rsEl('code',{text:x.path||'(card)'}),rsEl('span',{class:'m',text:x.msg})]));});
-      body.push(ul);
-    }
-    this._panel(this.t('valid_title'),body,[{label:this.t('close'),id:'close'}]);
-  }
+  _showCheck(){return rsShowCheck(this);} // 8.5.0: how it is written and whether it still fits the home
   _showHistory(){
     const self=this;
     const h=rsHistLoad(this.histKey);

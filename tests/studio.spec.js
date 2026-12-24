@@ -545,3 +545,19 @@ test('screenshot: the Properties form (visual check, not an assertion)',async({p
   const ent=PF+' .pf-field[data-key="entity"] input';await page.click(ent);await page.fill(ent,'x');await page.waitForTimeout(150);
   if(process.env.ROC_SHOT)await page.screenshot({path:process.env.ROC_SHOT});
 });
+
+test('the content check measures touch targets on a phone and leads to the element (8.5.0)',async({page})=>{
+  await page.goto(base+'/');await ready(page);await openFromCard(page);
+  const r=await page.evaluate(async()=>{
+    const S=customElements.get('room-overlay-card')._rocStudio.Studio.current,c=JSON.parse(JSON.stringify(S.work)),o=(c.rooms||[]).find(r=>r&&r.base_image)||c;
+    c.aspect_ratio='16/9';delete c.layout;
+    o.zones=[{id:'tiny',top:'10%',left:'10%',width:'3%',height:'5%',tap_action:{action:'more-info',entity:'sun.sun'}},{id:'fine',top:'30%',left:'10%',width:'40%',height:'40%',tap_action:{action:'more-info',entity:'sun.sun'}}];
+    S._commit(c,'studio');await new Promise(r=>setTimeout(r,300));
+    await S._showCheck();
+    const li=[...S._sr.querySelectorAll('[data-cc="small"] li')],names=li.map(x=>x.querySelector('b').textContent),px=li.map(x=>x.querySelector('.cc-t span').textContent);
+    S._sr.querySelector('[data-cc="small"] [data-path]').click();
+    return{names,px,sel:S.sel,left:S._app.querySelectorAll('room-overlay-card').length};
+  });
+  expect(r.names).toEqual(['tiny']);expect(r.px[0]).toMatch(/^1[0-9] × \d+ px$/);
+  expect(r.sel.id).toBe('tiny');expect(r.left).toBe(1); // the hidden frame is gone
+});

@@ -19,7 +19,7 @@ every room. Every element type also accepts its own keys under `portrait:` / `la
 - **Card and rooms:** [`card`](#t-card) · [`room`](#t-room) · [`roomEntity`](#t-roomentity) · [`parallax`](#t-parallax)
 - **Layout:** [`layout`](#t-layout) · [`orientation`](#t-orientation) · [`layoutProfile`](#t-layoutprofile) · [`place`](#t-place) · [`region`](#t-region)
 - **Shared values:** [`cond`](#t-cond) · [`condVal`](#t-condval) · [`action`](#t-action) · [`transform`](#t-transform) · [`spin`](#t-spin) · [`gradStop`](#t-gradstop) · [`baseImageCond`](#t-baseimagecond) · [`filterCond`](#t-filtercond) · [`weather`](#t-weather) · [`brightnessModel`](#t-brightnessmodel) · [`bmSource`](#t-bmsource) · [`bmStop`](#t-bmstop) · [`companion`](#t-companion)
-- **Elements on the image:** [`overlay`](#t-overlay) · [`stateImage`](#t-stateimage) · [`overlayConds`](#t-overlayconds) · [`zone`](#t-zone) · [`slider`](#t-slider) · [`badge`](#t-badge) · [`icon`](#t-icon) · [`label`](#t-label) · [`gauge`](#t-gauge) · [`blind`](#t-blind) · [`coverControl`](#t-covercontrol) · [`coverPreset`](#t-coverpreset) · [`element`](#t-element) · [`glow`](#t-glow) · [`group`](#t-group) · [`vacuumWidget`](#t-vacuumwidget) · [`vacuumRef`](#t-vacuumref) · [`lightControls`](#t-lightcontrols) · [`lightEntity`](#t-lightentity)
+- **Elements on the image:** [`overlay`](#t-overlay) · [`stateImage`](#t-stateimage) · [`overlayConds`](#t-overlayconds) · [`zone`](#t-zone) · [`slider`](#t-slider) · [`badge`](#t-badge) · [`icon`](#t-icon) · [`label`](#t-label) · [`gauge`](#t-gauge) · [`blind`](#t-blind) · [`coverControl`](#t-covercontrol) · [`coverPreset`](#t-coverpreset) · [`element`](#t-element) · [`glow`](#t-glow) · [`sharedAction`](#t-sharedaction) · [`group`](#t-group) · [`vacuumWidget`](#t-vacuumwidget) · [`vacuumRef`](#t-vacuumref) · [`lightControls`](#t-lightcontrols) · [`lightEntity`](#t-lightentity)
 - **Navigation:** [`nav`](#t-nav) · [`navMini`](#t-navmini) · [`navChip`](#t-navchip)
 - **Sections (cockpit tiles):** [`section`](#t-section) · [`tile`](#t-tile) · [`quick`](#t-quick) · [`tileOverlay`](#t-tileoverlay)
 - **Overview page:** [`overview`](#t-overview) · [`ovSignals`](#t-ovsignals) · [`ovHeader`](#t-ovheader) · [`ovHeaderItem`](#t-ovheaderitem) · [`ovPill`](#t-ovpill) · [`ovSide`](#t-ovside) · [`ovSideCard`](#t-ovsidecard) · [`ovGrid`](#t-ovgrid) · [`ovWeather`](#t-ovweather) · [`ovStatus`](#t-ovstatus) · [`ovRow`](#t-ovrow) · [`ovAppl`](#t-ovappl) · [`ovPageDock`](#t-ovpagedock) · [`ovDock`](#t-ovdock) · [`overviewTile`](#t-overviewtile) · [`ovChip`](#t-ovchip)
@@ -55,6 +55,9 @@ Every **room-scoped** key of [`room`](#t-room) is also valid here, as the defaul
 | `follow_hold` | number | `60` |  |
 | `url_sync` | boolean **or** string |  |  |
 | `language` | string |  | since 8.4.0 |
+| `idle_return` | number, or `{portrait, landscape}` of it |  | since 8.5.0 |
+| `idle_room` | string **or** number |  | since 8.5.0 |
+| `actions` | list of [`sharedAction`](#t-sharedaction) |  | since 8.5.0 |
 | `test_mode` | boolean | `false` |  |
 | `zoom` | boolean | `false` |  |
 | `parallax` | boolean **or** [`parallax`](#t-parallax) |  |  |
@@ -244,7 +247,8 @@ With `action: fire-dom-event` the other keys are passed through unchecked. Guide
 
 | Key | Type | Default | Notes |
 |---|---|---|---|
-| `action` | `none` · `navigate` · `url` · `more-info` · `toggle` · `call-service` · `perform-action` · `browser-mod-popup` · `toggle-group` · `show-group` · `hide-group` · `switch-room` · `next-room` · `prev-room` · `follow-room` · `open-section` · `close-section` · `fire-dom-event` · `heating` · `lights` · `cleaning` |  |  |
+| `action` | `none` · `navigate` · `url` · `more-info` · `toggle` · `call-service` · `perform-action` · `browser-mod-popup` · `toggle-group` · `show-group` · `hide-group` · `switch-room` · `next-room` · `prev-room` · `follow-room` · `open-section` · `close-section` · `fire-dom-event` · `heating` · `lights` · `cleaning` · `shared` |  |  |
+| `id` | string |  | since 8.5.0 |
 | `entity` | entity id |  |  |
 | `entity_id` | entity id |  |  |
 | `navigation_path` | string |  |  |
@@ -824,6 +828,18 @@ Guide: [CONFIGURATION.md](CONFIGURATION.md#light-glow-light-spill-on-the-photo).
 | `tile` | [`tile`](#t-tile) |  |  |
 
 Per-profile overrides: `portrait`, `landscape`, `mobile`, `tablet`, `desktop`, `ultrawide` (the legacy tiers are migrated on load).
+
+<a id="t-sharedaction"></a>
+
+### A shared action (`actions:` item, 8.5.0) — `sharedAction`
+
+Guide: [CONFIGURATION.md](CONFIGURATION.md#shared-actions).
+
+| Key | Type | Default | Notes |
+|---|---|---|---|
+| `id` | string |  | required |
+| `name` | string |  |  |
+| `do` | [action](#t-action) |  | required |
 
 <a id="t-group"></a>
 

@@ -275,6 +275,9 @@ card {
   follow_hold: num = 60;
   url_sync: bool | str;
   language: str @8.4.0;
+  idle_return: prof<num> @8.5.0;
+  idle_room: str | num @8.5.0;
+  actions: sharedAction[] @8.5.0;
   test_mode: bool = false;
   zoom: bool = false;
   parallax: bool | parallax;
@@ -384,7 +387,8 @@ condVal {
   value: any;
 }
 action {
-  action: "none"|"navigate"|"url"|"more-info"|"toggle"|"call-service"|"perform-action"|"browser-mod-popup"|"toggle-group"|"show-group"|"hide-group"|"switch-room"|"next-room"|"prev-room"|"follow-room"|"open-section"|"close-section"|"fire-dom-event"|"heating"|"lights"|"cleaning";
+  action: "none"|"navigate"|"url"|"more-info"|"toggle"|"call-service"|"perform-action"|"browser-mod-popup"|"toggle-group"|"show-group"|"hide-group"|"switch-room"|"next-room"|"prev-room"|"follow-room"|"open-section"|"close-section"|"fire-dom-event"|"heating"|"lights"|"cleaning"|"shared";
+  id: str @8.5.0;
   entity: entity;
   entity_id: entity;
   navigation_path: str;
@@ -777,6 +781,11 @@ glow {
   nav_mini: bool;
   section: str;
   tile: tile;
+}
+sharedAction {
+  id!: str;
+  name: str;
+  do!: action;
 }
 group {
   id!: str;

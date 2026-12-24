@@ -77,11 +77,14 @@ function rocOvChipActive(ch,states){
 // Every media_player.* id mentioned anywhere in a room's config — not an action's name
 // (7.9.1: a popup remote's `perform_action: media_player.<service>` became a chip).
 const ROC_OV_SVC_KEYS=['service','perform_action','action'];
-function rocOvMediaIds(o,out){
+function rocOvMediaIds(o,out,cfg,dep){
   out=out||[];
   if(typeof o==='string'){if(/^media_player\.[a-z0-9_]+$/.test(o)&&out.indexOf(o)<0)out.push(o);}
-  else if(Array.isArray(o))o.forEach(function(x){rocOvMediaIds(x,out);});
-  else if(o&&typeof o==='object')for(const k in o){if(ROC_OV_SVC_KEYS.indexOf(k)<0)rocOvMediaIds(o[k],out);}
+  else if(Array.isArray(o))o.forEach(function(x){rocOvMediaIds(x,out,cfg,dep);});
+  else if(o&&typeof o==='object'){
+    for(const k in o){if(ROC_OV_SVC_KEYS.indexOf(k)<0)rocOvMediaIds(o[k],out,cfg,dep);}
+    if(o.action==='shared'&&(dep||0)<4)rocOvMediaIds(rocSharedAct(cfg,o.id),out,cfg,(dep||0)+1); // 8.5.0: what a shared popup holds counts for the room
+  }
   return out;
 }
 function rocOvChipDefaultTap(id){
@@ -127,7 +130,7 @@ function rocOvChips(cAll,ri,max){
       out.push({key:'bl:'+b.entity,entities:[b.entity],icon:'mdi:window-shutter',
         tap_action:{action:'toggle',entity:b.entity},hold_action:{action:'more-info',entity:b.entity}});
     });
-    rocOvMediaIds(r).forEach(function(id){
+    rocOvMediaIds(r,[],cAll).forEach(function(id){
       if(out.some(function(o){return o.entities.indexOf(id)>=0;}))return;
       out.push({key:'mp:'+id,entities:[id],icon:'mdi:cast',
         tap_action:{action:'more-info',entity:id},hold_action:{action:'more-info',entity:id}});

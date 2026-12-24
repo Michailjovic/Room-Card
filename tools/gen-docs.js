@@ -60,6 +60,7 @@ const CHAPTERS=[
     ['coverPreset','A cover control preset',CFG+'#cover-control-roleta'],
     ['element','Embedded card (`elements:` item)',CFG+'#embedded-ha-cards'],
     ['glow','Light glow (`glows:` item)',CFG+'#light-glow-light-spill-on-the-photo'],
+    ['sharedAction','A shared action (`actions:` item, 8.5.0)',CFG+'#shared-actions'],
     ['group','Group (`groups:` item)',CFG+'#groups-pop-up-control-panels'],
     ['vacuumWidget','Vacuum status widget (`vacuum_widgets:` item)',CFG+'#vacuum-status-widget'],
     ['vacuumRef','A vacuum of the widget',CFG+'#vacuum-status-widget'],

@@ -1,6 +1,6 @@
 # Room Overlay Card — Roadmap
 
-Current release: **8.4.0** (2026-12-24). Verified against Home Assistant 2026.11.3, installed from
+Current release: **8.5.0** (2026-12-24). Verified against Home Assistant 2026.11.3, installed from
 its Marketplace.
 
 The full record of every release is [`CHANGELOG.md`](CHANGELOG.md). Finished plans live in
@@ -57,17 +57,12 @@ author through the betas; 8.0.0 adds the embedded cards' own editors.
   corrected against a month of the author's data.
 - ✅ **8.4.0** — the new overview (every room whole, the card's own weather, the home in rows) and the house
   heating panel with the last 24 hours.
+- ✅ **8.5.0** — shared actions, the content check in the studio, the return to the overview.
 
 ## 🎯 Next — 8.x
 - **A walk through the studio together** — is everything where one looks for it; the map in the
   README follows what comes out of it.
-- **8.4.0 — agreed 2026-12-24:** the overview redesigned: a status column in words (heating, hot water,
-  tariff, appliances, vacuums), smaller weather, temperatures readable from afar, alerts only when
-  something needs doing; two big rooms and the rest smaller — **every room whole, never cropped** (the
-  author's condition); and the house heating panel with the last 24 hours.
-- **After it — agreed 2026-12-24:** a content check in the studio (missing or long unavailable entities,
-  zones without an action, small touch targets, large pictures), shared actions (one popup written
-  once, used in many places), a return to the overview after a while without a touch (wall tablet).
+- **The strip's ticker in the rooms** — whether it stays once the author has lived with the new overview.
 
 ## 💡 Candidates for 8.x (not decided)
 

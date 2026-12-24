@@ -5,7 +5,7 @@
  * GENERATED FILE — assembled from src/ by `npm run assemble` (tools/assemble.js).
  * Edit the parts under src/ and re-assemble; CI fails when this file is out of date.
  */
-const ROC_VERSION='8.4.0';
+const ROC_VERSION='8.5.0';
 // 8.0.0: the user's time format from Home Assistant's profile (12 / 24 hours, else the language's);
 // set from every card's hass, read by the panels' clock times (rocTO)
 let ROC_TIME_FMT='';
@@ -78,7 +78,7 @@ const ROC_ID_ATTRS=['data-z-id','data-ico-id','data-lbl-id','data-b-id','data-bl
 const ROC_ED_NARROW_CSS='.roc-ed{container-type:inline-size;}'
   +'@container (max-width:500px){.roc-ed [style*="grid-template-columns:repeat(4,1fr)"],.roc-ed [style*="grid-template-columns:1fr 1fr 1fr"],.roc-ed [style*="grid-template-columns:repeat(3,1fr)"],.roc-ed [style*="grid-template-columns:2fr 1fr 1fr"]{grid-template-columns:repeat(2,minmax(0,1fr))!important;}}'
   +'@container (max-width:300px){.roc-ed [style*="grid-template-columns:repeat(4,1fr)"],.roc-ed [style*="grid-template-columns:1fr 1fr"],.roc-ed [style*="grid-template-columns:repeat(3,1fr)"],.roc-ed [style*="grid-template-columns:repeat(2,1fr)"],.roc-ed [style*="grid-template-columns:2fr 1fr"],.roc-ed [style*="grid-template-columns:1fr 2fr"]{grid-template-columns:minmax(0,1fr)!important;}}';
-const ROC_ACT_TYPES=[['','— not set —'],['more-info','More info'],['toggle','Toggle'],['navigate','Navigate'],['url','Open URL'],['perform-action','Perform action'],['open-section','Open section'],['heating','Heating controller'],['lights','Light controller'],['close-section','Close section'],['switch-room','Switch room'],['next-room','Next room'],['prev-room','Previous room'],['follow-room','Follow room'],['toggle-group','Toggle group'],['show-group','Show group'],['hide-group','Hide group'],['none','Do nothing (none)'],['custom','Custom (YAML)']];
+const ROC_ACT_TYPES=[['','— not set —'],['more-info','More info'],['toggle','Toggle'],['navigate','Navigate'],['url','Open URL'],['perform-action','Perform action'],['shared','Shared action'],['open-section','Open section'],['heating','Heating controller'],['lights','Light controller'],['close-section','Close section'],['switch-room','Switch room'],['next-room','Next room'],['prev-room','Previous room'],['follow-room','Follow room'],['toggle-group','Toggle group'],['show-group','Show group'],['hide-group','Hide group'],['none','Do nothing (none)'],['custom','Custom (YAML)']];
 
 function escA(s){return String(s??'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/'/g,'&#39;');}
 // Default glyph for vacuum_widgets when no custom `icon:` is set — a compact top-down
@@ -1212,9 +1212,9 @@ function rocSectionActivity(tiles,states){
 
 // The section an icon launches (tap_action: open-section), unless the icon
 // opts out with `section_status: false` (v6.16.0).
-function rocIcoSection(ico){
+function rocIcoSection(ico,cfg){
   if(!ico||ico.section_status===false)return null;
-  const a=ico.tap_action;
+  let a=ico.tap_action;if(a&&a.action==='shared')a=rocSharedAct(cfg,a.id); // 8.5.0
   return a&&a.action==='open-section'&&a.section?String(a.section):null;
 }
 
@@ -1297,11 +1297,14 @@ function rocOvChipActive(ch,states){
 // Every media_player.* id mentioned anywhere in a room's config — not an action's name
 // (7.9.1: a popup remote's `perform_action: media_player.<service>` became a chip).
 const ROC_OV_SVC_KEYS=['service','perform_action','action'];
-function rocOvMediaIds(o,out){
+function rocOvMediaIds(o,out,cfg,dep){
   out=out||[];
   if(typeof o==='string'){if(/^media_player\.[a-z0-9_]+$/.test(o)&&out.indexOf(o)<0)out.push(o);}
-  else if(Array.isArray(o))o.forEach(function(x){rocOvMediaIds(x,out);});
-  else if(o&&typeof o==='object')for(const k in o){if(ROC_OV_SVC_KEYS.indexOf(k)<0)rocOvMediaIds(o[k],out);}
+  else if(Array.isArray(o))o.forEach(function(x){rocOvMediaIds(x,out,cfg,dep);});
+  else if(o&&typeof o==='object'){
+    for(const k in o){if(ROC_OV_SVC_KEYS.indexOf(k)<0)rocOvMediaIds(o[k],out,cfg,dep);}
+    if(o.action==='shared'&&(dep||0)<4)rocOvMediaIds(rocSharedAct(cfg,o.id),out,cfg,(dep||0)+1); // 8.5.0: what a shared popup holds counts for the room
+  }
   return out;
 }
 function rocOvChipDefaultTap(id){
@@ -1347,7 +1350,7 @@ function rocOvChips(cAll,ri,max){
       out.push({key:'bl:'+b.entity,entities:[b.entity],icon:'mdi:window-shutter',
         tap_action:{action:'toggle',entity:b.entity},hold_action:{action:'more-info',entity:b.entity}});
     });
-    rocOvMediaIds(r).forEach(function(id){
+    rocOvMediaIds(r,[],cAll).forEach(function(id){
       if(out.some(function(o){return o.entities.indexOf(id)>=0;}))return;
       out.push({key:'mp:'+id,entities:[id],icon:'mdi:cast',
         tap_action:{action:'more-info',entity:id},hold_action:{action:'more-info',entity:id}});
@@ -1871,6 +1874,88 @@ function rocOvClimates(cAll){
   const def=rocFpCfgAny(cAll,-1),out={};
   (def&&Array.isArray(def.rooms)?def.rooms:[]).forEach(function(r){if(r&&r.climate&&r.room!=null)out[String(r.room)]=String(r.climate);});
   return out;
+}
+// ----- Shared actions and the return to the overview (v8.5.0) ------------------------------------
+// actions: a list on the card — [{id, name, do: <an action>}]. Any action of the card may say
+// {action: shared, id: …} instead of repeating a popup in five places. Resolved when it runs.
+function rocSharedAct(cfg,id){
+  const l=cfg&&Array.isArray(cfg.actions)?cfg.actions:[],k=String(id==null?'':id);
+  const d=l.find(function(x){return x&&typeof x==='object'&&String(x.id)===k;});
+  return d&&d.do&&typeof d.do==='object'&&!Array.isArray(d.do)?d.do:null;
+}
+// What an action is right now: conditions decided, shared ones looked up (a ring of them ends).
+// `confirmation` written at the place wins over the shared one's.
+function rocActNow(cfg,a,states){
+  let conf;
+  for(let i=0;i<10&&a&&typeof a==='object';i++){
+    if('condition'in a)a=evalCond(a.condition,states)?a.then:(a.else??{action:'none'});
+    else if(a.action==='shared'){
+      if(conf===undefined&&a.confirmation!==undefined)conf=a.confirmation;
+      const d=rocSharedAct(cfg,a.id);
+      if(!d){console.warn('[room-overlay-card] shared action "'+a.id+'" is not in actions:');return{action:'none'};}
+      a=d;
+    }else return conf===undefined?a:Object.assign({},a,{confirmation:conf});
+  }
+  return a&&typeof a==='object'?{action:'none'}:a;
+}
+
+// ---- idle_return: seconds without a touch, a key or the pointer → back to the overview -----------
+// (idle_room: another room). One set of listeners for the page, a timer a card; nothing runs
+// while the option is off.
+let ROC_ACTIVE_T=0,ROC_ACTIVE_ON=false;
+function rocIdleListen(){
+  if(ROC_ACTIVE_ON)return;ROC_ACTIVE_ON=true;ROC_ACTIVE_T=Date.now();
+  const f=function(e){if(e.isTrusted!==false||e._rocTest)ROC_ACTIVE_T=Date.now();};
+  ['pointerdown','pointermove','touchstart','touchmove','wheel','keydown'].forEach(function(n){window.addEventListener(n,f,{capture:true,passive:true});});
+}
+// the seconds that count for this card now; 0 = off
+function rocIdleSecs(card){
+  const c=card._config;
+  if(!c||c.idle_return===undefined||c._roc_mini||c._roc_studio||c._roc_preview||c.test_mode||card._haEdit||!Array.isArray(c.rooms)||c.rooms.length<2)return 0;
+  if(c.room_entity&&(c.follow_mode||'always')==='always')return 0; // the presence decides the room
+  // a profile without a value of its own is off (a phone beside {landscape: 300})
+  const v=c.idle_return,n=parseFloat(v&&typeof v==='object'?v[card._profile]:v);
+  return n>0?Math.max(10,n):0;
+}
+function rocIdleRoom(c){
+  if(c.idle_room!=null&&c.idle_room!==''){const i=roomMatch(c,c.idle_room);if(i>=0)return i;}
+  return Math.max(0,c.rooms.findIndex(function(r){return r&&r.overview;}));
+}
+function rocIdleStop(card){
+  clearTimeout(card._idleT);card._idleT=null;
+  if(card._idleVis){document.removeEventListener('visibilitychange',card._idleVis);card._idleVis=null;}
+}
+function rocIdleSync(card){
+  const s=card.isConnected?rocIdleSecs(card):0;
+  if(!s){if(card._idleT||card._idleVis)rocIdleStop(card);return;}
+  rocIdleListen();
+  if(!card._idleVis){
+    // a tablet whose screen was off: the timers slept, so it goes back the moment it wakes
+    card._idleVis=function(){if(document.visibilityState==='visible')rocIdleTick(card);};
+    document.addEventListener('visibilitychange',card._idleVis);
+  }
+  if(!card._idleT)rocIdleArm(card,s);
+}
+function rocIdleArm(card,s){
+  clearTimeout(card._idleT);
+  const left=ROC_ACTIVE_T+s*1000-Date.now();
+  card._idleT=setTimeout(function(){rocIdleTick(card);},left>0?left+50:s*1000);
+}
+function rocIdleTick(card){
+  const s=card.isConnected?rocIdleSecs(card):0;
+  if(!s){rocIdleStop(card);return;}
+  if(Date.now()-ROC_ACTIVE_T>=s*1000&&document.visibilityState!=='hidden'&&!RoomOverlayCard._rocStudioOpen)rocIdleGo(card);
+  rocIdleArm(card,s);
+}
+function rocIdleGo(card){
+  const i=rocIdleRoom(card._config);
+  if(card._confirmDone)card._confirmDone(false);
+  if(i!==card._roomIdx){card._switchRoom(i,i>card._roomIdx?1:-1,false);return;} // closes the panels too
+  if(card._sectionOpen)card._closeSection();
+  if(card._heat)rocHcClose(card);
+  if(card._hp)rocHpClose(card);
+  if(card._lc)rocLcClose(card);if(card._xp)rocXpClose(card);
+  if(card._hs)rocHsClose(card);if(card._ad)rocAdClose(card);
 }
 // ----- Floor plan page (v6.47.0, V7_PLAN.md §6) ------------------------------------------------
 // One room in `rooms:` can be a floor plan page: a `floorplan:` block draws the home as a vector
@@ -6135,7 +6220,7 @@ class RoomOverlayCard extends HTMLElement{
   set editMode(v){
     const n=!!v;
     if(n===!!this._haEdit)return;
-    this._haEdit=n;
+    this._haEdit=n;rocIdleSync(this);
     this._syncStudioChip();
   }
   get editMode(){return!!this._haEdit;}
@@ -8080,7 +8165,7 @@ class RoomOverlayCard extends HTMLElement{
     const zHtml=(c.zones||[]).map(z0=>{const z=tApply(z0,_tier);const act=z.tap_action||z.hold_action||z.double_tap_action||z.slider;const a11y=act?` tabindex="0" role="button" aria-label="${escA(z.id)}"`:'';return`<div class="zone" data-z="${escA(z.id)}"${a11y} style="${escA(`top:${z.top};left:${z.left};width:${z.width};height:${z.height};z-index:${z.z_index??50};cursor:${act?'pointer':'default'};box-sizing:border-box;-webkit-tap-highlight-color:transparent;${tm?'outline:3px solid red;background:rgba(255,0,0,0.08);':''}`)}" title="${tm?escA(`[${z.id}] ${z.top} ${z.left} ${z.width}x${z.height}`):''}">${tm?`<span class="zlabel">${escA(z.id)}</span>`:''}</div>`;}).join('');
     const bHtml=(c.badges||[]).map(b=>{const animSt=rocAnimCss(b);const _bAct=b.tap_action||b.hold_action||b.double_tap_action;const _bA11y=_bAct?' tabindex="0" role="button" aria-label="'+escA(b.id)+'"':'';return'<div class="badge" data-b="'+escA(b.id)+'"'+_bA11y+' style="'+escA(''+makeBadgePos(tApply(b,_tier))+';cursor:'+(_bAct?'pointer':'default')+';-webkit-tap-highlight-color:transparent;'+animSt+'')+'">'+(b.icon?'<ha-icon data-bi="'+escA(b.id)+'" icon="'+escA(b.icon)+'" style="color:white;--mdc-icon-size:14px;width:14px;height:14px;display:flex;"></ha-icon>':'')+(b.label!==undefined||b.label_template!==undefined?'<span class="blabel" data-bl="'+escA(b.id)+'"></span>':'')+'</div>';}).join('');
     const _cardW=this.offsetWidth||300;
-    const icoHtml=(c.icons||[]).map(ico0=>{const ico=tApply(ico0,_tier);const sz=resolveSize(ico.size||'20px',_cardW);const isChip=!!ico.chip;const _ibg=isChip?'border-radius:50%;padding:9px;box-sizing:content-box;':(ico.background?'background:'+ico.background+';border-radius:50%;padding:7px;box-sizing:content-box;':'');const _icoAct=ico.tap_action||ico.hold_action||ico.double_tap_action;const a11y=_icoAct?' tabindex="0" role="button" aria-label="'+escA(ico.id)+'"':'';return'<div class="ico'+(isChip?' ico-chip':'')+'" data-ico="'+escA(ico.id)+'"'+a11y+' style="'+escA('position:absolute;top:'+ico.top+';left:'+ico.left+';z-index:'+(ico.z_index??6)+';cursor:'+(_icoAct?'pointer':'default')+';-webkit-tap-highlight-color:transparent;display:flex;align-items:center;justify-content:center;'+_ibg+rocAnimCss(ico))+'"><ha-icon data-icoicon="'+escA(ico.id)+'" icon="'+escA(ico.icon||'')+'" style="'+escA('--mdc-icon-size:'+sz+';width:'+sz+';height:'+sz+';display:flex;color:var(--roc-icon-color,#fff);pointer-events:none;position:relative;z-index:2;')+'"></ha-icon>'+(rocIcoSection(ico)?'<span class="ico-ring" data-ico-ring></span><span class="ico-badge" data-ico-badge></span>':'')+'</div>';}).join('');
+    const icoHtml=(c.icons||[]).map(ico0=>{const ico=tApply(ico0,_tier);const sz=resolveSize(ico.size||'20px',_cardW);const isChip=!!ico.chip;const _ibg=isChip?'border-radius:50%;padding:9px;box-sizing:content-box;':(ico.background?'background:'+ico.background+';border-radius:50%;padding:7px;box-sizing:content-box;':'');const _icoAct=ico.tap_action||ico.hold_action||ico.double_tap_action;const a11y=_icoAct?' tabindex="0" role="button" aria-label="'+escA(ico.id)+'"':'';return'<div class="ico'+(isChip?' ico-chip':'')+'" data-ico="'+escA(ico.id)+'"'+a11y+' style="'+escA('position:absolute;top:'+ico.top+';left:'+ico.left+';z-index:'+(ico.z_index??6)+';cursor:'+(_icoAct?'pointer':'default')+';-webkit-tap-highlight-color:transparent;display:flex;align-items:center;justify-content:center;'+_ibg+rocAnimCss(ico))+'"><ha-icon data-icoicon="'+escA(ico.id)+'" icon="'+escA(ico.icon||'')+'" style="'+escA('--mdc-icon-size:'+sz+';width:'+sz+';height:'+sz+';display:flex;color:var(--roc-icon-color,#fff);pointer-events:none;position:relative;z-index:2;')+'"></ha-icon>'+(rocIcoSection(ico,this._config)?'<span class="ico-ring" data-ico-ring></span><span class="ico-badge" data-ico-badge></span>':'')+'</div>';}).join('');
     // Overview page markup (OVERVIEW_PLAN.md §3). Dock launchers join c.icons
     // AFTER icoHtml was built, so they get the icon pipeline's listeners and
     // section status (ring, badge) without being drawn on the photo.
@@ -9276,7 +9361,7 @@ navSelf._navChipInto(chipCont,chCfg,r);
     this._navAttrSources=[..._navEx.attrs].map(s=>{const i=s.indexOf(' ');return{entity:s.slice(0,i),attr:s.slice(i+1)};});
     this._relevantAttrSources=[...this._extractAttrSources(c),...[..._ex.attrs].map(s=>{const i=s.indexOf(' ');return{entity:s.slice(0,i),attr:s.slice(i+1)};})];
     this._prevStates={};
-    this._rendered=true;
+    this._rendered=true;rocIdleSync(this);
     if(this._haEdit)this._syncStudioChip();
     this._preloadImages();
     // Editor → card highlight (panel opened in GUI editor flashes the element)
@@ -10742,7 +10827,7 @@ navSelf._navChipInto(chipCont,chCfg,r);
       // Section launcher status (v6.16.0): an icon that opens a section shows
       // what's running inside it — a progress ring for the first running tile
       // that has a progress sensor, a count badge, and the active colour.
-      const _sid=rocIcoSection(ico);
+      const _sid=rocIcoSection(ico,this._config);
       if(_sid){
         const _act=rocSectionActivity(this._secResolvedTiles&&this._secResolvedTiles[_sid],s);
         const ringEl=el.querySelector('[data-ico-ring]'),badgeEl=el.querySelector('[data-ico-badge]');
@@ -11014,8 +11099,7 @@ navSelf._navChipInto(chipCont,chCfg,r);
   }
 
   _resolveAct(a){
-    if('condition'in a){const ok=evalCond(a.condition,this._hass.states);return ok?a.then:(a.else??{action:'none'});}
-    return a;
+    return rocActNow(this._config,a,(this._hass&&this._hass.states)||{}); // 8.5.0: shared actions, conditions inside conditions
   }
 
   _exec(tapAction,event,defEntity){
@@ -11157,6 +11241,7 @@ navSelf._navChipInto(chipCont,chCfg,r);
     if(this._confirmDone)this._confirmDone(false); // a confirmation is cancelled when the card leaves the page
     if(this._tmKeyHandler)document.removeEventListener('keydown',this._tmKeyHandler);
     if(this._secKeyHandler)document.removeEventListener('keydown',this._secKeyHandler);
+    rocIdleStop(this); // 8.5.0; the reconnect starts it again
     if(this._hgT){clearTimeout(this._hgT);this._hgT=null;} // 8.3.0: the heater guard; the next update starts it again
     if(this._heat)rocHcClose(this);
     if(this._hp)rocHpClose(this);
@@ -11191,6 +11276,7 @@ navSelf._navChipInto(chipCont,chCfg,r);
     // old bug: a card that went through an edit toggle had no layout triggers
     // left and stayed mis-sized until the next state update or swipe).
     if(this._rendered&&this._config&&!this._rocErr){
+      rocIdleSync(this);
       this._wireVisibility();
       this._wireLayoutObservers();
       this._wireRelTimer();

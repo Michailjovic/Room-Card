@@ -323,6 +323,15 @@ function rsActionWidget(ctx,value,onChange,o){
       field(ctx.t('f_data'),rsYamlWidget(ctx,same?(a.data!==undefined?a.data:a.service_data):undefined,function(v){const n=base(t);delete n.service_data;if(v&&typeof v==='object')n.data=v;else delete n.data;commit(n);},2));
     }
     else if(t==='open-section')field(ctx.t('f_section'),opts(((ctx.work.sections)||[]).map(function(s){return[String(s.id||''),String(s.title||s.id||'')];}),same?a.section:'',function(v){set(t,'section',v);}));
+    else if(t==='shared'){ // 8.5.0: one of the card's shared actions
+      const L=Array.isArray(ctx.work.actions)?ctx.work.actions:[],cur1=same?a.id:'';
+      field(ctx.t('f_shared'),opts(L.filter(rsIsObj).map(function(x){return[String(x.id),String(x.name||x.id)];}),cur1,function(v){set(t,'id',v);draw(t);}));
+      const i=L.findIndex(function(x){return x&&String(x.id)===String(cur1);});
+      if(!L.length)body.appendChild(rsEl('div',{class:'pf-hint',text:ctx.t('sh_none')}));
+      if(i>=0&&ctx.goPath)body.appendChild(rsEl('div',{class:'pf-links'},[
+        rsEl('button',{type:'button',class:'pf-link','data-act':'sh-edit',text:ctx.t('sh_edit',{n:rsActUses(ctx.work,cur1)}),onclick:function(){ctx.goPath('actions['+i+']');}}),
+        rsEl('button',{type:'button',class:'pf-link','data-act':'sh-copy',text:ctx.t('sh_copy'),onclick:function(){commit(JSON.parse(rsJ(L[i].do||{action:'none'})));ctx.rerender();}})]));
+    }
     else if(t==='switch-room')field(ctx.t('room'),opts(((ctx.work.rooms)||[]).map(function(r){return[String(r.id||''),String(r.name||r.id||'')];}),same?a.room:'',function(v){set(t,'room',v);}));
     else if(t==='toggle-group'||t==='show-group'||t==='hide-group'){
       const ids=[];[].concat(ctx.scope.groups||[],ctx.work.groups||[]).forEach(function(g){if(g&&g.id&&ids.indexOf(g.id)<0)ids.push(g.id);});
@@ -340,6 +349,9 @@ function rsActionWidget(ctx,value,onChange,o){
     const pop=t==='browser-mod-popup'&&same&&!rsNcIsCard(a.content)&&a.content===undefined;
     const ncb=rsNcBox(ctx,ncs,A(),function(v){commit(v);},pop?{add:function(n){const nn=base(t);nn.content=n;commit(nn);},addLabel:ctx.t('nc_choose')}:null);
     if(ncb)body.appendChild(ncb);
+    // 8.5.0: anything longer than a tap on one entity can be shared with other places
+    if(ctx.shareAct&&same&&!(o&&o.shared)&&['browser-mod-popup','perform-action','url','custom'].indexOf(t)>=0&&rsIsObj(cur)&&(cur.condition!==undefined||cur.action!==undefined))
+      body.appendChild(rsEl('div',{class:'pf-links'},[rsEl('button',{type:'button',class:'pf-link','data-act':'sh-share',title:ctx.t('sh_share_h'),text:ctx.t('sh_share'),onclick:function(){ctx.shareAct(cur);}})]));
   };
   sel.addEventListener('change',function(){
     const t=sel.value;
@@ -501,7 +513,7 @@ function rsKeyField(ctx,key,def,value,onChange,o){
     link(ctx.t('inh_copy'),function(){onChange(JSON.parse(rsJ(inh)));ctx.open.add('n:'+rel);ctx.rerender();},'inh-copy');
     return done(false);
   }
-  if(isAct){box.appendChild(rsActionWidget(ctx,value,onChange,{entity:o.item&&o.item.entity}));return done(false);}
+  if(isAct){box.appendChild(rsActionWidget(ctx,value,onChange,{entity:o.item&&o.item.entity,shared:(o.schema||o.lschema)==='sharedAction'}));return done(false);}
   const perProf=isProf&&rsIsObj(value)&&(('portrait'in value)||('landscape'in value));
   if(perProf){
     ['portrait','landscape'].forEach(function(p){
@@ -584,7 +596,8 @@ const RS_ROOM_PARTS={
 // the card's own settings, one row each in the outline
 const RS_CARD_PARTS={
   layout:[['layout',['layout']],['frame',['aspect_ratio','lock_aspect','border_radius','image_fit','image_align']]],
-  behaviour:[['presence',['room_entity','room_state_entity','follow_mode','follow_hold','url_sync']],['feedback',['haptic','hold_feedback','hold_color']],['image_fx',['zoom','parallax','filter_transition']]],
+  actions:[['shared_actions',['actions']]], // 8.5.0
+  behaviour:[['presence',['room_entity','room_state_entity','follow_mode','follow_hold','url_sync']],['idle',['idle_return','idle_room']],['feedback',['haptic','hold_feedback','hold_color']],['image_fx',['zoom','parallax','filter_transition']]],
   ha:[['ha',['card_id','grid_options','view_layout','card_mod','test_mode']]],
 };
 // objects edited as a form of their own (one level up): where they live and how they are grouped
@@ -613,13 +626,14 @@ const RS_PART_ROW={
   strip:{icon:'mdi:view-carousel-outline',fn:'nav',title:'p_strip'},
   layout:{icon:'mdi:view-quilt-outline',fn:'tech',title:'p_layout'},
   behaviour:{icon:'mdi:walk',fn:'tech',title:'p_behaviour'},
+  actions:{icon:'mdi:share-variant-outline',fn:'ctl',title:'p_actions'}, // 8.5.0
   ha:{icon:'mdi:code-braces',fn:'tech',title:'p_ha'},
 };
 // group → icon in the inspector
 const RS_GROUP_ICON={main:'mdi:information-outline',shows:'mdi:link-variant',look:'mdi:palette-outline',control:'mdi:tune-variant',position:'mdi:arrow-all',
   actions:'mdi:gesture-tap',visibility:'mdi:eye-outline',links:'mdi:connection',calib:'mdi:wrench-outline',advanced:'mdi:code-braces',photo:'mdi:image-outline',
   image:'mdi:weather-partly-cloudy',room_tap:'mdi:gesture-tap',cards:'mdi:view-agenda-outline',strip:'mdi:view-carousel-outline',overview:'mdi:view-dashboard-outline',
-  layout:'mdi:view-quilt-outline',frame:'mdi:crop-landscape',presence:'mdi:walk',feedback:'mdi:vibrate',image_fx:'mdi:image-filter-hdr',ha:'mdi:code-braces',
+  layout:'mdi:view-quilt-outline',frame:'mdi:crop-landscape',presence:'mdi:walk',shared_actions:'mdi:share-variant-outline',idle:'mdi:timer-refresh-outline',feedback:'mdi:vibrate',image_fx:'mdi:image-filter-hdr',ha:'mdi:code-braces',
   behaviour:'mdi:cog-outline',nav_chips:'mdi:label-outline',nav_cards:'mdi:card-bulleted-outline',nav_mini:'mdi:image-outline',
   ov_grid:'mdi:view-grid-outline',ov_status:'mdi:format-list-bulleted',ov_header:'mdi:page-layout-header',ov_sides:'mdi:page-layout-sidebar-left',ov_dock:'mdi:dock-bottom',ov_look:'mdi:palette-outline',
   hc_rooms:'mdi:door',hc_quick:'mdi:thermometer',hc_simple:'mdi:gesture-tap-button',hc_house:'mdi:home-thermometer-outline',hc_admin:'mdi:shield-account-outline',hc_strategy:'mdi:compass-outline',
@@ -706,7 +720,7 @@ function rsFormSpec(ctx,target){
     if(RS_CARD_PARTS[part]){
       const row=RS_PART_ROW[part];
       let groups=RS_CARD_PARTS[part];
-      if(part==='behaviour'&&!multi)groups=groups.filter(function(g){return g[0]!=='presence';});
+      if(part==='behaviour'&&!multi)groups=groups.filter(function(g){return g[0]!=='presence'&&g[0]!=='idle';});
       if(part==='ha'&&item.test_mode===undefined)groups=[['ha',['card_id','grid_options','view_layout','card_mod']]];
       return{keys:keys,title:ctx.t(row.title),icon:row.icon,type:'',rest:null,fn:row.fn,crumb:[ctx.t('ol_card')],desc:ctx.t('d_p_'+part),groups:groups};
     }

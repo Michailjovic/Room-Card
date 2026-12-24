@@ -55,6 +55,10 @@ const S={
     url_sync:{t:'bool|str'},
     // 8.4.0: the language of the card's own words (cs, en); without it Home Assistant's
     language:{t:'str',since:'8.4.0'},
+    // 8.5.0: back to the overview after so many seconds without a touch (a wall tablet); another room by idle_room
+    idle_return:{t:'prof:num',since:'8.5.0'},idle_room:{t:'str|num',since:'8.5.0'},
+    // 8.5.0: actions written once and used in many places as {action: shared, id: …}
+    actions:{t:'list:sharedAction',since:'8.5.0'},
     test_mode:{t:'bool',d:false},
     zoom:{t:'bool',d:false},
     parallax:{t:'bool|obj:parallax'},
@@ -136,7 +140,7 @@ const S={
     operator:{t:'enum:<|>|<=|>=|==|!='},value:{t:'any'},above:{t:'num',since:'7.0.0'},below:{t:'num',since:'7.0.0'},and:{t:'cond'},or:{t:'cond'}}},
   condVal:{keys:COND_VAL},
   gradStop:{keys:{value:{t:'num'},color:{t:'color'}}},
-  action:{keys:{action:{t:'enum:none|navigate|url|more-info|toggle|call-service|perform-action|browser-mod-popup|toggle-group|show-group|hide-group|switch-room|next-room|prev-room|follow-room|open-section|close-section|fire-dom-event|heating|lights|cleaning'},
+  action:{keys:{action:{t:'enum:none|navigate|url|more-info|toggle|call-service|perform-action|browser-mod-popup|toggle-group|show-group|hide-group|switch-room|next-room|prev-room|follow-room|open-section|close-section|fire-dom-event|heating|lights|cleaning|shared'},id:{t:'str',since:'8.5.0'},
     entity:{t:'entity'},entity_id:{t:'entity'},navigation_path:{t:'str'},navigation_replace:{t:'bool',since:'7.0.0'},path:{t:'str'},url:{t:'str'},url_path:{t:'str'},new_tab:{t:'bool'},
     service:{t:'str'},perform_action:{t:'str'},data:{t:'map'},service_data:{t:'map'},target:{t:'map'},
     title:{t:'str'},size:{t:'str'},content:{t:'card'},room:{t:'str|num'},entities:{t:'list:str',since:'7.4.0'},name:{t:'str',since:'7.4.0'},view:{t:'enum:controller|simple|check|log|house|strategy|analysis',since:'7.5.0'},section:{t:'str'},group:{t:'str'},
@@ -176,6 +180,7 @@ const S={
   glow:{keys:Object.assign({},POS,{entity:{t:'entity'},size:{t:'len'},shape:{t:'enum:circle|ellipse|wash'},angle:{t:'num|str'},intensity:{t:'num'},
     falloff:{t:'enum:soft|tight|wide'},color:{t:'color'},fallback_color:{t:'color'},blend:{t:'str'},animation:{t:'enum:none|flicker|pulse'},animation_speed:{t:'str'},
     min_brightness:{t:'num'},anchor:{t:'enum:center|corner'},transition:{t:'str'}},VIS,COCKPIT,PROF_OVR)},
+  sharedAction:{keys:{id:{t:'str',req:true},name:{t:'str'},do:{t:'action',req:true}}},
   group:{keys:Object.assign({id:{t:'str',req:true},grouping_code:{t:'str|num'},style:{t:'map'},visible:{t:'bool'}},PROF_OVR)},
   vacuumWidget:{keys:Object.assign({},PT,{size:{t:'len'},icon:{t:'str'},vacuums:{t:'list:vacuumRef'}},ACTS,VIS,COCKPIT,PROF_OVR)}, // 7.0.4: icon (documented, read, written by the studio) was missing
   vacuumRef:{keys:{entity:{t:'entity'},name:{t:'str'}}},
@@ -361,10 +366,13 @@ function rocLint(cfg){
   rooms.forEach(function(r){if(!isObj(r))return;[r.id,r.name].concat(Array.isArray(r.area_match)?r.area_match:(r.area_match==null?[]:[r.area_match])).forEach(function(x){if(x!=null&&x!=='')roomKeys.add(lo(x));});});
   const roomIds=new Set(rooms.filter(isObj).map(function(r){return String(r.id);})); // the grid and the plan match by id alone
   const secIds=new Set((Array.isArray(cfg.sections)?cfg.sections:[]).filter(isObj).map(function(s){return String(s.id);}));
+  const actIds=new Set((Array.isArray(cfg.actions)?cfg.actions:[]).filter(isObj).map(function(s){return String(s.id);}));
+  if(cfg.idle_room!=null&&cfg.idle_room!==''&&rooms.length&&!roomKeys.has(lo(cfg.idle_room)))warn('idle_room','no room has this id or name');
   (function walk(o,path){
     if(Array.isArray(o)){o.forEach(function(x,i){walk(x,path+'['+i+']');});return;}
     if(!isObj(o))return;
     if(o.action==='switch-room'&&o.room!=null&&typeof o.room!=='object'&&rooms.length&&!roomKeys.has(lo(o.room)))warn(path+'.room','no room has this id or name');
+    if(o.action==='shared'&&!actIds.has(String(o.id)))warn(path+'.id','no shared action has this id');
     if(o.action==='open-section'&&o.section!=null&&!secIds.has(String(o.section)))warn(path+'.section','no section has this id');
     if(o.action===undefined&&typeof o.section==='string'&&o.id!==undefined&&!secIds.has(o.section))warn(path+'.section','no section has this id');
     Object.keys(o).forEach(function(k){if(k!=='card'&&k!=='content')walk(o[k],path?path+'.'+k:k);}); // not into embedded cards

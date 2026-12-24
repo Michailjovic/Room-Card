@@ -90,7 +90,7 @@ class RoomOverlayCard extends HTMLElement{
   set editMode(v){
     const n=!!v;
     if(n===!!this._haEdit)return;
-    this._haEdit=n;
+    this._haEdit=n;rocIdleSync(this);
     this._syncStudioChip();
   }
   get editMode(){return!!this._haEdit;}
@@ -2035,7 +2035,7 @@ class RoomOverlayCard extends HTMLElement{
     const zHtml=(c.zones||[]).map(z0=>{const z=tApply(z0,_tier);const act=z.tap_action||z.hold_action||z.double_tap_action||z.slider;const a11y=act?` tabindex="0" role="button" aria-label="${escA(z.id)}"`:'';return`<div class="zone" data-z="${escA(z.id)}"${a11y} style="${escA(`top:${z.top};left:${z.left};width:${z.width};height:${z.height};z-index:${z.z_index??50};cursor:${act?'pointer':'default'};box-sizing:border-box;-webkit-tap-highlight-color:transparent;${tm?'outline:3px solid red;background:rgba(255,0,0,0.08);':''}`)}" title="${tm?escA(`[${z.id}] ${z.top} ${z.left} ${z.width}x${z.height}`):''}">${tm?`<span class="zlabel">${escA(z.id)}</span>`:''}</div>`;}).join('');
     const bHtml=(c.badges||[]).map(b=>{const animSt=rocAnimCss(b);const _bAct=b.tap_action||b.hold_action||b.double_tap_action;const _bA11y=_bAct?' tabindex="0" role="button" aria-label="'+escA(b.id)+'"':'';return'<div class="badge" data-b="'+escA(b.id)+'"'+_bA11y+' style="'+escA(''+makeBadgePos(tApply(b,_tier))+';cursor:'+(_bAct?'pointer':'default')+';-webkit-tap-highlight-color:transparent;'+animSt+'')+'">'+(b.icon?'<ha-icon data-bi="'+escA(b.id)+'" icon="'+escA(b.icon)+'" style="color:white;--mdc-icon-size:14px;width:14px;height:14px;display:flex;"></ha-icon>':'')+(b.label!==undefined||b.label_template!==undefined?'<span class="blabel" data-bl="'+escA(b.id)+'"></span>':'')+'</div>';}).join('');
     const _cardW=this.offsetWidth||300;
-    const icoHtml=(c.icons||[]).map(ico0=>{const ico=tApply(ico0,_tier);const sz=resolveSize(ico.size||'20px',_cardW);const isChip=!!ico.chip;const _ibg=isChip?'border-radius:50%;padding:9px;box-sizing:content-box;':(ico.background?'background:'+ico.background+';border-radius:50%;padding:7px;box-sizing:content-box;':'');const _icoAct=ico.tap_action||ico.hold_action||ico.double_tap_action;const a11y=_icoAct?' tabindex="0" role="button" aria-label="'+escA(ico.id)+'"':'';return'<div class="ico'+(isChip?' ico-chip':'')+'" data-ico="'+escA(ico.id)+'"'+a11y+' style="'+escA('position:absolute;top:'+ico.top+';left:'+ico.left+';z-index:'+(ico.z_index??6)+';cursor:'+(_icoAct?'pointer':'default')+';-webkit-tap-highlight-color:transparent;display:flex;align-items:center;justify-content:center;'+_ibg+rocAnimCss(ico))+'"><ha-icon data-icoicon="'+escA(ico.id)+'" icon="'+escA(ico.icon||'')+'" style="'+escA('--mdc-icon-size:'+sz+';width:'+sz+';height:'+sz+';display:flex;color:var(--roc-icon-color,#fff);pointer-events:none;position:relative;z-index:2;')+'"></ha-icon>'+(rocIcoSection(ico)?'<span class="ico-ring" data-ico-ring></span><span class="ico-badge" data-ico-badge></span>':'')+'</div>';}).join('');
+    const icoHtml=(c.icons||[]).map(ico0=>{const ico=tApply(ico0,_tier);const sz=resolveSize(ico.size||'20px',_cardW);const isChip=!!ico.chip;const _ibg=isChip?'border-radius:50%;padding:9px;box-sizing:content-box;':(ico.background?'background:'+ico.background+';border-radius:50%;padding:7px;box-sizing:content-box;':'');const _icoAct=ico.tap_action||ico.hold_action||ico.double_tap_action;const a11y=_icoAct?' tabindex="0" role="button" aria-label="'+escA(ico.id)+'"':'';return'<div class="ico'+(isChip?' ico-chip':'')+'" data-ico="'+escA(ico.id)+'"'+a11y+' style="'+escA('position:absolute;top:'+ico.top+';left:'+ico.left+';z-index:'+(ico.z_index??6)+';cursor:'+(_icoAct?'pointer':'default')+';-webkit-tap-highlight-color:transparent;display:flex;align-items:center;justify-content:center;'+_ibg+rocAnimCss(ico))+'"><ha-icon data-icoicon="'+escA(ico.id)+'" icon="'+escA(ico.icon||'')+'" style="'+escA('--mdc-icon-size:'+sz+';width:'+sz+';height:'+sz+';display:flex;color:var(--roc-icon-color,#fff);pointer-events:none;position:relative;z-index:2;')+'"></ha-icon>'+(rocIcoSection(ico,this._config)?'<span class="ico-ring" data-ico-ring></span><span class="ico-badge" data-ico-badge></span>':'')+'</div>';}).join('');
     // Overview page markup (OVERVIEW_PLAN.md §3). Dock launchers join c.icons
     // AFTER icoHtml was built, so they get the icon pipeline's listeners and
     // section status (ring, badge) without being drawn on the photo.
@@ -3231,7 +3231,7 @@ navSelf._navChipInto(chipCont,chCfg,r);
     this._navAttrSources=[..._navEx.attrs].map(s=>{const i=s.indexOf(' ');return{entity:s.slice(0,i),attr:s.slice(i+1)};});
     this._relevantAttrSources=[...this._extractAttrSources(c),...[..._ex.attrs].map(s=>{const i=s.indexOf(' ');return{entity:s.slice(0,i),attr:s.slice(i+1)};})];
     this._prevStates={};
-    this._rendered=true;
+    this._rendered=true;rocIdleSync(this);
     if(this._haEdit)this._syncStudioChip();
     this._preloadImages();
     // Editor → card highlight (panel opened in GUI editor flashes the element)
@@ -4697,7 +4697,7 @@ navSelf._navChipInto(chipCont,chCfg,r);
       // Section launcher status (v6.16.0): an icon that opens a section shows
       // what's running inside it — a progress ring for the first running tile
       // that has a progress sensor, a count badge, and the active colour.
-      const _sid=rocIcoSection(ico);
+      const _sid=rocIcoSection(ico,this._config);
       if(_sid){
         const _act=rocSectionActivity(this._secResolvedTiles&&this._secResolvedTiles[_sid],s);
         const ringEl=el.querySelector('[data-ico-ring]'),badgeEl=el.querySelector('[data-ico-badge]');
@@ -4969,8 +4969,7 @@ navSelf._navChipInto(chipCont,chCfg,r);
   }
 
   _resolveAct(a){
-    if('condition'in a){const ok=evalCond(a.condition,this._hass.states);return ok?a.then:(a.else??{action:'none'});}
-    return a;
+    return rocActNow(this._config,a,(this._hass&&this._hass.states)||{}); // 8.5.0: shared actions, conditions inside conditions
   }
 
   _exec(tapAction,event,defEntity){
@@ -5112,6 +5111,7 @@ navSelf._navChipInto(chipCont,chCfg,r);
     if(this._confirmDone)this._confirmDone(false); // a confirmation is cancelled when the card leaves the page
     if(this._tmKeyHandler)document.removeEventListener('keydown',this._tmKeyHandler);
     if(this._secKeyHandler)document.removeEventListener('keydown',this._secKeyHandler);
+    rocIdleStop(this); // 8.5.0; the reconnect starts it again
     if(this._hgT){clearTimeout(this._hgT);this._hgT=null;} // 8.3.0: the heater guard; the next update starts it again
     if(this._heat)rocHcClose(this);
     if(this._hp)rocHpClose(this);
@@ -5146,6 +5146,7 @@ navSelf._navChipInto(chipCont,chCfg,r);
     // old bug: a card that went through an edit toggle had no layout triggers
     // left and stayed mis-sized until the next state update or swipe).
     if(this._rendered&&this._config&&!this._rocErr){
+      rocIdleSync(this);
       this._wireVisibility();
       this._wireLayoutObservers();
       this._wireRelTimer();

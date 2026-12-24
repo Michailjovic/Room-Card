@@ -76,9 +76,9 @@ function rocSectionActivity(tiles,states){
 
 // The section an icon launches (tap_action: open-section), unless the icon
 // opts out with `section_status: false` (v6.16.0).
-function rocIcoSection(ico){
+function rocIcoSection(ico,cfg){
   if(!ico||ico.section_status===false)return null;
-  const a=ico.tap_action;
+  let a=ico.tap_action;if(a&&a.action==='shared')a=rocSharedAct(cfg,a.id); // 8.5.0
   return a&&a.action==='open-section'&&a.section?String(a.section):null;
 }
 

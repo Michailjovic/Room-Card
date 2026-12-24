@@ -1,5 +1,28 @@
 # Changelog
 
+## [8.5.0] - 2026-12-24
+
+Release notes: [`RELEASE_NOTES_v8.5.0.md`](docs/releases/RELEASE_NOTES_v8.5.0.md). Nothing changes in a
+config that does not use the new keys.
+
+### Added
+
+- **Shared actions:** `actions:` on the card holds an action or a popup once; `{action: shared, id: …}` uses
+  it from any tap, hold, section tile or overview chip. A `confirmation` at the place wins over the shared one.
+- **Back to the overview:** `idle_return` — after so many seconds without a touch the card goes back to the
+  overview page (or to `idle_room`) and closes open panels. It can be on for the wall tablet only
+  (`{landscape: 300}`). A tablet that wakes up after that time shows the overview straight away.
+- **Studio — the check looks at the content too:** entities that do not exist (popups, embedded cards and
+  templates included), devices silent for more than a day, zones that do nothing, touch targets under 32 px on
+  a phone, pictures that are missing or over 700 kB, and the same action written more than once. Every line
+  leads to its place. The status bar counts the tips.
+- **Studio:** *Share this action* under a popup or a service call puts it among the shared ones and uses it in
+  every place where it was written the same. A renamed shared action keeps its uses.
+
+### Changed
+
+- A condition inside a condition (`then:` / `else:` with its own `condition`) now works in an action.
+
 ## [8.4.0] - 2026-12-24
 
 Release notes: [`RELEASE_NOTES_v8.4.0.md`](docs/releases/RELEASE_NOTES_v8.4.0.md). An existing overview

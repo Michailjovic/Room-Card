@@ -616,11 +616,38 @@ zones:
 | `switch-room` / `next-room` / `prev-room` / `follow-room` | — / `room` | Multi-room navigation |
 | `open-section` / `close-section` | `section` / — | Open/close a [cockpit panel](#sections--panels-cockpit-tiles) |
 | `fire-dom-event` | anything | Dispatches the action as a Lovelace `ll-custom` event (v6.16.0) — browser_mod 2 popups and other custom actions |
+| `shared` | `id` | One of the card's [shared actions](#shared-actions) (v8.5.0) |
 | `none` | — | Do nothing |
 
 Any action may carry `confirmation: true` (or `confirmation: {text: "..."}`) — the card asks in its
 own dialog (7.0; it used the browser's `confirm()`, which kiosk browsers block). A `hold_action`
 shows a **progress ring** while you press, which turns green the moment the hold registers.
+
+An action may depend on a state: `condition:` with `then:` and `else:`, each an action (or, since 8.5.0,
+another condition).
+
+#### Shared actions
+
+*(8.5.0)* A popup used in several places is written once on the card and referred to by its `id`:
+
+```yaml
+actions:
+  - id: tv
+    name: TV remote               # shown in the studio
+    do:
+      action: browser-mod-popup
+      title: TV
+      content: { type: media-control, entity: media_player.tv }
+rooms:
+  - id: living_room
+    zones:
+      - { id: tv, top: 40%, left: 30%, width: 20%, height: 25%, tap_action: { action: shared, id: tv } }
+```
+
+`do` takes anything an action can be, a condition or another shared action included. `toggle` and `more-info`
+without an `entity` act on the entity of the place that uses them. `confirmation` at the place wins over the one
+in `do`. Shared actions work in the card's own actions, not in those of embedded cards. In the studio:
+*Share this action* under a popup, and *Shared actions* under *Whole card*.
 
 **The element's entity (7.0).** Like Home Assistant's own cards, `toggle` and `more-info` without an
 `entity` act on the element's own `entity` (zone, icon, badge, label, gauge, tile, overview pill or
@@ -1576,6 +1603,18 @@ Each element's form has `nav_mini` (and the room's form `weather_nav_mini`) for 
 shrunk down in full, or one specific embedded card doesn't belong at thumbnail scale. Note that
 the same `nav_mini` field means the opposite thing depending on the active tier (see `full` above,
 v6.15.0): opt-in under `custom`, opt-out under `full`.
+
+### Back to the overview after a while (v8.5.0)
+
+```yaml
+idle_return: { landscape: 300 }   # seconds without a touch, the pointer or a key; or one number for both
+idle_room: living_room            # optional; without it the overview page, else the first room
+```
+
+For a wall tablet: the card goes back and closes the panels left open. A profile that is not named stays
+where it is. When the screen was off for longer, the overview is there as soon as it wakes. At least 10
+seconds. It rests while the dashboard is edited, while the studio is open, and when the card follows presence
+(`follow_mode: always`). Dialogs and popups of Home Assistant stay open.
 
 ### Thumbnail rows and the strip cards (v6.25.0)
 

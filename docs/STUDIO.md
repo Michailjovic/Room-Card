@@ -137,8 +137,9 @@ does** — the same colour marks its form in the inspector:
 | **Whole card** | Room strip | `nav:` — style, position, live minis, chips, cards |
 | | Section panels | each section; **+** adds one, blank or from a recipe |
 | | Heating | `heating:` — rooms, quick setting, quick mode, house panel, administration |
+| | Shared actions *(8.5.0)* | `actions:` — popups and actions used in many places |
 | | Layout | rows, columns and regions per orientation; the image frame |
-| | Behaviour | following presence (and this device's sensor with browser_mod), the room in the address, haptics, the hold ring, zoom, parallax |
+| | Behaviour | following presence (and this device's sensor with browser_mod), the room in the address, the return to the overview *(8.5.0)*, haptics, the hold ring, zoom, parallax |
 | | All rooms (defaults) | what every room gets unless it has its own — the outline then shows *All rooms · on the image* |
 | | Dashboard & advanced | `card_id`, `grid_options`, `view_layout`, `card_mod` |
 
@@ -210,6 +211,9 @@ with a short hint under it where the name alone does not say what it does:
   overview page's header and side cards, the cards above / below the image — opens it in its own
   editor straight away, with its form beside it. Hovering outlines it.
 - **Popup (browser_mod)** is an action type of its own: *Title*, *Size* and *Content (a card)*.
+- **Share this action** *(8.5.0)*, under a popup, a service call or a conditional action, moves it among the
+  [shared actions](CONFIGURATION.md#shared-actions) and uses it here and everywhere the same one is written.
+  The type *Shared action* then has links to edit it and to put a copy back.
 - **Inherited settings:** a room field left empty shows the shared value from All rooms as its
   placeholder.
 - **Advanced (YAML)** shows profile overrides (`portrait:` / `landscape:`) and any key the form
@@ -293,8 +297,12 @@ selection, then closes. In a Properties field: **Esc** closes an open list, then
 - **Undo / redo.** Covers everything done in the studio; a burst of typing in one field is one
   step, and so is a quick series of changes to one Properties field.
 - **Status bar.**
-  - The *config check* (wrong types, values outside the allowed list, unknown keys, missing ids,
-    each with its full path).
+  - The *check*; a click opens it. **How it is written:** wrong types, values outside the allowed list,
+    unknown keys, missing ids. **What is in it** *(8.5.0)*: entities that do not exist (popups, embedded
+    cards and templates included), devices silent for more than a day (after a restart of Home
+    Assistant counted from the restart), pictures that are missing or over 700 kB, the same action
+    written more than once (with *Share it*), zones that do nothing, touch targets under 32 px on a
+    phone. A click on a place opens it. Next to it the bar shows the number of tips.
   - Whether there are unsaved changes.
   - Where *Save* goes.
 - **YAML.** The whole card config, with Copy.

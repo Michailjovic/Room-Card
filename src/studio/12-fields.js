@@ -57,6 +57,7 @@ en:{
   'hcLog.breaker':'Main breaker (A)','hcLog.boiler_amps':'Heater current (A)|Its full power per phase','hcLog.days':'Days',
   'lightControls.entities':'Lights','lightControls.lux_sensor':'Lux sensor|The pills\' colour follows the light in the room','lightControls.lux_max':'Lux for full',
   'lightControls.color_low':'Colour in the dark','lightControls.color_high':'Colour in full light','lightControls.bg_off':'Background when off',
+  idle_return:'Return to the overview (s)|After so many seconds without a touch; empty = never. Can differ for portrait and landscape',idle_room:'Return to another room|Empty = the overview page','sharedAction.do':'Action','sharedAction.id':'Id|Places that use it follow a rename','sharedAction.name':'Name',actions:'Shared actions',
   'overview.weather':'Weather|Drawn by the card itself','overview.status':'State of the home','ovStatus.rows':'Rows',
   'ovGrid.photo':'Photos|crop: the tile is filled, edges are cut · whole: the entire photo is visible','ovGrid.labels':'Labels|under: below the photo · over: on it. Can differ for portrait and landscape',
   'ovGrid.columns':'Columns|With whole photos: empty = as many as show the photos biggest',
@@ -149,6 +150,7 @@ cs:{
   // overview
   header:'Hlavička',grid:'Mřížka',dock:'Dok',signals:'Signály',pill:'Pilulka',media:'Orientace',focus:'Výřez|Kterou část fotky dlaždice ukazuje',show_name:'Ukázat název',
   chips_max:'Nejvíc čipů',info:'Informace',names:'Názvy',fill:'Vyplnit',presence:'Přítomnost',attention:'Pozornost',
+  idle_return:'Návrat na Přehled (s)|Po tolika sekundách bez dotyku; prázdné = nikdy. Na výšku a na šířku může být jinak',idle_room:'Vracet se do jiné místnosti|Prázdné = stránka přehledu','sharedAction.do':'Akce','sharedAction.id':'Id|Po přejmenování se místa, která ji používají, upraví sama','sharedAction.name':'Název',actions:'Sdílené akce',
   'overview.weather':'Počasí|Kreslí ho sama karta','overview.status':'Stav domu','ovStatus.rows':'Řádky',status:'Stav domu',weather:'Počasí',
   'ovGrid.photo':'Fotky|crop: dlaždice je plná, okraje se oříznou · whole: je vidět celá fotka','ovGrid.labels':'Popisky|under: pod fotkou · over: na fotce. Na výšku a na šířku může být každé jinak',
   'ovGrid.columns':'Sloupce|S celými fotkami: prázdné = tolik, aby byly fotky co největší',

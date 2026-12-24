@@ -167,7 +167,7 @@ class RocStudio{
 
     // status bar
     const stb=rsEl('footer',{class:'status'});
-    this._vBtn=rsEl('button',{class:'vbtn',onclick:function(){self._showValidation();}});
+    this._vBtn=rsEl('button',{class:'vbtn',onclick:function(){self._showCheck();}});
     this._dirtyEl=rsEl('span');
     this._tgtEl=rsEl('span',{class:'tgt'});
     this._verEl=rsEl('span',{class:'warn'});
@@ -1037,6 +1037,7 @@ class RocStudio{
         if(key==='lenses'&&(schema==='ovDock'||schema==='ovPageDock'))return[['Heating','heating'],['Cleaning','cleaning'],['Lights','lights']]; // 7.9.0: the floor plan's panels in the overview dock
         if(key==='lenses'&&(schema==='fpPage'||schema==='floorplan'))return[['Overview','overview'],['Lights','lights'],['Heating','heating'],['Cleaning','cleaning']]; // 7.3.0, 7.4.0
         if(key==='room'&&schema==='fpRoom')return rsFpPageRooms(w).map(function(x){return[String((x.r.overview_tile&&x.r.overview_tile.name)||x.r.name||x.r.id)+' ('+x.r.id+')',String(x.r.id)];});
+        if(key==='idle_room')return pair(ids(self._rooms())); // 8.5.0
         if(key==='rooms'||key==='focus')return pair(ids(self._rooms()));
         if(key==='area'&&schema==='fpRoom'){const a=(self.hass&&self.hass.areas)||{};return Object.keys(a).map(function(k){return[k,String(a[k].name||k)];});} // 7.8.0: the room's area for vacuum.clean_area
         if(key==='area_match'){const a=(self.hass&&self.hass.areas)||{};return Object.keys(a).map(function(k){return[String(a[k].name||k),k];});}
@@ -1044,6 +1045,7 @@ class RocStudio{
         return null;
       },
       members:function(id){return self._members(id);},
+      goPath:function(p){rsCcGo(self,p);},shareAct:function(a){return rsShareIn(self,a);}, // 8.5.0
       select:function(type,id,roomIdx){
         if(roomIdx>=0)self._setRoom(roomIdx,false,'outline');else if(self._rooms().length)self._setRoom(self.roomIdx,true,'outline');
         self._select(type,id,'outline');
@@ -1083,9 +1085,14 @@ class RocStudio{
     else if(tg.kind==='fproom'||tg.kind==='fpdoor'||tg.kind==='fpitem')it=this._fpItem(c,tg);
     else it=c;
     if(!it||typeof it!=='object')return;
+    const acts0=tg.kind==='card'&&key==='actions'&&Array.isArray(c.actions)?c.actions.map(function(x){return x&&x.id;}):null; // 8.5.0
     const oldRoomId=tg.kind==='room'&&it.id!=null&&it.id!==''?String(it.id):null;
     mut(it);
     if(tg.kind==='nav'&&key==='position')rsNavPlace(c,it.position); // 8.0.1: Position moves the strip in the layout
+    if(acts0&&Array.isArray(c.actions)&&c.actions.length===acts0.length){ // a shared action renamed: its uses follow
+      const d=c.actions.map(function(x,i){return x&&x.id!==acts0[i]?i:-1;}).filter(function(i){return i>=0;});
+      if(d.length===1&&acts0[d[0]]&&c.actions[d[0]].id)rsActRename(c,acts0[d[0]],c.actions[d[0]].id);
+    }
     const reRoom=oldRoomId!==null&&it.id!=null&&it.id!==''&&String(it.id)!==oldRoomId;
     if(reRoom)this._roomIdRefs(c,oldRoomId,it);
     if(subOwner&&!Object.keys(it).length){ // emptied: no `nav: {}` left behind (the overview page stays one)
@@ -1252,6 +1259,7 @@ class RocStudio{
       b.classList.add('ol-el');
     });
     row('heating',null,'mdi:radiator',this.t('hc_form'),'heating','heat');
+    {const na=Array.isArray(this.work.actions)?this.work.actions.length:0;const b=row('actions',null,'mdi:share-variant-outline',this.t('p_actions'),'actions','ctl');if(na)b.appendChild(rsEl('span',{class:'n',text:String(na)}));} // 8.5.0
     row('layout',null,'mdi:view-quilt-outline',this.t('p_layout'),'layout','tech');
     row('behaviour',null,'mdi:walk',this.t('p_behaviour'),null,'tech');
     if(rooms.length)box.appendChild(this._olBtn({act:'global',fn:'tech',icon:'mdi:home-group',label:this.t('all_rooms'),title:this.t('all_rooms_hint'),cur:this.global&&!this.sel&&!cs,
@@ -1491,6 +1499,14 @@ class RocStudio{
     }
     this._findings=f;
     this._applyMarks();
+    // 8.5.0: what the content check would say, counted when the hands are off
+    const self=this;clearTimeout(this._ccT);
+    this._ccT=setTimeout(function(){
+      if(!self._vBtn||!self._vBtn.isConnected)return;
+      let n=0;try{n=rsContentCheck(self.work,self.hass).length;}catch(e){console.warn('[room-overlay-card] content check:',e);}
+      const o=self._vBtn.querySelector('.cc-n');if(o)o.remove();
+      if(n)self._vBtn.appendChild(rsEl('span',{class:'cc-n',text:' · '+self.t('cc_n',{n:n})}));
+    },700);
   }
 
 
@@ -1579,17 +1595,7 @@ class RocStudio{
       {label:this.t('close'),id:'close'},
     ]);
   }
-  _showValidation(){
-    const f=this._findings||this._validate();
-    const body=[];
-    if(!f.length)body.push(this.t('valid_none'));
-    else{
-      const ul=rsEl('ul',{class:'vl'});
-      f.slice(0,200).forEach(function(x){ul.appendChild(rsEl('li',null,[rsEl('span',{class:'lv '+x.level,text:x.level}),rsEl('code',{text:x.path||'(card)'}),rsEl('span',{class:'m',text:x.msg})]));});
-      body.push(ul);
-    }
-    this._panel(this.t('valid_title'),body,[{label:this.t('close'),id:'close'}]);
-  }
+  _showCheck(){return rsShowCheck(this);} // 8.5.0: how it is written and whether it still fits the home
   _showHistory(){
     const self=this;
     const h=rsHistLoad(this.histKey);

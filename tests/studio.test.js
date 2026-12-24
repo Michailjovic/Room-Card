@@ -1256,6 +1256,48 @@ const layerBtn=(S,act)=>S._sr.querySelector('.layer [data-act="'+act+'"]');
     check('…overview: true becomes the new page too',T2.work.rooms[0].overview.grid.photo==='whole'&&!T2.work.rooms[0].overview.header&&!T2.work.rooms[0].overview.dock);
     T2.requestClose();if(layerBtn(T2,'discard'))layerBtn(T2,'discard').click();E16.remove();haEl.remove();
   }
+  // ---- 8.5.0: shared actions and the content check -----------------------------------------------
+  {
+    const haEl=d.createElement('home-assistant');d.body.appendChild(haEl);
+    const old=new Date(Date.now()-3*864e5).toISOString();
+    const h=Object.assign({},hass,{language:'en',states:{'light.a':{state:'on',attributes:{}},'sensor.dead1':{state:'unavailable',last_changed:old,attributes:{}},'sensor.dead2':{state:'unavailable',last_changed:old,attributes:{}},
+      'sensor.wash_left':{state:'unavailable',last_changed:old,attributes:{}},'sensor.wash':{state:'ready',last_changed:old,attributes:{}},'sensor.new':{state:'unavailable',last_changed:new Date().toISOString(),attributes:{}}},
+      entities:{'sensor.dead1':{device_id:'d1'},'sensor.dead2':{device_id:'d1'},'sensor.wash_left':{device_id:'w'},'sensor.wash':{device_id:'w'}},devices:{d1:{name:'Old sensor'}}});
+    const pop={action:'browser-mod-popup',title:'Televize v ložnici',content:{type:'entities',entities:['light.a','light.gone'],title:'x'.repeat(200)}};
+    const pop2={content:pop.content,title:pop.title,action:pop.action}; // the same, keys in another order
+    const cfg={type:'custom:room-overlay-card',rooms:[
+      {id:'a',name:'A',base_image:'/local/a.png',labels:[{id:'l1',template:"{{ states('sensor.gone_t') }} {{ states('sensor.x_' ~ 1) }}",top:'1%',left:'1%'},{id:'l2',entity:'sensor.dead1',top:'1%',left:'1%'},{id:'l3',entity:'sensor.dead2',top:'1%',left:'1%'},{id:'l4',entity:'sensor.wash_left',top:'1%',left:'1%'},{id:'l5',entity:'sensor.new',top:'1%',left:'1%'}],
+        zones:[{id:'z1',top:'1%',left:'1%',width:'9%',height:'9%',tap_action:pop},{id:'z2',top:'1%',left:'1%',width:'9%',height:'9%'},{id:'z3',top:'1%',left:'1%',width:'9%',height:'9%',tap_action:{action:'perform-action',perform_action:'light.turn_on',target:{entity_id:'light.a'}}}]},
+      {id:'b',name:'B',base_image:'/local/b.png',zones:[{id:'z9',top:'1%',left:'1%',width:'9%',height:'9%',tap_action:{condition:{entity:'light.a',state:'on'},then:pop2,else:{action:'none'}}}]}],
+      sections:[{id:'s',title:'S',tiles:[{entity:'light.a',tap_action:pop2}]}]};
+    const F0=w.fetch;w.fetch=(u,o)=>Promise.resolve({ok:!/b\.png/.test(u),status:/b\.png/.test(u)?404:200,headers:{get:()=>/a\.png/.test(u)?'2000000':null}});
+    const E=d.createElement('room-overlay-card-editor');E.setConfig(clone(cfg));E.hass=h;d.body.appendChild(E);
+    const T=await C._rocStudio.open({from:'editor',editor:E,hass:h});await wait(900);
+    check('8.5.0: the footer counts the tips',/tips/.test(T._vBtn.textContent),T._vBtn.textContent);
+    await T._showCheck();
+    const Q=c=>[...T._sr.querySelectorAll('[data-cc="'+c+'"] li')].map(x=>x.querySelector('b').textContent),L=()=>T._sr.querySelector('.layer');
+    check('check: entities that are gone — in a popup and a template too, a composed id is left alone',J(Q('missing'))===J(['light.gone','sensor.gone_t']),J(Q('missing')));
+    check('…a device silent for days once, not a sensor of a device that is alive',J(Q('silent'))===J(['Old sensor'])&&/3 days/.test(T._sr.querySelector('[data-cc="silent"]').textContent));
+    check('…a zone that does nothing; the picture that is missing and the heavy one',J(Q('zone'))===J(['z2'])&&J(Q('noimg'))===J(['/local/b.png'])&&J(Q('bigimg'))===J(['a.png']));
+    check('…the same popup written three times is one tip, whatever the order of its keys',Q('dup').length===1&&/3×/.test(T._sr.querySelector('[data-cc="dup"]').textContent));
+    T._sr.querySelector('[data-cc="zone"] [data-path]').click();await wait(20);
+    check('…a click leads to the element',!L()&&T.sel&&T.sel.type==='zone'&&T.sel.id==='z2'&&T.roomIdx===0);
+    await T._showCheck();T._sr.querySelector('[data-act="cc-share"]').click();await wait(30);
+    const W=()=>T.work,ref=J({action:'shared',id:'televize_v_loznici'});
+    check('share: one entry, a reference in every place, also inside a condition and a section tile',J(W().actions)===J([{id:'televize_v_loznici',name:'Televize v ložnici',do:pop}])&&J(W().rooms[0].zones[0].tap_action)===ref&&J(W().rooms[1].zones[0].tap_action.then)===ref&&J(W().sections[0].tiles[0].tap_action)===ref);
+    check('…the studio shows it open, and nothing is reported about the references',T.cardSel.kind==='actions'&&!!T._propsPane.querySelector('.pf-item[open]')&&!T._validate().length,J(T._validate()));
+    const idf=T._propsPane.querySelector('.pf-item .pf-field[data-key="id"] input');idf.value='tv';idf.dispatchEvent(new w.Event('change'));await wait(20);
+    check('…another id: the places that use it follow',W().actions[0].id==='tv'&&W().rooms[0].zones[0].tap_action.id==='tv'&&W().rooms[1].zones[0].tap_action.then.id==='tv');
+    T._setRoom(0,false,'outline');T._select('zone','z1','outline');await wait(20);
+    const ed=T._propsPane.querySelector('[data-act="sh-edit"]');
+    check('the action of an element: the shared one is chosen from a list, with a way to edit it',!!ed&&/3×/.test(ed.textContent));
+    T._propsPane.querySelector('[data-act="sh-copy"]').click();await wait(20);
+    check('…or put a copy here',J(W().rooms[0].zones[0].tap_action)===J(pop)&&W().actions.length===1);
+    T._propsPane.querySelector('[data-act="sh-share"]').click();await wait(20);
+    check('…and shared again: the entry that is there is used',W().actions.length===1&&W().rooms[0].zones[0].tap_action.id==='tv');
+    const c2=clone(W());c2.actions=[];check('a reference to nothing is reported',(T.work=c2,T._validate().filter(x=>/no shared action/.test(x.msg)).length===3));
+    if(L())T._layers.slice().forEach(f=>f());T.requestClose();if(layerBtn(T,'discard'))layerBtn(T,'discard').click();E.remove();haEl.remove();w.fetch=F0;
+  }
   console.log(fails?('\n'+fails+' STUDIO TEST(S) FAILED'):'\nALL STUDIO TESTS PASSED');
   process.exit(fails?1:0);
 })().catch(e=>{console.error(e);process.exit(1);});
