@@ -26,7 +26,7 @@
         "core/80-light-controls.js",
         "core/85-nav-live-blinds.js",
         "core/90-cover-badges-cards.js",
-        "card/room-overlay-card.js",
+        "card/00-card.js",
         "editor/00-yaml-filters.js",
         "editor/room-overlay-card-editor.js",
         "editor/90-studio-hook.js"

@@ -30,6 +30,9 @@ const listed=new Set([].concat(...bundles.map(b=>b.parts),man.standalone||[]));
 (function walk(dir){for(const f of fs.readdirSync(dir)){const p=path.join(dir,f);
   if(fs.statSync(p).isDirectory())walk(p);
   else if(f.endsWith('.js')){const rel=path.relative(SRC,p).split(path.sep).join('/');
+    // the Marketplace falls back to the repository when a release has no files yet, and takes every
+    // file with the card's name, the last one winning (v8.1.0 installed one source part)
+    if(bundles.some(function(b){return b.output===f;})){console.error('assemble: src/'+rel+' has the name of a shipped file — rename it');process.exit(1);}
     if(!listed.has(rel)){console.error('assemble: src/'+rel+' is not listed in src/manifest.json');process.exit(1);}}}})(SRC);
 const check=process.argv.includes('--check');
 let bad=0;

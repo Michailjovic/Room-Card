@@ -181,6 +181,9 @@ test('8.1.0: Add → Weather window: a click on a blind takes over its box; the 
   expect(r.e.card).toEqual({type:'custom:room-weather-window',entity:'weather.home'});
   expect([r.e.top,r.e.left,r.e.width,r.e.height]).toEqual(['20%','40%','22%','30%']);
   expect(r.sel).toEqual({type:'element',id:r.e.id});expect(r.on).toBe(true);
+  // the handles and the grip of an embedded card keep their size: they used to cover the whole card
+  const hs=await page.evaluate(C=>[...eval(C)._card.shadowRoot.querySelectorAll('.elcont .roc-rh')].filter(h=>h.style.display!=='none').map(h=>[h.offsetWidth,h.offsetHeight]),CUR);
+  expect(hs.length).toBeGreaterThan(4);for(const h of hs){expect(h[0]).toBeLessThanOrEqual(28);expect(h[1]).toBeLessThanOrEqual(12);}
 });
 
 test('snap guides: a dragged icon snaps its centre to another element\'s edge',async({page})=>{

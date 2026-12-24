@@ -1,6 +1,6 @@
 # Room Overlay Card — Roadmap
 
-Current release: **8.1.0** (2026-12-24). Verified against Home Assistant 2026.11.3, installed from
+Current release: **8.1.1** (2026-12-24). Verified against Home Assistant 2026.11.3, installed from
 its Marketplace.
 
 The full record of every release is [`CHANGELOG.md`](CHANGELOG.md). Finished plans live in
@@ -106,7 +106,8 @@ The card is in HACS's default list (`hacs/default` → `plugin`), so it installs
 2026.11's Marketplace and from HACS by searching for *Room Overlay Card*. What keeps it there:
 
 1. The HACS validation Action in CI (`hacs/action`, `category: plugin`) passes with no ignores.
-2. Full GitHub releases (not just tags), with the assets attached and verified by `release.yml`.
+2. Full GitHub releases (not just tags), made by *Actions → Release → Run workflow*: the files are
+   attached and verified on a draft, which is published last (`tools/release.js`, 8.1.1).
 3. `hacs.json` with `name` and `filename`; the MIT licence recognised by GitHub.
 4. A README with images; the repo's description, topics and issues.
 

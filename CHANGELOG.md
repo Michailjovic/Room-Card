@@ -1,5 +1,27 @@
 # Changelog
 
+## [8.1.1] - 2026-12-24
+
+Release notes: [`RELEASE_NOTES_v8.1.1.md`](docs/releases/RELEASE_NOTES_v8.1.1.md). No configuration
+change.
+
+### Fixed
+
+- **Studio: a selected embedded card disappeared under its own handles.** The rule that stretches the
+  card over its box stretched the resize handles and the grip too, so selecting one covered it with
+  blue. They keep their size now.
+- **An update in the first minutes of a release could install a source file instead of the card**
+  (*Configuration error*). The release was public before its files were attached; the Marketplace then
+  takes every file of the repository with the card's name, and the last one won. A release is now made
+  as a draft, gets its files, and is published last.
+
+### Internal
+
+- `tools/release.js` (`publish`, `attach`, `check`) with `tests/release.test.js`; `release.yml` runs it
+  from *Actions → Release → Run workflow*, after the build and the browser tests.
+- `src/card/room-overlay-card.js` is `src/card/00-card.js`; `tools/assemble.js` refuses a source part
+  with the name of a shipped file.
+
 ## [8.1.0] - 2026-12-24
 
 Release notes: [`RELEASE_NOTES_v8.1.0.md`](docs/releases/RELEASE_NOTES_v8.1.0.md). Existing

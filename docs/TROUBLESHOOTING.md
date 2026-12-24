@@ -13,11 +13,12 @@ runs the old file — see the first section.
 - **Hard-refresh** the browser (`Ctrl+Shift+R`, on a Mac `Cmd+Shift+R`). On a wall tablet or in
   the companion app, reload the dashboard or restart the app; a kiosk browser may need its cache
   cleared.
-- **Updated right after the release appeared?** The release's files (the card, the studio and the
-  floor plan renderer) are attached to the GitHub release by a workflow a minute or two after it
-  is published. An update in that window can install a release without them. Wait a few minutes,
-  then open the card in the Marketplace → **⋮ → Install another version** and install the same
-  version again (in HACS: **⋮ → Redownload**).
+- **"Configuration error" on the whole card right after an update to 8.1.0 or older?** Those
+  releases were public a minute or two before their files (the card, the studio and the floor plan
+  renderer) were attached, and an update in that window installed a source file instead. Open the
+  card in the Marketplace → **⋮ → Install another version** and install the same
+  version again (in HACS: **⋮ → Redownload**), then clear the browser cache. Newer releases appear
+  with their files.
 - **A manual install:** all three files must be replaced together. A new card with an old studio
   file (or the other way round) can fail in odd ways.
 
