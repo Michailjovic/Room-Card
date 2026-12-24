@@ -289,11 +289,14 @@ rooms:
 ```
 
 - **`follow_mode: overview`** never switches the card by itself. The wide tile is for a device with a position of its
-  own — a plain `room_entity`, or this device in `by_browser` / `by_user`, as for the follow button. In landscape
-  and with `grid.style: row` the page stays as it is.
+  own — a plain `room_entity`, or this device in `by_browser` / `by_user`, as for the follow button. With `grid.style: row` the page
+  stays as it is.
+- **In landscape** *(8.7.1)*, with `photo: whole` and no set number of `columns`, your room is the big picture on top and
+  the others are below it. While the position is not known, all rooms are equal.
+- **A tablet on the wall** can name its room instead of a sensor: `by_browser: { wall_tablet: living_room }`.
 - **It does not jump.** Opening the page (or waking the phone) shows the room you are in at once. After that a new
   room has to last 30 seconds, and nothing moves for `follow_hold` seconds after a touch. While the position is not
-  known, the tile keeps the last room; a page opened without it starts with the first one.
+  known, the tile keeps the last room; a phone's page opened without it starts with the first one.
 - The other rooms keep their order: the order of `rooms:`, or of `grid.rooms` when it is set.
 - **`hide: portrait | landscape | always`** on any room or page leaves it out of the strip, the overview and the swipe
   there. A `switch-room` action or a link still opens it, its picture still works in a status row, and the rooms drawn on

@@ -1,5 +1,19 @@
 # Changelog
 
+## [8.7.1] - 2026-12-24
+
+Release notes: [`RELEASE_NOTES_v8.7.1.md`](docs/releases/RELEASE_NOTES_v8.7.1.md).
+
+### Added
+- **Your room first in landscape too:** with `follow_mode: overview` and whole photos the room you are in is the big
+  picture on top, the others are below it. While the position is not known all rooms stay equal.
+- `room_entity.by_browser` / `by_user` can name a room instead of a sensor for that tile, for a tablet that never moves.
+
+### Changed
+- **Whole photos in landscape fill the width.** Every row is as wide as the page: five rooms are two big ones and three
+  below, not three and a gap. Photos are still never cropped. Pages with a set number of `columns`, and phones, are as
+  they were.
+
 ## [8.7.0] - 2026-12-24
 
 Release notes: [`RELEASE_NOTES_v8.7.0.md`](docs/releases/RELEASE_NOTES_v8.7.0.md). Nothing changes without the new keys,

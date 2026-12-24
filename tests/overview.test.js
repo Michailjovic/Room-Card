@@ -361,6 +361,25 @@ const sr=el=>el.shadowRoot;
       const q=clone(cp);q.room_entity={default:'sensor.me'};const p2=w.document.createElement('room-overlay-card');p2.setConfig(q);p2.hass=h4('Area '+ids[1]);w.document.body.appendChild(p2);await sleep(40);
       t('…a device without a position of its own has the plain grid',!sr(p2).querySelector('[data-ov-me]')&&p2._roomIdx===0);p2.remove();
       w.innerWidth=W0;w.innerHeight=H0;
+      // 8.7.1: landscape with whole photos — the room you are in is first, on a row of its own
+      {
+        const L=clone(cp);L.rooms[0].overview.grid=Object.assign({},L.rooms[0].overview.grid,{photo:'whole'});delete L.rooms[0].overview.grid.columns;
+        const mkL=(cfg,s0)=>{const x=w.document.createElement('room-overlay-card');x.setConfig(clone(cfg));x.hass=h4(s0);w.document.body.appendChild(x);return x;},O=x=>[...sr(x).querySelectorAll('[data-ov-grid] .roc-ovt')].map(e=>cp.rooms[+e.dataset.ovt].id).join(),ld=x=>sr(x).querySelector('[data-ov-grid]').hasAttribute('data-ov-lead');
+        const a=mkL(L,'Area '+ids[1]);await sleep(50);const full=ids,exp=k=>[ids[k]].concat(full.filter(x=>x!==ids[k])).join();
+        t('8.7.1: in landscape the room you are in comes first',ld(a)&&O(a)===exp(1),O(a));
+        const g0=a._renderGen;a.hass=h4('Area '+ids[0]);w.document.dispatchEvent(new w.Event('visibilitychange'));await sleep(30);
+        t('…and trades places without a render',O(a)===exp(0)&&a._renderGen===g0,O(a));a.remove();
+        const b=mkL(L,'unknown');await sleep(50);t('…an unknown position leaves the plain page',!ld(b)&&O(b)===full.join(),O(b));
+        b.hass=h4('Area '+ids[1]);await sleep(60);t('…until it is known',ld(b)&&O(b)===exp(1),O(b));b.remove();
+        const q2=clone(L);q2.room_entity=ids[1];const d=mkL(q2,'unknown');await sleep(50);t('…a device that never moves names its room instead of a sensor',ld(d)&&O(d)===exp(1),O(d));d.remove();
+        const q3=clone(L);q3.rooms[0].overview.grid.columns=3;const e=mkL(q3,'Area '+ids[1]);await sleep(50);t('…a set number of columns keeps the grid as it was',!ld(e)&&O(e)===full.join());e.remove();
+        const F=g('rocOvFill'),bar=()=>52,sz=x=>x.rows.map(r=>r.tiles.length).join();
+        const f5=F([1.9,2.1,1.9,2.1,2.4],1157,742,12,bar),f6=F([1.9,1.9,1.9,1.9,1.9,1.9],1157,742,12,bar),fl=F([1.9,2.1,1.9,2.1,2.4],958,720,12,x=>x<300?76:52,true);
+        t('rocOvFill: five rooms are two big ones and three, every row as wide as the page',sz(f5)==='2,3'&&f5.rows.every(r=>Math.abs(r.tiles.reduce((s,q)=>s+q.w,0)+12*(r.tiles.length-1)-1157)<.5)&&f5.h<=742.5,sz(f5));
+        t('…six are three and three; never higher than the page',sz(f6)==='3,3'&&f6.h<=742.5,sz(f6));
+        t('…with your room first: one big photo, the others below it with their own labels',sz(fl)==='1,4'&&fl.rows[0].bar===52&&fl.rows[1].bar===76&&fl.h<=720.5,JSON.stringify(fl.rows.map(r=>[r.h,r.bar])));
+        t('…nothing to lay out: null',F([],900,700,8,bar)===null&&F([1.8],0,700,8,bar)===null&&F([1.8],900,20,8,bar)===null);
+      }
       const p3=w.document.createElement('room-overlay-card');p3.setConfig(clone(cp));p3.hass=h4('Area '+ids[1]);w.document.body.appendChild(p3);await sleep(40);
       t('…in landscape the page is as it was',!sr(p3).querySelector('[data-ov-me]')&&!sr(p3).querySelector('.roc-ovpair')&&!sr(p3).querySelector('.roc-ovs-r.wp')&&sr(p3).querySelectorAll('[data-ovs]').length===cp.rooms[0].overview.status.rows.length);p3.remove();
     }

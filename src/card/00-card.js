@@ -1249,7 +1249,8 @@ class RoomOverlayCard extends HTMLElement{
     let L=side('left','lt');const R=side('right','rt');
     // --- room grid ---
     const rooms=rocOvRooms(cAll,ov,prof);
-    const here=prof==='portrait'&&style==='card'&&rooms.length>1&&rocHereOn(this)?rocHereStart(this,rooms):-1;if(here<0)rocHereStop(this,true); // 8.7.0
+    const lead=prof!=='portrait'&&rocOvWhole(ov)&&!(parseInt(rocOvPV((ov.grid||{}).columns,prof,0),10)>0); // 8.7.1: landscape, whole photos
+    const here=(prof==='portrait'||lead)&&style==='card'&&rooms.length>1&&rocHereOn(this)?rocHereStart(this,rooms,lead):null;if(here===null)rocHereStop(this,true); // 8.7.0
     const real=live==='full'||live==='custom';
     const sig=rocSigCfg(ov.signals); // v6.48.0 cross-room signals (opt-in)
     meta.sig=sig;
@@ -1272,12 +1273,12 @@ class RoomOverlayCard extends HTMLElement{
         +(chipsHtml?'<div class="roc-ovt-chips">'+chipsHtml+'</div>':'')+(under?'</div>':'')
         +(sig?'<div class="roc-ovt-sig" data-ovt-sig="'+ri+'"></div>':'')
         +'</div>';
-      if(ri===here)meHtml='<div class="roc-ov-me" data-ov-me>'+tile+'</div>';else tilesHtml+=tile;
+      if(ri===here&&lead)tilesHtml=tile+tilesHtml;else if(ri===here)meHtml='<div class="roc-ov-me" data-ov-me>'+tile+'</div>';else tilesHtml+=tile;
       meta.tiles.push({ri:ri,chips:chips,focus:f,real:real,climate:climates&&climates[String(r.id)]||''});
     });
     if(!rooms.length)tilesHtml='<div class="roc-ov-empty">Rooms appear here — add a room in Rooms &amp; menu.</div>';
     const fill=prof==='landscape'&&style==='card'&&g.fill!==false&&!whole;
-    const gridHtml='<div class="roc-ov-grid'+(fill?' roc-ov-fill':'')+(whole?' roc-ov-whole':'')+(under?' roc-ov-under':'')+'" data-ov-grid style="'+escA('--roc-ov-cols:'+cols+';'+(g.gap?'gap:'+(g.gap)+';':'')+(g.min_height?'--roc-ov-minh:'+(g.min_height)+';':'')+(g.aspect_ratio?'--roc-ov-aspect:'+(g.aspect_ratio)+';':'')+'')+'">'+tilesHtml+'</div>';
+    const gridHtml='<div class="roc-ov-grid'+(fill?' roc-ov-fill':'')+(whole?' roc-ov-whole':'')+(under?' roc-ov-under':'')+'" data-ov-grid'+(here!==null&&here>=0&&lead?' data-ov-lead':'')+' style="'+escA('--roc-ov-cols:'+cols+';'+(g.gap?'gap:'+(g.gap)+';':'')+(g.min_height?'--roc-ov-minh:'+(g.min_height)+';':'')+(g.aspect_ratio?'--roc-ov-aspect:'+(g.aspect_ratio)+';':'')+'')+'">'+tilesHtml+'</div>';
     // --- dock: one launcher per section, rendered by the icon pipeline ---
     let dockHtml='';
     const dk=ov.dock;

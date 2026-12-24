@@ -9,7 +9,8 @@ function rocStep(cAll,from,dir,prof){
   for(let k=1;k<n;k++){const i=(((from+dir*k)%n)+n)%n;if(!rocHidden(R[i],prof))return i;}
   return from;
 }
-// follow_mode: overview — on a phone (portrait) the room you are in is one wide tile above the others. Only for a
+// follow_mode: overview — on a phone (portrait) the room you are in is one wide tile above the others; in landscape,
+// with whole photos, it is the big picture on top (8.7.1). Only for a
 // device with a position of its own, by the follow button's rule; the card itself never switches rooms for it.
 // A Bermuda area jumps between rooms for seconds at a time, so while the page is being looked at the tile changes
 // only for a room that lasted ROC_HERE_MS, and not sooner than follow_hold after a touch. When the page opens — or
@@ -19,16 +20,18 @@ function rocHereOn(card){
   const c=card._config;
   return!!c&&c.follow_mode==='overview'&&!c._roc_mini&&!c._roc_ghost&&(!!c._roc_studio||!!card._followBtnEntity());
 }
-// the room of the position now, or -1: not known, or not one of the tiles
+// the room of the position now, or -1: not known, or not one of the tiles. A device that never moves (a tablet on the
+// wall) can name its room instead of a sensor (8.7.1).
 function rocHereRead(card,rooms){
-  const id=card._followBtnEntity(),s=id&&card._hass&&card._hass.states[id],i=s?roomMatch(card._config,s.state):-1;
+  const id=card._followBtnEntity(),s=id&&card._hass&&card._hass.states[id],i=s?roomMatch(card._config,s.state):(id&&String(id).indexOf('.')<0?roomMatch(card._config,id):-1);
   return rooms.indexOf(i)>=0?i:-1;
 }
-// Once a render of the overview: which room is the wide tile. Not known → the first one, so the page keeps its shape.
-function rocHereStart(card,rooms){
+// Once a render of the overview: which room is the wide tile. Not known → on a phone the
+// first one, so the page keeps its shape; in landscape (`lead`) none, the plain page, until it is known.
+function rocHereStart(card,rooms,lead){
   const again=card._hereRooms&&rooms.indexOf(card._here)>=0,i=again?card._here:rocHereRead(card,rooms);
   if(!again){rocIdleListen();card._hereT0=Date.now();card._hereC=-1;}
-  card._here=i>=0?i:rooms[0];card._hereRooms=rooms.slice();
+  card._here=i>=0?i:(lead&&!(card._config&&card._config._roc_studio)?-1:rooms[0]);card._hereRooms=rooms.slice();
   rocHereWatch(card);
   return card._here;
 }
@@ -61,14 +64,15 @@ function rocHereTick(card){
 }
 // Two tiles change places; nothing is rendered again, the live pictures move with them.
 function rocHereMove(card,i){
+  if(card._here<0){card._rendered=false;card._render();return;} // known at last: the page gets its big picture
   const sr=card.shadowRoot,host=sr&&sr.querySelector('[data-ov-me]'),grid=sr&&sr.querySelector('[data-ov-grid]');
-  const at=function(ri){return grid.querySelector('.roc-ovt[data-ovt="'+ri+'"]');},neu=host&&grid&&at(i);if(!neu)return;
-  const old=host.firstElementChild,L=card._hereRooms;let next=null;
+  const at=function(ri){return grid.querySelector('.roc-ovt[data-ovt="'+ri+'"]');},lead=!host&&!!grid&&grid.hasAttribute('data-ov-lead'),neu=(host||lead)&&grid&&at(i);if(!neu)return;
+  const old=lead?at(card._here):host.firstElementChild,L=card._hereRooms;let next=null;
   for(let k=L.indexOf(card._here)+1;k<L.length&&!next;k++)if(L[k]!==i)next=at(L[k]);
-  host.appendChild(neu);if(old)grid.insertBefore(old,next);
+  if(lead){if(old)grid.insertBefore(old,next);grid.insertBefore(neu,grid.firstElementChild);}else{host.appendChild(neu);if(old)grid.insertBefore(old,next);}
   card._here=i;card._hereC=-1;
   rocOvLayout(card);
-  if(!rocReducedMotion())[host,old].forEach(function(e){if(e&&e.animate)e.animate([{opacity:.25},{opacity:1}],{duration:350,easing:'ease'});});
+  if(!rocReducedMotion())[lead?neu:host,old].forEach(function(e){if(e&&e.animate)e.animate([{opacity:.25},{opacity:1}],{duration:350,easing:'ease'});});
 }
 const ROC_ME_CSS=".roc-ov-me{grid-area:me;position:relative;height:134px;min-width:0;}.roc-ov-me .roc-ovt{width:100%!important;height:100%;aspect-ratio:auto!important;}"
   +".roc-ov-me .roc-ovt-bar{position:absolute;left:0;right:0;bottom:0;height:auto;padding:34px 10px 9px 13px;align-items:flex-end;gap:8px;background:linear-gradient(transparent,rgba(0,0,0,.72) 62%);container-type:normal;}.roc-ov-me .roc-ovt-bar .roc-ovt-name{flex:0 1 auto;min-width:40px;font-size:17px;line-height:1.5;letter-spacing:-.2px;}"

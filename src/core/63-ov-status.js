@@ -71,6 +71,30 @@ function rocOvJustify(ars,W,H,gap,bar,cols,fitH){
   let best=null;for(let c=1;c<=Math.min(6,n);c++){const r=one(c);if(r&&(!best||r.area>best.area*1.02))best=r;}
   return best;
 }
+// Landscape without a set number of columns (8.7.1): rows as even as the count allows, the shorter ones first, and each
+// fills the width — five rooms are two big and three smaller, not three and a gap. bar(w): the label strip of a tile that
+// wide, a height a row; lead: the first tile has a row of its own (the room you are in). → like rocOvJustify, rows with `bar`
+function rocOvFill(ars,W,H,gap,bar,lead){
+  const n=ars.length;if(!n||!(W>0)||!(H>0))return null;
+  const split=function(k,r){const o=[];for(let i=0;i<r;i++)o.push(Math.floor(k/r)+(i>=r-k%r?1:0));return o;};
+  const one=function(len){
+    let at=0;const rows=len.map(function(c){const r=ars.slice(at,at+c).map(function(a,k){return{i:at+k,a:a};});at+=c;return r;});
+    const A=rows.map(function(r){return r.reduce(function(s,t){return s+t.a;},0);}),g=rows.map(function(r){return gap*(r.length-1);});
+    const inv=A.reduce(function(s,a){return s+1/a;},0),add=A.reduce(function(s,a,k){return s+g[k]/a;},0);
+    let bars=rows.map(function(){return bar(Infinity);}),w=0,hs=[];
+    for(let t=0;t<4;t++){
+      w=Math.min(W,(H-gap*(rows.length-1)-bars.reduce(function(s,x){return s+x;},0)+add)/inv);hs=A.map(function(a,k){return(w-g[k])/a;});
+      const nb=rows.map(function(r,k){return Math.max(bars[k],bar(Math.min.apply(null,r.map(function(q){return q.a;}))*hs[k]));}),same=nb.join()===bars.join();
+      bars=nb;if(same)break;
+    }
+    if(hs.some(function(h){return!(h>24);}))return null;
+    const out=rows.map(function(r,k){return{h:hs[k],bar:bars[k],tiles:r.map(function(q){return{i:q.i,w:hs[k]*q.a};})};});
+    return{w:w,rows:out,cols:Math.max.apply(null,len),area:hs.reduce(function(s,h,k){return s+(w-g[k])*h;},0),h:hs.reduce(function(s,h,k){return s+h+bars[k];},0)+gap*(rows.length-1)};
+  };
+  let best=null;const m=lead&&n>1?n-1:n;
+  for(let r=1;r<=m;r++){const x=one((lead&&n>1?[1]:[]).concat(split(m,r)));if(x&&(!best||x.area>best.area*1.02))best=x;}
+  return best;
+}
 const ROC_IMG_AR={};
 // width : height of what a room shows: the photo itself when it is letterboxed, else the room's own box
 function rocOvAspect(cAll,ri,prof,done){
@@ -115,8 +139,13 @@ function rocOvLayout(card){
   const bd=Math.max(0,tiles[0].offsetWidth-tiles[0].clientWidth); // a tile's border: outside the photo
   const calc=function(bar){return rocOvJustify(ars,W-bd,H-bd,gap+bd,bar,cols,land&&H>60);};
   // one line of label under a wide photo, two under a narrow one
-  let two=false,bar=under?52:0,J=calc(bar);if(!J)return;
-  if(under&&J.rows.some(function(r){return r.tiles.some(function(t){return t.w<300;});})){two=true;bar=anyChip?76:36;J=calc(bar)||J;}
+  let two=false,bar=under?52:0;
+  const fill=land&&!cols&&H>60?rocOvFill(ars,W-bd,H-bd,gap+bd,function(w){return!under?0:(w<300?(anyChip?76:36):52);},grid.hasAttribute('data-ov-lead')):null;
+  let J=fill||calc(bar);if(!J)return;
+  if(!fill&&under&&J.rows.some(function(r){return r.tiles.some(function(t){return t.w<300;});})){two=true;bar=anyChip?76:36;J=calc(bar)||J;}
+  // rows as wide as the page can still be too low for it; the photos stay whole, so the labels and the space between take a part
+  const spare=fill?Math.max(0,H-bd-J.h):0,pad=under&&fill?Math.min(20,spare/J.rows.length*.5):0,rgap=fill&&J.rows.length>1?Math.min(14,(spare-pad*J.rows.length)/J.rows.length*.5):0;
+  if(land)grid.style.rowGap=rgap>1?(gap+rgap).toFixed(1)+'px':'';
   // A phone: the rooms come first. While they do not fit, the status rows that have nothing to report give way,
   // and on a page with room to spare the labels take it, so the page ends at the dock.
   let grow=0;
@@ -133,7 +162,8 @@ function rocOvLayout(card){
   }
   grid.classList.toggle('roc-ov-two',two);grid.style.setProperty('--roc-ov-bar',(bar+grow).toFixed(1)+'px');
   J.rows.forEach(function(r){r.tiles.forEach(function(t){
-    const el=tiles[t.i],w=Math.floor((t.w+bd)*10)/10+'px',h=(Math.round(r.h*10)/10)+'px';
+    const el=tiles[t.i];if(fill){el.classList.toggle('roc-ov-two',r.bar!==52&&under);el.style.setProperty('--roc-ov-bar',(r.bar+pad).toFixed(1)+'px');}
+    const w=Math.floor((t.w+bd)*10)/10+'px',h=(Math.round(r.h*10)/10)+'px';
     if(el.style.width!==w)el.style.width=w;if(el.style.getPropertyValue('--roc-ovt-h')!==h)el.style.setProperty('--roc-ovt-h',h);
   });});
   if(auto){
@@ -189,7 +219,7 @@ const ROC_OV2_CSS=".roc-ov-pm.roc-ov-w{--roc-ov-gap:8px;--roc-ov-pad:10px;}.roc-
   // labels under it: one line (wide) or two (narrow)
   +".roc-ovt-bar{position:relative;box-sizing:border-box;height:var(--roc-ov-bar,52px);padding:0 6px 0 12px;display:flex;align-items:center;gap:10px;min-width:0;}.roc-ovt-bar .roc-ovt-name{background:none;padding:0;font-size:16px;}"
   +".roc-ovt-bar .roc-ovt-info{flex:1 1 auto;justify-content:start;}.roc-ovt-bar .roc-ovt-chips{position:static;flex:none;gap:8px;}.roc-ovt-bar .roc-ovc{--roc-ovc:42px;background:rgba(255,255,255,.09);border-color:transparent;backdrop-filter:none;-webkit-backdrop-filter:none;}.roc-ovt-bar .roc-ovc.on{background:var(--roc-active-c);}"
-  +".roc-ovt-bar{container-type:inline-size;}@container (max-width:356px){.roc-ov-under:not(.roc-ov-two) .roc-ovt-info{gap:0 6px;font-size:12px;}.roc-ov-under:not(.roc-ov-two) .roc-ovt-info>:first-child{font-size:20px;}.roc-ov-under:not(.roc-ov-two) .roc-ovt-chips{gap:5px;}.roc-ov-under:not(.roc-ov-two) .roc-ovc{--roc-ovc:40px;}}"
+  +".roc-ovt-bar{container-type:inline-size;}@container (max-width:356px){.roc-ov-under:not(.roc-ov-two) .roc-ovt:not(.roc-ov-two) .roc-ovt-info{gap:0 6px;font-size:12px;}.roc-ov-under:not(.roc-ov-two) .roc-ovt:not(.roc-ov-two) .roc-ovt-info>:first-child{font-size:20px;}.roc-ov-under:not(.roc-ov-two) .roc-ovt:not(.roc-ov-two) .roc-ovt-chips{gap:5px;}.roc-ov-under:not(.roc-ov-two) .roc-ovt:not(.roc-ov-two) .roc-ovc{--roc-ovc:40px;}}"
   +".roc-ov-two .roc-ovt-bar{flex-wrap:wrap;align-content:space-between;gap:0 4px;padding:5px 6px 6px 10px;}.roc-ov-two .roc-ovt-bar .roc-ovt-name{flex:1 1 0;font-size:14.5px;letter-spacing:-.2px;}.roc-ov-two .roc-ovt-info{column-gap:6px;}.roc-ov-two .roc-ovt-bar .roc-ovt-info{flex:0 1 auto;}.roc-ov-two .roc-ovt-bar .roc-ovt-info>:first-child{font-size:20px;}.roc-ov-two .roc-ovt-bar .roc-ovt-info>*{font-size:11px;line-height:1.15;}"
   +".roc-ov-two .roc-ovt-bar .roc-ovt-chips{flex:1 1 100%;margin-left:-4px;}.roc-ov-two .roc-ovt-bar .roc-ovc{flex:1 1 0;width:auto;height:calc(var(--roc-ov-bar) - 36px);max-height:48px;border-radius:24px;}"
   // the column

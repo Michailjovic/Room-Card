@@ -5,7 +5,7 @@
  * GENERATED FILE — assembled from src/ by `npm run assemble` (tools/assemble.js).
  * Edit the parts under src/ and re-assemble; CI fails when this file is out of date.
  */
-const ROC_VERSION='8.7.0';
+const ROC_VERSION='8.7.1';
 // 8.0.0: the user's time format from Home Assistant's profile (12 / 24 hours, else the language's);
 // set from every card's hass, read by the panels' clock times (rocTO)
 let ROC_TIME_FMT='';
@@ -1438,7 +1438,8 @@ function rocStep(cAll,from,dir,prof){
   for(let k=1;k<n;k++){const i=(((from+dir*k)%n)+n)%n;if(!rocHidden(R[i],prof))return i;}
   return from;
 }
-// follow_mode: overview — on a phone (portrait) the room you are in is one wide tile above the others. Only for a
+// follow_mode: overview — on a phone (portrait) the room you are in is one wide tile above the others; in landscape,
+// with whole photos, it is the big picture on top (8.7.1). Only for a
 // device with a position of its own, by the follow button's rule; the card itself never switches rooms for it.
 // A Bermuda area jumps between rooms for seconds at a time, so while the page is being looked at the tile changes
 // only for a room that lasted ROC_HERE_MS, and not sooner than follow_hold after a touch. When the page opens — or
@@ -1448,16 +1449,18 @@ function rocHereOn(card){
   const c=card._config;
   return!!c&&c.follow_mode==='overview'&&!c._roc_mini&&!c._roc_ghost&&(!!c._roc_studio||!!card._followBtnEntity());
 }
-// the room of the position now, or -1: not known, or not one of the tiles
+// the room of the position now, or -1: not known, or not one of the tiles. A device that never moves (a tablet on the
+// wall) can name its room instead of a sensor (8.7.1).
 function rocHereRead(card,rooms){
-  const id=card._followBtnEntity(),s=id&&card._hass&&card._hass.states[id],i=s?roomMatch(card._config,s.state):-1;
+  const id=card._followBtnEntity(),s=id&&card._hass&&card._hass.states[id],i=s?roomMatch(card._config,s.state):(id&&String(id).indexOf('.')<0?roomMatch(card._config,id):-1);
   return rooms.indexOf(i)>=0?i:-1;
 }
-// Once a render of the overview: which room is the wide tile. Not known → the first one, so the page keeps its shape.
-function rocHereStart(card,rooms){
+// Once a render of the overview: which room is the wide tile. Not known → on a phone the
+// first one, so the page keeps its shape; in landscape (`lead`) none, the plain page, until it is known.
+function rocHereStart(card,rooms,lead){
   const again=card._hereRooms&&rooms.indexOf(card._here)>=0,i=again?card._here:rocHereRead(card,rooms);
   if(!again){rocIdleListen();card._hereT0=Date.now();card._hereC=-1;}
-  card._here=i>=0?i:rooms[0];card._hereRooms=rooms.slice();
+  card._here=i>=0?i:(lead&&!(card._config&&card._config._roc_studio)?-1:rooms[0]);card._hereRooms=rooms.slice();
   rocHereWatch(card);
   return card._here;
 }
@@ -1490,14 +1493,15 @@ function rocHereTick(card){
 }
 // Two tiles change places; nothing is rendered again, the live pictures move with them.
 function rocHereMove(card,i){
+  if(card._here<0){card._rendered=false;card._render();return;} // known at last: the page gets its big picture
   const sr=card.shadowRoot,host=sr&&sr.querySelector('[data-ov-me]'),grid=sr&&sr.querySelector('[data-ov-grid]');
-  const at=function(ri){return grid.querySelector('.roc-ovt[data-ovt="'+ri+'"]');},neu=host&&grid&&at(i);if(!neu)return;
-  const old=host.firstElementChild,L=card._hereRooms;let next=null;
+  const at=function(ri){return grid.querySelector('.roc-ovt[data-ovt="'+ri+'"]');},lead=!host&&!!grid&&grid.hasAttribute('data-ov-lead'),neu=(host||lead)&&grid&&at(i);if(!neu)return;
+  const old=lead?at(card._here):host.firstElementChild,L=card._hereRooms;let next=null;
   for(let k=L.indexOf(card._here)+1;k<L.length&&!next;k++)if(L[k]!==i)next=at(L[k]);
-  host.appendChild(neu);if(old)grid.insertBefore(old,next);
+  if(lead){if(old)grid.insertBefore(old,next);grid.insertBefore(neu,grid.firstElementChild);}else{host.appendChild(neu);if(old)grid.insertBefore(old,next);}
   card._here=i;card._hereC=-1;
   rocOvLayout(card);
-  if(!rocReducedMotion())[host,old].forEach(function(e){if(e&&e.animate)e.animate([{opacity:.25},{opacity:1}],{duration:350,easing:'ease'});});
+  if(!rocReducedMotion())[lead?neu:host,old].forEach(function(e){if(e&&e.animate)e.animate([{opacity:.25},{opacity:1}],{duration:350,easing:'ease'});});
 }
 const ROC_ME_CSS=".roc-ov-me{grid-area:me;position:relative;height:134px;min-width:0;}.roc-ov-me .roc-ovt{width:100%!important;height:100%;aspect-ratio:auto!important;}"
   +".roc-ov-me .roc-ovt-bar{position:absolute;left:0;right:0;bottom:0;height:auto;padding:34px 10px 9px 13px;align-items:flex-end;gap:8px;background:linear-gradient(transparent,rgba(0,0,0,.72) 62%);container-type:normal;}.roc-ov-me .roc-ovt-bar .roc-ovt-name{flex:0 1 auto;min-width:40px;font-size:17px;line-height:1.5;letter-spacing:-.2px;}"
@@ -1683,6 +1687,30 @@ function rocOvJustify(ars,W,H,gap,bar,cols,fitH){
   let best=null;for(let c=1;c<=Math.min(6,n);c++){const r=one(c);if(r&&(!best||r.area>best.area*1.02))best=r;}
   return best;
 }
+// Landscape without a set number of columns (8.7.1): rows as even as the count allows, the shorter ones first, and each
+// fills the width — five rooms are two big and three smaller, not three and a gap. bar(w): the label strip of a tile that
+// wide, a height a row; lead: the first tile has a row of its own (the room you are in). → like rocOvJustify, rows with `bar`
+function rocOvFill(ars,W,H,gap,bar,lead){
+  const n=ars.length;if(!n||!(W>0)||!(H>0))return null;
+  const split=function(k,r){const o=[];for(let i=0;i<r;i++)o.push(Math.floor(k/r)+(i>=r-k%r?1:0));return o;};
+  const one=function(len){
+    let at=0;const rows=len.map(function(c){const r=ars.slice(at,at+c).map(function(a,k){return{i:at+k,a:a};});at+=c;return r;});
+    const A=rows.map(function(r){return r.reduce(function(s,t){return s+t.a;},0);}),g=rows.map(function(r){return gap*(r.length-1);});
+    const inv=A.reduce(function(s,a){return s+1/a;},0),add=A.reduce(function(s,a,k){return s+g[k]/a;},0);
+    let bars=rows.map(function(){return bar(Infinity);}),w=0,hs=[];
+    for(let t=0;t<4;t++){
+      w=Math.min(W,(H-gap*(rows.length-1)-bars.reduce(function(s,x){return s+x;},0)+add)/inv);hs=A.map(function(a,k){return(w-g[k])/a;});
+      const nb=rows.map(function(r,k){return Math.max(bars[k],bar(Math.min.apply(null,r.map(function(q){return q.a;}))*hs[k]));}),same=nb.join()===bars.join();
+      bars=nb;if(same)break;
+    }
+    if(hs.some(function(h){return!(h>24);}))return null;
+    const out=rows.map(function(r,k){return{h:hs[k],bar:bars[k],tiles:r.map(function(q){return{i:q.i,w:hs[k]*q.a};})};});
+    return{w:w,rows:out,cols:Math.max.apply(null,len),area:hs.reduce(function(s,h,k){return s+(w-g[k])*h;},0),h:hs.reduce(function(s,h,k){return s+h+bars[k];},0)+gap*(rows.length-1)};
+  };
+  let best=null;const m=lead&&n>1?n-1:n;
+  for(let r=1;r<=m;r++){const x=one((lead&&n>1?[1]:[]).concat(split(m,r)));if(x&&(!best||x.area>best.area*1.02))best=x;}
+  return best;
+}
 const ROC_IMG_AR={};
 // width : height of what a room shows: the photo itself when it is letterboxed, else the room's own box
 function rocOvAspect(cAll,ri,prof,done){
@@ -1727,8 +1755,13 @@ function rocOvLayout(card){
   const bd=Math.max(0,tiles[0].offsetWidth-tiles[0].clientWidth); // a tile's border: outside the photo
   const calc=function(bar){return rocOvJustify(ars,W-bd,H-bd,gap+bd,bar,cols,land&&H>60);};
   // one line of label under a wide photo, two under a narrow one
-  let two=false,bar=under?52:0,J=calc(bar);if(!J)return;
-  if(under&&J.rows.some(function(r){return r.tiles.some(function(t){return t.w<300;});})){two=true;bar=anyChip?76:36;J=calc(bar)||J;}
+  let two=false,bar=under?52:0;
+  const fill=land&&!cols&&H>60?rocOvFill(ars,W-bd,H-bd,gap+bd,function(w){return!under?0:(w<300?(anyChip?76:36):52);},grid.hasAttribute('data-ov-lead')):null;
+  let J=fill||calc(bar);if(!J)return;
+  if(!fill&&under&&J.rows.some(function(r){return r.tiles.some(function(t){return t.w<300;});})){two=true;bar=anyChip?76:36;J=calc(bar)||J;}
+  // rows as wide as the page can still be too low for it; the photos stay whole, so the labels and the space between take a part
+  const spare=fill?Math.max(0,H-bd-J.h):0,pad=under&&fill?Math.min(20,spare/J.rows.length*.5):0,rgap=fill&&J.rows.length>1?Math.min(14,(spare-pad*J.rows.length)/J.rows.length*.5):0;
+  if(land)grid.style.rowGap=rgap>1?(gap+rgap).toFixed(1)+'px':'';
   // A phone: the rooms come first. While they do not fit, the status rows that have nothing to report give way,
   // and on a page with room to spare the labels take it, so the page ends at the dock.
   let grow=0;
@@ -1745,7 +1778,8 @@ function rocOvLayout(card){
   }
   grid.classList.toggle('roc-ov-two',two);grid.style.setProperty('--roc-ov-bar',(bar+grow).toFixed(1)+'px');
   J.rows.forEach(function(r){r.tiles.forEach(function(t){
-    const el=tiles[t.i],w=Math.floor((t.w+bd)*10)/10+'px',h=(Math.round(r.h*10)/10)+'px';
+    const el=tiles[t.i];if(fill){el.classList.toggle('roc-ov-two',r.bar!==52&&under);el.style.setProperty('--roc-ov-bar',(r.bar+pad).toFixed(1)+'px');}
+    const w=Math.floor((t.w+bd)*10)/10+'px',h=(Math.round(r.h*10)/10)+'px';
     if(el.style.width!==w)el.style.width=w;if(el.style.getPropertyValue('--roc-ovt-h')!==h)el.style.setProperty('--roc-ovt-h',h);
   });});
   if(auto){
@@ -1801,7 +1835,7 @@ const ROC_OV2_CSS=".roc-ov-pm.roc-ov-w{--roc-ov-gap:8px;--roc-ov-pad:10px;}.roc-
   // labels under it: one line (wide) or two (narrow)
   +".roc-ovt-bar{position:relative;box-sizing:border-box;height:var(--roc-ov-bar,52px);padding:0 6px 0 12px;display:flex;align-items:center;gap:10px;min-width:0;}.roc-ovt-bar .roc-ovt-name{background:none;padding:0;font-size:16px;}"
   +".roc-ovt-bar .roc-ovt-info{flex:1 1 auto;justify-content:start;}.roc-ovt-bar .roc-ovt-chips{position:static;flex:none;gap:8px;}.roc-ovt-bar .roc-ovc{--roc-ovc:42px;background:rgba(255,255,255,.09);border-color:transparent;backdrop-filter:none;-webkit-backdrop-filter:none;}.roc-ovt-bar .roc-ovc.on{background:var(--roc-active-c);}"
-  +".roc-ovt-bar{container-type:inline-size;}@container (max-width:356px){.roc-ov-under:not(.roc-ov-two) .roc-ovt-info{gap:0 6px;font-size:12px;}.roc-ov-under:not(.roc-ov-two) .roc-ovt-info>:first-child{font-size:20px;}.roc-ov-under:not(.roc-ov-two) .roc-ovt-chips{gap:5px;}.roc-ov-under:not(.roc-ov-two) .roc-ovc{--roc-ovc:40px;}}"
+  +".roc-ovt-bar{container-type:inline-size;}@container (max-width:356px){.roc-ov-under:not(.roc-ov-two) .roc-ovt:not(.roc-ov-two) .roc-ovt-info{gap:0 6px;font-size:12px;}.roc-ov-under:not(.roc-ov-two) .roc-ovt:not(.roc-ov-two) .roc-ovt-info>:first-child{font-size:20px;}.roc-ov-under:not(.roc-ov-two) .roc-ovt:not(.roc-ov-two) .roc-ovt-chips{gap:5px;}.roc-ov-under:not(.roc-ov-two) .roc-ovt:not(.roc-ov-two) .roc-ovc{--roc-ovc:40px;}}"
   +".roc-ov-two .roc-ovt-bar{flex-wrap:wrap;align-content:space-between;gap:0 4px;padding:5px 6px 6px 10px;}.roc-ov-two .roc-ovt-bar .roc-ovt-name{flex:1 1 0;font-size:14.5px;letter-spacing:-.2px;}.roc-ov-two .roc-ovt-info{column-gap:6px;}.roc-ov-two .roc-ovt-bar .roc-ovt-info{flex:0 1 auto;}.roc-ov-two .roc-ovt-bar .roc-ovt-info>:first-child{font-size:20px;}.roc-ov-two .roc-ovt-bar .roc-ovt-info>*{font-size:11px;line-height:1.15;}"
   +".roc-ov-two .roc-ovt-bar .roc-ovt-chips{flex:1 1 100%;margin-left:-4px;}.roc-ov-two .roc-ovt-bar .roc-ovc{flex:1 1 0;width:auto;height:calc(var(--roc-ov-bar) - 36px);max-height:48px;border-radius:24px;}"
   // the column
@@ -7646,7 +7680,8 @@ class RoomOverlayCard extends HTMLElement{
     let L=side('left','lt');const R=side('right','rt');
     // --- room grid ---
     const rooms=rocOvRooms(cAll,ov,prof);
-    const here=prof==='portrait'&&style==='card'&&rooms.length>1&&rocHereOn(this)?rocHereStart(this,rooms):-1;if(here<0)rocHereStop(this,true); // 8.7.0
+    const lead=prof!=='portrait'&&rocOvWhole(ov)&&!(parseInt(rocOvPV((ov.grid||{}).columns,prof,0),10)>0); // 8.7.1: landscape, whole photos
+    const here=(prof==='portrait'||lead)&&style==='card'&&rooms.length>1&&rocHereOn(this)?rocHereStart(this,rooms,lead):null;if(here===null)rocHereStop(this,true); // 8.7.0
     const real=live==='full'||live==='custom';
     const sig=rocSigCfg(ov.signals); // v6.48.0 cross-room signals (opt-in)
     meta.sig=sig;
@@ -7669,12 +7704,12 @@ class RoomOverlayCard extends HTMLElement{
         +(chipsHtml?'<div class="roc-ovt-chips">'+chipsHtml+'</div>':'')+(under?'</div>':'')
         +(sig?'<div class="roc-ovt-sig" data-ovt-sig="'+ri+'"></div>':'')
         +'</div>';
-      if(ri===here)meHtml='<div class="roc-ov-me" data-ov-me>'+tile+'</div>';else tilesHtml+=tile;
+      if(ri===here&&lead)tilesHtml=tile+tilesHtml;else if(ri===here)meHtml='<div class="roc-ov-me" data-ov-me>'+tile+'</div>';else tilesHtml+=tile;
       meta.tiles.push({ri:ri,chips:chips,focus:f,real:real,climate:climates&&climates[String(r.id)]||''});
     });
     if(!rooms.length)tilesHtml='<div class="roc-ov-empty">Rooms appear here — add a room in Rooms &amp; menu.</div>';
     const fill=prof==='landscape'&&style==='card'&&g.fill!==false&&!whole;
-    const gridHtml='<div class="roc-ov-grid'+(fill?' roc-ov-fill':'')+(whole?' roc-ov-whole':'')+(under?' roc-ov-under':'')+'" data-ov-grid style="'+escA('--roc-ov-cols:'+cols+';'+(g.gap?'gap:'+(g.gap)+';':'')+(g.min_height?'--roc-ov-minh:'+(g.min_height)+';':'')+(g.aspect_ratio?'--roc-ov-aspect:'+(g.aspect_ratio)+';':'')+'')+'">'+tilesHtml+'</div>';
+    const gridHtml='<div class="roc-ov-grid'+(fill?' roc-ov-fill':'')+(whole?' roc-ov-whole':'')+(under?' roc-ov-under':'')+'" data-ov-grid'+(here!==null&&here>=0&&lead?' data-ov-lead':'')+' style="'+escA('--roc-ov-cols:'+cols+';'+(g.gap?'gap:'+(g.gap)+';':'')+(g.min_height?'--roc-ov-minh:'+(g.min_height)+';':'')+(g.aspect_ratio?'--roc-ov-aspect:'+(g.aspect_ratio)+';':'')+'')+'">'+tilesHtml+'</div>';
     // --- dock: one launcher per section, rendered by the icon pipeline ---
     let dockHtml='';
     const dk=ov.dock;

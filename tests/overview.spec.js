@@ -117,3 +117,18 @@ test('8.7.0: a phone — your room above the others, the heating with its pictur
   expect(r.al.w).toBeCloseTo(r.p2.w,0);expect(r.al.b).toBeLessThan(r.p2.y);expect(r.wx.h).toBeGreaterThan(50); // a heater fault takes the whole width, above the weather
   expect([r.a.who,r.a.order,r.b.who,r.b.order]).toEqual(['Room b','acde','Room d','abce']);
 });
+
+test('8.7.1: five rooms on a laptop fill the width — two big, three below; on a tablet the room you are in is the big one',async({page})=>{
+  await open(page,1478,822);
+  const run=async(me)=>page.evaluate(async me=>{
+    const c=JSON.parse(JSON.stringify(C._config));c.rooms[6].hide='always';c.rooms[0].overview.status.rows=['heating'];delete c.rooms[0].overview.grid.columns;delete c.rooms[0].overview.grid.rooms;
+    if(me){c.follow_mode='overview';c.room_entity=me;}C.setConfig(c);C.hass=H();await sleep(900);
+    const G=C.shadowRoot.querySelector('[data-ov-grid]'),g=G.getBoundingClientRect(),T=[...G.querySelectorAll('.roc-ovt')].map(e=>{const b=e.getBoundingClientRect(),p=e.querySelector('.roc-ovt-ph').getBoundingClientRect(),i=e.querySelector('.roc-ovt-bar');return{n:e.getAttribute('aria-label').slice(-1),y:Math.round(b.top),l:b.left,r:b.right,b:b.bottom,ar:p.width/p.height,over:i.scrollWidth-i.clientWidth};});
+    return{T,l:g.left,r:g.right,b:g.bottom};
+  },me);
+  const a=await run(null),rows=x=>{const o={};x.T.forEach(t=>{(o[t.y]=o[t.y]||[]).push(t);});return Object.keys(o).map(Number).sort((p,q)=>p-q).map(k=>o[k]);};
+  const check=x=>rows(x).forEach(r=>{expect(r[0].l-x.l).toBeLessThan(4);expect(x.r-r[r.length-1].r).toBeLessThan(4);r.forEach(t=>{const w=AR[t.n][0]/AR[t.n][1];expect(Math.abs(t.ar-w)/w).toBeLessThan(.02);expect(t.over).toBeLessThanOrEqual(1);expect(t.b).toBeLessThanOrEqual(x.b+1);});});
+  expect(rows(a).map(r=>r.map(t=>t.n).join(''))).toEqual(['ab','cde']);check(a);
+  await page.setViewportSize({width:1280,height:800});
+  const b=await run('d');expect(rows(b).map(r=>r.map(t=>t.n).join(''))).toEqual(['d','abce']);check(b);
+});
