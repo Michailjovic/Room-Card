@@ -1,0 +1,88 @@
+// ---- What if… (8.2.0): the canvas at night, in the rain, with the blinds down ---------------------
+// Only the canvas card gets these states; the forms, the entity pickers and Home Assistant keep the
+// real ones, and nothing of it is written into the config. Values Home Assistant computes itself
+// (templates) and actions run in Live mode stay real.
+const RS_WI={
+  sun:[['night',-20],['dusk',1],['day',35]],
+  weather:['sunny','partlycloudy','cloudy','fog','rainy','pouring','lightning-rainy','lightning','hail','snowy','snowy-rainy','windy'],
+  blind:[['open',100],['half',50],['closed',0]],
+  light:[['off','off'],['on','on']],
+};
+// the entities of a config by domain, embedded cards included
+function rsWiEntities(cfg){
+  const out={cover:new Set(),light:new Set()};
+  (rsJ(cfg).match(/"(cover|light)\.[a-z0-9_]+"/g)||[]).forEach(function(x){const id=x.slice(1,-1);out[id.split('.')[0]].add(id);});
+  // a switch in the light strip is a lamp too
+  const lamps=function(o){((o&&o.light_controls&&o.light_controls.entities)||[]).forEach(function(e){const id=e&&typeof e==='object'?e.entity:e;if(typeof id==='string')out.light.add(id);});};
+  lamps(cfg);(Array.isArray(cfg.rooms)?cfg.rooms:[]).forEach(lamps);
+  return out;
+}
+// Home Assistant's state object with the assumed states in it; `wi`: {sun, weather, blind, light}
+function rsWiHass(h,wi,cfg){
+  if(!h||!h.states||!Object.keys(wi).length)return h;
+  const s=Object.assign({},h.states),ent=rsWiEntities(cfg);
+  const put=function(id,state,attr){const o=s[id];s[id]=Object.assign({entity_id:id},o,{state:state,attributes:Object.assign({},o&&o.attributes,attr)});};
+  const val=function(k){return RS_WI[k].find(function(x){return x[0]===wi[k];})[1];};
+  if(wi.sun!==undefined)put('sun.sun',val('sun')>0?'above_horizon':'below_horizon',{elevation:val('sun')});
+  const night=(wi.sun!==undefined?val('sun'):parseFloat(s['sun.sun']&&s['sun.sun'].attributes&&s['sun.sun'].attributes.elevation))<-4;
+  Object.keys(s).forEach(function(id){
+    if(id.indexOf('weather.')!==0)return;
+    if(wi.weather!==undefined)put(id,wi.weather==='sunny'&&night?'clear-night':wi.weather,{cloud_coverage:undefined});
+    else if(night&&s[id].state==='sunny')put(id,'clear-night',{});
+    else if(!night&&s[id].state==='clear-night')put(id,'sunny',{});
+  });
+  if(wi.blind!==undefined)ent.cover.forEach(function(id){put(id,val('blind')?'open':'closed',{current_position:val('blind')});});
+  if(wi.light!==undefined)ent.light.forEach(function(id){
+    const a=(s[id]&&s[id].attributes)||{};
+    put(id,wi.light,wi.light==='on'&&id.indexOf('light.')===0?{brightness:a.brightness||255,color_temp_kelvin:a.color_temp_kelvin||(a.rgb_color?null:3000)}:{});
+  });
+  return Object.assign(Object.create(Object.getPrototypeOf(h)),h,{states:s});
+}
+RocStudio.prototype._canvasHass=function(){return this.wi?rsWiHass(this.hass,this.wi,this.work):this.hass;};
+RocStudio.prototype._wiName=function(k,v){
+  if(k!=='weather')return this.t('wi_'+k+'_'+v);
+  const l=this.hass&&this.hass.localize&&this.hass.localize('component.weather.entity_component._.state.'+v);
+  return l||v.replace(/-/g,' ');
+};
+// {sun:'night', …} is merged in; an undefined value goes back to the real state; null: all real
+RocStudio.prototype.setWhatIf=function(p){
+  const n=p===null?{}:Object.assign({},this.wi,p);
+  Object.keys(n).forEach(function(k){if(n[k]===undefined)delete n[k];});
+  if(rsJ(n)===rsJ(this.wi||{}))return;
+  this.wi=Object.keys(n).length?n:null;
+  if(this._card&&this.hass)this._card.hass=this._canvasHass();
+  this._wiDraw();
+};
+RocStudio.prototype._wiBuild=function(){
+  const self=this;
+  this._wiBtn=rsEl('button',{type:'button',class:'btn sm wi-t','data-act':'whatif','aria-expanded':'false',title:this.t('wi_hint'),onclick:function(){self._wiOpen=!self._wiOpen;self._wiDraw();}});
+  this._wiBox=rsEl('div',{class:'wi',role:'group','aria-label':this.t('wi')});
+  this._wiDraw();
+};
+RocStudio.prototype._wiDraw=function(){
+  const self=this,b=this._wiBtn,box=this._wiBox;if(!b)return;
+  const wi=this.wi||{},on=Object.keys(wi);
+  b.innerHTML='';b.appendChild(rsIcon('mdi:theme-light-dark'));
+  // what is assumed is always named, also while the row is folded: the canvas is not the real state
+  b.appendChild(rsEl('span',{text:this.t('wi')+(on.length?': '+['sun','weather','blind','light'].filter(function(k){return wi[k]!==undefined;}).map(function(k){return self._wiName(k,wi[k]);}).join(', '):'')}));
+  b.classList.toggle('on',on.length>0);b.setAttribute('aria-expanded',String(!!this._wiOpen));
+  box.hidden=!this._wiOpen;
+  const act=this._sr&&this._sr.activeElement,keep=act&&box.contains(act)?act.getAttribute('data-wi'):null;
+  box.innerHTML='';if(!this._wiOpen)return;
+  const seg=function(k){
+    const s=rsEl('span',{class:'seg',role:'group','aria-label':self.t('wi_'+k)});
+    [undefined].concat(RS_WI[k].map(function(x){return x[0];})).forEach(function(v){
+      s.appendChild(rsEl('button',{type:'button','data-wi':k+':'+(v||'real'),'aria-pressed':String(wi[k]===v),onclick:function(){const p={};p[k]=v;self.setWhatIf(p);}},[v?self._wiName(k,v):self.t('wi_real')]));
+    });
+    return s;
+  };
+  const row=function(k,w){box.appendChild(rsEl('span',{class:'wi-f'},[rsEl('span',{class:'wi-l',text:self.t('wi_'+k)}),w]));};
+  row('sun',seg('sun'));
+  const sel=rsEl('select',{'data-wi':'weather','aria-label':this.t('wi_weather'),onchange:function(){self.setWhatIf({weather:sel.value||undefined});}});
+  sel.appendChild(rsEl('option',{value:'',text:this.t('wi_real')}));
+  RS_WI.weather.forEach(function(v){sel.appendChild(rsEl('option',{value:v,text:self._wiName('weather',v)}));});
+  sel.value=wi.weather||'';row('weather',sel);
+  row('blind',seg('blind'));row('light',seg('light'));
+  if(on.length)box.appendChild(rsEl('button',{type:'button',class:'btn sm','data-wi':'reset',onclick:function(){self.setWhatIf(null);}},[rsIcon('mdi:restore'),rsEl('span',{text:this.t('wi_reset')})]));
+  if(keep){const f=box.querySelector('[data-wi="'+keep+'"]')||b;try{f.focus({preventScroll:true});}catch(_){}}
+};

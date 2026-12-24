@@ -147,12 +147,13 @@ class RocStudio{
     this._cvInfo=rsEl('div',{class:'cv-bar'});
     this._cvSize=rsEl('span');
     this._selBar=rsEl('span',{class:'selbar'});
-    this._cvInfo.appendChild(this._cvSize);this._cvInfo.appendChild(this._selBar);
+    this._wiBuild(); // 8.2.0: What if…
+    this._cvInfo.appendChild(this._cvSize);this._cvInfo.appendChild(this._wiBtn);this._cvInfo.appendChild(this._selBar);
     this._stage=rsEl('div',{class:'stage'});
     this._fbox=rsEl('div',{class:'fbox'});
     this._frameEl=rsEl('div',{class:'frame'});
     this._fbox.appendChild(this._frameEl);this._stage.appendChild(this._fbox);
-    cv.appendChild(this._cvInfo);cv.appendChild(this._stage);
+    cv.appendChild(this._cvInfo);cv.appendChild(this._wiBox);cv.appendChild(this._stage);
     app.appendChild(cv);
 
     // inspector: the Properties form (v6.44.0, §5.7) — since 7.6.0 the only one
@@ -213,7 +214,7 @@ class RocStudio{
     this._frameEl.appendChild(card);
     this._cvErr=null;
     this._pushCanvas(true);
-    if(this.hass)card.hass=this.hass;
+    if(this.hass)card.hass=this._canvasHass();
     this._canvasRoom();
   }
 
@@ -1050,7 +1051,8 @@ class RocStudio{
       goGlobal:function(keep){self.sel=null;self.multi=[];self.cardSel=keep?{kind:keep,id:null}:null;self._setRoom(self.roomIdx,true,'outline');},
       sectionAct:function(act){self._sectionAct(tg.id,act);},
       ownSub:function(kind){self.ownSub(kind);},
-      set:function(k,v){self._propsSet(tg,function(it){if(v===undefined)delete it[k];else it[k]=v;},k);},
+      // part: which control of a form that writes one key changed — its own undo step (8.2.0)
+      set:function(k,v,part){self._propsSet(tg,function(it){if(v===undefined)delete it[k];else it[k]=v;},part?k+'#'+part:k);},
       setRest:function(keys,obj){
         self._propsSet(tg,function(it){keys.forEach(function(k){if(!(k in obj))delete it[k];});Object.keys(obj).forEach(function(k){it[k]=obj[k];});},'_rest');
         self._syncProps(true);
@@ -1059,6 +1061,10 @@ class RocStudio{
       rerender:function(){self._syncProps(true);},
       panel:function(title,body,buttons){return self._panel(title,body,buttons);}, // 8.0.0-beta.2: the strategy's setup dialog
       focusNest:function(k){self._focusNest=k;},
+      // 8.2.0: the daylight form — the canvas at night / by day with the lamps out, a filter tried on
+      whatIf:function(k){self.setWhatIf(k==='night'?{sun:'night',light:'off'}:{sun:'day',weather:'sunny',blind:'open',light:'off'});},
+      tryFilter:function(f){const c=self._card;if(c&&c._baseEl){c._baseEl.style.transition='none';c._baseEl.style.filter=f;}},
+      openPart:function(k){self.selectCard(k);self._propsOpen.add('image');self._syncProps(true);},
     };
   }
   // one change from the form: a copy of the config, the target's own object changed in place
@@ -1329,7 +1335,7 @@ class RocStudio{
   }
   setHass(h){
     this.hass=h;
-    if(this._card)this._card.hass=h;
+    if(this._card)this._card.hass=this._canvasHass();
   }
 
   // ---------------------------------------------------------------- chrome
@@ -1458,7 +1464,7 @@ class RocStudio{
       if(!open){shown+=items.length;return;}
       items.forEach(function(it){
         const cur=self._isSel(type,it.id);
-        const sub=it.entity||(it.card&&it.card.entity)||it.icon||'';
+        const sub=rsIsWx(it)?self.t('t_weather_window'):(it.entity||(it.card&&it.card.entity)||it.icon||'');
         box.appendChild(rsEl('button',{class:'ol-item ol-el fn-'+RS_TYPE_FN[type]+(hid?' hid':''),type:'button','data-type':type,'data-id':String(it.id),'aria-current':String(cur),onclick:function(e){if(e.shiftKey||e.ctrlKey||e.metaKey)self._toggleSel(type,String(it.id),'outline');else self._select(type,String(it.id),'outline');}},
           [rsEl('span',{class:'nm',text:String(it.id==null?'':it.id)}),sub?rsEl('span',{class:'sub',text:String(sub)}):null]));
       });

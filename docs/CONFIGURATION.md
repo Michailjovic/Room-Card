@@ -222,6 +222,8 @@ filter_conditions:
 ```
 
 It pairs with the [weather window](#weather-window-v810): the room is as bright as the sky in it.
+In the studio: *Weather & filters → The photo follows the daylight* (8.2.0), with sliders for both
+looks; *What if* above the canvas shows them at any time of the day.
 
 ---
 

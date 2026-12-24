@@ -1,5 +1,24 @@
 # Changelog
 
+## [8.2.0] - 2026-12-24
+
+Release notes: [`RELEASE_NOTES_v8.2.0.md`](docs/releases/RELEASE_NOTES_v8.2.0.md). No configuration
+change.
+
+### Added
+
+- **Studio: What if.** A row above the canvas shows the card at night, at dusk or by day, in any
+  weather, with the blinds open, half way or closed and with the lights on or off. Only the canvas gets
+  these states; nothing is switched and nothing is saved, and the button names what is assumed.
+- **Studio: the photo follows the daylight.** *Weather & filters* has a switch and sliders for the night
+  and the day look, instead of YAML. Switching it on takes over an existing *sun is up* filter and the
+  default one; switching it off writes them back. The canvas shows the look being set.
+- **Studio: the weather window has a form of its own** — one weather entity — and is listed by its name.
+
+### Fixed
+
+- **Studio:** the field *Weather on the photo* suggests weather entities first, not lights.
+
 ## [8.1.1] - 2026-12-24
 
 Release notes: [`RELEASE_NOTES_v8.1.1.md`](docs/releases/RELEASE_NOTES_v8.1.1.md). No configuration

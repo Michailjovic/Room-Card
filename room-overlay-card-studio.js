@@ -49,7 +49,7 @@
  */
 (function(){
 'use strict';
-const ROC_STUDIO_VERSION='8.1.1';
+const ROC_STUDIO_VERSION='8.2.0';
 // The schema registry (src/schema/roc-schema.js) is bundled here for the validation status. Its
 // UMD footer exports to `module.exports` when `module` exists — this wrapper provides one, so the
 // registry stays private to the studio instead of becoming window globals.
@@ -502,7 +502,14 @@ const ROC_STUDIO_STR={en:{
   add:'Add',add_hint:'Add an element — then click or drag on the image to place it',add_title:'Add an element',
   add_body:'Pick a type. Elements that sit on the image are placed with a click (or a drag for a box); the others are added to the inspector.',
   add_body_room:'Pick a type. It is added to the room shown — for an element every room shares, open All rooms first. Elements on the image are placed with a click (or a drag for a box).',
-  t_zone:'Zone',t_icon:'Icon',t_label:'Label',t_gauge:'Gauge',t_glow:'Light glow',t_blind:'Blind',t_weather_window:'Weather window',t_element:'Embedded card',
+  t_zone:'Zone',t_icon:'Icon',t_label:'Label',t_gauge:'Gauge',t_glow:'Light glow',t_blind:'Blind',t_weather_window:'Weather window',d_weather_window:'The sky outside, drawn in the window of the photo.',
+  wx_h:'Sun, clouds, rain, snow and storms come from this entity. Left empty: the first one Home Assistant has.',wx_day:'Light in the room by the daylight…',
+  day_t:'The photo follows the daylight',day_h:'Blends a night and a day look by the sun, the clouds and the blind. A lamp with a filter of its own still wins.',
+  day_wx:'Weather entity',day_cover:'Blind of the window',day_cover_h:'A lowered blind keeps the light out. Optional.',day_night:'Night',day_day:'Day',day_show:'Show',
+  day_bm:'Filters by brightness are set too, and they win over this one.',fl_brightness:'Brightness',fl_saturate:'Colour',fl_sepia:'Warmth',
+  wi:'What if',wi_hint:'See the card at night, in the rain or with the blinds down. Only here: nothing is switched or saved.',wi_real:'As it is',wi_reset:'Back to reality',
+  wi_sun:'Sun',wi_sun_night:'night',wi_sun_dusk:'dusk',wi_sun_day:'day',wi_weather:'Weather',wi_blind:'Blinds',wi_blind_open:'open',wi_blind_half:'half',wi_blind_closed:'closed',
+  wi_light:'Lights',wi_light_off:'off',wi_light_on:'on',t_element:'Embedded card',
   t_vacuum_widget:'Vacuum widget',t_badge:'Badge',t_overlay:'Overlay image',t_group:'Group',
   place_hint:'{t}: click on the image, or drag a box — Esc cancels',
   dup:'Duplicate',dup_hint:'Duplicate (Ctrl+D)',copy_hint:'Copy (Ctrl+C) — paste into any room or card',
@@ -735,7 +742,14 @@ ROC_STUDIO_STR.cs={
   add:'Přidat',add_hint:'Přidá prvek — pak klikni nebo táhni na obrázku, kam ho umístit',add_title:'Přidat prvek',
   add_body:'Vyber druh. Prvky na obrázku umístíš kliknutím (nebo tažením obdélníku); ostatní se přidají do vlastností.',
   add_body_room:'Vyber druh. Přidá se do zobrazené místnosti — prvek společný všem místnostem přidáš ve Všech místnostech. Prvky na obrázku umístíš kliknutím (nebo tažením obdélníku).',
-  t_zone:'Zóna',t_icon:'Ikona',t_label:'Popisek',t_gauge:'Ukazatel',t_glow:'Záře světla',t_blind:'Roleta',t_weather_window:'Okno s počasím',t_element:'Vložená karta',
+  t_zone:'Zóna',t_icon:'Ikona',t_label:'Popisek',t_gauge:'Ukazatel',t_glow:'Záře světla',t_blind:'Roleta',t_weather_window:'Okno s počasím',d_weather_window:'Obloha venku, nakreslená v okně na fotce.',
+  wx_h:'Slunce, mraky, déšť, sníh i bouřku určuje tahle entita. Prázdné pole: první, kterou Home Assistant má.',wx_day:'Světlo v místnosti podle denního světla…',
+  day_t:'Fotka sleduje denní světlo',day_h:'Plynule přechází mezi nočním a denním vzhledem podle slunce, mraků a rolety. Světlo s vlastním filtrem má dál přednost.',
+  day_wx:'Entita počasí',day_cover:'Roleta v okně',day_cover_h:'Stažená roleta světlo nepustí. Nepovinné.',day_night:'Noc',day_day:'Den',day_show:'Ukázat',
+  day_bm:'Jsou nastavené i filtry podle jasu a ty mají přednost.',fl_brightness:'Jas',fl_saturate:'Barevnost',fl_sepia:'Teplý odstín',
+  wi:'Co kdyby',wi_hint:'Ukáže kartu v noci, za deště nebo se staženými roletami. Jen tady: nic se nepřepne ani neuloží.',wi_real:'Skutečnost',wi_reset:'Zpět do skutečnosti',
+  wi_sun:'Slunce',wi_sun_night:'noc',wi_sun_dusk:'soumrak',wi_sun_day:'den',wi_weather:'Počasí',wi_blind:'Rolety',wi_blind_open:'otevřené',wi_blind_half:'napůl',wi_blind_closed:'zavřené',
+  wi_light:'Světla',wi_light_off:'zhasnutá',wi_light_on:'rozsvícená',t_element:'Vložená karta',
   t_vacuum_widget:'Vysavač',t_badge:'Odznak',t_overlay:'Překryvný obrázek',t_group:'Skupina',
   place_hint:'{t}: klikni na obrázek nebo táhni obdélník — Esc zruší',
   dup:'Duplikovat',dup_hint:'Duplikovat (Ctrl+D)',copy_hint:'Kopírovat (Ctrl+C) — vložíš do kterékoli místnosti nebo karty',del:'Smazat',del_hint:'Smazat (Del)',
@@ -1126,6 +1140,17 @@ select.room{height:32px;border-radius:8px;border:1px solid var(--rs-line);backgr
 .selbar .aligns ha-icon{--mdc-icon-size:17px;}
 .selbar .hint.warn{color:var(--rs-warn);font-weight:400;}
 .cv-bar{min-height:36px;}
+.wi{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--rs-line);background:var(--rs-panel);font-size:12px;}
+.wi[hidden]{display:none;}
+.wi-f{display:inline-flex;align-items:center;gap:6px;}.wi-l{color:var(--rs-txt2);}
+.wi .seg button{height:28px;padding:0 9px;font-size:12px;}.wi select{height:30px;padding:0 6px;border-radius:8px;border:1px solid var(--rs-line);background:var(--rs-bg);color:var(--rs-txt);font:inherit;}
+.wi-t.on{background:var(--rs-warn);border-color:var(--rs-warn);color:#1b1b1b;font-weight:600;}
+.pf-day{grid-column:1/-1;border:1px solid var(--rs-line);border-radius:8px;padding:8px 10px;}
+.pf-day-h{display:flex;gap:10px;align-items:flex-start;cursor:pointer;}.pf-day-h>span{display:flex;flex-direction:column;gap:2px;}.pf-day-h .pf-cb{margin:1px 0 0;flex:none;}
+.pf-day-g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 16px;margin-top:10px;}
+.pf-day-c{display:flex;flex-direction:column;gap:6px;min-width:0;}.pf-day-ch{display:flex;align-items:center;gap:6px;--mdc-icon-size:18px;}.pf-day-ch .pf-link{margin-left:auto;font-size:12px;padding:4px 0;}
+.pf-day-c .pf-l{display:flex;}.pf-day-v{margin-left:auto;font-variant-numeric:tabular-nums;color:var(--rs-txt);}
+.pf-rng{width:100%;height:24px;margin:0;accent-color:var(--rs-acc);}
 .selbar{margin-left:auto;display:flex;align-items:center;gap:6px;flex-wrap:wrap;}
 .selbar .chip{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:12px;background:var(--rs-sub);color:var(--primary-text-color,#e8eaed);}
 .selbar .hint{color:var(--rs-acc);font-weight:600;}
@@ -2018,6 +2043,7 @@ function rsScalarList(ctx,a,arr,onChange,o){
 // o: {depth, rel (path below the form's target, for pinned messages), item, inherit, schema}
 function rsKeyField(ctx,key,def,value,onChange,o){
   o=o||{};const depth=o.depth||0,rel=o.rel||key;
+  if(key==='card'&&o.lschema==='element'&&rsIsWx({card:value})&&!(ctx.yamlKeys&&ctx.yamlKeys.has(rel)))return ctx.pin(rsWxField(ctx,value,onChange),rel,false); // 8.2.0
   const t=String(def.t);
   const isProf=t.indexOf('prof:')===0;
   const inner=isProf?t.slice(5):t;
@@ -2108,7 +2134,7 @@ function rsKeyField(ctx,key,def,value,onChange,o){
 //       sectionAct(act)}
 // root._rsRefresh(findings) re-pins the validation messages without rebuilding the form.
 // Entity pickers that suggest only the domains a key can use (schema.key)
-const RS_KEY_DOMAINS={'hcRoom.climate':['climate'],'hcStrategy.flow':['input_number','number','sensor'],'hcStrategy.journal':['calendar'],'hcStrategy.outdoor':['sensor'],'hcStrategy.energy':['sensor'],'hcStrategy.forecast':['weather'],'hcBlocked.entity':['select','binary_sensor','input_boolean','switch'],'hcStratRoom.climate':['climate'],'hcStratRoom.flowmeter':['input_number','number','sensor'],'heating.central_mode':['select'],'heating.water_heater':['water_heater'],'heating.boiler':['binary_sensor','switch'],'hcTariff.entity':['binary_sensor','switch','input_boolean','sensor'],'hcSupply.entity':['sensor'],'fpRoom.lights':['light','switch'],'fpLight.entity':['light','switch'],'fpRoom.climate':['climate'],'fpRoom.temperature':['sensor'],'fpRoom.humidity':['sensor'],'fpSource.anyvac':['sensor'],'fpRoom.media':['media_player'],'fpPage.presence':['sensor','person','device_tracker','input_select'],'floorplan.presence':['sensor','person','device_tracker','input_select'],'ovSignals.presence':['sensor','person','device_tracker','input_select'],'fpOpening.entity':['binary_sensor'],'fpOpening.cover':['cover'],'fpVacuum.entity':['sensor','vacuum']};
+const RS_KEY_DOMAINS={'.weather_overlay':['weather'],'hcRoom.climate':['climate'],'hcStrategy.flow':['input_number','number','sensor'],'hcStrategy.journal':['calendar'],'hcStrategy.outdoor':['sensor'],'hcStrategy.energy':['sensor'],'hcStrategy.forecast':['weather'],'hcBlocked.entity':['select','binary_sensor','input_boolean','switch'],'hcStratRoom.climate':['climate'],'hcStratRoom.flowmeter':['input_number','number','sensor'],'heating.central_mode':['select'],'heating.water_heater':['water_heater'],'heating.boiler':['binary_sensor','switch'],'hcTariff.entity':['binary_sensor','switch','input_boolean','sensor'],'hcSupply.entity':['sensor'],'fpRoom.lights':['light','switch'],'fpLight.entity':['light','switch'],'fpRoom.climate':['climate'],'fpRoom.temperature':['sensor'],'fpRoom.humidity':['sensor'],'fpSource.anyvac':['sensor'],'fpRoom.media':['media_player'],'fpPage.presence':['sensor','person','device_tracker','input_select'],'floorplan.presence':['sensor','person','device_tracker','input_select'],'ovSignals.presence':['sensor','person','device_tracker','input_select'],'fpOpening.entity':['binary_sensor'],'fpOpening.cover':['cover'],'fpVacuum.entity':['sensor','vacuum']};
 // Keys the card fills by itself when left empty (7.3.0): the placeholder names what it found
 const RS_AUTO_ENT={
   'heating.central_mode':function(id,st,e){const o=st.attributes&&st.attributes.options;return e.platform==='versatile_thermostat'&&id.indexOf('select.')===0&&Array.isArray(o)&&o.indexOf('Auto')>=0&&o.indexOf('Stopped')>=0;},
@@ -2208,8 +2234,9 @@ function rsFormSpec(ctx,target){
   if(target.kind==='element'){
     const T=RS_TYPES[target.type];
     const keys=(S[RS_SCHEMA_OF[target.type]]||{keys:{}}).keys;
-    return{keys:keys,title:String(item.id),icon:T.icon,type:ctx.t('t_'+target.type),idRow:true,rest:'element',fn:RS_TYPE_FN[target.type],
-      crumb:[place,ctx.t('ol_onimg_s'),ctx.t('fn_'+RS_TYPE_FN[target.type])],desc:ctx.t('d_'+target.type),lschema:RS_SCHEMA_OF[target.type],
+    const wx=target.type==='element'&&rsIsWx(item); // 8.2.0: the weather window by its own name
+    return{keys:keys,title:String(item.id),icon:wx?RS_PRESETS.weather_window.icon:T.icon,type:ctx.t(wx?'t_weather_window':'t_'+target.type),idRow:true,rest:'element',fn:RS_TYPE_FN[target.type],
+      crumb:[place,ctx.t('ol_onimg_s'),ctx.t('fn_'+RS_TYPE_FN[target.type])],desc:ctx.t(wx?'d_weather_window':'d_'+target.type),lschema:RS_SCHEMA_OF[target.type],
       groups:rsElementGroups(Object.keys(keys))};
   }
   if(target.kind==='room'&&item.floorplan&&!item.overview){
@@ -2490,6 +2517,7 @@ function rsBuildProps(ctx,target){
     sec.appendChild(rsEl('summary',null,[rsIcon(RS_GROUP_ICON[g[0]]||'mdi:folder-outline'),rsEl('span',{text:ctx.t('g_'+g[0])}),rsEl('span',{class:'n',text:nset?String(nset):''})]));
     const grid=rsEl('div',{class:'pf-grid'});
     if(g[0]==='hc_strategy'&&target.kind==='heating')grid.appendChild(rsStratSetup(ctx,item)); // 8.0.0-beta.2: one button sets it all up
+    if(g[0]==='image')grid.appendChild(rsDaylightForm(ctx,item)); // 8.2.0
     keys.forEach(function(k){
       shown.add(k);
       const inh=ctx.shared&&schemaKeys[k].room?ctx.shared[k]:undefined;
@@ -2597,6 +2625,90 @@ function rsNavMove(lp,pos){
 function rsNavPlace(c,pos){
   const L=c&&c.layout;if(!L||typeof L!=='object')return; // no layout yet: the card generates one from the position
   ['portrait','landscape'].forEach(function(p){if(L[p])rsNavMove(L[p],pos||'top');});
+}
+// ---- Daylight and the weather window as forms (8.2.0) ------------------------------------------
+// `filter_conditions` stays the one place the photo's filters live. This form edits its `daylight`
+// entry (8.1.0) with sliders and leaves every other entry alone.
+const RS_WX_TYPE='custom:room-weather-window';
+function rsIsWx(it){return!!(it&&it.card&&it.card.type===RS_WX_TYPE);}
+// the sliders: function, range, step, value when the function is not there
+const RS_FILTER_SL=[['brightness',0.1,3,0.05,1],['saturate',0,2,0.05,1],['sepia',0,1,0.05,0]];
+// 'brightness(60%) blur(2px)' → [['brightness','60%'],['blur','2px']], in order
+function rsFilterParse(s){const out=[];String(s==null?'':s).replace(/([a-z-]+)\(([^)]*)\)/gi,function(_,n,v){out.push([n.toLowerCase(),v.trim()]);return'';});return out;}
+function rsFilterGet(s,name,dflt){
+  const f=rsFilterParse(s).find(function(x){return x[0]===name;});if(!f)return dflt;
+  const n=parseFloat(f[1]);return isNaN(n)?dflt:(/%$/.test(f[1])?n/100:n);
+}
+// one function changed; the others (contrast, hue-rotate…) and their order stay
+function rsFilterSet(s,name,val,dflt){
+  const l=rsFilterParse(s),i=l.findIndex(function(x){return x[0]===name;}),v=String(Math.round(val*100)/100);
+  if(i>=0)l[i]=[name,v];else if(val!==dflt)l.push([name,v]);
+  return l.map(function(x){return x[0]+'('+x[1]+')';}).join(' ')||'none';
+}
+// the plain two-step form of the same thing: the sun is up / everything else
+function rsSunEntry(e){const c=e&&e.condition;return!!(c&&c.entity==='sun.sun'&&c.state==='above_horizon'&&c.and===undefined&&c.or===undefined);}
+function rsDayOn(list,o){
+  const l=(Array.isArray(list)?list:[]).filter(Boolean),night=l.find(function(e){return e.condition===undefined&&!e.daylight;}),day=l.find(rsSunEntry);
+  const d={daylight:o.weather||''};if(o.cover)d.cover=o.cover;
+  d.night=(night&&night.filter)||'brightness(0.5)';d.day=(day&&day.filter)||'brightness(1)';
+  return l.filter(function(e){return e!==night&&e!==day;}).concat([d]);
+}
+function rsDayOff(list){
+  const out=[];(Array.isArray(list)?list:[]).forEach(function(e){
+    if(!e||e.daylight===undefined){out.push(e);return;}
+    out.push({condition:{entity:'sun.sun',state:'above_horizon'},filter:e.day||e.filter||'none'},{filter:e.night||'brightness(0.5)'});
+  });return out;
+}
+// where the first weather entity comes from: the room's window, its weather overlay, Home Assistant
+function rsGuessWeather(ctx,item){
+  const w=(item.elements||[]).find(rsIsWx),o=item.weather_overlay;
+  return(w&&w.card.entity)||(typeof o==='string'?o:(o&&o.entity))||Object.keys((ctx.hass&&ctx.hass.states)||{}).filter(function(e){return e.indexOf('weather.')===0;}).sort()[0]||'';
+}
+function rsDaylightForm(ctx,item){
+  const shared=item.filter_conditions===undefined&&ctx.shared?ctx.shared.filter_conditions:undefined;
+  const list=item.filter_conditions!==undefined?item.filter_conditions:shared;
+  const idx=Array.isArray(list)?list.findIndex(function(e){return e&&e.daylight!==undefined;}):-1,cur=idx>=0?list[idx]:null;
+  const box=rsEl('div',{class:'pf-day wide','data-day':cur?'on':'off'});
+  const save=function(l,part){ctx.set('filter_conditions',l&&l.length?l:undefined,part);ctx.rerender();};
+  const change=function(k,v,part){const n=Object.assign({},cur);if(v===undefined||v==='')delete n[k];else n[k]=v;const l=list.slice();l[idx]=n;save(l,part||k);};
+  const cb=rsEl('input',{type:'checkbox',class:'pf-cb','data-act':'daylight'});cb.checked=!!cur;
+  cb.addEventListener('change',function(){
+    if(!cb.checked){save(rsDayOff(list),'off');return;}
+    const bl=(item.blinds||[]).find(function(b){return b&&/^cover\./.test(String(b.entity||''));});
+    save(rsDayOn(list,{weather:rsGuessWeather(ctx,item),cover:bl&&bl.entity}),'on');
+  });
+  box.appendChild(rsEl('label',{class:'pf-day-h'},[cb,rsEl('span',null,[rsEl('b',{text:ctx.t('day_t')}),rsEl('span',{class:'pf-hint',text:ctx.t('day_h')})])]));
+  if(!cur)return box;
+  if(item.brightness_model||(ctx.shared&&ctx.shared.brightness_model&&item.brightness_model===undefined))box.appendChild(rsEl('div',{class:'pf-msg warn',text:ctx.t('day_bm')}));
+  const g=rsEl('div',{class:'pf-day-g'});
+  const f1=rsFieldBox(ctx.t('day_wx'),'_day_wx',true);f1.appendChild(rsEntityInput(ctx,cur.daylight,['weather'],function(v){change('daylight',v||'');}));g.appendChild(f1);
+  const f2=rsFieldBox(ctx.t('day_cover'),'_day_cover',true);f2.appendChild(rsEntityInput(ctx,cur.cover,['cover'],function(v){change('cover',v);}));f2.appendChild(rsEl('div',{class:'pf-hint',text:ctx.t('day_cover_h')}));g.appendChild(f2);
+  ['night','day'].forEach(function(k){
+    let val=cur[k]!==undefined?cur[k]:(k==='day'?(cur.filter||'none'):'brightness(0.5)');
+    const col=rsEl('div',{class:'pf-day-c','data-day-of':k});
+    col.appendChild(rsEl('div',{class:'pf-day-ch'},[rsIcon(k==='night'?'mdi:weather-night':'mdi:weather-sunny'),rsEl('b',{text:ctx.t('day_'+k)}),
+      rsEl('button',{type:'button',class:'pf-link','data-act':'show-'+k,text:ctx.t('day_show'),onclick:function(){ctx.whatIf(k);}})]));
+    RS_FILTER_SL.forEach(function(s){
+      const v0=rsFilterGet(val,s[0],s[4]),f=rsFieldBox(ctx.t('fl_'+s[0]),'_day_'+k+'_'+s[0],true),lb=f.firstChild;
+      const out=rsEl('span',{class:'pf-day-v',text:Math.round(v0*100)+' %'});lb.appendChild(out);
+      const r=rsEl('input',{type:'range',class:'pf-rng',min:String(s[1]),max:String(Math.max(s[2],v0)),step:String(s[3]),'aria-label':ctx.t('day_'+k)+' · '+ctx.t('fl_'+s[0])});r.value=String(v0);
+      // the canvas shows the light being set, and follows the slider while it moves
+      r.addEventListener('input',function(){ctx.whatIf(k);out.textContent=Math.round(+r.value*100)+' %';ctx.tryFilter(rsFilterSet(val,s[0],+r.value,s[4]));});
+      r.addEventListener('change',function(){val=rsFilterSet(val,s[0],+r.value,s[4]);change(k,val,k+s[0]);});
+      f.appendChild(r);col.appendChild(f);
+    });
+    g.appendChild(col);
+  });
+  box.appendChild(g);
+  return box;
+}
+// the weather window's `card` as a field: one weather entity, and the way to the room's light
+function rsWxField(ctx,card,onChange,item){
+  const f=rsFieldBox(ctx.t('day_wx'),'card',true);
+  f.appendChild(rsEntityInput(ctx,card.entity,['weather'],function(v){const n=Object.assign({},card);if(v)n.entity=v;else delete n.entity;onChange(n);},rsGuessWeather(ctx,{})));
+  f.appendChild(rsEl('div',{class:'pf-hint',text:ctx.t('wx_h')}));
+  f.appendChild(rsEl('div',{class:'pf-links'},[rsEl('button',{type:'button',class:'pf-link','data-act':'to-daylight',text:ctx.t('wx_day'),onclick:function(){ctx.openPart('image');}})]));
+  return f;
 }
 // ---- Embedded cards in their own editors (8.0.0) -------------------------------------------
 // Every Lovelace card Room Card holds — an embedded card's `card`, a section's `content` / `card`,
@@ -3150,12 +3262,13 @@ class RocStudio{
     this._cvInfo=rsEl('div',{class:'cv-bar'});
     this._cvSize=rsEl('span');
     this._selBar=rsEl('span',{class:'selbar'});
-    this._cvInfo.appendChild(this._cvSize);this._cvInfo.appendChild(this._selBar);
+    this._wiBuild(); // 8.2.0: What if…
+    this._cvInfo.appendChild(this._cvSize);this._cvInfo.appendChild(this._wiBtn);this._cvInfo.appendChild(this._selBar);
     this._stage=rsEl('div',{class:'stage'});
     this._fbox=rsEl('div',{class:'fbox'});
     this._frameEl=rsEl('div',{class:'frame'});
     this._fbox.appendChild(this._frameEl);this._stage.appendChild(this._fbox);
-    cv.appendChild(this._cvInfo);cv.appendChild(this._stage);
+    cv.appendChild(this._cvInfo);cv.appendChild(this._wiBox);cv.appendChild(this._stage);
     app.appendChild(cv);
 
     // inspector: the Properties form (v6.44.0, §5.7) — since 7.6.0 the only one
@@ -3216,7 +3329,7 @@ class RocStudio{
     this._frameEl.appendChild(card);
     this._cvErr=null;
     this._pushCanvas(true);
-    if(this.hass)card.hass=this.hass;
+    if(this.hass)card.hass=this._canvasHass();
     this._canvasRoom();
   }
 
@@ -4053,7 +4166,8 @@ class RocStudio{
       goGlobal:function(keep){self.sel=null;self.multi=[];self.cardSel=keep?{kind:keep,id:null}:null;self._setRoom(self.roomIdx,true,'outline');},
       sectionAct:function(act){self._sectionAct(tg.id,act);},
       ownSub:function(kind){self.ownSub(kind);},
-      set:function(k,v){self._propsSet(tg,function(it){if(v===undefined)delete it[k];else it[k]=v;},k);},
+      // part: which control of a form that writes one key changed — its own undo step (8.2.0)
+      set:function(k,v,part){self._propsSet(tg,function(it){if(v===undefined)delete it[k];else it[k]=v;},part?k+'#'+part:k);},
       setRest:function(keys,obj){
         self._propsSet(tg,function(it){keys.forEach(function(k){if(!(k in obj))delete it[k];});Object.keys(obj).forEach(function(k){it[k]=obj[k];});},'_rest');
         self._syncProps(true);
@@ -4062,6 +4176,10 @@ class RocStudio{
       rerender:function(){self._syncProps(true);},
       panel:function(title,body,buttons){return self._panel(title,body,buttons);}, // 8.0.0-beta.2: the strategy's setup dialog
       focusNest:function(k){self._focusNest=k;},
+      // 8.2.0: the daylight form — the canvas at night / by day with the lamps out, a filter tried on
+      whatIf:function(k){self.setWhatIf(k==='night'?{sun:'night',light:'off'}:{sun:'day',weather:'sunny',blind:'open',light:'off'});},
+      tryFilter:function(f){const c=self._card;if(c&&c._baseEl){c._baseEl.style.transition='none';c._baseEl.style.filter=f;}},
+      openPart:function(k){self.selectCard(k);self._propsOpen.add('image');self._syncProps(true);},
     };
   }
   // one change from the form: a copy of the config, the target's own object changed in place
@@ -4332,7 +4450,7 @@ class RocStudio{
   }
   setHass(h){
     this.hass=h;
-    if(this._card)this._card.hass=h;
+    if(this._card)this._card.hass=this._canvasHass();
   }
 
   // ---------------------------------------------------------------- chrome
@@ -4461,7 +4579,7 @@ class RocStudio{
       if(!open){shown+=items.length;return;}
       items.forEach(function(it){
         const cur=self._isSel(type,it.id);
-        const sub=it.entity||(it.card&&it.card.entity)||it.icon||'';
+        const sub=rsIsWx(it)?self.t('t_weather_window'):(it.entity||(it.card&&it.card.entity)||it.icon||'');
         box.appendChild(rsEl('button',{class:'ol-item ol-el fn-'+RS_TYPE_FN[type]+(hid?' hid':''),type:'button','data-type':type,'data-id':String(it.id),'aria-current':String(cur),onclick:function(e){if(e.shiftKey||e.ctrlKey||e.metaKey)self._toggleSel(type,String(it.id),'outline');else self._select(type,String(it.id),'outline');}},
           [rsEl('span',{class:'nm',text:String(it.id==null?'':it.id)}),sub?rsEl('span',{class:'sub',text:String(sub)}):null]));
       });
@@ -6064,6 +6182,94 @@ RocStudio.prototype._fpCalibAsk=function(a,b){
       if(real>0&&d>0)self._fpEdit(function(f){if(f.trace){const k=real/d;f.trace.scale=Number(f.trace.scale)*k;f.trace.x=rsFpR((Number(f.trace.x)||0)*k);f.trace.y=rsFpR((Number(f.trace.y)||0)*k);}});
       done();
     }},{label:this.t('cancel'),id:'cancel',fn:done}]);
+};
+// ---- What if… (8.2.0): the canvas at night, in the rain, with the blinds down ---------------------
+// Only the canvas card gets these states; the forms, the entity pickers and Home Assistant keep the
+// real ones, and nothing of it is written into the config. Values Home Assistant computes itself
+// (templates) and actions run in Live mode stay real.
+const RS_WI={
+  sun:[['night',-20],['dusk',1],['day',35]],
+  weather:['sunny','partlycloudy','cloudy','fog','rainy','pouring','lightning-rainy','lightning','hail','snowy','snowy-rainy','windy'],
+  blind:[['open',100],['half',50],['closed',0]],
+  light:[['off','off'],['on','on']],
+};
+// the entities of a config by domain, embedded cards included
+function rsWiEntities(cfg){
+  const out={cover:new Set(),light:new Set()};
+  (rsJ(cfg).match(/"(cover|light)\.[a-z0-9_]+"/g)||[]).forEach(function(x){const id=x.slice(1,-1);out[id.split('.')[0]].add(id);});
+  // a switch in the light strip is a lamp too
+  const lamps=function(o){((o&&o.light_controls&&o.light_controls.entities)||[]).forEach(function(e){const id=e&&typeof e==='object'?e.entity:e;if(typeof id==='string')out.light.add(id);});};
+  lamps(cfg);(Array.isArray(cfg.rooms)?cfg.rooms:[]).forEach(lamps);
+  return out;
+}
+// Home Assistant's state object with the assumed states in it; `wi`: {sun, weather, blind, light}
+function rsWiHass(h,wi,cfg){
+  if(!h||!h.states||!Object.keys(wi).length)return h;
+  const s=Object.assign({},h.states),ent=rsWiEntities(cfg);
+  const put=function(id,state,attr){const o=s[id];s[id]=Object.assign({entity_id:id},o,{state:state,attributes:Object.assign({},o&&o.attributes,attr)});};
+  const val=function(k){return RS_WI[k].find(function(x){return x[0]===wi[k];})[1];};
+  if(wi.sun!==undefined)put('sun.sun',val('sun')>0?'above_horizon':'below_horizon',{elevation:val('sun')});
+  const night=(wi.sun!==undefined?val('sun'):parseFloat(s['sun.sun']&&s['sun.sun'].attributes&&s['sun.sun'].attributes.elevation))<-4;
+  Object.keys(s).forEach(function(id){
+    if(id.indexOf('weather.')!==0)return;
+    if(wi.weather!==undefined)put(id,wi.weather==='sunny'&&night?'clear-night':wi.weather,{cloud_coverage:undefined});
+    else if(night&&s[id].state==='sunny')put(id,'clear-night',{});
+    else if(!night&&s[id].state==='clear-night')put(id,'sunny',{});
+  });
+  if(wi.blind!==undefined)ent.cover.forEach(function(id){put(id,val('blind')?'open':'closed',{current_position:val('blind')});});
+  if(wi.light!==undefined)ent.light.forEach(function(id){
+    const a=(s[id]&&s[id].attributes)||{};
+    put(id,wi.light,wi.light==='on'&&id.indexOf('light.')===0?{brightness:a.brightness||255,color_temp_kelvin:a.color_temp_kelvin||(a.rgb_color?null:3000)}:{});
+  });
+  return Object.assign(Object.create(Object.getPrototypeOf(h)),h,{states:s});
+}
+RocStudio.prototype._canvasHass=function(){return this.wi?rsWiHass(this.hass,this.wi,this.work):this.hass;};
+RocStudio.prototype._wiName=function(k,v){
+  if(k!=='weather')return this.t('wi_'+k+'_'+v);
+  const l=this.hass&&this.hass.localize&&this.hass.localize('component.weather.entity_component._.state.'+v);
+  return l||v.replace(/-/g,' ');
+};
+// {sun:'night', …} is merged in; an undefined value goes back to the real state; null: all real
+RocStudio.prototype.setWhatIf=function(p){
+  const n=p===null?{}:Object.assign({},this.wi,p);
+  Object.keys(n).forEach(function(k){if(n[k]===undefined)delete n[k];});
+  if(rsJ(n)===rsJ(this.wi||{}))return;
+  this.wi=Object.keys(n).length?n:null;
+  if(this._card&&this.hass)this._card.hass=this._canvasHass();
+  this._wiDraw();
+};
+RocStudio.prototype._wiBuild=function(){
+  const self=this;
+  this._wiBtn=rsEl('button',{type:'button',class:'btn sm wi-t','data-act':'whatif','aria-expanded':'false',title:this.t('wi_hint'),onclick:function(){self._wiOpen=!self._wiOpen;self._wiDraw();}});
+  this._wiBox=rsEl('div',{class:'wi',role:'group','aria-label':this.t('wi')});
+  this._wiDraw();
+};
+RocStudio.prototype._wiDraw=function(){
+  const self=this,b=this._wiBtn,box=this._wiBox;if(!b)return;
+  const wi=this.wi||{},on=Object.keys(wi);
+  b.innerHTML='';b.appendChild(rsIcon('mdi:theme-light-dark'));
+  // what is assumed is always named, also while the row is folded: the canvas is not the real state
+  b.appendChild(rsEl('span',{text:this.t('wi')+(on.length?': '+['sun','weather','blind','light'].filter(function(k){return wi[k]!==undefined;}).map(function(k){return self._wiName(k,wi[k]);}).join(', '):'')}));
+  b.classList.toggle('on',on.length>0);b.setAttribute('aria-expanded',String(!!this._wiOpen));
+  box.hidden=!this._wiOpen;
+  const act=this._sr&&this._sr.activeElement,keep=act&&box.contains(act)?act.getAttribute('data-wi'):null;
+  box.innerHTML='';if(!this._wiOpen)return;
+  const seg=function(k){
+    const s=rsEl('span',{class:'seg',role:'group','aria-label':self.t('wi_'+k)});
+    [undefined].concat(RS_WI[k].map(function(x){return x[0];})).forEach(function(v){
+      s.appendChild(rsEl('button',{type:'button','data-wi':k+':'+(v||'real'),'aria-pressed':String(wi[k]===v),onclick:function(){const p={};p[k]=v;self.setWhatIf(p);}},[v?self._wiName(k,v):self.t('wi_real')]));
+    });
+    return s;
+  };
+  const row=function(k,w){box.appendChild(rsEl('span',{class:'wi-f'},[rsEl('span',{class:'wi-l',text:self.t('wi_'+k)}),w]));};
+  row('sun',seg('sun'));
+  const sel=rsEl('select',{'data-wi':'weather','aria-label':this.t('wi_weather'),onchange:function(){self.setWhatIf({weather:sel.value||undefined});}});
+  sel.appendChild(rsEl('option',{value:'',text:this.t('wi_real')}));
+  RS_WI.weather.forEach(function(v){sel.appendChild(rsEl('option',{value:v,text:self._wiName('weather',v)}));});
+  sel.value=wi.weather||'';row('weather',sel);
+  row('blind',seg('blind'));row('light',seg('light'));
+  if(on.length)box.appendChild(rsEl('button',{type:'button',class:'btn sm','data-wi':'reset',onclick:function(){self.setWhatIf(null);}},[rsIcon('mdi:restore'),rsEl('span',{text:this.t('wi_reset')})]));
+  if(keep){const f=box.querySelector('[data-wi="'+keep+'"]')||b;try{f.focus({preventScroll:true});}catch(_){}}
 };
 // ---- Registration ---------------------------------------------------------------------------
 // The card's loader (rocLoadStudio) looks for RoomOverlayCard._rocStudio after the import. If

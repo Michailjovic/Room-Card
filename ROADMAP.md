@@ -1,6 +1,6 @@
 # Room Overlay Card — Roadmap
 
-Current release: **8.1.1** (2026-12-24). Verified against Home Assistant 2026.11.3, installed from
+Current release: **8.2.0** (2026-12-24). Verified against Home Assistant 2026.11.3, installed from
 its Marketplace.
 
 The full record of every release is [`CHANGELOG.md`](CHANGELOG.md). Finished plans live in
@@ -52,10 +52,14 @@ author through the betas; 8.0.0 adds the embedded cards' own editors.
   room visits, the house panel's checks no longer run on every update.
 - ✅ **8.1.0** — the weather window (`custom:room-weather-window`) and filters that follow the
   daylight.
+- ✅ **8.2.0** — the studio: the weather window and the daylight as forms, *What if* on the canvas.
 
 ## 🎯 Next — 8.x
 - **A walk through the studio together** — is everything where one looks for it; the map in the
   README follows what comes out of it.
+- **8.3.0 — agreed 2026-12-24:** a content check in the studio (missing or long unavailable entities,
+  zones without an action, small touch targets, large pictures), shared actions (one popup written
+  once, used in many places), a return to the overview after a while without a touch (wall tablet).
 
 ## 💡 Candidates for 8.x (not decided)
 

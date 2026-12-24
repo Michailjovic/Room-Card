@@ -46,10 +46,12 @@
         "studio/30-targets.js",
         "studio/35-elements.js",
         "studio/45-props.js",
+        "studio/46-daylight.js",
         "studio/47-native-card.js",
         "studio/40-studio.js",
         "studio/50-wizard.js",
         "studio/55-floorplan.js",
+        "studio/57-whatif.js",
         "studio/90-register.js"
       ]
     },

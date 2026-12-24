@@ -186,6 +186,56 @@ test('8.1.0: Add → Weather window: a click on a blind takes over its box; the 
   expect(hs.length).toBeGreaterThan(4);for(const h of hs){expect(h[0]).toBeLessThanOrEqual(28);expect(h[1]).toBeLessThanOrEqual(12);}
 });
 
+const wiSetup=page=>page.evaluate(C=>{const S=eval(C),H=window.__h.hass;
+  Object.assign(H.states,{'weather.home':{entity_id:'weather.home',state:'partlycloudy',attributes:{cloud_coverage:40}},'sun.sun':{entity_id:'sun.sun',state:'above_horizon',attributes:{elevation:30}}});
+  const c=JSON.parse(JSON.stringify(S.work)),r=c.rooms[0];r.blinds=[{id:'bl',top:'20%',left:'40%',width:'22%',height:'30%',entity:'cover.x'}];
+  r.elements=[{id:'win',top:'20%',left:'40%',width:'22%',height:'30%',card:{type:'custom:room-weather-window',entity:'weather.home'}}];
+  r.filter_conditions=[{condition:{entity:'light.x',state:'on'},filter:'brightness(2.6)'},{condition:{entity:'sun.sun',state:'above_horizon'},filter:'brightness(1.7) contrast(1.1)'},{filter:'brightness(0.6) sepia(0.3)'}];
+  S._commit(c,'studio');S.setHass(Object.assign({},H));},CUR);
+const fcOf=page=>page.evaluate(C=>eval(C).work.rooms[0].filter_conditions,CUR);
+const baseF=page=>page.evaluate(C=>eval(C)._card._baseEl.style.filter,CUR);
+
+test('8.2.0: the daylight form takes over the sun filters, its sliders keep what they do not know, off writes them back',async({page})=>{
+  await page.goto(base+'/');await ready(page);await openFromCard(page);await wiSetup(page);await page.waitForTimeout(300);
+  const before=await fcOf(page);
+  await page.evaluate(C=>eval(C).selectCard('image'),CUR);
+  await page.click('dialog.roc-studio >> [data-act="daylight"]');
+  expect(await fcOf(page)).toEqual([before[0],{daylight:'weather.home',cover:'cover.x',night:'brightness(0.6) sepia(0.3)',day:'brightness(1.7) contrast(1.1)'}]);
+  // a slider: the canvas goes to that light with the lamps out; one change, one undo step
+  const sl=page.locator('dialog.roc-studio >> [data-day-of="day"] input[type="range"]').first();
+  await sl.evaluate(e=>{e.value='2.2';e.dispatchEvent(new Event('input',{bubbles:true}));});
+  await page.waitForTimeout(100);
+  expect((await fcOf(page))[1].day).toBe('brightness(1.7) contrast(1.1)');
+  await sl.evaluate(e=>e.dispatchEvent(new Event('change',{bubbles:true})));await page.waitForTimeout(300);
+  expect((await fcOf(page))[1].day).toBe('brightness(2.2) contrast(1.1)');
+  expect(await baseF(page)).toMatch(/^brightness\(2\.2\) contrast\(1\.1\)/);
+  await page.click('dialog.roc-studio >> [data-act="show-night"]');await page.waitForTimeout(200);
+  expect(await baseF(page)).toMatch(/^brightness\(0\.6\)/);
+  await page.evaluate(C=>eval(C).undo(),CUR);
+  expect((await fcOf(page))[1].day).toBe('brightness(1.7) contrast(1.1)');
+  await page.click('dialog.roc-studio >> [data-act="daylight"]');
+  expect(await fcOf(page)).toEqual(before);
+});
+test('8.2.0: What if changes the canvas only — not the config, the forms or Home Assistant',async({page})=>{
+  await page.goto(base+'/');await ready(page);await openFromCard(page);await wiSetup(page);
+  await page.evaluate(C=>{window.calls=0;window.__h.hass.callService=()=>{window.calls++;};},CUR);
+  const work=await page.evaluate(C=>JSON.stringify(eval(C).work),CUR);
+  const see=()=>page.evaluate(C=>{const S=eval(C),h=S._card._hass.states;return{sun:h['sun.sun'].state,wx:h['weather.home'].state,cc:h['weather.home'].attributes.cloud_coverage,pos:h['cover.x'].attributes.current_position,cov:h['cover.x'].state,light:h['light.x'].state,win:S._card._cardEls.win.hass.states['weather.home'].state};},CUR);
+  const real=await see();
+  await page.click('dialog.roc-studio >> [data-act="whatif"]');
+  await page.click('dialog.roc-studio >> [data-wi="sun:night"]');await page.click('dialog.roc-studio >> [data-wi="blind:closed"]');await page.click('dialog.roc-studio >> [data-wi="light:off"]');
+  await page.selectOption('dialog.roc-studio >> select[data-wi="weather"]','sunny');await page.waitForTimeout(150);
+  expect(await see()).toEqual({sun:'below_horizon',wx:'clear-night',cc:undefined,pos:0,cov:'closed',light:'off',win:'clear-night'});
+  expect(await baseF(page)).toBe('brightness(0.6) sepia(0.3)');
+  await expect(page.locator('dialog.roc-studio >> [data-act="whatif"]')).toHaveText(/night.*closed.*off/);
+  // it stays through a config change and a new state from Home Assistant
+  await page.evaluate(C=>{const S=eval(C);S.setHass(Object.assign({},window.__h.hass));},CUR);
+  expect((await see()).sun).toBe('below_horizon');
+  expect(await page.evaluate(C=>[JSON.stringify(eval(C).work),eval(C).hass.states['sun.sun'].state,window.__h.hass.states['cover.x'].attributes.current_position,window.calls],CUR)).toEqual([work,'above_horizon',60,0]);
+  await page.click('dialog.roc-studio >> [data-wi="reset"]');
+  expect(await see()).toEqual(real);
+});
+
 test('snap guides: a dragged icon snaps its centre to another element\'s edge',async({page})=>{
   await page.goto(base+'/');await ready(page);await openFromCard(page);
   const cr=await contentRect(page);

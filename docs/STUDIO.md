@@ -127,6 +127,7 @@ does** — the same colour marks its form in the inspector:
 | | a floor plan page | its settings; rooms, doors and markers are drawn on the canvas ([below](#floor-plan-pages)) |
 | | **+ Room · + Overview page · + Floor plan** | add a page; ↑ ↓, duplicate, copy, delete on the room's row |
 | **‹Room› · on the image** | Weather & filters | the photo by state, the weather on the photo, filters by state and by brightness, a tap on the photo |
+| | ↳ *The photo follows the daylight* | *(8.2.0)* a switch, the weather entity, the blind, and sliders for the night and the day look |
 | | each kind of element | its elements; a long list folds by kind; search by id, entity, icon |
 | **‹Overview› · on the page** | Room tiles · Header · Side cards · Dock and signals · Look | the parts of `overview:` |
 | **Around the image** | Light pills | the lights, their look, colour by the light in the room (`light_controls`) |
@@ -282,6 +283,11 @@ selection, then closes. In a Properties field: **Esc** closes an open list, then
 - **Canvas modes.**
   - *Arrange*: select, drag, resize, add. Taps do nothing.
   - *Live*: the card exactly as on the dashboard, with real actions.
+- **What if** *(8.2.0)*, above the canvas: the card at night, at dusk or by day, in any weather, with
+  the blinds open, half way or closed, with the lights off or on — whatever the time and the weather
+  really are. Only the canvas gets these states. Nothing is switched in the house, nothing is saved, and
+  the button names what is assumed until *Back to reality*. Templates are computed by Home Assistant,
+  so they keep the real values; so do actions you run in *Live*.
 - **Outline.** [Where is what](#where-is-what). Rooms stay in sync everywhere: toolbar, outline,
   inspector and the card's own nav strip.
 - **Undo / redo.** Covers everything done in the studio; a burst of typing in one field is one

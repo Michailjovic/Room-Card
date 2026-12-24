@@ -1,0 +1,84 @@
+// ---- Daylight and the weather window as forms (8.2.0) ------------------------------------------
+// `filter_conditions` stays the one place the photo's filters live. This form edits its `daylight`
+// entry (8.1.0) with sliders and leaves every other entry alone.
+const RS_WX_TYPE='custom:room-weather-window';
+function rsIsWx(it){return!!(it&&it.card&&it.card.type===RS_WX_TYPE);}
+// the sliders: function, range, step, value when the function is not there
+const RS_FILTER_SL=[['brightness',0.1,3,0.05,1],['saturate',0,2,0.05,1],['sepia',0,1,0.05,0]];
+// 'brightness(60%) blur(2px)' → [['brightness','60%'],['blur','2px']], in order
+function rsFilterParse(s){const out=[];String(s==null?'':s).replace(/([a-z-]+)\(([^)]*)\)/gi,function(_,n,v){out.push([n.toLowerCase(),v.trim()]);return'';});return out;}
+function rsFilterGet(s,name,dflt){
+  const f=rsFilterParse(s).find(function(x){return x[0]===name;});if(!f)return dflt;
+  const n=parseFloat(f[1]);return isNaN(n)?dflt:(/%$/.test(f[1])?n/100:n);
+}
+// one function changed; the others (contrast, hue-rotate…) and their order stay
+function rsFilterSet(s,name,val,dflt){
+  const l=rsFilterParse(s),i=l.findIndex(function(x){return x[0]===name;}),v=String(Math.round(val*100)/100);
+  if(i>=0)l[i]=[name,v];else if(val!==dflt)l.push([name,v]);
+  return l.map(function(x){return x[0]+'('+x[1]+')';}).join(' ')||'none';
+}
+// the plain two-step form of the same thing: the sun is up / everything else
+function rsSunEntry(e){const c=e&&e.condition;return!!(c&&c.entity==='sun.sun'&&c.state==='above_horizon'&&c.and===undefined&&c.or===undefined);}
+function rsDayOn(list,o){
+  const l=(Array.isArray(list)?list:[]).filter(Boolean),night=l.find(function(e){return e.condition===undefined&&!e.daylight;}),day=l.find(rsSunEntry);
+  const d={daylight:o.weather||''};if(o.cover)d.cover=o.cover;
+  d.night=(night&&night.filter)||'brightness(0.5)';d.day=(day&&day.filter)||'brightness(1)';
+  return l.filter(function(e){return e!==night&&e!==day;}).concat([d]);
+}
+function rsDayOff(list){
+  const out=[];(Array.isArray(list)?list:[]).forEach(function(e){
+    if(!e||e.daylight===undefined){out.push(e);return;}
+    out.push({condition:{entity:'sun.sun',state:'above_horizon'},filter:e.day||e.filter||'none'},{filter:e.night||'brightness(0.5)'});
+  });return out;
+}
+// where the first weather entity comes from: the room's window, its weather overlay, Home Assistant
+function rsGuessWeather(ctx,item){
+  const w=(item.elements||[]).find(rsIsWx),o=item.weather_overlay;
+  return(w&&w.card.entity)||(typeof o==='string'?o:(o&&o.entity))||Object.keys((ctx.hass&&ctx.hass.states)||{}).filter(function(e){return e.indexOf('weather.')===0;}).sort()[0]||'';
+}
+function rsDaylightForm(ctx,item){
+  const shared=item.filter_conditions===undefined&&ctx.shared?ctx.shared.filter_conditions:undefined;
+  const list=item.filter_conditions!==undefined?item.filter_conditions:shared;
+  const idx=Array.isArray(list)?list.findIndex(function(e){return e&&e.daylight!==undefined;}):-1,cur=idx>=0?list[idx]:null;
+  const box=rsEl('div',{class:'pf-day wide','data-day':cur?'on':'off'});
+  const save=function(l,part){ctx.set('filter_conditions',l&&l.length?l:undefined,part);ctx.rerender();};
+  const change=function(k,v,part){const n=Object.assign({},cur);if(v===undefined||v==='')delete n[k];else n[k]=v;const l=list.slice();l[idx]=n;save(l,part||k);};
+  const cb=rsEl('input',{type:'checkbox',class:'pf-cb','data-act':'daylight'});cb.checked=!!cur;
+  cb.addEventListener('change',function(){
+    if(!cb.checked){save(rsDayOff(list),'off');return;}
+    const bl=(item.blinds||[]).find(function(b){return b&&/^cover\./.test(String(b.entity||''));});
+    save(rsDayOn(list,{weather:rsGuessWeather(ctx,item),cover:bl&&bl.entity}),'on');
+  });
+  box.appendChild(rsEl('label',{class:'pf-day-h'},[cb,rsEl('span',null,[rsEl('b',{text:ctx.t('day_t')}),rsEl('span',{class:'pf-hint',text:ctx.t('day_h')})])]));
+  if(!cur)return box;
+  if(item.brightness_model||(ctx.shared&&ctx.shared.brightness_model&&item.brightness_model===undefined))box.appendChild(rsEl('div',{class:'pf-msg warn',text:ctx.t('day_bm')}));
+  const g=rsEl('div',{class:'pf-day-g'});
+  const f1=rsFieldBox(ctx.t('day_wx'),'_day_wx',true);f1.appendChild(rsEntityInput(ctx,cur.daylight,['weather'],function(v){change('daylight',v||'');}));g.appendChild(f1);
+  const f2=rsFieldBox(ctx.t('day_cover'),'_day_cover',true);f2.appendChild(rsEntityInput(ctx,cur.cover,['cover'],function(v){change('cover',v);}));f2.appendChild(rsEl('div',{class:'pf-hint',text:ctx.t('day_cover_h')}));g.appendChild(f2);
+  ['night','day'].forEach(function(k){
+    let val=cur[k]!==undefined?cur[k]:(k==='day'?(cur.filter||'none'):'brightness(0.5)');
+    const col=rsEl('div',{class:'pf-day-c','data-day-of':k});
+    col.appendChild(rsEl('div',{class:'pf-day-ch'},[rsIcon(k==='night'?'mdi:weather-night':'mdi:weather-sunny'),rsEl('b',{text:ctx.t('day_'+k)}),
+      rsEl('button',{type:'button',class:'pf-link','data-act':'show-'+k,text:ctx.t('day_show'),onclick:function(){ctx.whatIf(k);}})]));
+    RS_FILTER_SL.forEach(function(s){
+      const v0=rsFilterGet(val,s[0],s[4]),f=rsFieldBox(ctx.t('fl_'+s[0]),'_day_'+k+'_'+s[0],true),lb=f.firstChild;
+      const out=rsEl('span',{class:'pf-day-v',text:Math.round(v0*100)+' %'});lb.appendChild(out);
+      const r=rsEl('input',{type:'range',class:'pf-rng',min:String(s[1]),max:String(Math.max(s[2],v0)),step:String(s[3]),'aria-label':ctx.t('day_'+k)+' · '+ctx.t('fl_'+s[0])});r.value=String(v0);
+      // the canvas shows the light being set, and follows the slider while it moves
+      r.addEventListener('input',function(){ctx.whatIf(k);out.textContent=Math.round(+r.value*100)+' %';ctx.tryFilter(rsFilterSet(val,s[0],+r.value,s[4]));});
+      r.addEventListener('change',function(){val=rsFilterSet(val,s[0],+r.value,s[4]);change(k,val,k+s[0]);});
+      f.appendChild(r);col.appendChild(f);
+    });
+    g.appendChild(col);
+  });
+  box.appendChild(g);
+  return box;
+}
+// the weather window's `card` as a field: one weather entity, and the way to the room's light
+function rsWxField(ctx,card,onChange,item){
+  const f=rsFieldBox(ctx.t('day_wx'),'card',true);
+  f.appendChild(rsEntityInput(ctx,card.entity,['weather'],function(v){const n=Object.assign({},card);if(v)n.entity=v;else delete n.entity;onChange(n);},rsGuessWeather(ctx,{})));
+  f.appendChild(rsEl('div',{class:'pf-hint',text:ctx.t('wx_h')}));
+  f.appendChild(rsEl('div',{class:'pf-links'},[rsEl('button',{type:'button',class:'pf-link','data-act':'to-daylight',text:ctx.t('wx_day'),onclick:function(){ctx.openPart('image');}})]));
+  return f;
+}
