@@ -12,6 +12,7 @@
         "core/40-rooms.js",
         "core/50-sections.js",
         "core/60-overview.js",
+        "core/61-ov-here.js",
         "core/62-signals.js",
         "core/63-ov-status.js",
         "core/64-idle-shared.js",

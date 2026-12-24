@@ -271,7 +271,7 @@ card {
   heating: heating @7.2.0;
   room_entity: entity | roomEntity;
   room_state_entity: entity | roomEntity;
-  follow_mode: "always"|"initial"|"manual" = "always";
+  follow_mode: "always"|"overview"|"initial"|"manual" = "always";
   follow_hold: num = 60;
   url_sync: bool | str;
   language: str @8.4.0;
@@ -297,6 +297,7 @@ room {
   chips: navChip[];
   nav_hidden: bool;
   nav_mini: bool;
+  hide: "portrait"|"landscape"|"always" @8.7.0;
   overview: bool | overview @6.30.0;
   overview_tile: overviewTile @6.30.0;
   floorplan: bool | floorplan @6.47.0;
@@ -1028,6 +1029,7 @@ ovRow (or a bare type string) {
   text: tmpl;
   icon: str;
   color: color;
+  picture: str @8.7.0;
   active_state: any;
   show: "always"|"active" = "always";
   visible: cond;

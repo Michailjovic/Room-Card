@@ -1,5 +1,32 @@
 # Changelog
 
+## [8.7.0] - 2026-12-24
+
+Release notes: [`RELEASE_NOTES_v8.7.0.md`](docs/releases/RELEASE_NOTES_v8.7.0.md). Nothing changes without the new keys,
+except the room names' slightly tighter labels on a phone.
+
+### Added
+- **Your room first on a phone:** `follow_mode: overview`. The room you are in is one wide tile above the others on the
+  overview; the card itself never switches rooms. It takes the current room when the page opens or the phone wakes up;
+  after that a new room has to last 30 s, and nothing moves for `follow_hold` seconds after a touch. For devices with
+  a position of their own (the follow button's rule), in portrait.
+- **A picture in a status row:** `overview.status.rows[].picture: <room id>` — that room's photo with its live overlays,
+  e.g. the floor plan with the heated rooms beside the heating. On a phone the row is wide, and one tile beside the
+  weather stands for the other rows, with the number of the rest; a tap opens all of them.
+- **Pages left out of a profile:** `hide: portrait | landscape | always` on a room — not in the strip, on the overview or
+  in the swipe. Actions and links still open it, and its picture and plan are still used.
+- **Studio:** *Leave out* in a room's strip settings and on the floor plan page, *Picture of a room* in a status row,
+  the new *Follow* mode; the settings check names a `picture` that has nothing to show.
+
+### Changed
+- In the phone's strip with two free cells the state-of-the-home tile shows its title too.
+- Names on the overview's phone tiles have a little more room.
+
+### Fixed
+- **Studio:** a floor plan room and a dock panel picked from the suggestions were written as the shown name ("Kitchen
+  (kitchen)", "Heating") instead of the id, so they did nothing.
+- The closed state-of-the-home panel wrote its hidden rows again with every state change.
+
 ## [8.6.1] - 2026-12-24
 
 Release notes: [`RELEASE_NOTES_v8.6.1.md`](docs/releases/RELEASE_NOTES_v8.6.1.md).

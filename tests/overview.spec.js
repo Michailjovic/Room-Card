@@ -98,3 +98,22 @@ test('the state of the home in the strip: more of it where there is room, the fr
   const p=await page.evaluate(async()=>{C.shadowRoot.querySelector('[data-nav-status]').click();await sleep(500);const e=C.shadowRoot.querySelector('[data-section-panel="__status"]'),b=e.getBoundingClientRect();return{open:e.classList.contains('open'),w:b.width,rows:[...e.querySelectorAll('.roc-ovs-r')].filter(x=>!x.hidden).length};});
   expect(p).toEqual({open:true,w:412,rows:5});expect(err).toEqual([]);
 });
+
+test('8.7.0: a phone — your room above the others, the heating with its picture; everything fits and the tiles trade places',async({page})=>{
+  await open(page,412,840);
+  const r=await page.evaluate(async()=>{
+    const c=JSON.parse(JSON.stringify(C._config));c.follow_mode='overview';c.room_entity='sensor.me';c.rooms[6].hide='portrait';
+    c.rooms.slice(1).forEach(x=>{x.area_match=['Area '+x.id];});c.rooms[0].overview.status.rows[0]={type:'heating',picture:'f'};c.rooms[0].overview.grid=Object.assign({},c.rooms[0].overview.grid,{live:'full'});
+    S['sensor.me']={entity_id:'sensor.me',state:'Area b',attributes:{},last_changed:new Date().toISOString()};C.setConfig(c);C.hass=H();await sleep(900);
+    const Q=x=>C.shadowRoot.querySelector(x),box=x=>{const b=Q(x).getBoundingClientRect();return{x:b.left,y:b.top,r:b.right,b:b.bottom,w:b.width,h:b.height};};
+    const look=()=>({me:box('[data-ov-me]'),pair:box('.roc-ovpair'),heat:box('.roc-ovs-r.wp'),grid:box('[data-ov-grid]'),over:Q('[data-ov-grid]').scrollHeight-Q('[data-ov-grid]').clientHeight,who:Q('[data-ov-me] .roc-ovt').getAttribute('aria-label'),
+      order:[...C.shadowRoot.querySelectorAll('[data-ov-grid] .roc-ovt')].map(e=>e.getAttribute('aria-label').slice(-1)).join(''),
+      minis:[...C.shadowRoot.querySelectorAll('.roc-ovt-mini,[data-ovs-pic]')].map(h=>{const m=h.querySelector('room-overlay-card').getBoundingClientRect(),b=h.getBoundingClientRect();return m.width>=b.width-1.5&&m.height>=b.height-1.5&&m.left<=b.left+1.5&&m.top<=b.top+1.5;})});
+    const a=look();S['sensor.me']=Object.assign({},S['sensor.me'],{state:'Area d'});C.hass=H();document.dispatchEvent(new Event('visibilitychange'));await sleep(700);
+    const b=look();S['switch.kotel']=Object.assign({},S['switch.kotel'],{state:'off'});C.hass=H();await sleep(400);
+    return{a,b,al:box('[data-hg-ov]'),p2:box('.roc-ovpair'),wx:box('[data-ov-wx]')};
+  });
+  for(const k of['a','b']){const g=r[k];expect(g.over).toBeLessThanOrEqual(1);expect(g.pair.b).toBeLessThan(g.heat.y);expect(g.heat.b).toBeLessThan(g.me.y);expect(g.me.b).toBeLessThan(g.grid.y);expect(g.heat.w).toBeCloseTo(g.me.w,0);expect(g.me.h).toBeGreaterThanOrEqual(104);expect(g.minis).toEqual([true,true,true,true,true,true]);}
+  expect(r.al.w).toBeCloseTo(r.p2.w,0);expect(r.al.b).toBeLessThan(r.p2.y);expect(r.wx.h).toBeGreaterThan(50); // a heater fault takes the whole width, above the weather
+  expect([r.a.who,r.a.order,r.b.who,r.b.order]).toEqual(['Room b','acde','Room d','abce']);
+});

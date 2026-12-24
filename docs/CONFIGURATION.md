@@ -1501,7 +1501,8 @@ room_entity:                    # string, or per-device mapping:
   by_browser:                   # browser_mod browser ID (wall tablets)
     wall_tablet_living: sensor.phone_alice_area
 follow_hold: 60                 # s — manual navigation outranks presence
-follow_mode: always             # always | initial (only on load) | manual (button only)
+follow_mode: always             # always | initial (only on load) | manual (button only) | overview (8.7.0: your room
+                                # first on a phone's overview, the card never switches by itself)
 room_state_entity: input_text.active_room   # card mirrors the active room here
 url_sync: true                  # opt-in: keep the active room in the URL → #room=<id>
 nav:

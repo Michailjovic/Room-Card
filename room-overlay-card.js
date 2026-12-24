@@ -5,7 +5,7 @@
  * GENERATED FILE — assembled from src/ by `npm run assemble` (tools/assemble.js).
  * Edit the parts under src/ and re-assemble; CI fails when this file is out of date.
  */
-const ROC_VERSION='8.6.1';
+const ROC_VERSION='8.7.0';
 // 8.0.0: the user's time format from Home Assistant's profile (12 / 24 hours, else the language's);
 // set from every card's hass, read by the panels' clock times (rocTO)
 let ROC_TIME_FMT='';
@@ -1252,9 +1252,9 @@ function rocOvPV(v,prof,def){
 // Room indices shown in the grid: `grid.rooms` (ids, in that order) or every
 // room in config order. Overview pages and overview_tile.hidden are never tiles; a floor plan page only when
 // `grid.rooms` names it and it has a picture of its own (`base_image`, 8.6.0).
-function rocOvRooms(cAll,ov){
+function rocOvRooms(cAll,ov,prof){ // prof: without the pages left out of it (`hide`, 8.7.0)
   const rooms=(cAll&&cAll.rooms)||[],named=!!(ov&&ov.grid&&Array.isArray(ov.grid.rooms));
-  const ok=function(i){const r=rooms[i];return!!r&&!r.overview&&(!r.floorplan||(named&&!!r.base_image))&&!(r.overview_tile&&r.overview_tile.hidden===true);};
+  const ok=function(i){const r=rooms[i];return!!r&&!r.overview&&(!r.floorplan||(named&&!!r.base_image))&&!(r.overview_tile&&r.overview_tile.hidden===true)&&!rocHidden(r,prof);};
   const g=(ov&&ov.grid)||{};
   const out=[];
   if(Array.isArray(g.rooms)){
@@ -1427,6 +1427,82 @@ function rocAutoTiles(def,hass,exclude){
   return out;
 }
 
+// ----- Pages left out of a profile, and the room you are in (v8.7.0) -----------------------------
+// hide: portrait | landscape | always on a room or a page — it is not in the strip, not among the overview's tiles
+// and a swipe passes it by. A switch-room action or a link still opens it; its picture can still be used elsewhere
+// (a status row's `picture`), and a floor plan's rooms still tell the heating and the cleaning what is where.
+function rocHidden(r,prof){const h=r&&r.hide;return h==='always'||h===true||(!!h&&h===prof);}
+// the next page in a direction that is not left out; `from` itself when there is no other
+function rocStep(cAll,from,dir,prof){
+  const R=(cAll&&cAll.rooms)||[],n=R.length;
+  for(let k=1;k<n;k++){const i=(((from+dir*k)%n)+n)%n;if(!rocHidden(R[i],prof))return i;}
+  return from;
+}
+// follow_mode: overview — on a phone (portrait) the room you are in is one wide tile above the others. Only for a
+// device with a position of its own, by the follow button's rule; the card itself never switches rooms for it.
+// A Bermuda area jumps between rooms for seconds at a time, so while the page is being looked at the tile changes
+// only for a room that lasted ROC_HERE_MS, and not sooner than follow_hold after a touch. When the page opens — or
+// the phone wakes up — it takes the room that is true at that moment.
+const ROC_HERE_MS=30000,ROC_HERE_OPEN=6000;
+function rocHereOn(card){
+  const c=card._config;
+  return!!c&&c.follow_mode==='overview'&&!c._roc_mini&&!c._roc_ghost&&(!!c._roc_studio||!!card._followBtnEntity());
+}
+// the room of the position now, or -1: not known, or not one of the tiles
+function rocHereRead(card,rooms){
+  const id=card._followBtnEntity(),s=id&&card._hass&&card._hass.states[id],i=s?roomMatch(card._config,s.state):-1;
+  return rooms.indexOf(i)>=0?i:-1;
+}
+// Once a render of the overview: which room is the wide tile. Not known → the first one, so the page keeps its shape.
+function rocHereStart(card,rooms){
+  const again=card._hereRooms&&rooms.indexOf(card._here)>=0,i=again?card._here:rocHereRead(card,rooms);
+  if(!again){rocIdleListen();card._hereT0=Date.now();card._hereC=-1;}
+  card._here=i>=0?i:rooms[0];card._hereRooms=rooms.slice();
+  rocHereWatch(card);
+  return card._here;
+}
+function rocHereWatch(card){
+  if(!card._hereRooms||card._hereVis)return;
+  card._hereVis=function(){if(document.visibilityState==='visible')rocHereOpen(card);};document.addEventListener('visibilitychange',card._hereVis);
+}
+// off: another page is shown; without it the card only left the document and may come back
+function rocHereStop(card,off){
+  clearTimeout(card._hereTm);if(off)card._hereRooms=null;
+  if(card._hereVis){document.removeEventListener('visibilitychange',card._hereVis);card._hereVis=null;}
+}
+// the page is seen again: what is true now, without waiting
+function rocHereOpen(card){
+  if(!card._hereRooms)return;
+  card._hereT0=Date.now();card._hereC=-1;rocHereTick(card);
+}
+// With every state of the overview, and when a wait is over.
+function rocHereTick(card){
+  const L=card._hereRooms;if(!L)return;
+  clearTimeout(card._hereTm);
+  const now=Date.now(),i=rocHereRead(card,L);
+  if(i<0||i===card._here){card._hereC=-1;return;}
+  if(i!==card._hereC){card._hereC=i;card._hereCT=now;}
+  const h=card._config.follow_hold,open=now-card._hereT0<ROC_HERE_OPEN&&ROC_ACTIVE_T<=card._hereT0; // the states come a moment after the phone wakes
+  let due=open?now:Math.max(card._hereCT+ROC_HERE_MS,ROC_ACTIVE_T+(h==null?60:Number(h)||0)*1000);
+  if(card._ovAnim)due=Math.max(due,now+500);
+  if(now>=due)rocHereMove(card,i);
+  else card._hereTm=setTimeout(function(){if(card.isConnected)rocHereTick(card);},due-now+20);
+}
+// Two tiles change places; nothing is rendered again, the live pictures move with them.
+function rocHereMove(card,i){
+  const sr=card.shadowRoot,host=sr&&sr.querySelector('[data-ov-me]'),grid=sr&&sr.querySelector('[data-ov-grid]');
+  const at=function(ri){return grid.querySelector('.roc-ovt[data-ovt="'+ri+'"]');},neu=host&&grid&&at(i);if(!neu)return;
+  const old=host.firstElementChild,L=card._hereRooms;let next=null;
+  for(let k=L.indexOf(card._here)+1;k<L.length&&!next;k++)if(L[k]!==i)next=at(L[k]);
+  host.appendChild(neu);if(old)grid.insertBefore(old,next);
+  card._here=i;card._hereC=-1;
+  rocOvLayout(card);
+  if(!rocReducedMotion())[host,old].forEach(function(e){if(e&&e.animate)e.animate([{opacity:.25},{opacity:1}],{duration:350,easing:'ease'});});
+}
+const ROC_ME_CSS=".roc-ov-me{grid-area:me;position:relative;height:134px;min-width:0;}.roc-ov-me .roc-ovt{width:100%!important;height:100%;aspect-ratio:auto!important;}"
+  +".roc-ov-me .roc-ovt-bar{position:absolute;left:0;right:0;bottom:0;height:auto;padding:34px 10px 9px 13px;align-items:flex-end;gap:8px;background:linear-gradient(transparent,rgba(0,0,0,.72) 62%);container-type:normal;}.roc-ov-me .roc-ovt-bar .roc-ovt-name{flex:0 1 auto;min-width:40px;font-size:17px;line-height:1.5;letter-spacing:-.2px;}"
+  +".roc-ov-me .roc-ovt-bar .roc-ovt-info{flex:1 1 auto;min-width:0;display:grid;grid-template-columns:auto auto;justify-content:start;align-items:center;gap:0 7px;font-size:11px;line-height:1.2;}.roc-ov-me .roc-ovt-bar .roc-ovt-info>*{background:none;padding:0;grid-column:2;white-space:nowrap;}.roc-ov-me .roc-ovt-bar .roc-ovt-info>:first-child{grid-column:1;grid-row:1/span 3;font-size:20px;}"
+  +".roc-ov-me .roc-ovt-bar .roc-ovt-chips{gap:7px;}.roc-ov-me .roc-ovt-bar .roc-ovc{--roc-ovc:42px;background:rgba(40,42,48,.82);}.roc-ov-me .roc-ovt-bar .roc-ovc.on{background:var(--roc-active-c);}";
 // ----- Cross-room signals (v6.48.0, OVERVIEW_PLAN.md §9, V7_PLAN.md §6.4 / Phase 6) -------------
 // The "relationships across rooms" a strip of photos cannot show, computed once for the whole card
 // and drawn by both the overview tiles and the floor plan:
@@ -1546,13 +1622,13 @@ const ROC_OV2_STR={
     wat_h:'Water {t}, heating',wat_t:'To {g}',wat:'Hot water {t}',wat_g:'Target {t}',ready:'ready at {t}',low:'Low tariff',high:'High tariff',until:'Until {t}',
     ap_0:'The appliances rest',ap_1:'{a} is running',ap_n:'{n} appliances are running',left:'{t} left',min:'{m} min',hm:'{h} h {m} min',hh:'{h} h',
     va_0:'The vacuums are docked',va_1:'{v} is cleaning',va_n:'{n} vacuums are cleaning',va_e:'A vacuum needs help',va_tap:'Pick rooms',
-    ba_1:'Low battery {p}',ba_n:'Low batteries: {n}',up_1:'An update is ready',up_n:'Updates ready: {n}',more:'+{n}',ns:'The home now'},
+    ba_1:'Low battery {p}',ba_n:'Low batteries: {n}',up_1:'An update is ready',up_n:'Updates ready: {n}',s_w:'{a} → {b}°',s_wat:'Water {t}',s_at:'at {t}',s_heat:'heating',s_low:'Low',s_high:'High',s_run:'{n} running',s_cl:'Cleaning',s_err:'Needs help',s_bat:'Battery',s_batn:'{n} low',s_up:'Updates',more:'+{n}',ns:'The home now'},
   cs:{feels:'pocitově {t}',wind:'vítr {w}',today:'Dnes',to:'{a} až {b}°',
     target:'cíl {t}',heat_1:'Topí {r}',heat_n:'Topí {n} místnosti',heat_n5:'Topí {n} místností',heat_0:'Topení odpočívá',heat_ok:'Všude je dost teplo',heat_p:'Topení má pauzu',since:'od {t}',
     wat_h:'Voda {t}, ohřívá se',wat_t:'Na {g}',wat:'Teplá voda {t}',wat_g:'Cíl {t}',ready:'hotovo v {t}',low:'Nízký tarif',high:'Vysoký tarif',until:'Do {t}',
     ap_0:'Spotřebiče stojí',ap_1:'{a} běží',ap_n:'Běží {n} spotřebiče',ap_n5:'Běží {n} spotřebičů',left:'Zbývá {t}',min:'{m} min',hm:'{h} h {m} min',hh:'{h} h',
     va_0:'Vysavače v doku',va_1:'{v} uklízí',va_n:'Uklízí {n} vysavače',va_n5:'Uklízí {n} vysavačů',va_e:'Vysavač potřebuje pomoc',va_tap:'Vybrat místnosti',
-    ba_1:'Slabá baterie {p}',ba_n:'Slabé baterie: {n}',up_1:'Je tu aktualizace',up_n:'Aktualizace: {n}',more:'+{n}',ns:'Stav domácnosti'}
+    ba_1:'Slabá baterie {p}',ba_n:'Slabé baterie: {n}',up_1:'Je tu aktualizace',up_n:'Aktualizace: {n}',s_w:'{a} → {b}°',s_wat:'Voda {t}',s_at:'v {t}',s_heat:'ohřívá se',s_low:'NT',s_high:'VT',s_run:'{n} běží',s_cl:'Uklízí',s_err:'Pomoc',s_bat:'Baterie',s_batn:'{n} slabé',s_up:'Aktualizace',more:'+{n}',ns:'Stav domácnosti'}
 };
 const ROC_WX_NAME={
   en:{'clear-night':'Clear',cloudy:'Cloudy',fog:'Fog',hail:'Hail',lightning:'Thunder','lightning-rainy':'Thunderstorm',partlycloudy:'Partly cloudy',pouring:'Pouring',rainy:'Rain',snowy:'Snow','snowy-rainy':'Sleet',sunny:'Sunny',windy:'Windy','windy-variant':'Windy',exceptional:'Exceptional'},
@@ -1662,6 +1738,9 @@ function rocOvLayout(card){
     const less=V.filter(function(v){return!v.active;}).reverse().concat(V.filter(function(v){return v.active;}).reverse());
     H=grid.clientHeight;
     while(J.h+bd>H+1&&less.length>2){less.shift().el.hidden=true;H=grid.clientHeight;}
+    // the room you are in takes what the others leave, within reason (8.7.0)
+    const me=root.querySelector('[data-ov-me]');
+    if(me&&H>0){const all=H+me.offsetHeight,h=Math.round(Math.max(104,Math.min(W/1.8,all-bd-J.h)));if(Math.abs(h-me.offsetHeight)>.5)me.style.height=h+'px';H=all-h;}
     if(under&&H>0)grow=Math.max(0,Math.min(24,(H-bd-J.h)/J.rows.length));
   }
   grid.classList.toggle('roc-ov-two',two);grid.style.setProperty('--roc-ov-bar',(bar+grow).toFixed(1)+'px');
@@ -1693,9 +1772,19 @@ function rocOvRows(ov){
   });
 }
 function rocTmpl(v){return typeof v==='string'&&/\{\{|\{%/.test(v);}
-function rocOvStatusHtml(rows){
+// status.rows[].picture (8.7.0): a room whose picture — the photo with its live overlays — the row shows on a phone
+function rocOvPicRoom(cAll,r){
+  const id=r&&r.picture;if(id==null||id==='')return-1;
+  return((cAll&&cAll.rooms)||[]).findIndex(function(x){return x&&String(x.id)===String(id)&&!!x.base_image&&!x.overview;});
+}
+function rocOvPics(cAll,rows){const o=[];rows.forEach(function(r,i){if(rocOvPicRoom(cAll,r)>=0)o.push(i);});return o;}
+// a phone with such a row: the weather and one tile for the other rows share a line (the tile is nav.status's own)
+function rocOvPairHtml(wx,tile){return wx||tile?'<div class="roc-ovpair'+(wx&&tile?'':' one')+'">'+wx+(tile?rocNsHtml('').replace('class="roc-nst"','class="roc-nst ovp"'):'')+'</div>':'';}
+function rocOvStatusHtml(rows,pics){
+  const only=pics&&pics.length?pics:null;
   return rows.length?'<div class="roc-ovs" data-ov-st>'+rows.map(function(r,i){
-    return'<button type="button" class="roc-ovs-r" data-ovs="'+i+'" hidden>'+rocLensIconHtml('ovs'+i,r.icon||ROC_ST_ICON[r.type],'26px')+'<span class="s"><b></b><span></span></span></button>';
+    if(only&&only.indexOf(i)<0)return'';
+    return'<button type="button" class="roc-ovs-r'+(only?' wp':'')+'" data-ovs="'+i+'" hidden>'+(only?'<span class="pic" data-ovs-pic="'+i+'"></span>':'')+rocLensIconHtml('ovs'+i,r.icon||ROC_ST_ICON[r.type],'26px')+'<span class="s"><b></b><span></span></span></button>';
   }).join('')+'</div>':'';
 }
 function rocOvWxHtml(w){
@@ -1713,7 +1802,7 @@ const ROC_OV2_CSS=".roc-ov-pm.roc-ov-w{--roc-ov-gap:8px;--roc-ov-pad:10px;}.roc-
   +".roc-ovt-bar{position:relative;box-sizing:border-box;height:var(--roc-ov-bar,52px);padding:0 6px 0 12px;display:flex;align-items:center;gap:10px;min-width:0;}.roc-ovt-bar .roc-ovt-name{background:none;padding:0;font-size:16px;}"
   +".roc-ovt-bar .roc-ovt-info{flex:1 1 auto;justify-content:start;}.roc-ovt-bar .roc-ovt-chips{position:static;flex:none;gap:8px;}.roc-ovt-bar .roc-ovc{--roc-ovc:42px;background:rgba(255,255,255,.09);border-color:transparent;backdrop-filter:none;-webkit-backdrop-filter:none;}.roc-ovt-bar .roc-ovc.on{background:var(--roc-active-c);}"
   +".roc-ovt-bar{container-type:inline-size;}@container (max-width:356px){.roc-ov-under:not(.roc-ov-two) .roc-ovt-info{gap:0 6px;font-size:12px;}.roc-ov-under:not(.roc-ov-two) .roc-ovt-info>:first-child{font-size:20px;}.roc-ov-under:not(.roc-ov-two) .roc-ovt-chips{gap:5px;}.roc-ov-under:not(.roc-ov-two) .roc-ovc{--roc-ovc:40px;}}"
-  +".roc-ov-two .roc-ovt-bar{flex-wrap:wrap;align-content:space-between;gap:0 6px;padding:5px 6px 6px 10px;}.roc-ov-two .roc-ovt-bar .roc-ovt-name{flex:1 1 0;font-size:15px;}.roc-ov-two .roc-ovt-bar .roc-ovt-info{flex:0 1 auto;}.roc-ov-two .roc-ovt-bar .roc-ovt-info>:first-child{font-size:20px;}.roc-ov-two .roc-ovt-bar .roc-ovt-info>*{font-size:11px;line-height:1.15;}"
+  +".roc-ov-two .roc-ovt-bar{flex-wrap:wrap;align-content:space-between;gap:0 4px;padding:5px 6px 6px 10px;}.roc-ov-two .roc-ovt-bar .roc-ovt-name{flex:1 1 0;font-size:14.5px;letter-spacing:-.2px;}.roc-ov-two .roc-ovt-info{column-gap:6px;}.roc-ov-two .roc-ovt-bar .roc-ovt-info{flex:0 1 auto;}.roc-ov-two .roc-ovt-bar .roc-ovt-info>:first-child{font-size:20px;}.roc-ov-two .roc-ovt-bar .roc-ovt-info>*{font-size:11px;line-height:1.15;}"
   +".roc-ov-two .roc-ovt-bar .roc-ovt-chips{flex:1 1 100%;margin-left:-4px;}.roc-ov-two .roc-ovt-bar .roc-ovc{flex:1 1 0;width:auto;height:calc(var(--roc-ov-bar) - 36px);max-height:48px;border-radius:24px;}"
   // the column
   +".roc-ov-left.roc-ov2{overflow:hidden;}.roc-ovx{position:relative;flex:1 1 0!important;min-height:64px;border-radius:14px!important;overflow:hidden;background:#2a313c;color:#fff;cursor:pointer;container-type:size;outline:none;-webkit-tap-highlight-color:transparent;}.roc-ovx room-weather-window{position:absolute;inset:0;width:100%;height:100%;aspect-ratio:auto;border-radius:0;}"
@@ -1724,6 +1813,10 @@ const ROC_OV2_CSS=".roc-ov-pm.roc-ov-w{--roc-ov-gap:8px;--roc-ov-pad:10px;}.roc-
   +".roc-ovs{flex:0 1 auto!important;min-height:0;overflow-y:auto!important;scrollbar-width:none;background:var(--roc-surface-c);border-radius:14px!important;}.roc-ovs::-webkit-scrollbar{display:none;}.roc-ovs-r{width:100%;min-height:58px;border:0;border-top:1px solid rgba(255,255,255,.07);background:none;color:var(--roc-text-c);font:inherit;padding:6px 16px;box-sizing:border-box;display:flex;align-items:center;gap:14px;text-align:left;cursor:pointer;outline:none;-webkit-tap-highlight-color:transparent;position:relative;}.roc-ovs-r[hidden]{display:none;}.roc-ovs-r.first{border-top-color:transparent;}"
   +".roc-ovs-r>*{flex:none;}.roc-ovs-r .s{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:1px;pointer-events:none;}.roc-ovs-r b{font-size:16px;line-height:1.3;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}.roc-ovs-r .s span{font-size:14px;line-height:1.35;color:var(--roc-text-2-c);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}.roc-ovs-r .s span:empty{display:none;}"
   +".roc-ov-pm .roc-ovs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;background:none;border-radius:0!important;overflow:visible!important;}.roc-ov-pm .roc-ovs-r{border:0;border-radius:14px;background:var(--roc-surface-c);padding:6px 12px;gap:10px;}.roc-ov-pm .roc-ovs-r b{font-size:15px;}.roc-ov-pm .roc-ovs-r .s span{font-size:13px;}"
+  // 8.7.0: a phone's row with a picture, and the line above it
+  +".roc-ov-pm .roc-ovs-r.wp{grid-column:1/-1;overflow:hidden;}.roc-ovs-r.wp .pic{position:absolute;top:0;right:0;bottom:0;width:54%;overflow:hidden;pointer-events:none;-webkit-mask-image:linear-gradient(90deg,transparent,#000 26%);mask-image:linear-gradient(90deg,transparent,#000 26%);}.roc-ovs-r.wp .s{margin-right:44%;text-shadow:0 1px 3px rgba(0,0,0,.8);}.roc-ovs-r.wp>:not(.pic){position:relative;}"
+  +".roc-ovpair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,38%);gap:8px;border-radius:0!important;overflow:visible!important;}.roc-ovpair.one{grid-template-columns:minmax(0,1fr);}.roc-ov-pm .roc-ovpair .roc-ovx{height:58px;min-height:58px;display:block;}.roc-ovpair:not(.one) .roc-ovx .x-in{padding:6px 12px!important;}.roc-ovpair:not(.one) .roc-ovx .x-hd b{font-size:28px!important;}.roc-ovpair:not(.one) .roc-ovx .x-hd span{font-size:13px!important;}"
+  +".roc-nst.ovp{height:58px;border-radius:14px;padding:6px 8px 6px 10px;container-type:normal;}.roc-nst.ovp .it{gap:7px;}.roc-nst.ovp .s{min-width:0;}.roc-nst.ovp b{font-size:15px;letter-spacing:-.2px;}.roc-nst.ovp .s span{font-size:13px;}.roc-nst.ovp .n{position:absolute;right:7px;bottom:7px;font-size:12px;line-height:20px;min-width:20px;padding:0 5px;border-radius:10px;}.roc-nst.ovp.more .s span{padding-right:26px;}.roc-nst.ovp.more .s.solo b{padding-right:26px;}"
   // launchers with their names
   +".roc-ov-dock.lab{display:grid;grid-template-columns:repeat(var(--roc-dk,5),minmax(max-content,1fr));gap:4px 2px;padding:0 4px;background:var(--roc-surface-c);border-radius:14px!important;}.roc-ov-dock.lab .roc-ov-sep,.roc-ov-dock.lab .ico-ring{display:none!important;}.roc-ov-dock.lab .ico{border-radius:14px!important;padding:0 2px!important;height:64px;flex-direction:column;gap:5px;box-shadow:none;min-width:44px;}.roc-ov-dock.lab .ico::before,.roc-ov-dock.lab .ico::after{display:none;}.roc-ov-dock.lab .ico-badge{top:5px;right:calc(50% - 26px);}.roc-ov-dock.lab .lb{font-size:13px;line-height:1.2;color:var(--roc-text-c);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;pointer-events:none;}.roc-ov-side>.roc-ov-dock{overflow:visible!important;}";
 
@@ -1743,22 +1836,24 @@ function rocOvRow(r,X){
     const low=M.filter(function(q){return q.m.on&&isFinite(q.m.target-q.m.cur);}).sort(function(a,b){return(b.m.target-b.m.cur)-(a.m.target-a.m.cur);})[0];
     const say=function(q,nm){return(nm?q.n+' ':'')+rocO2Deg(L,q.m.cur)+', '+T('target',{t:rocO2Deg(L,q.m.target)});};
     if(M.some(function(q){return q.m.pause&&/central/.test(q.m.reason);}))return{title:T('heat_p'),text:low?say(low,true):'',color:'',active:false,tap:tap};
-    if(!hot.length)return{title:T('heat_0'),text:low&&low.m.target-low.m.cur>0.3?say(low,true):T('heat_ok'),color:'',active:false,tap:tap};
+    if(!hot.length){const c0=low&&low.m.target-low.m.cur>0.3;return{title:T('heat_0'),text:c0?say(low,true):T('heat_ok'),color:'',active:false,tap:tap,short:c0?{title:T('heat_0'),text:low.n+' '+rocO2Deg(L,low.m.cur)}:null};}
     const c=low&&hot.indexOf(low)>=0?low:hot[0];
-    return{title:hot.length===1?T('heat_1',{r:hot[0].n}):T('heat_n',{n:hot.length}),text:say(c,hot.length>1),color:WARM,active:true,tap:tap};
+    const ti=hot.length===1?T('heat_1',{r:hot[0].n}):T('heat_n',{n:hot.length});
+    return{title:ti,text:say(c,hot.length>1),color:WARM,active:true,tap:tap,short:hot.length>1?{title:ti,text:hot.map(function(q){return q.n;}).join(', ')}:null};
   }
   if(r.type==='hot_water'){
     const id=r.entity||X.house.water,s=st(id);if(!ok(s))return null;
     const a=s.attributes||{},c=rocHcNum(a.current_temperature!=null?a.current_temperature:s.state),g=rocHcNum(a.temperature),h=st(r.active_entity);
     const on=h?h.state==='on'||h.state==='heating':(a.hvac_action==='heating'||s.state==='heating');
     const rd=st(r.ready),t=ok(rd)?rocO2Time(L,rd.state):'';
-    return{title:T(on?'wat_h':'wat',{t:rocO2Deg(L,c,0)}),text:[isFinite(g)?T(on?'wat_t':'wat_g',{t:rocO2Deg(L,g,0),g:rocO2Deg(L,g,0)}):'',on&&t?T('ready',{t:t}):''].filter(Boolean).join(', '),color:on?WARM:'',active:on,tap:{action:'more-info',entity:id}};
+    return{title:T(on?'wat_h':'wat',{t:rocO2Deg(L,c,0)}),text:[isFinite(g)?T(on?'wat_t':'wat_g',{t:rocO2Deg(L,g,0),g:rocO2Deg(L,g,0)}):'',on&&t?T('ready',{t:t}):''].filter(Boolean).join(', '),color:on?WARM:'',active:on,tap:{action:'more-info',entity:id},
+      short:{title:on&&isFinite(g)&&isFinite(c)?T('s_w',{a:rocHcFmt(L,c,0),b:rocHcFmt(L,g,0)}):T('s_wat',{t:rocO2Deg(L,c,0)}),text:on?(t?T('s_at',{t:t}):T('s_heat')):''}};
   }
   if(r.type==='tariff'){
     const id=r.entity||(X.house.tariff&&X.house.tariff.entity),s=st(id);if(!ok(s))return null;
     const hi=String(s.state)===String(r.high_state!=null?r.high_state:(X.house.tariff?X.house.tariff.high:'on'));
     const n=st(hi?r.high_ends:r.low_ends),t=ok(n)?rocO2Time(L,n.state):'';
-    return{title:T(hi?'high':'low'),text:t?T('until',{t:t}):'',color:hi?BAD:GOOD,active:hi,tap:{action:'more-info',entity:id}};
+    return{title:T(hi?'high':'low'),text:t?T('until',{t:t}):'',color:hi?BAD:GOOD,active:hi,tap:{action:'more-info',entity:id},short:{title:T(hi?'s_high':'s_low'),text:t?T('until',{t:t}):''}};
   }
   if(r.type==='appliances'){
     const l=(Array.isArray(r.entities)?r.entities:[]).map(function(e){return typeof e==='string'?{entity:e}:e;}).filter(function(e){return e&&e.entity;});if(!l.length)return null;
@@ -1768,7 +1863,7 @@ function rocOvRow(r,X){
     const left=function(e){const m=rocO2Left(S[e.remaining],X.now);return isFinite(m)?rocO2Dur(L,m):'';};
     return{title:run.length===1?T('ap_1',{a:nm(run[0])}):T('ap_n',{n:run.length}),
       text:run.length===1?(left(run[0])?T('left',{t:left(run[0])}):''):run.map(function(e){return nm(e)+(left(e)?' '+left(e):'');}).join(' · '),
-      color:WARM,active:true,tap:run[0].tap_action||{action:'more-info',entity:run[0].entity}};
+      color:WARM,active:true,tap:run[0].tap_action||{action:'more-info',entity:run[0].entity},short:run.length===1?{title:nm(run[0]),text:left(run[0])}:{title:T('s_run',{n:run.length}),text:run.map(nm).join(', ')}};
   }
   if(r.type==='vacuums'){
     const av=Array.isArray(r.entities)&&r.entities.length?[]:X.avs,pl=(Array.isArray(r.entities)&&r.entities.length?r.entities.map(function(e){return typeof e==='string'?e:e.entity;}):(av.length?[]:rocOvVacs(S,X.def))).filter(function(id){return S[id];});
@@ -1777,8 +1872,8 @@ function rocOvRow(r,X){
     let err='';const run=[];
     av.forEach(function(id){const a=S[id]&&S[id].attributes;if(!a)return;const e=a.vacuum_error||(a.dock_status&&a.dock_status.dock_error);if(e&&!err)err=rocAvName(S[id],id)+(typeof e==='string'?': '+e:'');if(a.in_cleaning)run.push({n:rocAvName(S[id],id),r:a.vacuum_room_name||''});});
     pl.forEach(function(id){const s=S[id].state;if(s==='error'&&!err)err=nameOf(id);if(s==='cleaning'||s==='returning')run.push({n:nameOf(id),r:''});});
-    if(err)return{title:T('va_e'),text:err,color:BAD,active:true,tap:tap};
-    if(run.length)return{title:run.length===1?T('va_1',{v:run[0].n}):T('va_n',{n:run.length}),text:run.map(function(q){return q.r;}).filter(Boolean).join(', '),color:WARM,active:true,tap:tap};
+    if(err)return{title:T('va_e'),text:err,color:BAD,active:true,tap:tap,short:{title:T('s_err'),text:err}};
+    if(run.length)return{title:run.length===1?T('va_1',{v:run[0].n}):T('va_n',{n:run.length}),text:run.map(function(q){return q.r;}).filter(Boolean).join(', '),color:WARM,active:true,tap:tap,short:{title:T('s_cl'),text:run.map(function(q){return q.r||q.n;}).join(', ')}};
     return{title:T('va_0'),text:X.def?T('va_tap'):'',color:'',active:false,tap:tap};
   }
   if(r.type==='battery'){
@@ -1787,12 +1882,12 @@ function rocOvRow(r,X){
       .map(function(id){return{id:id,v:id.indexOf('binary_sensor.')===0?(S[id].state==='on'?0:NaN):rocHcNum(S[id].state)};}).filter(function(q){return isFinite(q.v)&&q.v<=mx;}).sort(function(a,b){return a.v-b.v;});
     if(!l.length)return null;
     const short=function(id){return nameOf(id).replace(/\s*[-–]?\s*(battery( level)?|baterie|stav baterie)$/i,'')||nameOf(id);};
-    return{title:l.length===1&&l[0].id.indexOf('binary')!==0?T('ba_1',{p:Math.round(l[0].v)+' %'}):T('ba_n',{n:l.length}),text:names(l.map(function(q){return short(q.id);})),color:BAD,active:true,tap:{action:'more-info',entity:l[0].id}};
+    return{title:l.length===1&&l[0].id.indexOf('binary')!==0?T('ba_1',{p:Math.round(l[0].v)+' %'}):T('ba_n',{n:l.length}),text:names(l.map(function(q){return short(q.id);})),color:BAD,active:true,tap:{action:'more-info',entity:l[0].id},short:{title:T('s_bat'),text:l.length===1&&l[0].id.indexOf('binary')!==0?Math.round(l[0].v)+' %':T('s_batn',{n:l.length})}};
   }
   if(r.type==='updates'){
     const ex=(Array.isArray(r.exclude)?r.exclude:[]).map(String),l=Object.keys(S).filter(function(id){return id.indexOf('update.')===0&&S[id].state==='on'&&ex.indexOf(id)<0;});
     if(!l.length)return null;
-    return{title:l.length===1?T('up_1'):T('up_n',{n:l.length}),text:names(l.map(function(id){return String((S[id].attributes&&(S[id].attributes.title||S[id].attributes.friendly_name))||id);})),color:'',active:true,tap:l.length===1?{action:'more-info',entity:l[0]}:{action:'navigate',navigation_path:'/config/updates'}};
+    return{title:l.length===1?T('up_1'):T('up_n',{n:l.length}),text:names(l.map(function(id){return String((S[id].attributes&&(S[id].attributes.title||S[id].attributes.friendly_name))||id);})),color:'',active:true,tap:l.length===1?{action:'more-info',entity:l[0]}:{action:'navigate',navigation_path:'/config/updates'},short:{title:T('s_up'),text:String(l.length)}};
   }
   const s=st(r.entity);
   if(r.entity&&!s)return null;
@@ -1830,6 +1925,7 @@ function rocOvStX(card){
 function rocOvStModel(card,v,X,alert){
   let m=null;try{m=rocOvRow(v.r,X);}catch(e){console.warn('[room-overlay-card] status row:',e);}
   if(!m)return null;
+  if(v.r.name||v.r.text!=null)m.short=null; // his own words are not shortened
   if(v.r.name&&!rocTmpl(v.r.name))m.title=v.r.name;
   if(v.r.text!=null&&!rocTmpl(v.r.text))m.text=String(v.r.text);
   if(v.tn!=null)m.title=v.tn;if(v.tt!=null)m.text=v.tt;
@@ -1845,7 +1941,7 @@ function rocOvStatusPaint(card){
   const V=card._ovSt;if(!V||!card._hass)return;
   const X=rocOvStX(card);let first=true,moved=false;
   V.forEach(function(v){
-    const m=rocOvStModel(card,v,X,!!card._ovWx),vis=!!m;
+    let m=rocOvStModel(card,v,X,!!card._ovWx);const vis=!!m;if(m&&m.short&&v.r.picture!=null&&card._ovPics&&card._ovPics.length)m=Object.assign({},m,m.short); // beside its picture
     if(v.want!==vis||(vis&&v.active!==m.active)){v.want=vis;v.active=vis&&m.active;v.el.hidden=!vis;moved=true;}
     if(!vis){if(v.key!==null){v.key=null;v.el.classList.remove('first');v.b.textContent='';v.s.textContent='';if(v.ic)v.ic.style.color='var(--roc-text-2-c)';}return;}
     v.el.classList.toggle('first',first);first=false;
@@ -1867,7 +1963,8 @@ function rocOvWxPaint(card){
   if(a.wind_speed!=null)L.push(T('wind',{w:rocHcFmt(lang,rocHcNum(a.wind_speed),0)+' '+(a.wind_speed_unit||'')}));
   const land=card._profile!=='portrait',fc=w.fc||[];
   // a phone has no row for the days: tomorrow goes into the second line
-  if(!land&&fc.length)L[1]=(L[1]?L[1]+', ':'')+T('today').toLowerCase()+' '+T('to',{a:rocHcFmt(lang,fc[0].lo,0),b:rocHcFmt(lang,fc[0].hi,0)});
+  if(w.pair)L.splice(0,9,L.length&&s?((ROC_WX_NAME[lang]||ROC_WX_NAME.en)[s.state]||s.state):'',fc.length?T('today').toLowerCase()+' '+T('to',{a:rocHcFmt(lang,fc[0].lo,0),b:rocHcFmt(lang,fc[0].hi,0)}):(L[1]||'')); // 8.7.0: half a line
+  else if(!land&&fc.length)L[1]=(L[1]?L[1]+', ':'')+T('today').toLowerCase()+' '+T('to',{a:rocHcFmt(lang,fc[0].lo,0),b:rocHcFmt(lang,fc[0].hi,0)});
   rocHtml(w.t,rocHcEsc(deg(a.temperature)));rocHtml(w.s,L.map(rocHcEsc).join('<br>'));
   if(w.f)rocHtml(w.f,fc.slice(0,w.cfg.days).map(function(d,i){return'<span>'+rocHcEsc(i===0&&new Date(d.t).toDateString()===new Date().toDateString()?T('today'):rocCap(new Date(d.t).toLocaleDateString(lang,{weekday:'short'})))+'<br><b>'+rocHcEsc(deg(d.hi,0))+'</b> <i>'+rocHcEsc(deg(d.lo,0))+'</i></span>';}).join(''));
 }
@@ -1878,7 +1975,7 @@ function rocOvWire2(card,meta){
   if(meta.wx){
     const el=sr.querySelector('[data-ov-wx]');
     if(el){
-      const w=card._ovWx={cfg:meta.wx,el:el,t:el.querySelector('[data-wx-t]'),s:el.querySelector('[data-wx-s]'),f:el.querySelector('[data-wx-f]'),sky:el.querySelector('[data-ov-sky]'),fc:card._ovFc&&card._ovFc.id===meta.wx.entity?card._ovFc.l:[]};
+      const w=card._ovWx={cfg:meta.wx,el:el,t:el.querySelector('[data-wx-t]'),s:el.querySelector('[data-wx-s]'),f:el.querySelector('[data-wx-f]'),sky:el.querySelector('[data-ov-sky]'),pair:!!el.closest('.roc-ovpair:not(.one)'),fc:card._ovFc&&card._ovFc.id===meta.wx.entity?card._ovFc.l:[]};
       if(w.sky)try{w.sky.setConfig({entity:meta.wx.entity});}catch(_){}
       if(meta.wx.tap||meta.wx.hold)card._addZoneListeners(el,meta.wx.tap,meta.wx.hold||null,null,null,meta.wx.entity);
     }
@@ -2061,9 +2158,10 @@ const ROC_FP_CSS='.roc-fp{position:absolute;inset:0;overflow:hidden;z-index:1;}.
 // The overview's thumbnail shows its weather (overview.weather) instead of an icon.
 const ROC_NS='__status',ROC_NS_MORE=3,ROC_NS_W=190; // a wide strip shows up to three rows more, 190 px each
 // → {rows, main} or null: off, no overview with rows, or a mini / a ghost (pure)
-function rocNsCfg(cAll){
+// `any`: without nav.status too — the tile on a phone's overview (rocOvPairHtml)
+function rocNsCfg(cAll,any){
   const n=cAll&&cAll.nav&&cAll.nav.status;
-  if(!n||cAll._roc_mini||cAll._roc_ghost||!Array.isArray(cAll.rooms))return null;
+  if(!(n||any)||!cAll||cAll._roc_mini||cAll._roc_ghost||!Array.isArray(cAll.rooms))return null;
   const i=cAll.rooms.findIndex(function(r,k){return rocOvRows(rocOvCfg(cAll,k)).length>0;});
   if(i<0)return null;
   const rows=rocOvRows(rocOvCfg(cAll,i)),want=typeof n==='object'&&n.main?String(n.main):'tariff';
@@ -2080,27 +2178,28 @@ function rocNsSkyHtml(r){
   return'<room-weather-window data-nav-sky style="position:absolute;inset:0;width:100%;height:100%;aspect-ratio:auto;border-radius:0;pointer-events:none;"></room-weather-window>'
     +'<div class="roc-nsky"><span class="roc-navchip" data-nav-skyt></span><span class="roc-navchip"><ha-icon icon="'+escA(r.icon||'mdi:view-dashboard')+'"></ha-icon></span></div>';
 }
-function rocNsHtml(size){
+function rocNsHtml(size,wide){ // wide: two cells of a phone's grid — both lines fit
   const it='<span class="it"><span class="ic"></span><span class="s"><b></b><span></span></span></span>';
-  return'<div class="roc-nst" data-nav-status role="button" tabindex="0" style="'+escA(size)+'">'+it.repeat(1+ROC_NS_MORE)+'<i class="n"></i></div>';
+  return'<div class="roc-nst'+(wide?' w2':'')+'" data-nav-status role="button" tabindex="0" style="'+escA(size)+'">'+it.repeat(1+ROC_NS_MORE)+'<i class="n"></i></div>';
 }
 // the panel among the card's sections: same frame, same way to close, full screen on a phone
 function rocNsSection(cAll,hass){
   const lang=rocHcLang(hass);
   return{def:{id:ROC_NS,title:rocO2T(lang,'ns'),icon:'mdi:home-heart',columns:1,_status:true},tiles:[]};
 }
-function rocNsPanelHtml(cAll){return rocOvStatusHtml(rocNsCfg(cAll).rows).replace('data-ov-st','data-nv-st').replace(/data-ovs=/g,'data-nvs=');}
+function rocNsPanelHtml(cAll){return rocOvStatusHtml(rocNsCfg(cAll,true).rows).replace('data-ov-st','data-nv-st').replace(/data-ovs=/g,'data-nvs=');}
 const ROC_NS_CSS=".roc-nst{position:relative;display:flex;align-items:center;gap:12px;box-sizing:border-box;padding:0 14px;min-width:0;border-radius:6px;background:var(--roc-surface-c);color:var(--roc-text-c);cursor:pointer;outline:none;overflow:hidden;container-type:inline-size;-webkit-tap-highlight-color:transparent;}.roc-nst[hidden]{display:none;}.roc-nst:focus-visible{box-shadow:inset 0 0 0 2px var(--primary-color,#03a9f4);}"
   +".roc-nst .it{flex:1 1 0;min-width:0;display:flex;align-items:center;gap:12px;}.roc-nst .it[hidden]{display:none;}.roc-nst .it+.it{border-left:1px solid var(--roc-border-c);padding-left:14px;}.roc-nst .ic{flex:none;display:flex;--mdc-icon-size:26px;}.roc-nst .s{flex:1 1 0;min-width:0;display:flex;flex-direction:column;}.roc-nst b{font-size:16px;line-height:1.3;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}.roc-nst .s span{font-size:14px;line-height:1.35;color:var(--roc-text-2-c);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}.roc-nst .s span:empty{display:none;}"
   +".roc-nst .n{flex:none;font-style:normal;font-size:15px;font-weight:600;line-height:28px;min-width:28px;padding:0 9px;box-sizing:border-box;text-align:center;border-radius:14px;background:rgba(255,255,255,.12);font-variant-numeric:tabular-nums;}.roc-nst .n:empty{display:none;}.roc-nst .n.bad{background:var(--roc-alert-c);color:#1c0503;}"
   // a cell of the phone's grid: the icon says which tariff, the second line until when
-  +"@container (max-width:150px){.roc-nst .ic{position:absolute;left:8px;top:6px;--mdc-icon-size:20px;}.roc-nst .n{position:absolute;right:6px;top:5px;font-size:12px;line-height:20px;min-width:20px;padding:0 6px;border-radius:10px;}.roc-nst .s{position:absolute;left:8px;right:6px;bottom:4px;}.roc-nst b{display:none;}.roc-nst .s.solo b{display:block;font-size:12px;}.roc-nst .s span{font-size:12px;color:var(--roc-text-c);}}"
+  +"@container (max-width:230px){.roc-nst.w2 .it{gap:7px;}.roc-nst.w2 .ic{--mdc-icon-size:22px;}.roc-nst.w2 b{font-size:13.5px;letter-spacing:-.2px;}.roc-nst.w2 .s span{font-size:12.5px;}.roc-nst.w2 .n{font-size:12px;line-height:20px;min-width:20px;padding:0 5px;border-radius:10px;margin-right:-6px;}}"
+  +"@container (max-width:150px){.roc-nst:not(.w2) .ic{position:absolute;left:8px;top:6px;--mdc-icon-size:20px;}.roc-nst:not(.w2) .n{position:absolute;right:6px;top:5px;font-size:12px;line-height:20px;min-width:20px;padding:0 6px;border-radius:10px;}.roc-nst:not(.w2) .s{position:absolute;left:8px;right:6px;bottom:4px;}.roc-nst:not(.w2) b{display:none;}.roc-nst:not(.w2) .s.solo b{display:block;font-size:12px;}.roc-nst:not(.w2) .s span{font-size:12px;color:var(--roc-text-c);}}"
   +".roc-nsky{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;padding:3px 5px;pointer-events:none;font-weight:600;font-size:11px;line-height:1.35;font-variant-numeric:tabular-nums;color:var(--roc-text-c);}.roc-nsky .roc-navchip:last-child{display:flex;padding:2px 4px;--mdc-icon-size:14px;}.roc-nsky ha-icon{color:inherit;}.roc-thumb-ov .roc-nsky ha-icon{--mdc-icon-size:14px;}"
   +"[data-section-panel='"+ROC_NS+"'] .roc-ovs{flex:none!important;overflow:visible!important;}";
 
 // Once a render: the strip may be the one kept from the last room, the panel is always new.
 function rocNsWire(card){
-  const sr=card.shadowRoot,cAll=card._config,c=rocNsCfg(cAll),old=card._navStV;card._navStV=null;card._navStEl=null;
+  const sr=card.shadowRoot,cAll=card._config,c=rocNsCfg(cAll,card._ovPair),old=card._navStV;card._navStV=null;card._navStEl=null;
   const sky=sr.querySelector('[data-nav-sky]');card._navSky=null;
   if(sky){
     const r=cAll.rooms.find(function(x){return rocNsSky(x,card._hass);}),w=r&&rocNsSky(r,card._hass);
@@ -2127,7 +2226,7 @@ function rocNsWire(card){
   });
 }
 function rocNsIds(card){
-  const c=card._navStEl&&rocNsCfg(card._config),out=c?rocOvStatusIds(card,{status:{rows:c.rows}}):[];
+  const c=card._navStEl&&rocNsCfg(card._config,card._ovPair),out=c?rocOvStatusIds(card,{status:{rows:c.rows}}):[];
   if(c){const h=rocHpHouse(card._hass,card._config);[h.boiler,h.relay].forEach(function(x){if(x&&out.indexOf(x)<0)out.push(x);});}
   if(card._navSky&&out.indexOf(card._navSky.id)<0)out.push(card._navSky.id);
   return out;
@@ -2140,27 +2239,30 @@ function rocNsPaint(card){
   const X=rocOvStX(card);let first=true;
   V.forEach(function(v){
     const m=v.m=rocOvStModel(card,v,X,false);
-    if(v.el){v.el.hidden=!m;if(m){v.el.classList.toggle('first',first);first=false;rocOvStFill(v,m);}}
+    if(v.el){if(v.el.hidden!==!m)v.el.hidden=!m;if(m){v.el.classList.toggle('first',first);first=false;rocOvStFill(v,m);}}
   });
   // the main row; a heater that is called and does not heat goes before it
-  let i=X.fault?V.findIndex(function(v){return v.m&&v.r.type==='heating';}):-1;
-  if(i<0)i=card._navStMain;
-  if(!V[i]||!V[i].m)i=V.findIndex(function(v){return v.m&&v.m.active;});
-  if(i<0)i=V.findIndex(function(v){return!!v.m;});
+  const BAD='var(--roc-alert-c)',pair=el.classList.contains('ovp'),off=function(j){return pair&&(card._ovPics||[]).indexOf(j)>=0;}; // 8.7.0: a row with a picture has its own tile
+  let i=X.fault&&!pair?V.findIndex(function(v){return v.m&&v.r.type==='heating';}):-1;
+  // beside the weather: what needs somebody, else what is going on, in the order of the rows
+  if(pair){i=V.findIndex(function(v,j){return v.m&&v.m.active&&v.m.color===BAD&&!off(j);});if(i<0)i=V.findIndex(function(v,j){return v.m&&v.m.active&&!off(j);});}
+  if(i<0&&!off(card._navStMain))i=card._navStMain;
+  if(!V[i]||!V[i].m)i=V.findIndex(function(v,j){return v.m&&v.m.active&&!off(j);});
+  if(i<0)i=V.findIndex(function(v,j){return!!v.m&&!off(j);});
   el.hidden=i<0;if(i<0)return;
-  const BAD='var(--roc-alert-c)',rest=V.filter(function(v,j){return j!==i&&v.m&&v.m.active;});
+  const rest=V.filter(function(v,j){return j!==i&&!off(j)&&v.m&&v.m.active;}),say=function(v){return pair&&v.m.short||v.m;};
   rest.sort(function(a,b){return(b.m.color===BAD)-(a.m.color===BAD)||V.indexOf(a)-V.indexOf(b);}); // what needs somebody first
   // a wide strip has room for more than the number: as many rows as fit, the number for the others
   const fit=Math.max(0,Math.min(ROC_NS_MORE,Math.floor(((el._rocWd||0)-ROC_NS_W-50)/ROC_NS_W))),L=[V[i]].concat(rest.slice(0,fit)),left=rest.slice(fit),bad=left.some(function(v){return v.m.color===BAD;});
   const ic=function(v){return v.r.icon||ROC_ST_ICON[v.r.type];};
-  const key=L.map(function(v){return[v.m.title,v.m.text,v.r.color||v.m.color,ic(v)].join('\u0001');}).join('\u0002')+'\u0002'+left.length+bad;
+  const key=L.map(function(v){return[say(v).title,say(v).text,v.r.color||v.m.color,ic(v)].join('\u0001');}).join('\u0002')+'\u0002'+left.length+bad;
   if(el._rocK===key)return;el._rocK=key;
   el.querySelectorAll('.it').forEach(function(e,j){
     const v=L[j];e.hidden=!v;if(!v)return;
     const h=e.querySelector('.ic');rocHtml(h,rocLensIconHtml('nst'+j,ic(v),'26px'));if(h.firstElementChild)h.firstElementChild.style.color=v.r.color||v.m.color||'var(--roc-text-2-c)';
-    e.querySelector('b').textContent=v.m.title||'';e.querySelector('.s span').textContent=v.m.text||'';e.querySelector('.s').classList.toggle('solo',!v.m.text);
+    e.querySelector('b').textContent=say(v).title||'';e.querySelector('.s span').textContent=say(v).text||'';e.querySelector('.s').classList.toggle('solo',!say(v).text);
   });
-  const n=el.querySelector('.n');n.textContent=left.length?'+'+left.length:'';n.classList.toggle('bad',bad);
+  const n=el.querySelector('.n');n.textContent=left.length?'+'+left.length:'';n.classList.toggle('bad',bad);el.classList.toggle('more',left.length>0);
   el.setAttribute('aria-label',L.map(function(v){return[v.m.title,v.m.text].filter(Boolean).join(', ');}).concat(left.length?['+'+left.length]:[]).join('; '));
 }
 // ---- Heating controller (7.2.0, HEATING_PLAN.md) -----------------------------------------------
@@ -5473,7 +5575,7 @@ function rocHgPaint(card){
   if(wx){
     wx.classList.toggle('min',!!f);
     if(!f){if(el)el.remove();return;}
-    if(!el){el=document.createElement('div');el.setAttribute('data-hg-ov','');el.setAttribute('role','alert');el.addEventListener('click',function(e){rocHgClick(card,e);});wx.parentNode.insertBefore(el,wx);}
+    if(!el){el=document.createElement('div');el.setAttribute('data-hg-ov','');el.setAttribute('role','alert');el.addEventListener('click',function(e){rocHgClick(card,e);});const at=wx.closest('.roc-ovpair')||wx;at.parentNode.insertBefore(el,at);} // 8.7.0: over the whole line the weather shares
     const lg=rocHcLang(card._hass);el.className='roc-hg in '+f.kind;
     rocHtml(el,rocHgHtml(lg,f,rocHgText(card._hass,lg,f,rocHpRooms(card._config,rocFpCfgAny(card._config,-1))),true,rocHgBusy(card)));
     return;
@@ -6646,8 +6748,8 @@ class RoomOverlayCard extends HTMLElement{
     const now=new Set(),later=new Set();
     if(Array.isArray(c.rooms)&&c.rooms.length){
       const n=c.rooms.length,cur=this._roomIdx;
-      c.rooms.forEach(function(r,ri){
-        const near=n<=3||ri===cur||ri===(cur+1)%n||ri===(cur-1+n)%n;
+      c.rooms.forEach((r,ri)=>{
+        const near=n<=3||ri===cur||ri===rocStep(c,cur,1,this._profile)||ri===rocStep(c,cur,-1,this._profile);
         addImgs(r,near?now:later);
       });
     }else addImgs(c,now);
@@ -7543,11 +7645,12 @@ class RoomOverlayCard extends HTMLElement{
     };
     let L=side('left','lt');const R=side('right','rt');
     // --- room grid ---
-    const rooms=rocOvRooms(cAll,ov);
+    const rooms=rocOvRooms(cAll,ov,prof);
+    const here=prof==='portrait'&&style==='card'&&rooms.length>1&&rocHereOn(this)?rocHereStart(this,rooms):-1;if(here<0)rocHereStop(this,true); // 8.7.0
     const real=live==='full'||live==='custom';
     const sig=rocSigCfg(ov.signals); // v6.48.0 cross-room signals (opt-in)
     meta.sig=sig;
-    let tilesHtml='';
+    let tilesHtml='',meHtml='';
     rooms.forEach(function(ri){
       const r=cAll.rooms[ri];
       const t=r.overview_tile||{};
@@ -7560,12 +7663,13 @@ class RoomOverlayCard extends HTMLElement{
         const ic=rocOvChipIcon(ch,hass);
         return'<button type="button" class="roc-ovc" data-ovchip="'+ri+':'+k+'" aria-pressed="false" aria-label="'+escA(ch.name||ch.entities[0]||ic)+'"><ha-icon icon="'+escA(ic)+'"></ha-icon></button>';
       }).join('');
-      tilesHtml+='<div class="roc-ovt roc-ovt-'+style+'" data-ovt="'+ri+'" tabindex="0" role="button" aria-label="'+escA(name)+'">'
+      const tile='<div class="roc-ovt roc-ovt-'+style+'" data-ovt="'+ri+'" tabindex="0" role="button" aria-label="'+escA(name)+'">'
         +'<div class="roc-ovt-ph" data-ovt-ph="'+ri+'" style="'+escA(''+phStyle+'')+'">'+(real?'<div class="roc-ovt-mini" data-ovt-mini="'+ri+'"></div>':'')+'</div>'
         +(under?'<div class="roc-ovt-bar">':'<div class="roc-ovt-top">')+((t.show_name!==undefined?t.show_name!==false:namesOn)?'<div class="roc-ovt-name">'+escA(name)+'</div>':'<span></span>')+(showInfo?'<div class="roc-ovt-info" data-ovt-info="'+ri+'"></div>':'')+(under?'':'</div>')
         +(chipsHtml?'<div class="roc-ovt-chips">'+chipsHtml+'</div>':'')+(under?'</div>':'')
         +(sig?'<div class="roc-ovt-sig" data-ovt-sig="'+ri+'"></div>':'')
         +'</div>';
+      if(ri===here)meHtml='<div class="roc-ov-me" data-ov-me>'+tile+'</div>';else tilesHtml+=tile;
       meta.tiles.push({ri:ri,chips:chips,focus:f,real:real,climate:climates&&climates[String(r.id)]||''});
     });
     if(!rooms.length)tilesHtml='<div class="roc-ov-empty">Rooms appear here — add a room in Rooms &amp; menu.</div>';
@@ -7600,10 +7704,12 @@ class RoomOverlayCard extends HTMLElement{
     }
     // --- 8.4.0: the weather, the status rows and (landscape) the dock in the left column ---
     meta.whole=whole;meta.wx=rocOvWxCfg(ov,hass);meta.rows=rocOvRows(ov);
+    // 8.7.0: on a phone a row with a picture is wide, and one tile beside the weather stands for the other rows
+    meta.pics=prof==='portrait'?rocOvPics(cAll,meta.rows):[];this._ovPics=meta.pics;this._ovPair=meta.pics.length>0&&meta.rows.length>meta.pics.length;
     const sideDock=prof==='landscape'&&dk&&dk.place==='side'&&dockHtml;
     let autoW=false;
     if(meta.wx||meta.rows.length||sideDock){
-      const inner=rocOvWxHtml(meta.wx)+rocOvStatusHtml(meta.rows)+(L?L.inner:'')+(sideDock?dockHtml:'');
+      const inner=(meta.pics.length?rocOvPairHtml(rocOvWxHtml(meta.wx),this._ovPair):rocOvWxHtml(meta.wx))+rocOvStatusHtml(meta.rows,meta.pics)+(L?L.inner:'')+(sideDock?dockHtml:'');
       if(sideDock)dockHtml='';
       const wd=ov.left&&typeof ov.left==='object'&&ov.left.width;
       autoW=prof==='landscape'&&whole&&(!wd||wd==='auto');
@@ -7625,13 +7731,14 @@ class RoomOverlayCard extends HTMLElement{
       if(hdHtml){areas.push('hd');rows.push('auto');}
       if(L&&L.pp==='top'){areas.push('lt');rows.push('auto');}
       if(R&&R.pp==='top'){areas.push('rt');rows.push('auto');}
+      if(meHtml){areas.push('me');rows.push('auto');}
       areas.push('gr');rows.push('minmax(0,1fr)');
       if(L&&L.pp==='bottom'){areas.push('lt');rows.push('auto');}
       if(R&&R.pp==='bottom'){areas.push('rt');rows.push('auto');}
       if(dockHtml){areas.push('dk');rows.push('auto');}
     }
     const html='<div class="roc-ov roc-ov-'+style+(prof==='portrait'?' roc-ov-pm':'')+(whole?' roc-ov-w':'')+'" data-ov-root'+(autoW?' data-ov-auto':'')+' style="'+escA('grid-template-areas:'+areas.map(function(a){return'\''+a+'\'';}).join(' ')+';grid-template-columns:'+cols2.join(' ')+';grid-template-rows:'+rows.join(' ')+';'+(ov.gap?'--roc-ov-gap:'+(ov.gap)+';':'')+(ov.padding!==undefined?'--roc-ov-pad:'+(ov.padding)+';':'')+'')+'">'
-      +hdHtml+(L?L.html:'')+gridHtml+(R?R.html:'')+dockHtml+'</div>';
+      +hdHtml+(L?L.html:'')+meHtml+gridHtml+(R?R.html:'')+dockHtml+'</div>';
     return{html:html,meta:meta};
   }
 
@@ -7688,6 +7795,11 @@ class RoomOverlayCard extends HTMLElement{
       }else if(ph)self._ovThumbs.push({el:ph,ri:t.ri,mode:meta.live});
       self._ovTiles.push(rec);
     });
+    (meta.pics||[]).forEach(function(i){ // 8.7.0: the picture of a status row: the room it names, live, like a thumbnail
+      const host=sr.querySelector('[data-ovs-pic="'+i+'"]'),ri=rocOvPicRoom(cAll,meta.rows[i]);if(!host||ri<0)return;
+      const tc=cAll.rooms[ri].overview_tile,m=self._mountMini(host,ri,Math.max(160,Math.ceil((host.clientWidth||0)/40)*40));
+      if(m){m.thumb=host;m.focus=rocOvFocus(tc&&tc.focus);m.auto=true;self._ovMiniEls['p'+i]=m;}
+    });
     if(window.ResizeObserver&&Object.keys(this._ovMiniEls).length){
       const map=this._ovMiniEls;
       this._ovMiniRo=new ResizeObserver(function(entries){
@@ -7726,6 +7838,7 @@ class RoomOverlayCard extends HTMLElement{
 
   _updateOverview(s){
     rocOvStatusPaint(this);rocOvWxPaint(this); // 8.4.0
+    rocHereTick(this); // 8.7.0
     for(const t of(this._ovTiles||[])){
       let any=false;
       for(const ch of t.chips){
@@ -7907,7 +8020,7 @@ class RoomOverlayCard extends HTMLElement{
     if(toOv&&!fromOv){
       const grid=sr.querySelector('.roc-grid');
       if(!grid)return null;
-      if(mode==='zoom'&&manual&&rocOvRooms(cAll,toOv).indexOf(from)>=0){
+      if(mode==='zoom'&&manual&&rocOvRooms(cAll,toOv,this._profile).indexOf(from)>=0){
         return{kind:'close',grid:grid,idx:from,focus:rocOvTileFocus(cAll,from,toOv,this._profile),dur:dur};
       }
       return{kind:'fade-out',layerEl:grid,dur:dur};
@@ -8059,7 +8172,7 @@ class RoomOverlayCard extends HTMLElement{
         if(done)return;
         // Bring the tile into view inside the scrolling grid first.
         const gEl=plan.fp?null:root.querySelector('[data-ov-grid]');
-        if(gEl){
+        if(gEl&&gEl.contains(tile)){
           const gr=gEl.getBoundingClientRect(),tr=tile.getBoundingClientRect();
           if(tr.top<gr.top)gEl.scrollTop-=gr.top-tr.top+8;
           else if(tr.bottom>gr.bottom)gEl.scrollTop+=tr.bottom-gr.bottom+8;
@@ -8122,7 +8235,11 @@ class RoomOverlayCard extends HTMLElement{
       this._hashInit=true;
       const _hi=this._roomIdxFromHash();
       if(_hi>=0){this._roomIdx=_hi;this._manualHoldUntil=Date.now()+((cAll.follow_hold??60)*1000);}
-      else this._writeRoomHash(this._roomIdx);
+      else{
+        // 8.7.0: the page a card opens on is never one that is left out of this profile
+        if(Array.isArray(cAll.rooms)&&!cAll._roc_mini&&!cAll._roc_ghost&&!cAll._roc_preview&&!cAll._roc_studio){const _p0=rocProfile(cAll,this._vpW(),this._vpH());if(rocHidden(cAll.rooms[this._roomIdx],_p0))this._roomIdx=rocStep(cAll,this._roomIdx,1,_p0);}
+        this._writeRoomHash(this._roomIdx);
+      }
     }
     const c=roomMerge(cAll,this._roomIdx); // active room view (or plain config)
     this._roomCfg=c;
@@ -8252,7 +8369,9 @@ class RoomOverlayCard extends HTMLElement{
       const _rowH=_navMob?(navCfg.mobile_height||'48px'):nh;     // height of ONE thumbnail row
       const _gridStretch=_navMob||nwRaw==='auto';                // columns share the width vs fixed item width
       const _gridH=_nRows>1?'calc('+_nRows+' * '+_rowH+' + '+((_nRows-1)*6)+'px)':_rowH;
-      const _gridCols=Math.max(1,Math.ceil((cAll.rooms||[]).length/_nRows));
+      const _nvOff=function(r){return!!r&&(((r.overview||r.floorplan)&&r.nav_hidden===true)||rocHidden(r,_rt));}; // kept out of the strip (O12), left out of this profile (8.7.0)
+      const _nsOn=!!rocNsCfg(cAll),_nvN=cAll.rooms.filter(function(r){return!_nvOff(r);}).length;
+      const _gridCols=Math.max(1,Math.ceil((cAll.rooms.some(function(r){return rocHidden(r,_rt);})?_nvN+(_nsOn?1:0):(cAll.rooms||[]).length)/_nRows));
       const _gridOpen=_navGrid?'<div class="roc-thumbgrid" style="'+escA('display:grid;grid-template-columns:repeat('+_gridCols+','+(_gridStretch?'minmax(0,1fr)':((nwRaw&&nwRaw!=='auto')?nwRaw:_thDerived))+');grid-auto-rows:'+_rowH+';gap:6px;min-width:0;'+(_gridStretch?(_cardsBelow?'flex:1 1 100%;':'flex:1 1 0;'):'flex:none;')+'')+'">':'';
       const _gridClose=_navGrid?'</div>'+(_cardsBelow?'<div style="flex-basis:100%;height:0;"></div>':''):'';
       // nav.cards: arbitrary HA cards inside the strip ({width, card, placement} or plain card config)
@@ -8269,8 +8388,8 @@ class RoomOverlayCard extends HTMLElement{
       };
       const _navCardsStart=(navCfg.cards||[]).map(function(cc,ci){return cc&&cc.placement==='start'?_navCardOne(cc,ci):'';}).join('');
       // 8.6.0: the state of the home — in the grid's free cells when it has some, else like a strip card
-      const _nsOn=!!rocNsCfg(cAll),_nsFree=_navGrid&&_nsOn?_gridCols*_nRows-cAll.rooms.filter(function(r){return!(r&&(r.overview||r.floorplan)&&r.nav_hidden===true);}).length:0;
-      const _nsCell=_nsFree>0?rocNsHtml('height:'+_rowH+';grid-column:span '+Math.min(_nsFree,_gridCols)+';'):'';
+      const _nsFree=_navGrid&&_nsOn?_gridCols*_nRows-_nvN:0;
+      const _nsSpan=Math.min(_nsFree,_gridCols),_nsCell=_nsFree>0?rocNsHtml('height:'+_rowH+';grid-column:span '+_nsSpan+';',_nsSpan>1):'';
       const _nsEnd=!_nsOn||_nsCell?'':rocNsHtml(_navGrid?(_cardsBelow?'height:44px;flex:1 1 100%;':'height:'+_gridH+';flex:1 1 180px;min-width:160px;')
         :(_navSide?'width:100%;min-height:'+nh+';':(navStyle==='thumbnails'?(_navMob?'height:44px;':'height:'+nh+';'):'height:36px;')+(_navMob?'flex:1 1 100%;':'flex:1 1 180px;min-width:160px;')));
       const _navCardsEnd=(navCfg.cards||[]).map(function(cc,ci){return cc&&cc.placement==='start'?'':_navCardOne(cc,ci);}).join('');
@@ -8288,7 +8407,7 @@ class RoomOverlayCard extends HTMLElement{
         +_navCardsStart
         +_gridOpen+cAll.rooms.map((r,ri)=>{
           const act=ri===navSelfIdx;
-          if(r&&(r.overview||r.floorplan)&&r.nav_hidden===true)return''; // overview / floor plan page kept out of the strip (O12)
+          if(_nvOff(r))return'';
           if(navStyle==='dots')
             return'<button data-nav-room="'+ri+'" aria-label="'+escA(r.name||r.id)+'" style="'+escA('width:10px;height:10px;border-radius:50%;border:none;cursor:pointer;background:'+(act?'var(--primary-color,#03a9f4)':'var(--divider-color,#666)')+';padding:0;flex:none;')+'"></button>';
           if(navStyle==='tabs')
@@ -8520,7 +8639,7 @@ class RoomOverlayCard extends HTMLElement{
     // file, so it stays consistent with the rest of the renderer instead of
     // introducing a second DOM-reuse mechanism). Suppressed for swipe ghosts
     // and nav.live minis, same as vacuum_widgets above.
-    const _secList=(_isGhost||_isMini)?[]:this._getSections(cAll).concat(navHtml&&_lp.place&&_lp.place.nav&&rocNsCfg(cAll)?[rocNsSection(cAll,this._hass)]:[]);
+    const _secList=(_isGhost||_isMini)?[]:this._getSections(cAll).concat(navHtml&&_lp.place&&_lp.place.nav&&rocNsCfg(cAll)||_ovOn&&this._ovPair?[rocNsSection(cAll,this._hass)]:[]);
     const _secOpenId=this._sectionOpen;
     // Auto tiles (v6.10.0): merge `source: auto`+`domain:` entities (from
     // hass.states, deduped against this section's own collected tiles) onto
@@ -8624,7 +8743,7 @@ class RoomOverlayCard extends HTMLElement{
       _navOld=this._navStash.el;_navScroll=this._navStash.scroll||[0,0];this._navRestore=this._navStash;this._navStash=null;
     }
     this._navKey=_navKey;
-    this.shadowRoot.innerHTML='<style>:host{display:block;--roc-active-c:var(--roc-active,#ffb35c);--roc-cold-c:var(--roc-cold,#6cb8ff);--roc-alert-c:var(--roc-alert,#ff7a6e);--roc-surface-c:var(--roc-surface,rgba(20,22,26,.85));--roc-border-c:var(--roc-border,rgba(255,255,255,.08));--roc-text-c:var(--roc-text,#f2f3f5);--roc-text-2-c:var(--roc-text-2,#9aa3ad);--roc-chip-bg-c:var(--roc-chip-bg,rgba(10,12,15,.55));}@keyframes roc-pulse{0%,100%{opacity:1}50%{opacity:.25}}@keyframes roc-glow{0%,100%{opacity:1;filter:drop-shadow(0 0 0px var(--roc-ac,transparent))}50%{opacity:.7;filter:drop-shadow(0 0 8px var(--roc-ac,rgba(255,0,0,.6)))}}@keyframes roc-blink{0%,49.9%{opacity:1}50%,100%{opacity:0}}@keyframes roc-gw-flicker{0%,100%{opacity:1}8%{opacity:.72}14%{opacity:.96}22%{opacity:.62}30%{opacity:1}44%{opacity:.8}52%{opacity:.98}66%{opacity:.7}78%{opacity:.93}90%{opacity:.78}}@keyframes roc-gw-pulse{0%,100%{opacity:1}50%{opacity:.62}}@keyframes roc-tf-spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}@keyframes roc-tf-spin-x{from{transform:rotateX(0deg)}to{transform:rotateX(360deg)}}@keyframes roc-tf-spin-y{from{transform:rotateY(0deg)}to{transform:rotateY(360deg)}}.glow{pointer-events:none;will-change:opacity;}.glow-fx{pointer-events:none;}.glow-edit{pointer-events:auto;box-sizing:border-box;overflow:visible;-webkit-tap-highlight-color:transparent;}.glow-tag{position:absolute;top:-10px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,0.75);color:#ffd67a;font:600 10px/1.5 monospace;padding:1px 6px;border-radius:6px;white-space:nowrap;pointer-events:none;}@keyframes roc-vac-drive{0%,100%{transform:translateX(0) rotate(0deg)}25%{transform:translateX(-9%) rotate(-7deg)}75%{transform:translateX(9%) rotate(7deg)}}@keyframes roc-vac-ripple{0%{transform:scale(.55);opacity:.9}100%{transform:scale(1.5);opacity:0}}@keyframes roc-vac-duo{0%,40%{background:#f5a623;box-shadow:0 3px 8px rgba(0,0,0,.4),0 0 10px rgba(245,166,35,.6)}50%,90%{background:#03a9f4;box-shadow:0 3px 8px rgba(0,0,0,.4),0 0 10px rgba(3,169,244,.6)}100%{background:#f5a623;box-shadow:0 3px 8px rgba(0,0,0,.4),0 0 10px rgba(245,166,35,.6)}}@keyframes roc-vac-mop{0%,100%{transform:translateX(0)}30%{transform:translateX(-11%)}70%{transform:translateX(11%)}}@keyframes roc-vac-duo-icon{0%,100%{transform:translateX(0) rotate(0deg)}10%{transform:translateX(-9%) rotate(-7deg)}30%{transform:translateX(9%) rotate(7deg)}40%,50%{transform:translateX(0) rotate(0deg)}65%{transform:translateX(-11%) rotate(0deg)}85%{transform:translateX(11%) rotate(0deg)}}@keyframes roc-border-pulse{0%,100%{box-shadow:inset 0 0 0 2px var(--roc-ac,rgba(255,0,0,.8)),inset 0 0 8px var(--roc-ac,rgba(255,0,0,.3))}50%{box-shadow:inset 0 0 0 2px transparent,inset 0 0 0 transparent}}@keyframes roc-border-blink{0%,49.9%{box-shadow:inset 0 0 0 2px var(--roc-ac,rgba(255,0,0,.8))}50%,100%{box-shadow:none}}@keyframes roc-rain{from{background-position:0 0,0 0}to{background-position:-60px 240px,-30px 120px}}@keyframes roc-snow{0%{background-position:0 0,40px 60px,20px 30px}100%{background-position:90px 280px,-50px 340px,110px 240px}}@keyframes roc-snow-heavy{0%{background-position:0 0,30px 40px,15px 20px}100%{background-position:70px 220px,-40px 250px,70px 160px}}@keyframes roc-fog{0%{background-position:0 0,0 0}100%{background-position:340px 0,-260px 0}}@keyframes roc-flash{0%,91.5%,94.2%,100%{opacity:0}92%,92.6%{opacity:.85}93.4%{opacity:.35}}.wx{transition:opacity 1.5s ease;}.wx-rain{background-image:repeating-linear-gradient(var(--roc-rain-angle,105deg),rgba(255,255,255,0.16) 0px,rgba(255,255,255,0.16) 1px,transparent 1px,transparent 26px),repeating-linear-gradient(calc(var(--roc-rain-angle,105deg) - 5deg),rgba(255,255,255,0.10) 0px,rgba(255,255,255,0.10) 1px,transparent 1px,transparent 17px);background-size:60px 240px,30px 120px;animation:roc-rain 0.55s linear infinite;}.wx-rain.wx-heavy{background-size:42px 200px,22px 100px;animation-duration:0.32s;}.wx-snow{background-image:radial-gradient(circle at 50% 50%,rgba(255,255,255,0.95) 0 2.2px,rgba(255,255,255,0.35) 3px,transparent 4.2px),radial-gradient(circle at 50% 50%,rgba(255,255,255,0.85) 0 1.7px,rgba(255,255,255,0.3) 2.4px,transparent 3.4px),radial-gradient(circle at 50% 50%,rgba(255,255,255,0.65) 0 1.2px,transparent 2.4px);background-size:90px 140px,90px 140px,90px 105px;animation:roc-snow 9s linear infinite;}.wx-snow.wx-heavy{background-image:radial-gradient(circle at 50% 50%,rgba(255,255,255,0.95) 0 2.6px,rgba(255,255,255,0.4) 3.6px,transparent 5px),radial-gradient(circle at 50% 50%,rgba(255,255,255,0.85) 0 2px,rgba(255,255,255,0.32) 2.8px,transparent 4px),radial-gradient(circle at 50% 50%,rgba(255,255,255,0.65) 0 1.4px,transparent 2.8px);background-size:70px 110px,70px 105px,55px 70px;animation:roc-snow-heavy 5.5s linear infinite;}.wx-fog{background-image:radial-gradient(ellipse 60% 40% at 30% 55%,rgba(255,255,255,0.22) 0%,transparent 70%),radial-gradient(ellipse 70% 45% at 75% 40%,rgba(255,255,255,0.16) 0%,transparent 70%);background-size:340px 100%,420px 100%;background-repeat:repeat-x;animation:roc-fog 60s linear infinite;}.wx-lightning::after{content:"";position:absolute;inset:0;background:rgba(255,255,255,0.95);opacity:0;animation:roc-flash 7s linear infinite;pointer-events:none;}@keyframes roc-holdfill{to{stroke-dashoffset:0;}}@keyframes roc-holdpop{0%{transform:rotate(-90deg) scale(1);}45%{transform:rotate(-90deg) scale(1.18);}100%{transform:rotate(-90deg) scale(1);}}[data-roc-na="1"]{filter:grayscale(1) brightness(.55);}.roc-hold{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px 0 0 -23px;z-index:300;pointer-events:none;filter:drop-shadow(0 1px 3px rgba(0,0,0,0.55));}.roc-hold svg{width:100%;height:100%;transform:rotate(-90deg);}.roc-hold circle{fill:none;stroke-width:3;}.roc-hold-trk{stroke:rgba(255,255,255,0.22);}.roc-hold-bar{stroke:var(--roc-hold-color,var(--primary-color,#03a9f4));stroke-linecap:round;stroke-dasharray:100.53;stroke-dashoffset:100.53;animation:roc-holdfill var(--roc-hold-dur,500ms) linear forwards;}.roc-hold.done svg{animation:roc-holdpop 0.3s ease;}.roc-hold.done .roc-hold-bar{stroke-dashoffset:0;stroke:var(--roc-hold-done-color,#37d67a);}.roc-gd{position:absolute;background:var(--primary-color,#03a9f4);z-index:998;display:none;pointer-events:none;}.roc-gd-h{left:0;right:0;height:1px;}.roc-gd-v{top:0;bottom:0;width:1px;}.zone,.badge,.ico,.lbl,.gauge,.elcont{transition:opacity .25s ease,visibility .25s ease,transform .25s ease;}ha-card{overflow:hidden;padding:0!important;background:transparent;border-radius:'+br+';display:block;transition:none;}.roc-reg{box-sizing:border-box;}.roc-regtag{position:absolute;top:2px;left:2px;z-index:400;background:rgba(190,45,45,0.85);color:#fff;font:bold 10px monospace;padding:1px 5px;border-radius:4px;pointer-events:none;}.roc-ccdock{display:flex;gap:8px;width:100%;height:100%;padding:6px;box-sizing:border-box;}.roc-ccdock.ccd-h{flex-direction:column;}.wrap{position:relative;width:100%;height:100%;overflow:hidden;}.content{position:absolute;inset:0;overflow:hidden;}.layer{position:absolute;inset:0;background-size:cover;background-position:center;pointer-events:none;}.roc-settle .layer,.roc-settle .glow{transition:none!important;}.zone{position:absolute;outline:none;}.zone:focus-visible,.ico:focus-visible,.lbl:focus-visible,.gauge:focus-visible{outline:2px solid var(--primary-color,#03a9f4);outline-offset:2px;}.zlabel{position:absolute;top:2px;left:4px;font-size:10px;color:red;font-weight:bold;pointer-events:none;text-shadow:0 0 3px white;white-space:nowrap;}.badge{position:absolute;z-index:100;display:flex;align-items:center;gap:8px;background:rgba(0,0,0,0.6);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);border:1px solid rgba(255,255,255,0.2);border-radius:12px;padding:4px 10px;white-space:nowrap;user-select:none;}.blabel{font-size:12px;color:white;font-weight:500;}.elcont{position:absolute;pointer-events:auto;}.elcont>*:not(.roc-rh){width:100%!important;height:100%!important;display:block;}.vw{display:flex;align-items:center;justify-content:center;border-radius:50%;user-select:none;transition:transform .15s ease;transform:translateZ(0);}.vw:active{transform:scale(.92) translateZ(0);}.vw-bg{position:absolute;inset:0;border-radius:50%;background:rgba(255,255,255,.16);box-shadow:0 3px 8px rgba(0,0,0,.4);transition:background .6s ease,box-shadow .6s ease;}.vw-bg::before{content:"";position:absolute;inset:3px;border-radius:50%;background:rgba(25,25,28,.62);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);border:1px solid rgba(255,255,255,.16);box-shadow:inset 0 1px 1px rgba(255,255,255,.14),inset 0 -2px 4px rgba(0,0,0,.25);transform:translateZ(0);}.vw-rest .vw-bg{background:rgba(255,255,255,.16);}.vw-rest .vw-icon{opacity:.7;}.vw-dry .vw-bg{background:#f5a623;box-shadow:0 3px 8px rgba(0,0,0,.4),0 0 10px rgba(245,166,35,.55);}.vw-dry .vw-icon{animation:roc-vac-drive 1.1s ease-in-out infinite;}.vw-wet .vw-bg{background:#03a9f4;box-shadow:0 3px 8px rgba(0,0,0,.4),0 0 10px rgba(3,169,244,.55);}.vw-wet .vw-bg::after{content:"";position:absolute;inset:0;border-radius:50%;border:2px solid rgba(3,169,244,.65);animation:roc-vac-ripple 1.6s ease-out infinite;}.vw-wet .vw-icon{animation:roc-vac-mop 1.8s ease-in-out infinite;}.vw-both .vw-bg{animation:roc-vac-duo 2.4s ease-in-out infinite;}.vw-both .vw-icon{animation:roc-vac-duo-icon 2.4s ease-in-out infinite;}.vw-active .vw-bg{background:rgba(3,169,244,.55);--roc-ac:rgba(3,169,244,.55);animation:roc-glow 2.2s ease-in-out infinite;box-shadow:0 3px 8px rgba(0,0,0,.4),0 0 10px rgba(3,169,244,.4);}.vw-error .vw-bg{background:#e74c3c;box-shadow:0 3px 8px rgba(0,0,0,.4),0 0 12px rgba(231,76,60,.65);}.vw-error .vw-icon{animation:roc-blink 1s step-end infinite;}.vw-count{position:absolute;top:-4px;right:-4px;min-width:16px;height:16px;padding:0 3px;border-radius:8px;background:#e74c3c;color:#fff;font:bold 10px/16px sans-serif;text-align:center;z-index:3;pointer-events:none;box-shadow:0 0 0 2px rgba(0,0,0,.6);}.ico.ico-ring{display:none;position:absolute;inset:-3px;border-radius:50%;z-index:3;pointer-events:none;background:conic-gradient(var(--roc-active-c) 0 var(--p,0%),rgba(255,255,255,.14) var(--p,0%) 100%);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 3px));mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 3px));}.ico-badge{position:absolute;top:-4px;right:-4px;z-index:4;min-width:18px;height:18px;padding:0 5px;box-sizing:border-box;border-radius:9px;background:var(--roc-active-c);color:#1a1206;font-size:11px;font-weight:700;line-height:18px;text-align:center;pointer-events:none;}.ico-badge:empty{display:none;}.roc-lcp-cell{min-width:0;container-type:inline-size;}.roc-lcp{position:relative;box-sizing:border-box;width:100%;border-radius:999px;border:2px solid var(--roc-border-c);background:var(--lcp-bg,#16191d);overflow:hidden;display:flex;align-items:center;gap:8px;padding:0 12px 0 3px;color:var(--roc-text-c);font-size:13px;line-height:1;cursor:pointer;touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;transition:border-color .6s ease-in-out;}.roc-lcp.unavailable{opacity:.5;}.roc-lcp-fill{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--lcp-col,rgba(255,179,92,.55));transition:width .3s ease,background-color .4s ease;pointer-events:none;}.roc-lcp.dragging .roc-lcp-fill{transition:none;}.roc-lcp-ic{position:relative;flex:none;width:calc(min(var(--lcp-h,30px) - 8px,34px));height:calc(min(var(--lcp-h,30px) - 8px,34px));border-radius:50%;display:flex;align-items:center;justify-content:center;border:1px solid rgba(255,255,255,.18);color:var(--roc-text-2-c);box-sizing:border-box;--mdc-icon-size:calc(min(var(--lcp-h,30px) - 8px,34px) * .6);}.roc-lcp.on .roc-lcp-ic{background:var(--lcp-solid,#ffb35c);border-color:transparent;color:#1a1206;}.roc-lcp-nm{position:relative;flex:1;min-width:0;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}.roc-lcp-val{position:relative;flex:none;font-variant-numeric:tabular-nums;color:var(--roc-text-2-c);}.roc-lcp.on .roc-lcp-val{color:var(--roc-text-c);font-weight:500;}.roc-lcp:focus-visible{outline:2px solid var(--roc-text-c);outline-offset:2px;}@container (max-width:120px){.roc-lcp-nm{display:none;}.roc-lcp{justify-content:space-between;}}.roc-navchip{background:var(--roc-chip-bg-c);border-radius:4px;padding:1px 5px;}.roc-nav.roc-dim .roc-thumb:not([data-act]){opacity:.8;}.roc-nav.roc-dim .roc-thumb:hover{opacity:1;}.ico-chip{box-shadow:0 3px 8px rgba(0,0,0,.4);}.ico.ico-chip::before{content:"";position:absolute;inset:0;border-radius:50%;background:rgba(255,255,255,.16);}.ico.ico-chip::after{content:"";position:absolute;inset:3px;border-radius:50%;background:rgba(25,25,28,.62);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);border:1px solid rgba(255,255,255,.16);box-shadow:inset 0 1px 1px rgba(255,255,255,.14),inset 0 -2px 4px rgba(0,0,0,.25);}'+CC_CSS+'.roc-panel-backdrop{position:absolute;inset:0;z-index:400;background:rgba(0,0,0,0.45);opacity:0;visibility:hidden;transition:opacity .25s ease,visibility .25s ease;}@media (prefers-reduced-motion:reduce){*:not(.roc-hold):not(.roc-hold *){animation:none!important;}.roc-panel,.roc-panel-backdrop,.content{transition:none!important;}.roc-panel.pl-sheet-right,.roc-panel.pl-sheet-bottom{transform:none!important;}}.roc-panel-backdrop.open{opacity:1;visibility:visible;}.roc-panel{position:absolute;z-index:401;background:var(--card-background-color,#1c1c1c);color:var(--primary-text-color,#fff);box-shadow:0 8px 30px rgba(0,0,0,0.5);display:flex;flex-direction:column;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .25s ease,visibility .25s ease,transform .25s ease;}.roc-panel.open{opacity:1;visibility:visible;pointer-events:auto;}.roc-panel.roc-pm[data-section-panel]{position:fixed;inset:0;width:auto;height:auto;max-height:none;border-radius:0;transform:translateY(14px);padding-bottom:env(safe-area-inset-bottom,0px);}.roc-panel.roc-pm.open[data-section-panel]{transform:none;}.roc-panel-backdrop.roc-pm{position:fixed;}.roc-panel.pl-sheet-right{top:0;right:0;bottom:0;width:min(var(--roc-panel-size,420px),92%);border-radius:12px 0 0 12px;transform:translateX(14px);}.roc-panel.pl-sheet-right.open{transform:translateX(0);}.roc-panel.pl-sheet-bottom{left:0;right:0;bottom:0;max-height:min(var(--roc-panel-size,80%),86%);border-radius:12px 12px 0 0;transform:translateY(14px);}.roc-panel.pl-sheet-bottom.open{transform:translateY(0);}.roc-panel.pl-full{inset:0;border-radius:0;}.roc-panel.pl-dialog{top:50%;left:50%;width:min(var(--roc-panel-size,620px),92%);max-height:80%;border-radius:12px;transform:translate(-50%,-46%);}.roc-panel.pl-dialog.open{transform:translate(-50%,-50%);}.roc-panel-hd{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--divider-color,rgba(255,255,255,0.12));flex:none;}.roc-panel-hd>ha-icon{--mdc-icon-size:22px;color:var(--primary-color,#03a9f4);flex:none;}.roc-panel-hd-txt{flex:1;min-width:0;}.roc-panel-title{font-size:15px;font-weight:600;display:flex;align-items:center;gap:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}.roc-panel-subtitle{font-size:12px;color:var(--secondary-text-color);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}.roc-panel-badge{min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:var(--roc-active-c);color:#1a1206;font-size:11px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;flex:none;}.roc-panel-badge:empty{display:none;}.roc-panel-close{background:none;border:none;color:var(--primary-text-color,#fff);cursor:pointer;padding:4px;flex:none;border-radius:50%;display:flex;-webkit-tap-highlight-color:transparent;}.roc-panel-body{flex:1;overflow-y:auto;padding:14px 16px;display:grid;gap:10px;grid-template-columns:repeat(var(--roc-panel-cols,2),minmax(0,1fr));align-content:start;}@media (max-width:640px){.roc-panel:not(.roc-cols-set) .roc-panel-body{grid-template-columns:1fr;}}.roc-panel-empty,.roc-panel-notice{grid-column:1/-1;font-size:13px;color:var(--secondary-text-color);text-align:center;padding:22px 8px;}.roc-panel-notice{border:1px dashed var(--divider-color,rgba(255,255,255,0.2));border-radius:8px;}.roc-panel-notice a{color:var(--primary-color,#03a9f4);}.roc-tile{position:relative;display:flex;gap:10px;align-items:center;background:var(--secondary-background-color,rgba(255,255,255,0.06));border-radius:10px;padding:10px;cursor:pointer;-webkit-tap-highlight-color:transparent;text-align:left;}.roc-tile.unavailable{opacity:0.55;}.roc-tile:not([data-tappable]){cursor:default;}.roc-tile-icon-wrap{flex:none;width:38px;height:38px;border-radius:50%;background:rgba(127,127,127,0.16);display:flex;align-items:center;justify-content:center;}.roc-tile-icon-wrap ha-icon{--mdc-icon-size:20px;color:var(--roc-icon-color,inherit);}.roc-tile-img{flex-direction:column;align-items:stretch;}.roc-tile-img-stage{position:relative;width:100%;aspect-ratio:4/3;border-radius:8px;overflow:hidden;background:rgba(127,127,127,0.12);flex:none;}.roc-tile-img-base{position:absolute;inset:0;background-size:cover;background-position:center;}.roc-tile-ov{position:absolute;inset:0;background-size:cover;background-position:center;pointer-events:none;}.roc-tile-icon.tia-spin{animation:roc-tf-spin 2.2s linear infinite;}.roc-tile-icon.tia-pulse{animation:roc-pulse 2s ease-in-out infinite;}.roc-tile-icon.tia-blink{animation:roc-blink 1s step-end infinite;}.roc-tile-body{min-width:0;flex:1;}.roc-tile-name{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}.roc-tile-state{font-size:12px;color:var(--secondary-text-color);min-height:14px;}.roc-tile-state.ts-run{color:var(--roc-active-c);font-weight:500;}.roc-tile.is-active{box-shadow:inset 0 0 0 1px var(--roc-active-c);}.roc-tile.is-active .roc-tile-progress-bar{background:var(--roc-active-c);}.roc-tile-state.ts-done{color:#37d67a;}.roc-tile-value{font-size:12px;margin-top:2px;}.roc-tile-value:empty{display:none;}.roc-tile-progress{height:4px;border-radius:2px;background:rgba(127,127,127,0.25);margin-top:6px;overflow:hidden;}.roc-tile-progress-bar{height:100%;background:var(--primary-color,#03a9f4);width:0%;transition:width .5s ease;}.roc-tile-quick{display:flex;flex-direction:column;gap:4px;flex:none;}.roc-tile-img .roc-tile-quick{flex-direction:row;flex-wrap:wrap;justify-content:center;margin-top:2px;}.roc-tile-quick button{background:rgba(127,127,127,0.18);border:none;border-radius:50%;width:26px;height:26px;display:flex;align-items:center;justify-content:center;color:inherit;cursor:pointer;--mdc-icon-size:15px;}.roc-card-tile-host{border-radius:10px;overflow:hidden;grid-column:1/-1;}'+(_ovAny||_fpAny?ROC_OV_CSS+ROC_OV2_CSS+ROC_NS_CSS+ROC_HG_CSS:'')+(_fpAny?ROC_FP_CSS+ROC_FPD_CSS:'')+(_ovAny&&rocSigAny(cAll)?ROC_SIG_CSS:'')+'</style>'+(this._rocExtraCss?'<style class="roc-xcss">'+this._rocExtraCss+'</style>':'')+'<ha-card style="'+escA('height:'+_rootH+';')+'"><div class="roc-grid" style="'+escA(''+rocGridCss(_lp,(cAll.layout&&cAll.layout.gap)||'')+'')+'">'+_regPre+'<div class="wrap"'+_wrapAspect+'><div class="content"'+(_ovOn||_fpOn?' style="position:absolute;inset:0;"':'')+'><div class="layer base" style="'+escA(''+(c.base_image?'background-image:url(\''+escUrl(c.base_image)+'\');':'')+'transition:filter '+(c.filter_transition??'2s ease')+';will-change:filter,transform;transform:translateZ(0);')+'"></div>'+_ovHtml+glowHtml+ovHtml+wxHtml+grpHtml+zHtml+bHtml+icoHtml+vwHtml+glowEditHtml+lblHtml+gaugeHtml+_ccPop+(tm?'<div class="tm-info" style="position:absolute;top:6px;left:6px;z-index:200;background:rgba(0,0,0,0.72);color:#fff;border:1px solid rgba(255,255,255,0.3);border-radius:6px;padding:4px 8px;font-size:11px;font-weight:bold;font-family:monospace;line-height:1.35;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);user-select:none;pointer-events:none;">&#128208; '+Math.round(this._vpW())+'&#215;'+Math.round(this._vpH())+'<br><span style="font-weight:normal;opacity:0.85;">profile: '+_rt+'</span></div><button class="tm-flip" style="'+escA('position:absolute;top:6px;right:6px;z-index:200;background:'+(this._testFlipped?'rgba(220,80,0,0.9)':'rgba(0,0,0,0.72)')+';color:#fff;border:1px solid rgba(255,255,255,0.35);border-radius:6px;padding:4px 12px;font-size:11px;font-weight:bold;cursor:pointer;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);user-select:none;letter-spacing:0.04em;')+'">&#8644; '+(this._testFlipped?'FLIPPED':'FLIP')+'</button>'+(c._roc_studio?'':'<button class="tm-prof" style="'+escA('position:absolute;top:6px;right:96px;z-index:200;background:'+(this._profFlipped?'rgba(30,90,160,0.92)':'rgba(0,0,0,0.72)')+';color:#fff;border:1px solid rgba(255,255,255,0.35);border-radius:6px;padding:4px 12px;font-size:11px;font-weight:bold;cursor:pointer;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);user-select:none;letter-spacing:0.04em;')+'">&#8645; '+_rt.toUpperCase()+'</button>')+''+(c._roc_preview||c._roc_studio?'':'<button class="tm-studio" title="Open the full-screen Room Card Studio" style="position:absolute;top:38px;right:96px;z-index:200;background:rgba(40,70,140,0.88);color:#fff;border:1px solid rgba(255,255,255,0.35);border-radius:6px;padding:4px 12px;font-size:11px;font-weight:bold;cursor:pointer;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);user-select:none;letter-spacing:0.04em;">&#9998; Studio</button><button class="tm-save" style="position:absolute;top:38px;right:6px;z-index:200;background:rgba(20,100,20,0.82);color:#fff;border:1px solid rgba(255,255,255,0.35);border-radius:6px;padding:4px 12px;font-size:11px;font-weight:bold;cursor:pointer;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);user-select:none;letter-spacing:0.04em;">&#128190; Save</button>'):'')+'</div>'+secPanelHtml+'</div>'+(tm?'<div class="roc-regtag">image</div>':'')+'</div>'+_regPost+'</div></ha-card>';
+    this.shadowRoot.innerHTML='<style>:host{display:block;--roc-active-c:var(--roc-active,#ffb35c);--roc-cold-c:var(--roc-cold,#6cb8ff);--roc-alert-c:var(--roc-alert,#ff7a6e);--roc-surface-c:var(--roc-surface,rgba(20,22,26,.85));--roc-border-c:var(--roc-border,rgba(255,255,255,.08));--roc-text-c:var(--roc-text,#f2f3f5);--roc-text-2-c:var(--roc-text-2,#9aa3ad);--roc-chip-bg-c:var(--roc-chip-bg,rgba(10,12,15,.55));}@keyframes roc-pulse{0%,100%{opacity:1}50%{opacity:.25}}@keyframes roc-glow{0%,100%{opacity:1;filter:drop-shadow(0 0 0px var(--roc-ac,transparent))}50%{opacity:.7;filter:drop-shadow(0 0 8px var(--roc-ac,rgba(255,0,0,.6)))}}@keyframes roc-blink{0%,49.9%{opacity:1}50%,100%{opacity:0}}@keyframes roc-gw-flicker{0%,100%{opacity:1}8%{opacity:.72}14%{opacity:.96}22%{opacity:.62}30%{opacity:1}44%{opacity:.8}52%{opacity:.98}66%{opacity:.7}78%{opacity:.93}90%{opacity:.78}}@keyframes roc-gw-pulse{0%,100%{opacity:1}50%{opacity:.62}}@keyframes roc-tf-spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}@keyframes roc-tf-spin-x{from{transform:rotateX(0deg)}to{transform:rotateX(360deg)}}@keyframes roc-tf-spin-y{from{transform:rotateY(0deg)}to{transform:rotateY(360deg)}}.glow{pointer-events:none;will-change:opacity;}.glow-fx{pointer-events:none;}.glow-edit{pointer-events:auto;box-sizing:border-box;overflow:visible;-webkit-tap-highlight-color:transparent;}.glow-tag{position:absolute;top:-10px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,0.75);color:#ffd67a;font:600 10px/1.5 monospace;padding:1px 6px;border-radius:6px;white-space:nowrap;pointer-events:none;}@keyframes roc-vac-drive{0%,100%{transform:translateX(0) rotate(0deg)}25%{transform:translateX(-9%) rotate(-7deg)}75%{transform:translateX(9%) rotate(7deg)}}@keyframes roc-vac-ripple{0%{transform:scale(.55);opacity:.9}100%{transform:scale(1.5);opacity:0}}@keyframes roc-vac-duo{0%,40%{background:#f5a623;box-shadow:0 3px 8px rgba(0,0,0,.4),0 0 10px rgba(245,166,35,.6)}50%,90%{background:#03a9f4;box-shadow:0 3px 8px rgba(0,0,0,.4),0 0 10px rgba(3,169,244,.6)}100%{background:#f5a623;box-shadow:0 3px 8px rgba(0,0,0,.4),0 0 10px rgba(245,166,35,.6)}}@keyframes roc-vac-mop{0%,100%{transform:translateX(0)}30%{transform:translateX(-11%)}70%{transform:translateX(11%)}}@keyframes roc-vac-duo-icon{0%,100%{transform:translateX(0) rotate(0deg)}10%{transform:translateX(-9%) rotate(-7deg)}30%{transform:translateX(9%) rotate(7deg)}40%,50%{transform:translateX(0) rotate(0deg)}65%{transform:translateX(-11%) rotate(0deg)}85%{transform:translateX(11%) rotate(0deg)}}@keyframes roc-border-pulse{0%,100%{box-shadow:inset 0 0 0 2px var(--roc-ac,rgba(255,0,0,.8)),inset 0 0 8px var(--roc-ac,rgba(255,0,0,.3))}50%{box-shadow:inset 0 0 0 2px transparent,inset 0 0 0 transparent}}@keyframes roc-border-blink{0%,49.9%{box-shadow:inset 0 0 0 2px var(--roc-ac,rgba(255,0,0,.8))}50%,100%{box-shadow:none}}@keyframes roc-rain{from{background-position:0 0,0 0}to{background-position:-60px 240px,-30px 120px}}@keyframes roc-snow{0%{background-position:0 0,40px 60px,20px 30px}100%{background-position:90px 280px,-50px 340px,110px 240px}}@keyframes roc-snow-heavy{0%{background-position:0 0,30px 40px,15px 20px}100%{background-position:70px 220px,-40px 250px,70px 160px}}@keyframes roc-fog{0%{background-position:0 0,0 0}100%{background-position:340px 0,-260px 0}}@keyframes roc-flash{0%,91.5%,94.2%,100%{opacity:0}92%,92.6%{opacity:.85}93.4%{opacity:.35}}.wx{transition:opacity 1.5s ease;}.wx-rain{background-image:repeating-linear-gradient(var(--roc-rain-angle,105deg),rgba(255,255,255,0.16) 0px,rgba(255,255,255,0.16) 1px,transparent 1px,transparent 26px),repeating-linear-gradient(calc(var(--roc-rain-angle,105deg) - 5deg),rgba(255,255,255,0.10) 0px,rgba(255,255,255,0.10) 1px,transparent 1px,transparent 17px);background-size:60px 240px,30px 120px;animation:roc-rain 0.55s linear infinite;}.wx-rain.wx-heavy{background-size:42px 200px,22px 100px;animation-duration:0.32s;}.wx-snow{background-image:radial-gradient(circle at 50% 50%,rgba(255,255,255,0.95) 0 2.2px,rgba(255,255,255,0.35) 3px,transparent 4.2px),radial-gradient(circle at 50% 50%,rgba(255,255,255,0.85) 0 1.7px,rgba(255,255,255,0.3) 2.4px,transparent 3.4px),radial-gradient(circle at 50% 50%,rgba(255,255,255,0.65) 0 1.2px,transparent 2.4px);background-size:90px 140px,90px 140px,90px 105px;animation:roc-snow 9s linear infinite;}.wx-snow.wx-heavy{background-image:radial-gradient(circle at 50% 50%,rgba(255,255,255,0.95) 0 2.6px,rgba(255,255,255,0.4) 3.6px,transparent 5px),radial-gradient(circle at 50% 50%,rgba(255,255,255,0.85) 0 2px,rgba(255,255,255,0.32) 2.8px,transparent 4px),radial-gradient(circle at 50% 50%,rgba(255,255,255,0.65) 0 1.4px,transparent 2.8px);background-size:70px 110px,70px 105px,55px 70px;animation:roc-snow-heavy 5.5s linear infinite;}.wx-fog{background-image:radial-gradient(ellipse 60% 40% at 30% 55%,rgba(255,255,255,0.22) 0%,transparent 70%),radial-gradient(ellipse 70% 45% at 75% 40%,rgba(255,255,255,0.16) 0%,transparent 70%);background-size:340px 100%,420px 100%;background-repeat:repeat-x;animation:roc-fog 60s linear infinite;}.wx-lightning::after{content:"";position:absolute;inset:0;background:rgba(255,255,255,0.95);opacity:0;animation:roc-flash 7s linear infinite;pointer-events:none;}@keyframes roc-holdfill{to{stroke-dashoffset:0;}}@keyframes roc-holdpop{0%{transform:rotate(-90deg) scale(1);}45%{transform:rotate(-90deg) scale(1.18);}100%{transform:rotate(-90deg) scale(1);}}[data-roc-na="1"]{filter:grayscale(1) brightness(.55);}.roc-hold{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px 0 0 -23px;z-index:300;pointer-events:none;filter:drop-shadow(0 1px 3px rgba(0,0,0,0.55));}.roc-hold svg{width:100%;height:100%;transform:rotate(-90deg);}.roc-hold circle{fill:none;stroke-width:3;}.roc-hold-trk{stroke:rgba(255,255,255,0.22);}.roc-hold-bar{stroke:var(--roc-hold-color,var(--primary-color,#03a9f4));stroke-linecap:round;stroke-dasharray:100.53;stroke-dashoffset:100.53;animation:roc-holdfill var(--roc-hold-dur,500ms) linear forwards;}.roc-hold.done svg{animation:roc-holdpop 0.3s ease;}.roc-hold.done .roc-hold-bar{stroke-dashoffset:0;stroke:var(--roc-hold-done-color,#37d67a);}.roc-gd{position:absolute;background:var(--primary-color,#03a9f4);z-index:998;display:none;pointer-events:none;}.roc-gd-h{left:0;right:0;height:1px;}.roc-gd-v{top:0;bottom:0;width:1px;}.zone,.badge,.ico,.lbl,.gauge,.elcont{transition:opacity .25s ease,visibility .25s ease,transform .25s ease;}ha-card{overflow:hidden;padding:0!important;background:transparent;border-radius:'+br+';display:block;transition:none;}.roc-reg{box-sizing:border-box;}.roc-regtag{position:absolute;top:2px;left:2px;z-index:400;background:rgba(190,45,45,0.85);color:#fff;font:bold 10px monospace;padding:1px 5px;border-radius:4px;pointer-events:none;}.roc-ccdock{display:flex;gap:8px;width:100%;height:100%;padding:6px;box-sizing:border-box;}.roc-ccdock.ccd-h{flex-direction:column;}.wrap{position:relative;width:100%;height:100%;overflow:hidden;}.content{position:absolute;inset:0;overflow:hidden;}.layer{position:absolute;inset:0;background-size:cover;background-position:center;pointer-events:none;}.roc-settle .layer,.roc-settle .glow{transition:none!important;}.zone{position:absolute;outline:none;}.zone:focus-visible,.ico:focus-visible,.lbl:focus-visible,.gauge:focus-visible{outline:2px solid var(--primary-color,#03a9f4);outline-offset:2px;}.zlabel{position:absolute;top:2px;left:4px;font-size:10px;color:red;font-weight:bold;pointer-events:none;text-shadow:0 0 3px white;white-space:nowrap;}.badge{position:absolute;z-index:100;display:flex;align-items:center;gap:8px;background:rgba(0,0,0,0.6);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);border:1px solid rgba(255,255,255,0.2);border-radius:12px;padding:4px 10px;white-space:nowrap;user-select:none;}.blabel{font-size:12px;color:white;font-weight:500;}.elcont{position:absolute;pointer-events:auto;}.elcont>*:not(.roc-rh){width:100%!important;height:100%!important;display:block;}.vw{display:flex;align-items:center;justify-content:center;border-radius:50%;user-select:none;transition:transform .15s ease;transform:translateZ(0);}.vw:active{transform:scale(.92) translateZ(0);}.vw-bg{position:absolute;inset:0;border-radius:50%;background:rgba(255,255,255,.16);box-shadow:0 3px 8px rgba(0,0,0,.4);transition:background .6s ease,box-shadow .6s ease;}.vw-bg::before{content:"";position:absolute;inset:3px;border-radius:50%;background:rgba(25,25,28,.62);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);border:1px solid rgba(255,255,255,.16);box-shadow:inset 0 1px 1px rgba(255,255,255,.14),inset 0 -2px 4px rgba(0,0,0,.25);transform:translateZ(0);}.vw-rest .vw-bg{background:rgba(255,255,255,.16);}.vw-rest .vw-icon{opacity:.7;}.vw-dry .vw-bg{background:#f5a623;box-shadow:0 3px 8px rgba(0,0,0,.4),0 0 10px rgba(245,166,35,.55);}.vw-dry .vw-icon{animation:roc-vac-drive 1.1s ease-in-out infinite;}.vw-wet .vw-bg{background:#03a9f4;box-shadow:0 3px 8px rgba(0,0,0,.4),0 0 10px rgba(3,169,244,.55);}.vw-wet .vw-bg::after{content:"";position:absolute;inset:0;border-radius:50%;border:2px solid rgba(3,169,244,.65);animation:roc-vac-ripple 1.6s ease-out infinite;}.vw-wet .vw-icon{animation:roc-vac-mop 1.8s ease-in-out infinite;}.vw-both .vw-bg{animation:roc-vac-duo 2.4s ease-in-out infinite;}.vw-both .vw-icon{animation:roc-vac-duo-icon 2.4s ease-in-out infinite;}.vw-active .vw-bg{background:rgba(3,169,244,.55);--roc-ac:rgba(3,169,244,.55);animation:roc-glow 2.2s ease-in-out infinite;box-shadow:0 3px 8px rgba(0,0,0,.4),0 0 10px rgba(3,169,244,.4);}.vw-error .vw-bg{background:#e74c3c;box-shadow:0 3px 8px rgba(0,0,0,.4),0 0 12px rgba(231,76,60,.65);}.vw-error .vw-icon{animation:roc-blink 1s step-end infinite;}.vw-count{position:absolute;top:-4px;right:-4px;min-width:16px;height:16px;padding:0 3px;border-radius:8px;background:#e74c3c;color:#fff;font:bold 10px/16px sans-serif;text-align:center;z-index:3;pointer-events:none;box-shadow:0 0 0 2px rgba(0,0,0,.6);}.ico.ico-ring{display:none;position:absolute;inset:-3px;border-radius:50%;z-index:3;pointer-events:none;background:conic-gradient(var(--roc-active-c) 0 var(--p,0%),rgba(255,255,255,.14) var(--p,0%) 100%);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 3px));mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 3px));}.ico-badge{position:absolute;top:-4px;right:-4px;z-index:4;min-width:18px;height:18px;padding:0 5px;box-sizing:border-box;border-radius:9px;background:var(--roc-active-c);color:#1a1206;font-size:11px;font-weight:700;line-height:18px;text-align:center;pointer-events:none;}.ico-badge:empty{display:none;}.roc-lcp-cell{min-width:0;container-type:inline-size;}.roc-lcp{position:relative;box-sizing:border-box;width:100%;border-radius:999px;border:2px solid var(--roc-border-c);background:var(--lcp-bg,#16191d);overflow:hidden;display:flex;align-items:center;gap:8px;padding:0 12px 0 3px;color:var(--roc-text-c);font-size:13px;line-height:1;cursor:pointer;touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;transition:border-color .6s ease-in-out;}.roc-lcp.unavailable{opacity:.5;}.roc-lcp-fill{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--lcp-col,rgba(255,179,92,.55));transition:width .3s ease,background-color .4s ease;pointer-events:none;}.roc-lcp.dragging .roc-lcp-fill{transition:none;}.roc-lcp-ic{position:relative;flex:none;width:calc(min(var(--lcp-h,30px) - 8px,34px));height:calc(min(var(--lcp-h,30px) - 8px,34px));border-radius:50%;display:flex;align-items:center;justify-content:center;border:1px solid rgba(255,255,255,.18);color:var(--roc-text-2-c);box-sizing:border-box;--mdc-icon-size:calc(min(var(--lcp-h,30px) - 8px,34px) * .6);}.roc-lcp.on .roc-lcp-ic{background:var(--lcp-solid,#ffb35c);border-color:transparent;color:#1a1206;}.roc-lcp-nm{position:relative;flex:1;min-width:0;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}.roc-lcp-val{position:relative;flex:none;font-variant-numeric:tabular-nums;color:var(--roc-text-2-c);}.roc-lcp.on .roc-lcp-val{color:var(--roc-text-c);font-weight:500;}.roc-lcp:focus-visible{outline:2px solid var(--roc-text-c);outline-offset:2px;}@container (max-width:120px){.roc-lcp-nm{display:none;}.roc-lcp{justify-content:space-between;}}.roc-navchip{background:var(--roc-chip-bg-c);border-radius:4px;padding:1px 5px;}.roc-nav.roc-dim .roc-thumb:not([data-act]){opacity:.8;}.roc-nav.roc-dim .roc-thumb:hover{opacity:1;}.ico-chip{box-shadow:0 3px 8px rgba(0,0,0,.4);}.ico.ico-chip::before{content:"";position:absolute;inset:0;border-radius:50%;background:rgba(255,255,255,.16);}.ico.ico-chip::after{content:"";position:absolute;inset:3px;border-radius:50%;background:rgba(25,25,28,.62);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);border:1px solid rgba(255,255,255,.16);box-shadow:inset 0 1px 1px rgba(255,255,255,.14),inset 0 -2px 4px rgba(0,0,0,.25);}'+CC_CSS+'.roc-panel-backdrop{position:absolute;inset:0;z-index:400;background:rgba(0,0,0,0.45);opacity:0;visibility:hidden;transition:opacity .25s ease,visibility .25s ease;}@media (prefers-reduced-motion:reduce){*:not(.roc-hold):not(.roc-hold *){animation:none!important;}.roc-panel,.roc-panel-backdrop,.content{transition:none!important;}.roc-panel.pl-sheet-right,.roc-panel.pl-sheet-bottom{transform:none!important;}}.roc-panel-backdrop.open{opacity:1;visibility:visible;}.roc-panel{position:absolute;z-index:401;background:var(--card-background-color,#1c1c1c);color:var(--primary-text-color,#fff);box-shadow:0 8px 30px rgba(0,0,0,0.5);display:flex;flex-direction:column;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .25s ease,visibility .25s ease,transform .25s ease;}.roc-panel.open{opacity:1;visibility:visible;pointer-events:auto;}.roc-panel.roc-pm[data-section-panel]{position:fixed;inset:0;width:auto;height:auto;max-height:none;border-radius:0;transform:translateY(14px);padding-bottom:env(safe-area-inset-bottom,0px);}.roc-panel.roc-pm.open[data-section-panel]{transform:none;}.roc-panel-backdrop.roc-pm{position:fixed;}.roc-panel.pl-sheet-right{top:0;right:0;bottom:0;width:min(var(--roc-panel-size,420px),92%);border-radius:12px 0 0 12px;transform:translateX(14px);}.roc-panel.pl-sheet-right.open{transform:translateX(0);}.roc-panel.pl-sheet-bottom{left:0;right:0;bottom:0;max-height:min(var(--roc-panel-size,80%),86%);border-radius:12px 12px 0 0;transform:translateY(14px);}.roc-panel.pl-sheet-bottom.open{transform:translateY(0);}.roc-panel.pl-full{inset:0;border-radius:0;}.roc-panel.pl-dialog{top:50%;left:50%;width:min(var(--roc-panel-size,620px),92%);max-height:80%;border-radius:12px;transform:translate(-50%,-46%);}.roc-panel.pl-dialog.open{transform:translate(-50%,-50%);}.roc-panel-hd{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--divider-color,rgba(255,255,255,0.12));flex:none;}.roc-panel-hd>ha-icon{--mdc-icon-size:22px;color:var(--primary-color,#03a9f4);flex:none;}.roc-panel-hd-txt{flex:1;min-width:0;}.roc-panel-title{font-size:15px;font-weight:600;display:flex;align-items:center;gap:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}.roc-panel-subtitle{font-size:12px;color:var(--secondary-text-color);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}.roc-panel-badge{min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:var(--roc-active-c);color:#1a1206;font-size:11px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;flex:none;}.roc-panel-badge:empty{display:none;}.roc-panel-close{background:none;border:none;color:var(--primary-text-color,#fff);cursor:pointer;padding:4px;flex:none;border-radius:50%;display:flex;-webkit-tap-highlight-color:transparent;}.roc-panel-body{flex:1;overflow-y:auto;padding:14px 16px;display:grid;gap:10px;grid-template-columns:repeat(var(--roc-panel-cols,2),minmax(0,1fr));align-content:start;}@media (max-width:640px){.roc-panel:not(.roc-cols-set) .roc-panel-body{grid-template-columns:1fr;}}.roc-panel-empty,.roc-panel-notice{grid-column:1/-1;font-size:13px;color:var(--secondary-text-color);text-align:center;padding:22px 8px;}.roc-panel-notice{border:1px dashed var(--divider-color,rgba(255,255,255,0.2));border-radius:8px;}.roc-panel-notice a{color:var(--primary-color,#03a9f4);}.roc-tile{position:relative;display:flex;gap:10px;align-items:center;background:var(--secondary-background-color,rgba(255,255,255,0.06));border-radius:10px;padding:10px;cursor:pointer;-webkit-tap-highlight-color:transparent;text-align:left;}.roc-tile.unavailable{opacity:0.55;}.roc-tile:not([data-tappable]){cursor:default;}.roc-tile-icon-wrap{flex:none;width:38px;height:38px;border-radius:50%;background:rgba(127,127,127,0.16);display:flex;align-items:center;justify-content:center;}.roc-tile-icon-wrap ha-icon{--mdc-icon-size:20px;color:var(--roc-icon-color,inherit);}.roc-tile-img{flex-direction:column;align-items:stretch;}.roc-tile-img-stage{position:relative;width:100%;aspect-ratio:4/3;border-radius:8px;overflow:hidden;background:rgba(127,127,127,0.12);flex:none;}.roc-tile-img-base{position:absolute;inset:0;background-size:cover;background-position:center;}.roc-tile-ov{position:absolute;inset:0;background-size:cover;background-position:center;pointer-events:none;}.roc-tile-icon.tia-spin{animation:roc-tf-spin 2.2s linear infinite;}.roc-tile-icon.tia-pulse{animation:roc-pulse 2s ease-in-out infinite;}.roc-tile-icon.tia-blink{animation:roc-blink 1s step-end infinite;}.roc-tile-body{min-width:0;flex:1;}.roc-tile-name{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}.roc-tile-state{font-size:12px;color:var(--secondary-text-color);min-height:14px;}.roc-tile-state.ts-run{color:var(--roc-active-c);font-weight:500;}.roc-tile.is-active{box-shadow:inset 0 0 0 1px var(--roc-active-c);}.roc-tile.is-active .roc-tile-progress-bar{background:var(--roc-active-c);}.roc-tile-state.ts-done{color:#37d67a;}.roc-tile-value{font-size:12px;margin-top:2px;}.roc-tile-value:empty{display:none;}.roc-tile-progress{height:4px;border-radius:2px;background:rgba(127,127,127,0.25);margin-top:6px;overflow:hidden;}.roc-tile-progress-bar{height:100%;background:var(--primary-color,#03a9f4);width:0%;transition:width .5s ease;}.roc-tile-quick{display:flex;flex-direction:column;gap:4px;flex:none;}.roc-tile-img .roc-tile-quick{flex-direction:row;flex-wrap:wrap;justify-content:center;margin-top:2px;}.roc-tile-quick button{background:rgba(127,127,127,0.18);border:none;border-radius:50%;width:26px;height:26px;display:flex;align-items:center;justify-content:center;color:inherit;cursor:pointer;--mdc-icon-size:15px;}.roc-card-tile-host{border-radius:10px;overflow:hidden;grid-column:1/-1;}'+(_ovAny||_fpAny?ROC_OV_CSS+ROC_OV2_CSS+ROC_ME_CSS+ROC_NS_CSS+ROC_HG_CSS:'')+(_fpAny?ROC_FP_CSS+ROC_FPD_CSS:'')+(_ovAny&&rocSigAny(cAll)?ROC_SIG_CSS:'')+'</style>'+(this._rocExtraCss?'<style class="roc-xcss">'+this._rocExtraCss+'</style>':'')+'<ha-card style="'+escA('height:'+_rootH+';')+'"><div class="roc-grid" style="'+escA(''+rocGridCss(_lp,(cAll.layout&&cAll.layout.gap)||'')+'')+'">'+_regPre+'<div class="wrap"'+_wrapAspect+'><div class="content"'+(_ovOn||_fpOn?' style="position:absolute;inset:0;"':'')+'><div class="layer base" style="'+escA(''+(c.base_image?'background-image:url(\''+escUrl(c.base_image)+'\');':'')+'transition:filter '+(c.filter_transition??'2s ease')+';will-change:filter,transform;transform:translateZ(0);')+'"></div>'+_ovHtml+glowHtml+ovHtml+wxHtml+grpHtml+zHtml+bHtml+icoHtml+vwHtml+glowEditHtml+lblHtml+gaugeHtml+_ccPop+(tm?'<div class="tm-info" style="position:absolute;top:6px;left:6px;z-index:200;background:rgba(0,0,0,0.72);color:#fff;border:1px solid rgba(255,255,255,0.3);border-radius:6px;padding:4px 8px;font-size:11px;font-weight:bold;font-family:monospace;line-height:1.35;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);user-select:none;pointer-events:none;">&#128208; '+Math.round(this._vpW())+'&#215;'+Math.round(this._vpH())+'<br><span style="font-weight:normal;opacity:0.85;">profile: '+_rt+'</span></div><button class="tm-flip" style="'+escA('position:absolute;top:6px;right:6px;z-index:200;background:'+(this._testFlipped?'rgba(220,80,0,0.9)':'rgba(0,0,0,0.72)')+';color:#fff;border:1px solid rgba(255,255,255,0.35);border-radius:6px;padding:4px 12px;font-size:11px;font-weight:bold;cursor:pointer;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);user-select:none;letter-spacing:0.04em;')+'">&#8644; '+(this._testFlipped?'FLIPPED':'FLIP')+'</button>'+(c._roc_studio?'':'<button class="tm-prof" style="'+escA('position:absolute;top:6px;right:96px;z-index:200;background:'+(this._profFlipped?'rgba(30,90,160,0.92)':'rgba(0,0,0,0.72)')+';color:#fff;border:1px solid rgba(255,255,255,0.35);border-radius:6px;padding:4px 12px;font-size:11px;font-weight:bold;cursor:pointer;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);user-select:none;letter-spacing:0.04em;')+'">&#8645; '+_rt.toUpperCase()+'</button>')+''+(c._roc_preview||c._roc_studio?'':'<button class="tm-studio" title="Open the full-screen Room Card Studio" style="position:absolute;top:38px;right:96px;z-index:200;background:rgba(40,70,140,0.88);color:#fff;border:1px solid rgba(255,255,255,0.35);border-radius:6px;padding:4px 12px;font-size:11px;font-weight:bold;cursor:pointer;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);user-select:none;letter-spacing:0.04em;">&#9998; Studio</button><button class="tm-save" style="position:absolute;top:38px;right:6px;z-index:200;background:rgba(20,100,20,0.82);color:#fff;border:1px solid rgba(255,255,255,0.35);border-radius:6px;padding:4px 12px;font-size:11px;font-weight:bold;cursor:pointer;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);user-select:none;letter-spacing:0.04em;">&#128190; Save</button>'):'')+'</div>'+secPanelHtml+'</div>'+(tm?'<div class="roc-regtag">image</div>':'')+'</div>'+_regPost+'</div></ha-card>';
 
     // Structural refs the layout engine measures every pass — cached here
     // (see _elWrap/_elContent/_elCard) instead of re-queried per call.
@@ -8765,7 +8884,7 @@ navSelf._navChipInto(chipCont,chCfg,r);
     // Overview page wiring (cards, pills, tiles, minis) — after the nav block,
     // which resets _navChipEls that the tiles' info chips register into.
     if(_ovOn&&_ovMeta)this._ovWire(_ovMeta,_gen);
-    else{this._ovTiles=null;this._ovSig=null;this._ovPills=null;this._ovThumbs=null;this._ovCardEls=[];this._ovMiniEls={};if(this._ovMiniRo){this._ovMiniRo.disconnect();this._ovMiniRo=null;}rocOvDrop2(this);this._ovSt=null;this._ovWx=null;}
+    else{this._ovTiles=null;this._ovSig=null;this._ovPills=null;this._ovThumbs=null;this._ovCardEls=[];this._ovMiniEls={};if(this._ovMiniRo){this._ovMiniRo.disconnect();this._ovMiniRo=null;}rocOvDrop2(this);this._ovSt=null;this._ovWx=null;this._ovPair=false;rocHereStop(this,true);}
     rocNsWire(this); // 8.6.0: the state of the home and the sky in the strip
     if(_fpOn)this._fpMount(_gen);else this._fpDrop();
     if(_fpOn){const _fb=this.shadowRoot.querySelector('[data-fp-ban]'),_self=this;if(_fb)_fb.addEventListener('click',function(){rocHpOpen(_self);});} // 7.3.0: the pause banner opens the house panel
@@ -9849,8 +9968,7 @@ navSelf._navChipInto(chipCont,chCfg,r);
     const cAll=this._config;
     if(!Array.isArray(cAll.rooms)||idx<0||idx>=cAll.rooms.length||idx===this._roomIdx)return;
     if(manual)this._manualHoldUntil=Date.now()+((cAll.follow_hold??60)*1000);
-    const _nR=cAll.rooms.length,_dR=Math.abs(idx-this._roomIdx);
-    if(_dR>1&&!(_nR>2&&_dR===_nR-1))dir=0; // non-adjacent → crossfade (last ↔ first wraps around and still slides — 7.0.0-beta.4)
+    if(rocStep(cAll,this._roomIdx,1,this._profile)!==idx&&rocStep(cAll,this._roomIdx,-1,this._profile)!==idx)dir=0; // non-adjacent → crossfade (last ↔ first wraps around and still slides — 7.0.0-beta.4)
     if(rocReducedMotion())dir=0; // reduced motion: crossfade, no slide
     // Ghost of the old room for the transition (embedded cards render blank in
     // the clone for ~0.3 s — acceptable)
@@ -10217,9 +10335,7 @@ navSelf._navChipInto(chipCont,chCfg,r);
     }
     if(Math.abs(d)<6){done();return;}
     this._wheelLock=now;
-    const n=cAll.rooms.length;
-    if(d>0)this._switchRoom((this._roomIdx+1)%n,1,true);
-    else this._switchRoom((this._roomIdx-1+n)%n,-1,true);
+    const _wd=d>0?1:-1;this._switchRoom(rocStep(cAll,this._roomIdx,_wd,this._profile),_wd,true);
     done();
   }
   // Bound to the card element (8.0.5): a room switch replaces .wrap, and a swipe that started on the
@@ -10256,11 +10372,11 @@ navSelf._navChipInto(chipCont,chCfg,r);
       if(!engaged){
         const dy=e.clientY-sy;
         if(Math.abs(dx)<12||Math.abs(dx)<1.5*Math.abs(dy))return; // horizontal intent only
+        const ni=rocStep(self._config,self._roomIdx,dx<0?1:-1,self._profile);
+        if(ni===self._roomIdx){active=false;return;} // no other page in this profile
         engaged=true;moved=true;self._roomDragActive=true;
         try{self.setPointerCapture(pid);}catch(_){}
         dir2=dx<0?1:-1;
-        const n=self._config.rooms.length;
-        const ni=(self._roomIdx+dir2+n)%n;
         prev=document.createElement('div');
         prev.style.cssText='position:absolute;inset:0;z-index:590;pointer-events:none;overflow:hidden;background:#000;';
         wrap.appendChild(prev);
@@ -10271,8 +10387,7 @@ navSelf._navChipInto(chipCont,chCfg,r);
       const ndir=dx<0?1:-1;
       if(ndir!==dir2&&prev){ // direction flipped mid-drag → swap neighbour preview
         dir2=ndir;
-        const n=self._config.rooms.length;
-        self._renderNeighbourPreview(prev,(self._roomIdx+dir2+n)%n);
+        self._renderNeighbourPreview(prev,rocStep(self._config,self._roomIdx,dir2,self._profile));
       }
       const ct=content();
       if(ct)ct.style.transform='translateX('+dx+'px)';
@@ -10288,8 +10403,7 @@ navSelf._navChipInto(chipCont,chCfg,r);
       const commit=Math.abs(dx)>w*0.25||fling;
       const pv=prev;prev=null;
       if(commit){
-        const n=self._config.rooms.length;
-        const ni=(self._roomIdx+dir2+n)%n;
+        const ni=rocStep(self._config,self._roomIdx,dir2,self._profile);
         const target=dir2>0?-w:w;
         if(ct){ct.style.transition='transform .18s ease-out';ct.style.transform='translateX('+target+'px)';}
         if(pv){pv.style.transition='transform .18s ease-out';pv.style.transform='translateX(0)';}
@@ -10845,10 +10959,10 @@ navSelf._navChipInto(chipCont,chCfg,r);
     const cAll=this._config;
     const c=this._roomCfg||roomMerge(cAll,this._roomIdx); // active room view
     // room_entity follow (e.g. Bermuda area sensor) — manual switches hold priority.
-    // follow_mode: always (default) | initial (only the first match after load) | manual (button/action only)
+    // follow_mode: always (default) | initial (only the first match after load) | manual (button/action only) | overview (rocHereTick)
     const _reId=this._roomEntityId();
     const _fMode=cAll.follow_mode||'always';
-    if(_reId&&Array.isArray(cAll.rooms)&&cAll.rooms.length&&_fMode!=='manual'&&!(_fMode==='initial'&&this._followInit)){
+    if(_reId&&Array.isArray(cAll.rooms)&&cAll.rooms.length&&_fMode!=='manual'&&_fMode!=='overview'&&!(_fMode==='initial'&&this._followInit)){
       const ri=roomMatch(cAll,s[_reId]?.state);
       if(ri>=0){
         this._followInit=true;
@@ -11370,11 +11484,11 @@ navSelf._navChipInto(chipCont,chCfg,r);
       }break;
       case'next-room':
         if(Array.isArray(this._config.rooms)&&this._config.rooms.length)
-          this._switchRoom((this._roomIdx+1)%this._config.rooms.length,1,true);
+          this._switchRoom(rocStep(this._config,this._roomIdx,1,this._profile),1,true);
         break;
       case'prev-room':
         if(Array.isArray(this._config.rooms)&&this._config.rooms.length)
-          this._switchRoom((this._roomIdx-1+this._config.rooms.length)%this._config.rooms.length,-1,true);
+          this._switchRoom(rocStep(this._config,this._roomIdx,-1,this._profile),-1,true);
         break;
       case'follow-room':this._followNow();break;
       case'open-section':if(a.section===ROC_NS&&this._sectionOpen===ROC_NS)this._closeSection();else if(a.section)this._openSection(a.section);break; // 8.6.1: the tile in the strip closes its panel again
@@ -11427,7 +11541,7 @@ navSelf._navChipInto(chipCont,chCfg,r);
     if(this._confirmDone)this._confirmDone(false); // a confirmation is cancelled when the card leaves the page
     if(this._tmKeyHandler)document.removeEventListener('keydown',this._tmKeyHandler);
     if(this._secKeyHandler)document.removeEventListener('keydown',this._secKeyHandler);
-    rocIdleStop(this); // 8.5.0; the reconnect starts it again
+    rocIdleStop(this);rocHereStop(this); // 8.5.0, 8.7.0; the reconnect starts them again
     if(this._hgT){clearTimeout(this._hgT);this._hgT=null;} // 8.3.0: the heater guard; the next update starts it again
     if(this._heat)rocHcClose(this);
     if(this._hp)rocHpClose(this);
@@ -11462,7 +11576,7 @@ navSelf._navChipInto(chipCont,chCfg,r);
     // old bug: a card that went through an edit toggle had no layout triggers
     // left and stayed mis-sized until the next state update or swipe).
     if(this._rendered&&this._config&&!this._rocErr){
-      rocIdleSync(this);
+      rocIdleSync(this);rocHereWatch(this);rocHereOpen(this);
       this._wireVisibility();
       this._wireLayoutObservers();
       this._wireRelTimer();

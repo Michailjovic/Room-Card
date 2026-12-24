@@ -50,7 +50,7 @@ const S={
     heating:{t:'obj:heating',since:'7.2.0'},
     room_entity:{t:'entity|obj:roomEntity'},
     room_state_entity:{t:'entity|obj:roomEntity'},
-    follow_mode:{t:'enum:always|initial|manual',d:'always'},
+    follow_mode:{t:'enum:always|overview|initial|manual',d:'always'}, // overview: since 8.7.0
     follow_hold:{t:'num',d:60},
     url_sync:{t:'bool|str'},
     // 8.4.0: the language of the card's own words (cs, en); without it Home Assistant's
@@ -89,7 +89,7 @@ const S={
   // ---------------------------------------------------------------- room (ROOM_KEYS + per-room-only)
   room:{keys:{
     id:{t:'str'},name:{t:'str'},icon:{t:'str'},area_match:{t:'list:str|str'},
-    chips:{t:'list:navChip'},nav_hidden:{t:'bool'},nav_mini:{t:'bool'},
+    chips:{t:'list:navChip'},nav_hidden:{t:'bool'},nav_mini:{t:'bool'},hide:{t:'enum:portrait|landscape|always',since:'8.7.0'},
     overview:{t:'bool|obj:overview',since:'6.30.0'},overview_tile:{t:'obj:overviewTile',since:'6.30.0'},
     floorplan:{t:'bool|obj:floorplan',since:'6.47.0'},
     weather_nav_mini:{t:'bool'},
@@ -215,7 +215,7 @@ const S={
     weather:{t:'bool|obj:ovWeather',since:'8.4.0'},status:{t:'obj:ovStatus',since:'8.4.0'}}},
   ovWeather:{keys:{entity:{t:'entity'},forecast:{t:'num',d:4},sky:{t:'bool',d:true},tap_action:{t:'action'},hold_action:{t:'action'}}},
   ovStatus:{keys:{rows:{t:'list:ovRow'}}},
-  ovRow:{keys:{type:{t:'enum:entity|heating|hot_water|tariff|appliances|vacuums|battery|updates',d:'entity'},entity:{t:'entity'},name:{t:'tmpl'},text:{t:'tmpl'},icon:{t:'str'},color:{t:'color'},
+  ovRow:{keys:{type:{t:'enum:entity|heating|hot_water|tariff|appliances|vacuums|battery|updates',d:'entity'},entity:{t:'entity'},name:{t:'tmpl'},text:{t:'tmpl'},icon:{t:'str'},color:{t:'color'},picture:{t:'str',since:'8.7.0'},
     active_state:{t:'any'},show:{t:'enum:always|active',d:'always'},visible:{t:'cond'},entities:{t:'list:ovAppl'},ready:{t:'entity'},active_entity:{t:'entity'},low_ends:{t:'entity'},high_ends:{t:'entity'},high_state:{t:'str'},
     below:{t:'num',d:20},exclude:{t:'list:str'},tap_action:{t:'action'},hold_action:{t:'action'},double_tap_action:{t:'action'}},scalar:'type'},
   ovAppl:{keys:{entity:{t:'entity'},name:{t:'str'},active_state:{t:'any'},remaining:{t:'entity'},tap_action:{t:'action'}},scalar:'entity'},
@@ -382,6 +382,7 @@ function rocLint(cfg){
     if(!isObj(r))return;
     const ov=isObj(r.overview)?r.overview:null,fp=isObj(r.floorplan)?r.floorplan:null,p='rooms['+i+']';
     if(ov&&isObj(ov.grid)&&Array.isArray(ov.grid.rooms))ov.grid.rooms.forEach(function(x,k){if(!roomIds.has(String(x)))warn(p+'.overview.grid.rooms['+k+']','no room has this id — it is left out of the grid');});
+    if(ov&&isObj(ov.status)&&Array.isArray(ov.status.rows))ov.status.rows.forEach(function(x,k){if(!isObj(x)||x.picture==null||x.picture==='')return;const pr=rooms.find(function(q){return isObj(q)&&String(q.id)===String(x.picture);});if(!pr||!pr.base_image||pr.overview)warn(p+'.overview.status.rows['+k+'].picture',pr?'this room has no base_image — there is no picture to show':'no room has this id');});
     if(ov&&isObj(ov.dock)&&Array.isArray(ov.dock.sections))ov.dock.sections.forEach(function(x,k){if(!secIds.has(String(x)))warn(p+'.overview.dock.sections['+k+']','no section has this id');});
     if(fp&&Array.isArray(fp.attention_sections))fp.attention_sections.forEach(function(x,k){if(!secIds.has(String(x)))warn(p+'.floorplan.attention_sections['+k+']','no section has this id');});
     if(fp&&Array.isArray(fp.rooms))fp.rooms.forEach(function(x,k){if(isObj(x)&&x.room!=null&&x.room!==''&&!roomIds.has(String(x.room)))warn(p+'.floorplan.rooms['+k+'].room','no room has this id — the plan room opens nothing');});

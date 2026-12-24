@@ -1,0 +1,76 @@
+// ----- Pages left out of a profile, and the room you are in (v8.7.0) -----------------------------
+// hide: portrait | landscape | always on a room or a page — it is not in the strip, not among the overview's tiles
+// and a swipe passes it by. A switch-room action or a link still opens it; its picture can still be used elsewhere
+// (a status row's `picture`), and a floor plan's rooms still tell the heating and the cleaning what is where.
+function rocHidden(r,prof){const h=r&&r.hide;return h==='always'||h===true||(!!h&&h===prof);}
+// the next page in a direction that is not left out; `from` itself when there is no other
+function rocStep(cAll,from,dir,prof){
+  const R=(cAll&&cAll.rooms)||[],n=R.length;
+  for(let k=1;k<n;k++){const i=(((from+dir*k)%n)+n)%n;if(!rocHidden(R[i],prof))return i;}
+  return from;
+}
+// follow_mode: overview — on a phone (portrait) the room you are in is one wide tile above the others. Only for a
+// device with a position of its own, by the follow button's rule; the card itself never switches rooms for it.
+// A Bermuda area jumps between rooms for seconds at a time, so while the page is being looked at the tile changes
+// only for a room that lasted ROC_HERE_MS, and not sooner than follow_hold after a touch. When the page opens — or
+// the phone wakes up — it takes the room that is true at that moment.
+const ROC_HERE_MS=30000,ROC_HERE_OPEN=6000;
+function rocHereOn(card){
+  const c=card._config;
+  return!!c&&c.follow_mode==='overview'&&!c._roc_mini&&!c._roc_ghost&&(!!c._roc_studio||!!card._followBtnEntity());
+}
+// the room of the position now, or -1: not known, or not one of the tiles
+function rocHereRead(card,rooms){
+  const id=card._followBtnEntity(),s=id&&card._hass&&card._hass.states[id],i=s?roomMatch(card._config,s.state):-1;
+  return rooms.indexOf(i)>=0?i:-1;
+}
+// Once a render of the overview: which room is the wide tile. Not known → the first one, so the page keeps its shape.
+function rocHereStart(card,rooms){
+  const again=card._hereRooms&&rooms.indexOf(card._here)>=0,i=again?card._here:rocHereRead(card,rooms);
+  if(!again){rocIdleListen();card._hereT0=Date.now();card._hereC=-1;}
+  card._here=i>=0?i:rooms[0];card._hereRooms=rooms.slice();
+  rocHereWatch(card);
+  return card._here;
+}
+function rocHereWatch(card){
+  if(!card._hereRooms||card._hereVis)return;
+  card._hereVis=function(){if(document.visibilityState==='visible')rocHereOpen(card);};document.addEventListener('visibilitychange',card._hereVis);
+}
+// off: another page is shown; without it the card only left the document and may come back
+function rocHereStop(card,off){
+  clearTimeout(card._hereTm);if(off)card._hereRooms=null;
+  if(card._hereVis){document.removeEventListener('visibilitychange',card._hereVis);card._hereVis=null;}
+}
+// the page is seen again: what is true now, without waiting
+function rocHereOpen(card){
+  if(!card._hereRooms)return;
+  card._hereT0=Date.now();card._hereC=-1;rocHereTick(card);
+}
+// With every state of the overview, and when a wait is over.
+function rocHereTick(card){
+  const L=card._hereRooms;if(!L)return;
+  clearTimeout(card._hereTm);
+  const now=Date.now(),i=rocHereRead(card,L);
+  if(i<0||i===card._here){card._hereC=-1;return;}
+  if(i!==card._hereC){card._hereC=i;card._hereCT=now;}
+  const h=card._config.follow_hold,open=now-card._hereT0<ROC_HERE_OPEN&&ROC_ACTIVE_T<=card._hereT0; // the states come a moment after the phone wakes
+  let due=open?now:Math.max(card._hereCT+ROC_HERE_MS,ROC_ACTIVE_T+(h==null?60:Number(h)||0)*1000);
+  if(card._ovAnim)due=Math.max(due,now+500);
+  if(now>=due)rocHereMove(card,i);
+  else card._hereTm=setTimeout(function(){if(card.isConnected)rocHereTick(card);},due-now+20);
+}
+// Two tiles change places; nothing is rendered again, the live pictures move with them.
+function rocHereMove(card,i){
+  const sr=card.shadowRoot,host=sr&&sr.querySelector('[data-ov-me]'),grid=sr&&sr.querySelector('[data-ov-grid]');
+  const at=function(ri){return grid.querySelector('.roc-ovt[data-ovt="'+ri+'"]');},neu=host&&grid&&at(i);if(!neu)return;
+  const old=host.firstElementChild,L=card._hereRooms;let next=null;
+  for(let k=L.indexOf(card._here)+1;k<L.length&&!next;k++)if(L[k]!==i)next=at(L[k]);
+  host.appendChild(neu);if(old)grid.insertBefore(old,next);
+  card._here=i;card._hereC=-1;
+  rocOvLayout(card);
+  if(!rocReducedMotion())[host,old].forEach(function(e){if(e&&e.animate)e.animate([{opacity:.25},{opacity:1}],{duration:350,easing:'ease'});});
+}
+const ROC_ME_CSS=".roc-ov-me{grid-area:me;position:relative;height:134px;min-width:0;}.roc-ov-me .roc-ovt{width:100%!important;height:100%;aspect-ratio:auto!important;}"
+  +".roc-ov-me .roc-ovt-bar{position:absolute;left:0;right:0;bottom:0;height:auto;padding:34px 10px 9px 13px;align-items:flex-end;gap:8px;background:linear-gradient(transparent,rgba(0,0,0,.72) 62%);container-type:normal;}.roc-ov-me .roc-ovt-bar .roc-ovt-name{flex:0 1 auto;min-width:40px;font-size:17px;line-height:1.5;letter-spacing:-.2px;}"
+  +".roc-ov-me .roc-ovt-bar .roc-ovt-info{flex:1 1 auto;min-width:0;display:grid;grid-template-columns:auto auto;justify-content:start;align-items:center;gap:0 7px;font-size:11px;line-height:1.2;}.roc-ov-me .roc-ovt-bar .roc-ovt-info>*{background:none;padding:0;grid-column:2;white-space:nowrap;}.roc-ov-me .roc-ovt-bar .roc-ovt-info>:first-child{grid-column:1;grid-row:1/span 3;font-size:20px;}"
+  +".roc-ov-me .roc-ovt-bar .roc-ovt-chips{gap:7px;}.roc-ov-me .roc-ovt-bar .roc-ovc{--roc-ovc:42px;background:rgba(40,42,48,.82);}.roc-ov-me .roc-ovt-bar .roc-ovc.on{background:var(--roc-active-c);}";

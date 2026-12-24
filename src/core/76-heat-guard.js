@@ -119,7 +119,7 @@ function rocHgPaint(card){
   if(wx){
     wx.classList.toggle('min',!!f);
     if(!f){if(el)el.remove();return;}
-    if(!el){el=document.createElement('div');el.setAttribute('data-hg-ov','');el.setAttribute('role','alert');el.addEventListener('click',function(e){rocHgClick(card,e);});wx.parentNode.insertBefore(el,wx);}
+    if(!el){el=document.createElement('div');el.setAttribute('data-hg-ov','');el.setAttribute('role','alert');el.addEventListener('click',function(e){rocHgClick(card,e);});const at=wx.closest('.roc-ovpair')||wx;at.parentNode.insertBefore(el,at);} // 8.7.0: over the whole line the weather shares
     const lg=rocHcLang(card._hass);el.className='roc-hg in '+f.kind;
     rocHtml(el,rocHgHtml(lg,f,rocHgText(card._hass,lg,f,rocHpRooms(card._config,rocFpCfgAny(card._config,-1))),true,rocHgBusy(card)));
     return;

@@ -1250,6 +1250,20 @@ const layerBtn=(S,act)=>S._sr.querySelector('.layer [data-act="'+act+'"]');
     T.selectCard('ovpage','ov_status');await wait(20);T._propsOpen.add('n:status');T._propsOpen.add('n:status.rows');T._propsOpen.add('n:status.rows[1]');T._syncProps(true);
     const it=[...T._propsPane.querySelectorAll('.pf-item')].map(x=>x.querySelector('.nl').textContent),r1=[...T._propsPane.querySelectorAll('.pf-item')][1],ks=r1?[...r1.querySelectorAll('.pf-field[data-key]')].map(x=>x.getAttribute('data-key')):[];
     check('…the rows are named in the form, and a row asks only for what its kind reads',it[0]==='Heating'&&it[1]==='Hot water'&&ks.includes('ready')&&!ks.includes('low_ends')&&!ks.includes('exclude'));
+    // 8.7.0: a row's picture, a page left out of a profile, the new follow mode on the canvas
+    check('8.7.0: a row can take the picture of a room that has one',ks.includes('picture')&&J(T._propsPane?[...r1.querySelectorAll('.pf-field[data-key="picture"] datalist option')].map(o=>o.value).filter(Boolean):0)===J(['a','b']),r1&&r1.querySelector('.pf-field[data-key="picture"]')&&r1.querySelector('.pf-field[data-key="picture"] datalist').outerHTML);
+    {
+T.selectCard('ovpage','ov_dock');await wait(20);T._propsOpen.add('n:dock');T._syncProps(true);
+      const lo=[...T._propsPane.querySelectorAll('.pf-field[data-key="lenses"] datalist')].pop();check('…a suggestion writes the id, not the name shown (the dock\'s panels)',!!lo&&[...lo.querySelectorAll('option')].map(o=>o.value).join()==='heating,cleaning,lights',lo&&lo.outerHTML);
+      T.selectCard('ovpage','ov_status');await wait(20);
+      const c=JSON.parse(JSON.stringify(T.work));c.follow_mode='overview';c.rooms[0].overview.status.rows[0]={type:'heating',picture:'a'};
+      const bad=JSON.parse(J(c));bad.rooms[0].overview.status.rows[1]={type:'hot_water',picture:'nope'};
+      T._commit(c,'test');check('…follow_mode: overview stays on the canvas, any other mode is manual there',T._canvasCfg().follow_mode==='overview');
+      const cc=JSON.parse(J(T.work));cc.rooms[1].id='kitchen';T._roomIdRefs(cc,'a',cc.rooms[1]);check('…a room\'s new id is followed by the picture',cc.rooms[0].overview.status.rows[0].picture==='kitchen');
+      check('…a picture of a room that is there: no problem',!T._validate().some(x=>/picture/.test(x.path||'')));
+      T._commit(bad,'test');check('…of one that is not: named by the settings check',T._validate().some(x=>/status\.rows\[1\]\.picture/.test(x.path||'')));
+      T.undo();T.undo();T._setRoom(0,false,'toolbar');
+    }
     T.undo();check('…undo brings the old page back',J(T.work.rooms[0].overview)===J(old));
     T.requestClose();if(layerBtn(T,'discard'))layerBtn(T,'discard').click();E15.remove();
     const [T2,E16]=await go(true);T2._propsPane.querySelector('[data-act="ov-new"]').click();await wait(20);

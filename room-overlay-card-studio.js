@@ -49,7 +49,7 @@
  */
 (function(){
 'use strict';
-const ROC_STUDIO_VERSION='8.6.1';
+const ROC_STUDIO_VERSION='8.7.0';
 // The schema registry (src/schema/roc-schema.js) is bundled here for the validation status. Its
 // UMD footer exports to `module.exports` when `module` exists — this wrapper provides one, so the
 // registry stays private to the studio instead of becoming window globals.
@@ -106,7 +106,7 @@ const S={
     heating:{t:'obj:heating',since:'7.2.0'},
     room_entity:{t:'entity|obj:roomEntity'},
     room_state_entity:{t:'entity|obj:roomEntity'},
-    follow_mode:{t:'enum:always|initial|manual',d:'always'},
+    follow_mode:{t:'enum:always|overview|initial|manual',d:'always'}, // overview: since 8.7.0
     follow_hold:{t:'num',d:60},
     url_sync:{t:'bool|str'},
     // 8.4.0: the language of the card's own words (cs, en); without it Home Assistant's
@@ -145,7 +145,7 @@ const S={
   // ---------------------------------------------------------------- room (ROOM_KEYS + per-room-only)
   room:{keys:{
     id:{t:'str'},name:{t:'str'},icon:{t:'str'},area_match:{t:'list:str|str'},
-    chips:{t:'list:navChip'},nav_hidden:{t:'bool'},nav_mini:{t:'bool'},
+    chips:{t:'list:navChip'},nav_hidden:{t:'bool'},nav_mini:{t:'bool'},hide:{t:'enum:portrait|landscape|always',since:'8.7.0'},
     overview:{t:'bool|obj:overview',since:'6.30.0'},overview_tile:{t:'obj:overviewTile',since:'6.30.0'},
     floorplan:{t:'bool|obj:floorplan',since:'6.47.0'},
     weather_nav_mini:{t:'bool'},
@@ -271,7 +271,7 @@ const S={
     weather:{t:'bool|obj:ovWeather',since:'8.4.0'},status:{t:'obj:ovStatus',since:'8.4.0'}}},
   ovWeather:{keys:{entity:{t:'entity'},forecast:{t:'num',d:4},sky:{t:'bool',d:true},tap_action:{t:'action'},hold_action:{t:'action'}}},
   ovStatus:{keys:{rows:{t:'list:ovRow'}}},
-  ovRow:{keys:{type:{t:'enum:entity|heating|hot_water|tariff|appliances|vacuums|battery|updates',d:'entity'},entity:{t:'entity'},name:{t:'tmpl'},text:{t:'tmpl'},icon:{t:'str'},color:{t:'color'},
+  ovRow:{keys:{type:{t:'enum:entity|heating|hot_water|tariff|appliances|vacuums|battery|updates',d:'entity'},entity:{t:'entity'},name:{t:'tmpl'},text:{t:'tmpl'},icon:{t:'str'},color:{t:'color'},picture:{t:'str',since:'8.7.0'},
     active_state:{t:'any'},show:{t:'enum:always|active',d:'always'},visible:{t:'cond'},entities:{t:'list:ovAppl'},ready:{t:'entity'},active_entity:{t:'entity'},low_ends:{t:'entity'},high_ends:{t:'entity'},high_state:{t:'str'},
     below:{t:'num',d:20},exclude:{t:'list:str'},tap_action:{t:'action'},hold_action:{t:'action'},double_tap_action:{t:'action'}},scalar:'type'},
   ovAppl:{keys:{entity:{t:'entity'},name:{t:'str'},active_state:{t:'any'},remaining:{t:'entity'},tap_action:{t:'action'}},scalar:'entity'},
@@ -438,6 +438,7 @@ function rocLint(cfg){
     if(!isObj(r))return;
     const ov=isObj(r.overview)?r.overview:null,fp=isObj(r.floorplan)?r.floorplan:null,p='rooms['+i+']';
     if(ov&&isObj(ov.grid)&&Array.isArray(ov.grid.rooms))ov.grid.rooms.forEach(function(x,k){if(!roomIds.has(String(x)))warn(p+'.overview.grid.rooms['+k+']','no room has this id — it is left out of the grid');});
+    if(ov&&isObj(ov.status)&&Array.isArray(ov.status.rows))ov.status.rows.forEach(function(x,k){if(!isObj(x)||x.picture==null||x.picture==='')return;const pr=rooms.find(function(q){return isObj(q)&&String(q.id)===String(x.picture);});if(!pr||!pr.base_image||pr.overview)warn(p+'.overview.status.rows['+k+'].picture',pr?'this room has no base_image — there is no picture to show':'no room has this id');});
     if(ov&&isObj(ov.dock)&&Array.isArray(ov.dock.sections))ov.dock.sections.forEach(function(x,k){if(!secIds.has(String(x)))warn(p+'.overview.dock.sections['+k+']','no section has this id');});
     if(fp&&Array.isArray(fp.attention_sections))fp.attention_sections.forEach(function(x,k){if(!secIds.has(String(x)))warn(p+'.floorplan.attention_sections['+k+']','no section has this id');});
     if(fp&&Array.isArray(fp.rooms))fp.rooms.forEach(function(x,k){if(isObj(x)&&x.room!=null&&x.room!==''&&!roomIds.has(String(x.room)))warn(p+'.floorplan.rooms['+k+'].room','no room has this id — the plan room opens nothing');});
@@ -945,12 +946,12 @@ en:{
   camera_refresh:'Camera refresh (s)',base_image_conditions:'Photo by state|Another picture while a condition holds',
   weather_overlay:'Weather on the photo|Rain, snow, fog and lightning from a weather entity',filter_conditions:'Filters by state|Darken or tint the photo while a condition holds',
   brightness_model:'Filters by brightness|The filter follows a sensor (e.g. the sun or a lux sensor)',
-  nav_hidden:'Hide from the room strip',nav_mini:'Show in the mini|Whether this shows in the room\'s live thumbnail',weather_nav_mini:'Weather in the mini',
+  hide:'Leave out|portrait: on a phone · landscape: on a tablet and a PC · always. Not in the strip, on the overview or in the swipe; its picture can still be used in a status row',nav_hidden:'Hide from the room strip',nav_mini:'Show in the mini|Whether this shows in the room\'s live thumbnail',weather_nav_mini:'Weather in the mini',
   chips:'Chips|Small values on the room\'s thumbnail (temperature, humidity…)',
   layout:'Layout|Rows, columns and regions; different for portrait and landscape',lock_aspect:'Lock the aspect|The image keeps this ratio when the height changes',
   image_fit:'Image fit|cover fills the frame, contain shows all of it',filter_transition:'Filter transition|How fast the photo changes its filter',
   room_entity:'Presence sensor|Its state is the room you are in; the card switches there',room_state_entity:'Room state sensor',
-  follow_mode:'Follow|always · only when the card opens · never',follow_hold:'Hold after a tap (s)|After you switch rooms by hand the card waits this long before it follows again',
+  follow_mode:'Follow|always: the card switches to your room · overview: on a phone your room is the wide tile on the overview, the card does not switch · initial: only when it opens · manual: never',follow_hold:'Hold after a tap (s)|After you switch rooms by hand the card waits this long before it follows again',
   url_sync:'Room in the address|#room=… in the URL, bookmarks and Back work',zoom:'Pinch to zoom',parallax:'Parallax|A slight tilt with the pointer or the device',
   haptic:'Vibrate on tap',hold_feedback:'Hold ring|The ring that fills while you hold',hold_color:'Hold ring colour',
   card_id:'Card id|Finds the card in the dashboard and keeps its history',grid_options:'Grid options|Size in a sections dashboard',view_layout:'View layout|Placement in a layout-card view',card_mod:'card_mod',
@@ -996,7 +997,7 @@ en:{
   'ovGrid.photo':'Photos|crop: the tile is filled, edges are cut · whole: the entire photo is visible','ovGrid.labels':'Labels|under: below the photo · over: on it. Can differ for portrait and landscape',
   'ovGrid.columns':'Columns|With whole photos: empty = as many as show the photos biggest',
   'ovWeather.forecast':'Days of forecast|0 hides them','ovWeather.sky':'Moving sky',
-  'ovRow.show':'Show|always · active: only while it has something to report','ovRow.name':'Title|Text or a template; an empty result hides the row','ovRow.text':'Second line|Text or a template',
+  'ovRow.picture':'Picture of a room|On a phone the row is wide and shows the picture of this room (e.g. the floor plan with the heating) beside its words','ovRow.show':'Show|always · active: only while it has something to report','ovRow.name':'Title|Text or a template; an empty result hides the row','ovRow.text':'Second line|Text or a template',
   'ovRow.active_state':'Active state|The state that counts as active','ovRow.active_entity':'Heats now|A sensor that is on while the water heats','ovRow.ready':'Ready at|A sensor with the time the water is ready',
   'ovRow.low_ends':'Low tariff ends|A sensor with the time','ovRow.high_ends':'High tariff ends|A sensor with the time','ovRow.high_state':'State of the high tariff',
   'ovRow.below':'Report below (%)','ovRow.exclude':'Leave out|Entity ids','ovRow.entities':'Entities|Empty = found by the card','ovAppl.remaining':'Time left|A sensor with the time left or the finish time',
@@ -1060,7 +1061,7 @@ cs:{
   overlays:'Překryvné obrázky',zones:'Zóny',badges:'Odznaky',elements:'Vložené karty',icons:'Ikony',labels:'Popisky',gauges:'Ukazatele',
   vacuum_widgets:'Vysavače',glows:'Záře světel',blinds:'Rolety',light_controls:'Pilulky světel',cards_above:'Karty nad obrázkem',cards_below:'Karty pod obrázkem',
   above:'Nad',below:'Pod',
-  nav_hidden:'Skrýt z pruhu místností',weather_nav_mini:'Počasí v miniatuře',chips:'Čipy|Malé hodnoty na miniatuře místnosti (teplota, vlhkost…)',
+  hide:'Vynechat|portrait: na telefonu (na výšku) · landscape: na tabletu a PC (na šířku) · always: všude. Nebude v pruhu, na Přehledu ani při swipu; její obrázek může dál ukazovat řádek stavu',nav_hidden:'Skrýt z pruhu místností',weather_nav_mini:'Počasí v miniatuře',chips:'Čipy|Malé hodnoty na miniatuře místnosti (teplota, vlhkost…)',
   overview:'Stránka přehledu',overview_tile:'Dlaždice na přehledu',floorplan:'Půdorys',
   // card
   card_id:'Id karty|Podle něj Studio najde kartu v dashboardu a drží její historii',layout:'Rozvržení|Řádky, sloupce a oblasti; zvlášť na výšku a na šířku',
@@ -1068,7 +1069,7 @@ cs:{
   image_align:'Zarovnání obrázku',filter_transition:'Přechod filtrů|Jak rychle fotka mění filtr',rooms:'Místnosti',nav:'Pruh místností',sections:'Sekce',heating:'Topení',
   room_entity:'Senzor přítomnosti|Jeho stav je místnost, kde jsi; karta se tam přepne',room_state_entity:'Senzor stavu místnosti',
   default:'Výchozí',by_browser:'Podle zařízení (browser_mod)',by_user:'Podle uživatele',
-  follow_mode:'Sledovat|always vždy · initial jen při otevření · manual nikdy',follow_hold:'Pauza po ručním přepnutí (s)|Po přepnutí místnosti rukou karta tak dlouho nesleduje',
+  follow_mode:'Sledovat|always: karta se přepne do místnosti, kde jsi · overview: na telefonu je tvoje místnost nahoře na Přehledu, karta se nepřepíná · initial: jen při otevření · manual: nikdy',follow_hold:'Pauza po ručním přepnutí (s)|Po přepnutí místnosti rukou karta tak dlouho nesleduje',
   url_sync:'Místnost v adrese|#room=… v adrese, záložky a Zpět fungují',test_mode:'Režim úprav (starý)|Úpravy přímo na dashboardu; nahradilo je Studio',
   zoom:'Přiblížení prsty',parallax:'Paralaxa|Jemné naklonění podle ukazatele nebo zařízení',haptic:'Vibrace při ťuknutí',hold_feedback:'Kroužek podržení|Kroužek, který se při podržení plní',
   hold_color:'Barva kroužku podržení',grid_options:'Volby mřížky|Velikost v dashboardu se sekcemi',view_layout:'Rozvržení pohledu|Umístění v pohledu layout-card',card_mod:'card_mod',
@@ -1093,7 +1094,7 @@ cs:{
   'ovGrid.photo':'Fotky|crop: dlaždice je plná, okraje se oříznou · whole: je vidět celá fotka','ovGrid.labels':'Popisky|under: pod fotkou · over: na fotce. Na výšku a na šířku může být každé jinak',
   'ovGrid.columns':'Sloupce|S celými fotkami: prázdné = tolik, aby byly fotky co největší',
   'ovWeather.forecast':'Dní předpovědi|0 je skryje','ovWeather.sky':'Pohyblivá obloha',
-  'ovRow.show':'Ukázat|always: vždy · active: jen když je co hlásit','ovRow.name':'Titulek|Text nebo šablona; prázdný výsledek řádek skryje','ovRow.text':'Druhý řádek|Text nebo šablona',
+  'ovRow.picture':'Obrázek z místnosti|Na telefonu bude řádek široký a vedle textu ukáže obrázek téhle místnosti (třeba půdorys s topením)','ovRow.show':'Ukázat|always: vždy · active: jen když je co hlásit','ovRow.name':'Titulek|Text nebo šablona; prázdný výsledek řádek skryje','ovRow.text':'Druhý řádek|Text nebo šablona',
   'ovRow.active_state':'Aktivní stav|Stav, který se počítá jako aktivní','ovRow.active_entity':'Právě ohřívá|Senzor, který je zapnutý, když se voda ohřívá','ovRow.ready':'Hotovo v|Senzor s časem, kdy bude voda ohřátá',
   'ovRow.low_ends':'Konec nízkého tarifu|Senzor s časem','ovRow.high_ends':'Konec vysokého tarifu|Senzor s časem','ovRow.high_state':'Stav vysokého tarifu',
   'ovRow.below':'Hlásit pod (%)','ovRow.exclude':'Vynechat|Id entit','ovRow.entities':'Entity|Prázdné = karta je najde sama','ovAppl.remaining':'Zbývající čas|Senzor se zbývajícím časem nebo s časem dokončení',
@@ -2240,7 +2241,7 @@ const RS_ROOM_PARTS={
   main:[['main',['name','id','icon','area_match']],['photo',['base_image','base_camera','camera_refresh']]],
   image:[['image',['base_image_conditions','weather_overlay','filter_conditions','brightness_model']],['room_tap',['tap_action']]],
   cards:[['cards',['cards_above','cards_below']]],
-  strip:[['strip',['nav_hidden','nav_mini','weather_nav_mini','chips']]],
+  strip:[['strip',['hide','nav_hidden','nav_mini','weather_nav_mini','chips']]],
 };
 // the card's own settings, one row each in the outline
 const RS_CARD_PARTS={
@@ -2326,7 +2327,7 @@ function rsFormSpec(ctx,target){
   if(target.kind==='room'&&item.floorplan&&!item.overview){
     // v6.47.0: a floor plan page — its own settings; the plan's rooms and doors are edited on the canvas
     return{keys:Object.assign({},S.room.keys,{floorplan:{t:'bool|obj:fpPage'}}),title:String(item.name||item.id||''),icon:'mdi:floor-plan',type:ctx.t('fp_page'),rest:'room',fn:'nav',
-      crumb:[ctx.t('ol_pages')],desc:ctx.t('d_fppage'),groups:[['main',['id','name','icon']],['floorplan',['floorplan']],['room_nav',['nav_hidden','base_image']]]};
+      crumb:[ctx.t('ol_pages')],desc:ctx.t('d_fppage'),groups:[['main',['id','name','icon']],['floorplan',['floorplan']],['room_nav',['hide','nav_hidden','base_image']]]};
   }
   if(target.kind==='fproom'){
     const lk=(ctx.work.rooms||[]).find(function(r){return r&&item.room!=null&&String(r.id)===String(item.room);});
@@ -2474,7 +2475,7 @@ async function rsStCreate(ctx,item,opt){
   ctx.set('strategy',S);
 }
 // ---- the new overview (8.4.0) -------------------------------------------------------------------
-const RS_OVROW_ALL=['type','name','text','icon','color','show','visible','tap_action','hold_action','double_tap_action'];
+const RS_OVROW_ALL=['type','name','text','icon','color','show','visible','tap_action','hold_action','double_tap_action','picture'];
 const RS_OVROW_KEYS={entity:['entity','active_state'],heating:[],hot_water:['entity','active_entity','ready'],tariff:['entity','high_state','low_ends','high_ends'],appliances:['entities'],vacuums:['entities'],battery:['below','entities','exclude'],updates:['exclude']};
 // a card or a pill that only shows the weather — the page's own weather takes its place
 function rsOvIsWx(x){const c=x&&(x.card||x),p=x&&x.pill;return!!((p&&/^weather\./.test(String(p.entity||'')))||(c&&typeof c.type==='string'&&/weather/.test(c.type)));}
@@ -3758,7 +3759,7 @@ class RocStudio{
     c._roc_studio=true;
     delete c.url_sync;                       // the canvas must not drive the dashboard URL
     const rooms=Array.isArray(c.rooms)&&c.rooms.length>0;
-    if(rooms)c.follow_mode='manual';         // no presence jumps while editing
+    if(rooms&&c.follow_mode!=='overview')c.follow_mode='manual'; // no presence jumps while editing (overview: never jumps; the first room stands for yours)
     if(this.mode==='arrange')c.test_mode=true;
     const vp=this._vp();
     const prof=I.profile(c,vp.w,vp.h);
@@ -4560,13 +4561,14 @@ class RocStudio{
       labels:{z_index:'Z-index',hold_delay:'Hold delay (ms)'},
       open:this._propsOpen,yamlKeys:this._yamlKeys,inherited:inherited,multi:this._selSet().length,
       // suggestions for plain text keys, grounded in the config or in Home Assistant
-      choices:function(key,schema){
+      choices:function(key,schema){ // → [[what is written, what is shown]]
         const pair=function(l){return l.map(function(x){return[x,x];});};
         if(key==='section'||(key==='sections'&&(schema==='ovDock'||schema==='ovPageDock')))return pair(ids(w.sections));
         if(key==='group')return pair(ids([].concat((room&&room.groups)||[],w.groups||[])));
-        if(key==='lenses'&&(schema==='ovDock'||schema==='ovPageDock'))return[['Heating','heating'],['Cleaning','cleaning'],['Lights','lights']]; // 7.9.0: the floor plan's panels in the overview dock
-        if(key==='lenses'&&(schema==='fpPage'||schema==='floorplan'))return[['Overview','overview'],['Lights','lights'],['Heating','heating'],['Cleaning','cleaning']]; // 7.3.0, 7.4.0
-        if(key==='room'&&schema==='fpRoom')return rsFpPageRooms(w).map(function(x){return[String((x.r.overview_tile&&x.r.overview_tile.name)||x.r.name||x.r.id)+' ('+x.r.id+')',String(x.r.id)];});
+        if(key==='lenses'&&(schema==='ovDock'||schema==='ovPageDock'))return[['heating','Heating'],['cleaning','Cleaning'],['lights','Lights']]; // 7.9.0: the floor plan's panels in the overview dock
+        if(key==='lenses'&&(schema==='fpPage'||schema==='floorplan'))return[['overview','Overview'],['lights','Lights'],['heating','Heating'],['cleaning','Cleaning']]; // 7.3.0, 7.4.0
+        if(key==='room'&&schema==='fpRoom')return rsFpPageRooms(w).map(function(x){return[String(x.r.id),String((x.r.overview_tile&&x.r.overview_tile.name)||x.r.name||x.r.id)];});
+        if(key==='picture')return self._rooms().filter(function(r){return r&&r.base_image&&!r.overview;}).map(function(r){return[String(r.id),String(r.name||r.id)];}); // 8.7.0
         if(key==='idle_room')return pair(ids(self._rooms())); // 8.5.0
         if(key==='rooms'||key==='focus')return pair(ids(self._rooms()));
         if(key==='area'&&schema==='fpRoom'){const a=(self.hass&&self.hass.areas)||{};return Object.keys(a).map(function(k){return[k,String(a[k].name||k)];});} // 7.8.0: the room's area for vacuum.clean_area
@@ -4647,6 +4649,7 @@ class RocStudio{
       if(o.action==='switch-room'&&eq(o.room)){o.room=id;refs++;}
       const g=o.overview&&typeof o.overview==='object'?o.overview.grid:null;
       if(g&&Array.isArray(g.rooms))g.rooms.forEach(function(x,i,a){if(eq(x)){a[i]=id;refs++;}});
+      const sr=o.overview&&typeof o.overview==='object'&&o.overview.status;if(sr&&Array.isArray(sr.rows))sr.rows.forEach(function(x){if(x&&eq(x.picture)){x.picture=id;refs++;}});
       const fr=o.floorplan&&typeof o.floorplan==='object'?o.floorplan.rooms:null;
       if(Array.isArray(fr))fr.forEach(function(x){if(x&&eq(x.room)){x.room=id;refs++;}});
       Object.keys(o).forEach(function(k){if(k!=='card'&&k!=='content')walk(o[k]);}); // not into embedded cards

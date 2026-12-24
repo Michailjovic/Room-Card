@@ -228,7 +228,7 @@ class RocStudio{
     c._roc_studio=true;
     delete c.url_sync;                       // the canvas must not drive the dashboard URL
     const rooms=Array.isArray(c.rooms)&&c.rooms.length>0;
-    if(rooms)c.follow_mode='manual';         // no presence jumps while editing
+    if(rooms&&c.follow_mode!=='overview')c.follow_mode='manual'; // no presence jumps while editing (overview: never jumps; the first room stands for yours)
     if(this.mode==='arrange')c.test_mode=true;
     const vp=this._vp();
     const prof=I.profile(c,vp.w,vp.h);
@@ -1030,13 +1030,14 @@ class RocStudio{
       labels:{z_index:'Z-index',hold_delay:'Hold delay (ms)'},
       open:this._propsOpen,yamlKeys:this._yamlKeys,inherited:inherited,multi:this._selSet().length,
       // suggestions for plain text keys, grounded in the config or in Home Assistant
-      choices:function(key,schema){
+      choices:function(key,schema){ // → [[what is written, what is shown]]
         const pair=function(l){return l.map(function(x){return[x,x];});};
         if(key==='section'||(key==='sections'&&(schema==='ovDock'||schema==='ovPageDock')))return pair(ids(w.sections));
         if(key==='group')return pair(ids([].concat((room&&room.groups)||[],w.groups||[])));
-        if(key==='lenses'&&(schema==='ovDock'||schema==='ovPageDock'))return[['Heating','heating'],['Cleaning','cleaning'],['Lights','lights']]; // 7.9.0: the floor plan's panels in the overview dock
-        if(key==='lenses'&&(schema==='fpPage'||schema==='floorplan'))return[['Overview','overview'],['Lights','lights'],['Heating','heating'],['Cleaning','cleaning']]; // 7.3.0, 7.4.0
-        if(key==='room'&&schema==='fpRoom')return rsFpPageRooms(w).map(function(x){return[String((x.r.overview_tile&&x.r.overview_tile.name)||x.r.name||x.r.id)+' ('+x.r.id+')',String(x.r.id)];});
+        if(key==='lenses'&&(schema==='ovDock'||schema==='ovPageDock'))return[['heating','Heating'],['cleaning','Cleaning'],['lights','Lights']]; // 7.9.0: the floor plan's panels in the overview dock
+        if(key==='lenses'&&(schema==='fpPage'||schema==='floorplan'))return[['overview','Overview'],['lights','Lights'],['heating','Heating'],['cleaning','Cleaning']]; // 7.3.0, 7.4.0
+        if(key==='room'&&schema==='fpRoom')return rsFpPageRooms(w).map(function(x){return[String(x.r.id),String((x.r.overview_tile&&x.r.overview_tile.name)||x.r.name||x.r.id)];});
+        if(key==='picture')return self._rooms().filter(function(r){return r&&r.base_image&&!r.overview;}).map(function(r){return[String(r.id),String(r.name||r.id)];}); // 8.7.0
         if(key==='idle_room')return pair(ids(self._rooms())); // 8.5.0
         if(key==='rooms'||key==='focus')return pair(ids(self._rooms()));
         if(key==='area'&&schema==='fpRoom'){const a=(self.hass&&self.hass.areas)||{};return Object.keys(a).map(function(k){return[k,String(a[k].name||k)];});} // 7.8.0: the room's area for vacuum.clean_area
@@ -1117,6 +1118,7 @@ class RocStudio{
       if(o.action==='switch-room'&&eq(o.room)){o.room=id;refs++;}
       const g=o.overview&&typeof o.overview==='object'?o.overview.grid:null;
       if(g&&Array.isArray(g.rooms))g.rooms.forEach(function(x,i,a){if(eq(x)){a[i]=id;refs++;}});
+      const sr=o.overview&&typeof o.overview==='object'&&o.overview.status;if(sr&&Array.isArray(sr.rows))sr.rows.forEach(function(x){if(x&&eq(x.picture)){x.picture=id;refs++;}});
       const fr=o.floorplan&&typeof o.floorplan==='object'?o.floorplan.rooms:null;
       if(Array.isArray(fr))fr.forEach(function(x){if(x&&eq(x.room)){x.room=id;refs++;}});
       Object.keys(o).forEach(function(k){if(k!=='card'&&k!=='content')walk(o[k]);}); // not into embedded cards

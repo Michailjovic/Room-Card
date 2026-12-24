@@ -591,7 +591,7 @@ const RS_ROOM_PARTS={
   main:[['main',['name','id','icon','area_match']],['photo',['base_image','base_camera','camera_refresh']]],
   image:[['image',['base_image_conditions','weather_overlay','filter_conditions','brightness_model']],['room_tap',['tap_action']]],
   cards:[['cards',['cards_above','cards_below']]],
-  strip:[['strip',['nav_hidden','nav_mini','weather_nav_mini','chips']]],
+  strip:[['strip',['hide','nav_hidden','nav_mini','weather_nav_mini','chips']]],
 };
 // the card's own settings, one row each in the outline
 const RS_CARD_PARTS={
@@ -677,7 +677,7 @@ function rsFormSpec(ctx,target){
   if(target.kind==='room'&&item.floorplan&&!item.overview){
     // v6.47.0: a floor plan page — its own settings; the plan's rooms and doors are edited on the canvas
     return{keys:Object.assign({},S.room.keys,{floorplan:{t:'bool|obj:fpPage'}}),title:String(item.name||item.id||''),icon:'mdi:floor-plan',type:ctx.t('fp_page'),rest:'room',fn:'nav',
-      crumb:[ctx.t('ol_pages')],desc:ctx.t('d_fppage'),groups:[['main',['id','name','icon']],['floorplan',['floorplan']],['room_nav',['nav_hidden','base_image']]]};
+      crumb:[ctx.t('ol_pages')],desc:ctx.t('d_fppage'),groups:[['main',['id','name','icon']],['floorplan',['floorplan']],['room_nav',['hide','nav_hidden','base_image']]]};
   }
   if(target.kind==='fproom'){
     const lk=(ctx.work.rooms||[]).find(function(r){return r&&item.room!=null&&String(r.id)===String(item.room);});
@@ -825,7 +825,7 @@ async function rsStCreate(ctx,item,opt){
   ctx.set('strategy',S);
 }
 // ---- the new overview (8.4.0) -------------------------------------------------------------------
-const RS_OVROW_ALL=['type','name','text','icon','color','show','visible','tap_action','hold_action','double_tap_action'];
+const RS_OVROW_ALL=['type','name','text','icon','color','show','visible','tap_action','hold_action','double_tap_action','picture'];
 const RS_OVROW_KEYS={entity:['entity','active_state'],heating:[],hot_water:['entity','active_entity','ready'],tariff:['entity','high_state','low_ends','high_ends'],appliances:['entities'],vacuums:['entities'],battery:['below','entities','exclude'],updates:['exclude']};
 // a card or a pill that only shows the weather — the page's own weather takes its place
 function rsOvIsWx(x){const c=x&&(x.card||x),p=x&&x.pill;return!!((p&&/^weather\./.test(String(p.entity||'')))||(c&&typeof c.type==='string'&&/weather/.test(c.type)));}

@@ -16,7 +16,7 @@ w.innerWidth=1920;w.innerHeight=1080;
 w.requestIdleCallback=f=>setTimeout(f,0);
 w.loadCardHelpers=undefined;
 w.eval(code);
-let fails=0;const t=(n,c)=>{console.log((c?'PASS ':'FAIL ')+n);if(!c)fails++;};
+let fails=0;const t=(n,c,x)=>{console.log((c?'PASS ':'FAIL ')+n+(c||x===undefined?'':'  → '+x));if(!c)fails++;};
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const clone=o=>JSON.parse(JSON.stringify(o));
 
@@ -326,6 +326,43 @@ const sr=el=>el.shadowRoot;
       const cn=clone(cs);cn.nav={style:'thumbnails'};const s2=mkS(cn);await sleep(30);
       t('without nav.status the strip has no tile and the card no panel',!sr(s2).querySelector('[data-nav-status]')&&!sr(s2).querySelector('[data-section-panel="__status"]')&&g('rocNsCfg')({nav:{status:true},rooms:[{id:'a'}]})===null);
       s2.remove();
+    }
+    // 8.7.0: pages left out of a profile, the room you are in, a status row with a picture
+    {
+      const R3={rooms:[{id:'ov',overview:true},{id:'p',hide:'portrait'},{id:'a'},{id:'b',hide:'always'},{id:'c'}]},hid=g('rocHidden'),stp=g('rocStep');
+      t('hide: a profile, or always; nothing else changes',hid(R3.rooms[1],'portrait')&&!hid(R3.rooms[1],'landscape')&&hid(R3.rooms[3],'landscape')&&!hid(R3.rooms[2],'portrait')&&!hid(null,'portrait'));
+      t('…a swipe steps over it, round the ends',[stp(R3,0,1,'portrait'),stp(R3,0,1,'landscape'),stp(R3,2,1,'portrait'),stp(R3,2,-1,'portrait'),stp(R3,4,1,'portrait'),stp({rooms:[{id:'x'},{id:'y',hide:'always'}]},0,1,'portrait')].join()==='2,1,4,0,0,0');
+      t('…and the overview has no tile for it, even named in grid.rooms',g('rocOvRooms')(R3,{},'portrait').join()==='2,4'&&g('rocOvRooms')(R3,{grid:{rooms:['b','c','a']}},'landscape').join()==='4,2');
+      const W0=w.innerWidth,H0=w.innerHeight;w.innerWidth=400;w.innerHeight=860;
+      const cp=clone(c);cp.follow_mode='overview';cp.room_entity='sensor.me';cp.nav={style:'thumbnails',status:true};
+      cp.rooms.forEach(r=>{if(!r.overview)r.area_match=['Area '+r.id];});
+      cp.rooms.push({id:'plan',name:'Plan',hide:'portrait',floorplan:{rooms:[]},base_image:'/plan.png'});cp.rooms[0].overview.status.rows[0]=Object.assign({},cp.rooms[0].overview.status.rows[0],{picture:'plan'});
+      const ids=cp.rooms.filter(r=>!r.overview&&!r.hide&&!(r.overview_tile||{}).hidden).map(r=>r.id),h4=(a,x)=>Object.assign({},h,{states:Object.assign({},h.states,{'sensor.me':{state:a,attributes:{}}},x)});
+      const p=w.document.createElement('room-overlay-card');p.setConfig(clone(cp));p.hass=h4('Area '+ids[1]);w.document.body.appendChild(p);await sleep(60);
+      const Q=x=>sr(p).querySelector(x),me=()=>{const e=Q('[data-ov-me] .roc-ovt');return e?cp.rooms[+e.dataset.ovt].id:null;},rest=()=>[...sr(p).querySelectorAll('[data-ov-grid] .roc-ovt')].map(e=>cp.rooms[+e.dataset.ovt].id).join();
+      t('follow_mode: overview — on a phone the room you are in is above the others, which keep their order',me()===ids[1]&&rest()===ids.filter(x=>x!==ids[1]).join(),me()+' '+rest());
+      t('…the card itself does not switch',p._ovActive===true&&p._roomIdx===0);
+      const e0=Q('[data-ov-me] .roc-ovt'),gen=p._renderGen;p._hereT0-=60000;p.hass=h4('Area '+ids[0]);await sleep(40);
+      t('…a new room waits until it has lasted',me()===ids[1]&&!!p._hereTm&&p._here!==p._hereC);
+      p._hereCT-=31000;w.eval('0');p._config.follow_hold=0;g('rocHereTick')(p);
+      t('…then the two tiles change places without a render',me()===ids[0]&&rest()===ids.filter(x=>x!==ids[0]).join()&&p._renderGen===gen&&e0.isConnected,me()+' '+rest());
+      p.hass=h4('unknown');await sleep(30);t('…an unknown position moves nothing',me()===ids[0]);
+      p.hass=h4('Area '+ids[1]);await sleep(30);const w1=me();w.document.dispatchEvent(new w.Event('visibilitychange'));await sleep(20);
+      t('…a phone that wakes up shows where you are at once',w1===ids[0]&&me()===ids[1]);
+      t('status.rows[].picture: the row is wide and holds the room\'s live picture, the plan left out',!!Q('.roc-ovs-r.wp[data-ovs="0"] [data-ovs-pic="0"] room-overlay-card')&&sr(p).querySelectorAll('.roc-ovs-r[data-ovs]').length===1&&rest().indexOf('plan')<0);
+      const nt=Q('.roc-ovpair .roc-nst.ovp');
+      t('…one tile beside the weather stands for the other rows, in short words',!!Q('.roc-ovpair [data-ov-wx]')&&!!nt&&nt.querySelector('b').textContent==='Baterie'&&nt.querySelector('.s span').textContent==='12 %'&&nt.querySelector('.n').textContent==='+1',nt&&nt.textContent);
+      nt.dispatchEvent(new w.MouseEvent('click',{bubbles:true}));await sleep(30);
+      const pn=Q('[data-section-panel="__status"]');t('…a tap opens all of them',!!pn&&pn.classList.contains('open')&&pn.querySelectorAll('.roc-ovs-r').length===cp.rooms[0].overview.status.rows.length);
+      p._closeSection();p._execAct({action:'prev-room'});await sleep(40);
+      t('…prev-room passes the page left out of the phone',p._roomIdx!==cp.rooms.length-1&&!Q('.roc-nav [data-nav-room="'+(cp.rooms.length-1)+'"]')&&p._hereRooms===null);
+      p._execAct({action:'switch-room',room:'plan'});await sleep(40);t('…an action still opens it',p._roomIdx===cp.rooms.length-1);
+      p.remove();t('…nothing keeps listening',!p._hereVis);
+      const q=clone(cp);q.room_entity={default:'sensor.me'};const p2=w.document.createElement('room-overlay-card');p2.setConfig(q);p2.hass=h4('Area '+ids[1]);w.document.body.appendChild(p2);await sleep(40);
+      t('…a device without a position of its own has the plain grid',!sr(p2).querySelector('[data-ov-me]')&&p2._roomIdx===0);p2.remove();
+      w.innerWidth=W0;w.innerHeight=H0;
+      const p3=w.document.createElement('room-overlay-card');p3.setConfig(clone(cp));p3.hass=h4('Area '+ids[1]);w.document.body.appendChild(p3);await sleep(40);
+      t('…in landscape the page is as it was',!sr(p3).querySelector('[data-ov-me]')&&!sr(p3).querySelector('.roc-ovpair')&&!sr(p3).querySelector('.roc-ovs-r.wp')&&sr(p3).querySelectorAll('[data-ovs]').length===cp.rooms[0].overview.status.rows.length);p3.remove();
     }
     const e3=mk(clone(BASE));await sleep(30);
     t('a config without the new keys renders the page as before',!sr(e3).querySelector('.roc-ov-whole')&&!sr(e3).querySelector('[data-ov-wx]')&&!sr(e3).querySelector('.roc-ovt-bar')&&!e3._ovSt);

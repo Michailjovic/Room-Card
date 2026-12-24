@@ -111,6 +111,7 @@ rooms:
 |---|---|---|
 | `overview` | — | `true` or an object — this room is an overview page |
 | `nav_hidden` | `false` | (room key) keep the overview page out of the other rooms' strip |
+| `hide` | — | *(8.7.0)* (room key) `portrait`, `landscape` or `always`: leave the page out, see [below](#your-room-first-and-pages-a-phone-does-not-need) |
 | `background` | — | image behind the page |
 | `transition` | `zoom` | tile ↔ room: `zoom`, `fade` or `none`; reduced-motion users get a short fade |
 | `transition_duration` | `450` | ms |
@@ -253,9 +254,50 @@ overview:
 - **remaining** — a number with its unit (h, min, s), `h:mm:ss`, or a finish time.
 - **On a phone** the rows are in two columns. When the rooms would not fit, the rows at rest give way first;
   at least two stay.
+- **A picture beside a row** *(8.7.0)* — `picture: <room id>` shows that room's picture, live, in the row. On a phone
+  the row then takes the whole width, and one small tile beside the weather stands for the other rows: what needs
+  somebody first, then what is going on, and how many more there are. A tap opens all of them. In landscape the rows
+  stay a list.
 - **Language** — the words follow Home Assistant; `language: cs` at the top of the card changes them for the
   card.
 - **A heater fault** takes the weather's place and the weather shrinks; the rooms do not move.
+
+## Your room first, and pages a phone does not need
+
+*(8.7.0)* On a phone the room you are in can be one wide tile above the others:
+
+```yaml
+room_entity:
+  by_browser:
+    my_phone: sensor.my_phone_area      # e.g. a Bermuda area; the states match the rooms' area_match, name or id
+follow_mode: overview
+rooms:
+  - id: overview
+    overview:
+      weather: { entity: weather.home }
+      status:
+        rows:
+          - { type: heating, picture: floorplan }   # the plan's picture with the heated rooms
+          - hot_water
+          - tariff
+      grid: { photo: whole }
+  - id: floorplan
+    base_image: /local/plan.webp        # its picture and overlays; see the floor plan page
+    overlays: [ … ]
+    floorplan: { … }
+    hide: portrait                      # no page of its own on a phone
+```
+
+- **`follow_mode: overview`** never switches the card by itself. The wide tile is for a device with a position of its
+  own — a plain `room_entity`, or this device in `by_browser` / `by_user`, as for the follow button. In landscape
+  and with `grid.style: row` the page stays as it is.
+- **It does not jump.** Opening the page (or waking the phone) shows the room you are in at once. After that a new
+  room has to last 30 seconds, and nothing moves for `follow_hold` seconds after a touch. While the position is not
+  known, the tile keeps the last room; a page opened without it starts with the first one.
+- The other rooms keep their order: the order of `rooms:`, or of `grid.rooms` when it is set.
+- **`hide: portrait | landscape | always`** on any room or page leaves it out of the strip, the overview and the swipe
+  there. A `switch-room` action or a link still opens it, its picture still works in a status row, and the rooms drawn on
+  a hidden floor plan still tell the heating and the cleaning what is where.
 
 ## Cross-room signals (v6.48.0)
 

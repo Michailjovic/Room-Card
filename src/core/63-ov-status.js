@@ -10,13 +10,13 @@ const ROC_OV2_STR={
     wat_h:'Water {t}, heating',wat_t:'To {g}',wat:'Hot water {t}',wat_g:'Target {t}',ready:'ready at {t}',low:'Low tariff',high:'High tariff',until:'Until {t}',
     ap_0:'The appliances rest',ap_1:'{a} is running',ap_n:'{n} appliances are running',left:'{t} left',min:'{m} min',hm:'{h} h {m} min',hh:'{h} h',
     va_0:'The vacuums are docked',va_1:'{v} is cleaning',va_n:'{n} vacuums are cleaning',va_e:'A vacuum needs help',va_tap:'Pick rooms',
-    ba_1:'Low battery {p}',ba_n:'Low batteries: {n}',up_1:'An update is ready',up_n:'Updates ready: {n}',more:'+{n}',ns:'The home now'},
+    ba_1:'Low battery {p}',ba_n:'Low batteries: {n}',up_1:'An update is ready',up_n:'Updates ready: {n}',s_w:'{a} → {b}°',s_wat:'Water {t}',s_at:'at {t}',s_heat:'heating',s_low:'Low',s_high:'High',s_run:'{n} running',s_cl:'Cleaning',s_err:'Needs help',s_bat:'Battery',s_batn:'{n} low',s_up:'Updates',more:'+{n}',ns:'The home now'},
   cs:{feels:'pocitově {t}',wind:'vítr {w}',today:'Dnes',to:'{a} až {b}°',
     target:'cíl {t}',heat_1:'Topí {r}',heat_n:'Topí {n} místnosti',heat_n5:'Topí {n} místností',heat_0:'Topení odpočívá',heat_ok:'Všude je dost teplo',heat_p:'Topení má pauzu',since:'od {t}',
     wat_h:'Voda {t}, ohřívá se',wat_t:'Na {g}',wat:'Teplá voda {t}',wat_g:'Cíl {t}',ready:'hotovo v {t}',low:'Nízký tarif',high:'Vysoký tarif',until:'Do {t}',
     ap_0:'Spotřebiče stojí',ap_1:'{a} běží',ap_n:'Běží {n} spotřebiče',ap_n5:'Běží {n} spotřebičů',left:'Zbývá {t}',min:'{m} min',hm:'{h} h {m} min',hh:'{h} h',
     va_0:'Vysavače v doku',va_1:'{v} uklízí',va_n:'Uklízí {n} vysavače',va_n5:'Uklízí {n} vysavačů',va_e:'Vysavač potřebuje pomoc',va_tap:'Vybrat místnosti',
-    ba_1:'Slabá baterie {p}',ba_n:'Slabé baterie: {n}',up_1:'Je tu aktualizace',up_n:'Aktualizace: {n}',more:'+{n}',ns:'Stav domácnosti'}
+    ba_1:'Slabá baterie {p}',ba_n:'Slabé baterie: {n}',up_1:'Je tu aktualizace',up_n:'Aktualizace: {n}',s_w:'{a} → {b}°',s_wat:'Voda {t}',s_at:'v {t}',s_heat:'ohřívá se',s_low:'NT',s_high:'VT',s_run:'{n} běží',s_cl:'Uklízí',s_err:'Pomoc',s_bat:'Baterie',s_batn:'{n} slabé',s_up:'Aktualizace',more:'+{n}',ns:'Stav domácnosti'}
 };
 const ROC_WX_NAME={
   en:{'clear-night':'Clear',cloudy:'Cloudy',fog:'Fog',hail:'Hail',lightning:'Thunder','lightning-rainy':'Thunderstorm',partlycloudy:'Partly cloudy',pouring:'Pouring',rainy:'Rain',snowy:'Snow','snowy-rainy':'Sleet',sunny:'Sunny',windy:'Windy','windy-variant':'Windy',exceptional:'Exceptional'},
@@ -126,6 +126,9 @@ function rocOvLayout(card){
     const less=V.filter(function(v){return!v.active;}).reverse().concat(V.filter(function(v){return v.active;}).reverse());
     H=grid.clientHeight;
     while(J.h+bd>H+1&&less.length>2){less.shift().el.hidden=true;H=grid.clientHeight;}
+    // the room you are in takes what the others leave, within reason (8.7.0)
+    const me=root.querySelector('[data-ov-me]');
+    if(me&&H>0){const all=H+me.offsetHeight,h=Math.round(Math.max(104,Math.min(W/1.8,all-bd-J.h)));if(Math.abs(h-me.offsetHeight)>.5)me.style.height=h+'px';H=all-h;}
     if(under&&H>0)grow=Math.max(0,Math.min(24,(H-bd-J.h)/J.rows.length));
   }
   grid.classList.toggle('roc-ov-two',two);grid.style.setProperty('--roc-ov-bar',(bar+grow).toFixed(1)+'px');
@@ -157,9 +160,19 @@ function rocOvRows(ov){
   });
 }
 function rocTmpl(v){return typeof v==='string'&&/\{\{|\{%/.test(v);}
-function rocOvStatusHtml(rows){
+// status.rows[].picture (8.7.0): a room whose picture — the photo with its live overlays — the row shows on a phone
+function rocOvPicRoom(cAll,r){
+  const id=r&&r.picture;if(id==null||id==='')return-1;
+  return((cAll&&cAll.rooms)||[]).findIndex(function(x){return x&&String(x.id)===String(id)&&!!x.base_image&&!x.overview;});
+}
+function rocOvPics(cAll,rows){const o=[];rows.forEach(function(r,i){if(rocOvPicRoom(cAll,r)>=0)o.push(i);});return o;}
+// a phone with such a row: the weather and one tile for the other rows share a line (the tile is nav.status's own)
+function rocOvPairHtml(wx,tile){return wx||tile?'<div class="roc-ovpair'+(wx&&tile?'':' one')+'">'+wx+(tile?rocNsHtml('').replace('class="roc-nst"','class="roc-nst ovp"'):'')+'</div>':'';}
+function rocOvStatusHtml(rows,pics){
+  const only=pics&&pics.length?pics:null;
   return rows.length?'<div class="roc-ovs" data-ov-st>'+rows.map(function(r,i){
-    return'<button type="button" class="roc-ovs-r" data-ovs="'+i+'" hidden>'+rocLensIconHtml('ovs'+i,r.icon||ROC_ST_ICON[r.type],'26px')+'<span class="s"><b></b><span></span></span></button>';
+    if(only&&only.indexOf(i)<0)return'';
+    return'<button type="button" class="roc-ovs-r'+(only?' wp':'')+'" data-ovs="'+i+'" hidden>'+(only?'<span class="pic" data-ovs-pic="'+i+'"></span>':'')+rocLensIconHtml('ovs'+i,r.icon||ROC_ST_ICON[r.type],'26px')+'<span class="s"><b></b><span></span></span></button>';
   }).join('')+'</div>':'';
 }
 function rocOvWxHtml(w){
@@ -177,7 +190,7 @@ const ROC_OV2_CSS=".roc-ov-pm.roc-ov-w{--roc-ov-gap:8px;--roc-ov-pad:10px;}.roc-
   +".roc-ovt-bar{position:relative;box-sizing:border-box;height:var(--roc-ov-bar,52px);padding:0 6px 0 12px;display:flex;align-items:center;gap:10px;min-width:0;}.roc-ovt-bar .roc-ovt-name{background:none;padding:0;font-size:16px;}"
   +".roc-ovt-bar .roc-ovt-info{flex:1 1 auto;justify-content:start;}.roc-ovt-bar .roc-ovt-chips{position:static;flex:none;gap:8px;}.roc-ovt-bar .roc-ovc{--roc-ovc:42px;background:rgba(255,255,255,.09);border-color:transparent;backdrop-filter:none;-webkit-backdrop-filter:none;}.roc-ovt-bar .roc-ovc.on{background:var(--roc-active-c);}"
   +".roc-ovt-bar{container-type:inline-size;}@container (max-width:356px){.roc-ov-under:not(.roc-ov-two) .roc-ovt-info{gap:0 6px;font-size:12px;}.roc-ov-under:not(.roc-ov-two) .roc-ovt-info>:first-child{font-size:20px;}.roc-ov-under:not(.roc-ov-two) .roc-ovt-chips{gap:5px;}.roc-ov-under:not(.roc-ov-two) .roc-ovc{--roc-ovc:40px;}}"
-  +".roc-ov-two .roc-ovt-bar{flex-wrap:wrap;align-content:space-between;gap:0 6px;padding:5px 6px 6px 10px;}.roc-ov-two .roc-ovt-bar .roc-ovt-name{flex:1 1 0;font-size:15px;}.roc-ov-two .roc-ovt-bar .roc-ovt-info{flex:0 1 auto;}.roc-ov-two .roc-ovt-bar .roc-ovt-info>:first-child{font-size:20px;}.roc-ov-two .roc-ovt-bar .roc-ovt-info>*{font-size:11px;line-height:1.15;}"
+  +".roc-ov-two .roc-ovt-bar{flex-wrap:wrap;align-content:space-between;gap:0 4px;padding:5px 6px 6px 10px;}.roc-ov-two .roc-ovt-bar .roc-ovt-name{flex:1 1 0;font-size:14.5px;letter-spacing:-.2px;}.roc-ov-two .roc-ovt-info{column-gap:6px;}.roc-ov-two .roc-ovt-bar .roc-ovt-info{flex:0 1 auto;}.roc-ov-two .roc-ovt-bar .roc-ovt-info>:first-child{font-size:20px;}.roc-ov-two .roc-ovt-bar .roc-ovt-info>*{font-size:11px;line-height:1.15;}"
   +".roc-ov-two .roc-ovt-bar .roc-ovt-chips{flex:1 1 100%;margin-left:-4px;}.roc-ov-two .roc-ovt-bar .roc-ovc{flex:1 1 0;width:auto;height:calc(var(--roc-ov-bar) - 36px);max-height:48px;border-radius:24px;}"
   // the column
   +".roc-ov-left.roc-ov2{overflow:hidden;}.roc-ovx{position:relative;flex:1 1 0!important;min-height:64px;border-radius:14px!important;overflow:hidden;background:#2a313c;color:#fff;cursor:pointer;container-type:size;outline:none;-webkit-tap-highlight-color:transparent;}.roc-ovx room-weather-window{position:absolute;inset:0;width:100%;height:100%;aspect-ratio:auto;border-radius:0;}"
@@ -188,6 +201,10 @@ const ROC_OV2_CSS=".roc-ov-pm.roc-ov-w{--roc-ov-gap:8px;--roc-ov-pad:10px;}.roc-
   +".roc-ovs{flex:0 1 auto!important;min-height:0;overflow-y:auto!important;scrollbar-width:none;background:var(--roc-surface-c);border-radius:14px!important;}.roc-ovs::-webkit-scrollbar{display:none;}.roc-ovs-r{width:100%;min-height:58px;border:0;border-top:1px solid rgba(255,255,255,.07);background:none;color:var(--roc-text-c);font:inherit;padding:6px 16px;box-sizing:border-box;display:flex;align-items:center;gap:14px;text-align:left;cursor:pointer;outline:none;-webkit-tap-highlight-color:transparent;position:relative;}.roc-ovs-r[hidden]{display:none;}.roc-ovs-r.first{border-top-color:transparent;}"
   +".roc-ovs-r>*{flex:none;}.roc-ovs-r .s{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:1px;pointer-events:none;}.roc-ovs-r b{font-size:16px;line-height:1.3;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}.roc-ovs-r .s span{font-size:14px;line-height:1.35;color:var(--roc-text-2-c);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}.roc-ovs-r .s span:empty{display:none;}"
   +".roc-ov-pm .roc-ovs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;background:none;border-radius:0!important;overflow:visible!important;}.roc-ov-pm .roc-ovs-r{border:0;border-radius:14px;background:var(--roc-surface-c);padding:6px 12px;gap:10px;}.roc-ov-pm .roc-ovs-r b{font-size:15px;}.roc-ov-pm .roc-ovs-r .s span{font-size:13px;}"
+  // 8.7.0: a phone's row with a picture, and the line above it
+  +".roc-ov-pm .roc-ovs-r.wp{grid-column:1/-1;overflow:hidden;}.roc-ovs-r.wp .pic{position:absolute;top:0;right:0;bottom:0;width:54%;overflow:hidden;pointer-events:none;-webkit-mask-image:linear-gradient(90deg,transparent,#000 26%);mask-image:linear-gradient(90deg,transparent,#000 26%);}.roc-ovs-r.wp .s{margin-right:44%;text-shadow:0 1px 3px rgba(0,0,0,.8);}.roc-ovs-r.wp>:not(.pic){position:relative;}"
+  +".roc-ovpair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,38%);gap:8px;border-radius:0!important;overflow:visible!important;}.roc-ovpair.one{grid-template-columns:minmax(0,1fr);}.roc-ov-pm .roc-ovpair .roc-ovx{height:58px;min-height:58px;display:block;}.roc-ovpair:not(.one) .roc-ovx .x-in{padding:6px 12px!important;}.roc-ovpair:not(.one) .roc-ovx .x-hd b{font-size:28px!important;}.roc-ovpair:not(.one) .roc-ovx .x-hd span{font-size:13px!important;}"
+  +".roc-nst.ovp{height:58px;border-radius:14px;padding:6px 8px 6px 10px;container-type:normal;}.roc-nst.ovp .it{gap:7px;}.roc-nst.ovp .s{min-width:0;}.roc-nst.ovp b{font-size:15px;letter-spacing:-.2px;}.roc-nst.ovp .s span{font-size:13px;}.roc-nst.ovp .n{position:absolute;right:7px;bottom:7px;font-size:12px;line-height:20px;min-width:20px;padding:0 5px;border-radius:10px;}.roc-nst.ovp.more .s span{padding-right:26px;}.roc-nst.ovp.more .s.solo b{padding-right:26px;}"
   // launchers with their names
   +".roc-ov-dock.lab{display:grid;grid-template-columns:repeat(var(--roc-dk,5),minmax(max-content,1fr));gap:4px 2px;padding:0 4px;background:var(--roc-surface-c);border-radius:14px!important;}.roc-ov-dock.lab .roc-ov-sep,.roc-ov-dock.lab .ico-ring{display:none!important;}.roc-ov-dock.lab .ico{border-radius:14px!important;padding:0 2px!important;height:64px;flex-direction:column;gap:5px;box-shadow:none;min-width:44px;}.roc-ov-dock.lab .ico::before,.roc-ov-dock.lab .ico::after{display:none;}.roc-ov-dock.lab .ico-badge{top:5px;right:calc(50% - 26px);}.roc-ov-dock.lab .lb{font-size:13px;line-height:1.2;color:var(--roc-text-c);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;pointer-events:none;}.roc-ov-side>.roc-ov-dock{overflow:visible!important;}";
 
@@ -207,22 +224,24 @@ function rocOvRow(r,X){
     const low=M.filter(function(q){return q.m.on&&isFinite(q.m.target-q.m.cur);}).sort(function(a,b){return(b.m.target-b.m.cur)-(a.m.target-a.m.cur);})[0];
     const say=function(q,nm){return(nm?q.n+' ':'')+rocO2Deg(L,q.m.cur)+', '+T('target',{t:rocO2Deg(L,q.m.target)});};
     if(M.some(function(q){return q.m.pause&&/central/.test(q.m.reason);}))return{title:T('heat_p'),text:low?say(low,true):'',color:'',active:false,tap:tap};
-    if(!hot.length)return{title:T('heat_0'),text:low&&low.m.target-low.m.cur>0.3?say(low,true):T('heat_ok'),color:'',active:false,tap:tap};
+    if(!hot.length){const c0=low&&low.m.target-low.m.cur>0.3;return{title:T('heat_0'),text:c0?say(low,true):T('heat_ok'),color:'',active:false,tap:tap,short:c0?{title:T('heat_0'),text:low.n+' '+rocO2Deg(L,low.m.cur)}:null};}
     const c=low&&hot.indexOf(low)>=0?low:hot[0];
-    return{title:hot.length===1?T('heat_1',{r:hot[0].n}):T('heat_n',{n:hot.length}),text:say(c,hot.length>1),color:WARM,active:true,tap:tap};
+    const ti=hot.length===1?T('heat_1',{r:hot[0].n}):T('heat_n',{n:hot.length});
+    return{title:ti,text:say(c,hot.length>1),color:WARM,active:true,tap:tap,short:hot.length>1?{title:ti,text:hot.map(function(q){return q.n;}).join(', ')}:null};
   }
   if(r.type==='hot_water'){
     const id=r.entity||X.house.water,s=st(id);if(!ok(s))return null;
     const a=s.attributes||{},c=rocHcNum(a.current_temperature!=null?a.current_temperature:s.state),g=rocHcNum(a.temperature),h=st(r.active_entity);
     const on=h?h.state==='on'||h.state==='heating':(a.hvac_action==='heating'||s.state==='heating');
     const rd=st(r.ready),t=ok(rd)?rocO2Time(L,rd.state):'';
-    return{title:T(on?'wat_h':'wat',{t:rocO2Deg(L,c,0)}),text:[isFinite(g)?T(on?'wat_t':'wat_g',{t:rocO2Deg(L,g,0),g:rocO2Deg(L,g,0)}):'',on&&t?T('ready',{t:t}):''].filter(Boolean).join(', '),color:on?WARM:'',active:on,tap:{action:'more-info',entity:id}};
+    return{title:T(on?'wat_h':'wat',{t:rocO2Deg(L,c,0)}),text:[isFinite(g)?T(on?'wat_t':'wat_g',{t:rocO2Deg(L,g,0),g:rocO2Deg(L,g,0)}):'',on&&t?T('ready',{t:t}):''].filter(Boolean).join(', '),color:on?WARM:'',active:on,tap:{action:'more-info',entity:id},
+      short:{title:on&&isFinite(g)&&isFinite(c)?T('s_w',{a:rocHcFmt(L,c,0),b:rocHcFmt(L,g,0)}):T('s_wat',{t:rocO2Deg(L,c,0)}),text:on?(t?T('s_at',{t:t}):T('s_heat')):''}};
   }
   if(r.type==='tariff'){
     const id=r.entity||(X.house.tariff&&X.house.tariff.entity),s=st(id);if(!ok(s))return null;
     const hi=String(s.state)===String(r.high_state!=null?r.high_state:(X.house.tariff?X.house.tariff.high:'on'));
     const n=st(hi?r.high_ends:r.low_ends),t=ok(n)?rocO2Time(L,n.state):'';
-    return{title:T(hi?'high':'low'),text:t?T('until',{t:t}):'',color:hi?BAD:GOOD,active:hi,tap:{action:'more-info',entity:id}};
+    return{title:T(hi?'high':'low'),text:t?T('until',{t:t}):'',color:hi?BAD:GOOD,active:hi,tap:{action:'more-info',entity:id},short:{title:T(hi?'s_high':'s_low'),text:t?T('until',{t:t}):''}};
   }
   if(r.type==='appliances'){
     const l=(Array.isArray(r.entities)?r.entities:[]).map(function(e){return typeof e==='string'?{entity:e}:e;}).filter(function(e){return e&&e.entity;});if(!l.length)return null;
@@ -232,7 +251,7 @@ function rocOvRow(r,X){
     const left=function(e){const m=rocO2Left(S[e.remaining],X.now);return isFinite(m)?rocO2Dur(L,m):'';};
     return{title:run.length===1?T('ap_1',{a:nm(run[0])}):T('ap_n',{n:run.length}),
       text:run.length===1?(left(run[0])?T('left',{t:left(run[0])}):''):run.map(function(e){return nm(e)+(left(e)?' '+left(e):'');}).join(' · '),
-      color:WARM,active:true,tap:run[0].tap_action||{action:'more-info',entity:run[0].entity}};
+      color:WARM,active:true,tap:run[0].tap_action||{action:'more-info',entity:run[0].entity},short:run.length===1?{title:nm(run[0]),text:left(run[0])}:{title:T('s_run',{n:run.length}),text:run.map(nm).join(', ')}};
   }
   if(r.type==='vacuums'){
     const av=Array.isArray(r.entities)&&r.entities.length?[]:X.avs,pl=(Array.isArray(r.entities)&&r.entities.length?r.entities.map(function(e){return typeof e==='string'?e:e.entity;}):(av.length?[]:rocOvVacs(S,X.def))).filter(function(id){return S[id];});
@@ -241,8 +260,8 @@ function rocOvRow(r,X){
     let err='';const run=[];
     av.forEach(function(id){const a=S[id]&&S[id].attributes;if(!a)return;const e=a.vacuum_error||(a.dock_status&&a.dock_status.dock_error);if(e&&!err)err=rocAvName(S[id],id)+(typeof e==='string'?': '+e:'');if(a.in_cleaning)run.push({n:rocAvName(S[id],id),r:a.vacuum_room_name||''});});
     pl.forEach(function(id){const s=S[id].state;if(s==='error'&&!err)err=nameOf(id);if(s==='cleaning'||s==='returning')run.push({n:nameOf(id),r:''});});
-    if(err)return{title:T('va_e'),text:err,color:BAD,active:true,tap:tap};
-    if(run.length)return{title:run.length===1?T('va_1',{v:run[0].n}):T('va_n',{n:run.length}),text:run.map(function(q){return q.r;}).filter(Boolean).join(', '),color:WARM,active:true,tap:tap};
+    if(err)return{title:T('va_e'),text:err,color:BAD,active:true,tap:tap,short:{title:T('s_err'),text:err}};
+    if(run.length)return{title:run.length===1?T('va_1',{v:run[0].n}):T('va_n',{n:run.length}),text:run.map(function(q){return q.r;}).filter(Boolean).join(', '),color:WARM,active:true,tap:tap,short:{title:T('s_cl'),text:run.map(function(q){return q.r||q.n;}).join(', ')}};
     return{title:T('va_0'),text:X.def?T('va_tap'):'',color:'',active:false,tap:tap};
   }
   if(r.type==='battery'){
@@ -251,12 +270,12 @@ function rocOvRow(r,X){
       .map(function(id){return{id:id,v:id.indexOf('binary_sensor.')===0?(S[id].state==='on'?0:NaN):rocHcNum(S[id].state)};}).filter(function(q){return isFinite(q.v)&&q.v<=mx;}).sort(function(a,b){return a.v-b.v;});
     if(!l.length)return null;
     const short=function(id){return nameOf(id).replace(/\s*[-–]?\s*(battery( level)?|baterie|stav baterie)$/i,'')||nameOf(id);};
-    return{title:l.length===1&&l[0].id.indexOf('binary')!==0?T('ba_1',{p:Math.round(l[0].v)+' %'}):T('ba_n',{n:l.length}),text:names(l.map(function(q){return short(q.id);})),color:BAD,active:true,tap:{action:'more-info',entity:l[0].id}};
+    return{title:l.length===1&&l[0].id.indexOf('binary')!==0?T('ba_1',{p:Math.round(l[0].v)+' %'}):T('ba_n',{n:l.length}),text:names(l.map(function(q){return short(q.id);})),color:BAD,active:true,tap:{action:'more-info',entity:l[0].id},short:{title:T('s_bat'),text:l.length===1&&l[0].id.indexOf('binary')!==0?Math.round(l[0].v)+' %':T('s_batn',{n:l.length})}};
   }
   if(r.type==='updates'){
     const ex=(Array.isArray(r.exclude)?r.exclude:[]).map(String),l=Object.keys(S).filter(function(id){return id.indexOf('update.')===0&&S[id].state==='on'&&ex.indexOf(id)<0;});
     if(!l.length)return null;
-    return{title:l.length===1?T('up_1'):T('up_n',{n:l.length}),text:names(l.map(function(id){return String((S[id].attributes&&(S[id].attributes.title||S[id].attributes.friendly_name))||id);})),color:'',active:true,tap:l.length===1?{action:'more-info',entity:l[0]}:{action:'navigate',navigation_path:'/config/updates'}};
+    return{title:l.length===1?T('up_1'):T('up_n',{n:l.length}),text:names(l.map(function(id){return String((S[id].attributes&&(S[id].attributes.title||S[id].attributes.friendly_name))||id);})),color:'',active:true,tap:l.length===1?{action:'more-info',entity:l[0]}:{action:'navigate',navigation_path:'/config/updates'},short:{title:T('s_up'),text:String(l.length)}};
   }
   const s=st(r.entity);
   if(r.entity&&!s)return null;
@@ -294,6 +313,7 @@ function rocOvStX(card){
 function rocOvStModel(card,v,X,alert){
   let m=null;try{m=rocOvRow(v.r,X);}catch(e){console.warn('[room-overlay-card] status row:',e);}
   if(!m)return null;
+  if(v.r.name||v.r.text!=null)m.short=null; // his own words are not shortened
   if(v.r.name&&!rocTmpl(v.r.name))m.title=v.r.name;
   if(v.r.text!=null&&!rocTmpl(v.r.text))m.text=String(v.r.text);
   if(v.tn!=null)m.title=v.tn;if(v.tt!=null)m.text=v.tt;
@@ -309,7 +329,7 @@ function rocOvStatusPaint(card){
   const V=card._ovSt;if(!V||!card._hass)return;
   const X=rocOvStX(card);let first=true,moved=false;
   V.forEach(function(v){
-    const m=rocOvStModel(card,v,X,!!card._ovWx),vis=!!m;
+    let m=rocOvStModel(card,v,X,!!card._ovWx);const vis=!!m;if(m&&m.short&&v.r.picture!=null&&card._ovPics&&card._ovPics.length)m=Object.assign({},m,m.short); // beside its picture
     if(v.want!==vis||(vis&&v.active!==m.active)){v.want=vis;v.active=vis&&m.active;v.el.hidden=!vis;moved=true;}
     if(!vis){if(v.key!==null){v.key=null;v.el.classList.remove('first');v.b.textContent='';v.s.textContent='';if(v.ic)v.ic.style.color='var(--roc-text-2-c)';}return;}
     v.el.classList.toggle('first',first);first=false;
@@ -331,7 +351,8 @@ function rocOvWxPaint(card){
   if(a.wind_speed!=null)L.push(T('wind',{w:rocHcFmt(lang,rocHcNum(a.wind_speed),0)+' '+(a.wind_speed_unit||'')}));
   const land=card._profile!=='portrait',fc=w.fc||[];
   // a phone has no row for the days: tomorrow goes into the second line
-  if(!land&&fc.length)L[1]=(L[1]?L[1]+', ':'')+T('today').toLowerCase()+' '+T('to',{a:rocHcFmt(lang,fc[0].lo,0),b:rocHcFmt(lang,fc[0].hi,0)});
+  if(w.pair)L.splice(0,9,L.length&&s?((ROC_WX_NAME[lang]||ROC_WX_NAME.en)[s.state]||s.state):'',fc.length?T('today').toLowerCase()+' '+T('to',{a:rocHcFmt(lang,fc[0].lo,0),b:rocHcFmt(lang,fc[0].hi,0)}):(L[1]||'')); // 8.7.0: half a line
+  else if(!land&&fc.length)L[1]=(L[1]?L[1]+', ':'')+T('today').toLowerCase()+' '+T('to',{a:rocHcFmt(lang,fc[0].lo,0),b:rocHcFmt(lang,fc[0].hi,0)});
   rocHtml(w.t,rocHcEsc(deg(a.temperature)));rocHtml(w.s,L.map(rocHcEsc).join('<br>'));
   if(w.f)rocHtml(w.f,fc.slice(0,w.cfg.days).map(function(d,i){return'<span>'+rocHcEsc(i===0&&new Date(d.t).toDateString()===new Date().toDateString()?T('today'):rocCap(new Date(d.t).toLocaleDateString(lang,{weekday:'short'})))+'<br><b>'+rocHcEsc(deg(d.hi,0))+'</b> <i>'+rocHcEsc(deg(d.lo,0))+'</i></span>';}).join(''));
 }
@@ -342,7 +363,7 @@ function rocOvWire2(card,meta){
   if(meta.wx){
     const el=sr.querySelector('[data-ov-wx]');
     if(el){
-      const w=card._ovWx={cfg:meta.wx,el:el,t:el.querySelector('[data-wx-t]'),s:el.querySelector('[data-wx-s]'),f:el.querySelector('[data-wx-f]'),sky:el.querySelector('[data-ov-sky]'),fc:card._ovFc&&card._ovFc.id===meta.wx.entity?card._ovFc.l:[]};
+      const w=card._ovWx={cfg:meta.wx,el:el,t:el.querySelector('[data-wx-t]'),s:el.querySelector('[data-wx-s]'),f:el.querySelector('[data-wx-f]'),sky:el.querySelector('[data-ov-sky]'),pair:!!el.closest('.roc-ovpair:not(.one)'),fc:card._ovFc&&card._ovFc.id===meta.wx.entity?card._ovFc.l:[]};
       if(w.sky)try{w.sky.setConfig({entity:meta.wx.entity});}catch(_){}
       if(meta.wx.tap||meta.wx.hold)card._addZoneListeners(el,meta.wx.tap,meta.wx.hold||null,null,null,meta.wx.entity);
     }

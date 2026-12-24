@@ -51,7 +51,7 @@ Every **room-scoped** key of [`room`](#t-room) is also valid here, as the defaul
 | `heating` | [`heating`](#t-heating) |  | since 7.2.0 |
 | `room_entity` | entity id **or** [`roomEntity`](#t-roomentity) |  |  |
 | `room_state_entity` | entity id **or** [`roomEntity`](#t-roomentity) |  |  |
-| `follow_mode` | `always` · `initial` · `manual` | `"always"` |  |
+| `follow_mode` | `always` · `overview` · `initial` · `manual` | `"always"` |  |
 | `follow_hold` | number | `60` |  |
 | `url_sync` | boolean **or** string |  |  |
 | `language` | string |  | since 8.4.0 |
@@ -87,6 +87,7 @@ Guide: [CONFIGURATION.md](CONFIGURATION.md#multi-room-one-card--whole-home).
 | `chips` | list of [`navChip`](#t-navchip) |  |  |
 | `nav_hidden` | boolean |  |  |
 | `nav_mini` | boolean |  |  |
+| `hide` | `portrait` · `landscape` · `always` |  | since 8.7.0 |
 | `overview` | boolean **or** [`overview`](#t-overview) |  | since 6.30.0 |
 | `overview_tile` | [`overviewTile`](#t-overviewtile) |  | since 6.30.0 |
 | `floorplan` | boolean **or** [`floorplan`](#t-floorplan) |  | since 6.47.0 |
@@ -1255,6 +1256,7 @@ A bare `type` string is accepted as the short form (`- light.kitchen`). Guide: [
 | `text` | template |  |  |
 | `icon` | string |  |  |
 | `color` | colour |  |  |
+| `picture` | string |  | since 8.7.0 |
 | `active_state` | any |  |  |
 | `show` | `always` · `active` | `"always"` |  |
 | `visible` | [condition](#t-cond) |  |  |

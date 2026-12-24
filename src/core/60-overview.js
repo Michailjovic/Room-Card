@@ -21,9 +21,9 @@ function rocOvPV(v,prof,def){
 // Room indices shown in the grid: `grid.rooms` (ids, in that order) or every
 // room in config order. Overview pages and overview_tile.hidden are never tiles; a floor plan page only when
 // `grid.rooms` names it and it has a picture of its own (`base_image`, 8.6.0).
-function rocOvRooms(cAll,ov){
+function rocOvRooms(cAll,ov,prof){ // prof: without the pages left out of it (`hide`, 8.7.0)
   const rooms=(cAll&&cAll.rooms)||[],named=!!(ov&&ov.grid&&Array.isArray(ov.grid.rooms));
-  const ok=function(i){const r=rooms[i];return!!r&&!r.overview&&(!r.floorplan||(named&&!!r.base_image))&&!(r.overview_tile&&r.overview_tile.hidden===true);};
+  const ok=function(i){const r=rooms[i];return!!r&&!r.overview&&(!r.floorplan||(named&&!!r.base_image))&&!(r.overview_tile&&r.overview_tile.hidden===true)&&!rocHidden(r,prof);};
   const g=(ov&&ov.grid)||{};
   const out=[];
   if(Array.isArray(g.rooms)){
