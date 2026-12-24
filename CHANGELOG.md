@@ -1,5 +1,14 @@
 # Changelog
 
+## [8.5.1] - 2026-12-24
+
+Release notes: [`RELEASE_NOTES_v8.5.1.md`](docs/releases/RELEASE_NOTES_v8.5.1.md). No configuration change.
+
+### Fixed
+- **Overview launchers with their names** (`overview.dock.labels`): on a window where the column beside the rooms
+  is narrow, the last of five launchers fell onto a line of its own. They now share one row as long as
+  every name fits, a longer name takes a little more of it, and when they do not fit they split into even rows.
+
 ## [8.5.0] - 2026-12-24
 
 Release notes: [`RELEASE_NOTES_v8.5.0.md`](docs/releases/RELEASE_NOTES_v8.5.0.md). Nothing changes in a

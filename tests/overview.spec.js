@@ -62,3 +62,22 @@ test('a tap on a tile zooms into the room and back',async({page})=>{
   const r=await page.evaluate(async()=>{C.shadowRoot.querySelector('.roc-ovt[data-ovt="3"] .roc-ovt-ph').click();await sleep(700);const i=C._roomIdx;C._switchRoom(0,-1,true);await sleep(900);return[i,C._roomIdx,geo().tiles.length];});
   expect(r).toEqual([3,0,6]);expect(err).toEqual([]);
 });
+
+test('the launchers with their names stay in one row, in even rows when they do not fit',async({page})=>{
+  const secs=n=>['Spotřebiče','Média','Rolety','Technika','Úklid','Světla','Zahrada'].slice(0,n);
+  const dock=(w,h,n,place)=>page.evaluate(async([w,h,n,place])=>{
+    const c=JSON.parse(JSON.stringify(C._config));c.sections=n.map((t,i)=>({id:'s'+i,title:t,icon:'mdi:lightbulb',tiles:[{entity:'switch.hdo'}]}));
+    c.rooms[0].overview.dock={place,labels:true};C.setConfig(c);C.hass=H();await sleep(500);
+    const d=C.shadowRoot.querySelector('.roc-ov-dock.lab'),R=[...d.querySelectorAll('.ico')].map(x=>x.getBoundingClientRect()),b=d.getBoundingClientRect(),rows={};
+    R.forEach(r=>{rows[Math.round(r.top)]=(rows[Math.round(r.top)]||0)+1;});
+    return{w:Math.round(b.width),rows:Object.values(rows),out:R.some(r=>r.right>b.right+1||r.left<b.left-1),cut:[...d.querySelectorAll('.lb')].some(l=>l.scrollWidth>l.clientWidth),min:Math.min(...R.map(r=>r.width))};
+  },[w,h,secs(n),place]);
+  await open(page,1480,714); // three rooms a row: the column beside them is at its narrowest
+  let r=await dock(1480,714,5,'side');
+  expect(r.w).toBeLessThan(300);expect(r).toMatchObject({rows:[5],out:false,cut:false});expect(r.min).toBeGreaterThanOrEqual(44);
+  r=await dock(1480,714,7,'side');expect(r).toMatchObject({rows:[4,3],out:false,cut:false});
+  r=await dock(1480,714,7,'bottom');expect(r).toMatchObject({rows:[7],out:false,cut:false});
+  // a window made narrower: the rows follow
+  await page.setViewportSize({width:412,height:840});await page.waitForTimeout(600);
+  r=await dock(412,840,5,'bottom');expect(r).toMatchObject({rows:[5],out:false,cut:false});
+});

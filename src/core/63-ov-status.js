@@ -85,6 +85,17 @@ function rocOvAspect(cAll,ri,prof,done){
   }else if(done&&ROC_IMG_AR[u]===0)setTimeout(done,400);
   return box;
 }
+// The launchers with their names: one row while every name fits (a longer name takes more of it), else as few
+// even rows as it takes — never one launcher alone on a line of its own.
+function rocOvDockFit(card){
+  const d=card.shadowRoot&&card.shadowRoot.querySelector('.roc-ov-dock.lab'),n=d?d.querySelectorAll('.ico').length:0;
+  if(!n||!(d.clientWidth>0))return;
+  for(let r=1,last=0;r<=n;r++){
+    const c=Math.ceil(n/r);if(c===last)continue;last=c;
+    if(d.style.getPropertyValue('--roc-dk')!==String(c))d.style.setProperty('--roc-dk',String(c));
+    if(d.scrollWidth<=d.clientWidth+1)return;
+  }
+}
 // Lays the page out: the tiles' sizes, and in landscape the width of the column beside them.
 const ROC_OV_SIDE_MIN=286,ROC_OV_SIDE_MAX=700;
 function rocOvLayout(card){
@@ -178,7 +189,7 @@ const ROC_OV2_CSS=".roc-ov-pm.roc-ov-w{--roc-ov-gap:8px;--roc-ov-pad:10px;}.roc-
   +".roc-ovs-r>*{flex:none;}.roc-ovs-r .s{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:1px;pointer-events:none;}.roc-ovs-r b{font-size:16px;line-height:1.3;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}.roc-ovs-r .s span{font-size:14px;line-height:1.35;color:var(--roc-text-2-c);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}.roc-ovs-r .s span:empty{display:none;}"
   +".roc-ov-pm .roc-ovs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;background:none;border-radius:0!important;overflow:visible!important;}.roc-ov-pm .roc-ovs-r{border:0;border-radius:14px;background:var(--roc-surface-c);padding:6px 12px;gap:10px;}.roc-ov-pm .roc-ovs-r b{font-size:15px;}.roc-ov-pm .roc-ovs-r .s span{font-size:13px;}"
   // launchers with their names
-  +".roc-ov-dock.lab{display:grid;grid-template-columns:repeat(auto-fit,minmax(56px,1fr));gap:4px;padding:0;background:var(--roc-surface-c);border-radius:14px!important;}.roc-ov-dock.lab .roc-ov-sep,.roc-ov-dock.lab .ico-ring{display:none!important;}.roc-ov-dock.lab .ico{border-radius:14px!important;padding:0 2px!important;height:64px;flex-direction:column;gap:5px;box-shadow:none;min-width:0;}.roc-ov-dock.lab .ico::before,.roc-ov-dock.lab .ico::after{display:none;}.roc-ov-dock.lab .ico-badge{top:5px;right:calc(50% - 26px);}.roc-ov-dock.lab .lb{font-size:13px;line-height:1.2;color:var(--roc-text-c);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;pointer-events:none;}.roc-ov-side>.roc-ov-dock{overflow:visible!important;}";
+  +".roc-ov-dock.lab{display:grid;grid-template-columns:repeat(var(--roc-dk,5),minmax(max-content,1fr));gap:4px 2px;padding:0 4px;background:var(--roc-surface-c);border-radius:14px!important;}.roc-ov-dock.lab .roc-ov-sep,.roc-ov-dock.lab .ico-ring{display:none!important;}.roc-ov-dock.lab .ico{border-radius:14px!important;padding:0 2px!important;height:64px;flex-direction:column;gap:5px;box-shadow:none;min-width:44px;}.roc-ov-dock.lab .ico::before,.roc-ov-dock.lab .ico::after{display:none;}.roc-ov-dock.lab .ico-badge{top:5px;right:calc(50% - 26px);}.roc-ov-dock.lab .lb{font-size:13px;line-height:1.2;color:var(--roc-text-c);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;pointer-events:none;}.roc-ov-side>.roc-ov-dock{overflow:visible!important;}";
 
 // ----- the rows' words (pure) ----------------------------------------------------------------------
 // → {title, text, color, icon, active, tap} or null (nothing to say). X: {hass, cAll, lang, now, def, house, fault, avs}
@@ -331,10 +342,11 @@ function rocOvWire2(card,meta){
       card._ovSt.push(v);
     });
   }
-  if(meta.whole){
-    rocOvLayout(card);
+  if(meta.whole||sr.querySelector('.roc-ov-dock.lab')){
+    const lay=function(){rocOvDockFit(card);rocOvLayout(card);rocOvDockFit(card);}; // before: a phone's dock takes from the rooms; after: the column's width is known
+    lay();
     const root=sr.querySelector('[data-ov-root]');
-    if(root&&window.ResizeObserver){let q=0;card._ovRootRo=new ResizeObserver(function(){cancelAnimationFrame(q);q=requestAnimationFrame(function(){rocOvLayout(card);});});card._ovRootRo.observe(root);const g=root.querySelector('[data-ov-grid]');if(g)card._ovRootRo.observe(g);}
+    if(root&&window.ResizeObserver){let q=0;card._ovRootRo=new ResizeObserver(function(){cancelAnimationFrame(q);q=requestAnimationFrame(lay);});card._ovRootRo.observe(root);const g=root.querySelector('[data-ov-grid]');if(g)card._ovRootRo.observe(g);}
   }
 }
 // how the photo of a tile sits in it: the tile's own focus, or — whole photos — exactly on the photo
