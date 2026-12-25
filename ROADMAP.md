@@ -1,6 +1,6 @@
 # Room Overlay Card — Roadmap
 
-Current release: **8.15.0** (2026-12-25). Verified against Home Assistant 2026.11.3, installed from
+Current release: **8.16.0** (2026-12-25). Verified against Home Assistant 2026.11.3, installed from
 its Marketplace.
 
 The full record of every release is [`CHANGELOG.md`](CHANGELOG.md). Finished plans live in
@@ -71,9 +71,9 @@ author through the betas; 8.0.0 adds the embedded cards' own editors.
 - ✅ **8.13.0** — the cleaning panel: the plan on a time line, the vacuums with their docks and parts.
 - ✅ **8.14.0** — the weather panel, and any card in the wide panel.
 - ✅ **8.15.0** — the heating's relays by hand in the administration.
+- ✅ **8.16.0** — the panel for a computer.
 
 ## 🎯 Next — 8.x
-- **The devices in panels of one kind**, what is left: the computer.
 - **A walk through the studio together** — is everything where one looks for it; the map in the
   README follows what comes out of it.
 - **Faster first switches** — the neighbouring rooms' pictures decoded while the card rests.

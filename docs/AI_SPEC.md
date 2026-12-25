@@ -907,6 +907,7 @@ section {
   cleaning: cleanPanel @8.13.0;
   weather: weatherPanel @8.14.0;
   wide: bool = false @8.14.0;
+  computer: pcPanel @8.16.0;
 }
 tile {
   id: str;
@@ -1067,6 +1068,29 @@ weatherPanel {
   warning: tmpl;
   info: waterInfo[];
   more: action;
+}
+pcPanel {
+  name: str;
+  icon: str;
+  image: url;
+  image_active: url;
+  power: entity;
+  on_above: num = 50;
+  energy: entity;
+  turn_on: entity;
+  turn_off: entity;
+  since: entity;
+  load: devControl[];
+  screens: pcScreen[];
+  disks: devControl[];
+  buttons: devControl[];
+  info: waterInfo[];
+  more: action;
+}
+pcScreen (or a bare entity string) {
+  entity!: entity;
+  name: str;
+  power: entity;
 }
 tileOverlay {
   id: str;

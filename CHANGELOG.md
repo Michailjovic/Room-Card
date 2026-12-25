@@ -1,5 +1,13 @@
 # Changelog
 
+## [8.16.0] - 2026-12-25
+
+Release notes: [`RELEASE_NOTES_v8.16.0.md`](docs/releases/RELEASE_NOTES_v8.16.0.md).
+
+### Added
+- **`sections[].computer`** — a wide panel for a computer: on or off with a button, its load, the energy of the last 14 days, its screens
+  and its disks. For a measuring plug, Wake-on-LAN and an agent in the computer such as HASS.Agent.
+
 ## [8.15.0] - 2026-12-25
 
 Release notes: [`RELEASE_NOTES_v8.15.0.md`](docs/releases/RELEASE_NOTES_v8.15.0.md).

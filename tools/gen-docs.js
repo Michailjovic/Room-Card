@@ -91,6 +91,8 @@ const CHAPTERS=[
     ['cleanVacuum','A vacuum of `cleaning.vacuums`',CFG+'#cleaning-cleaning'],
     ['cleanPart','A part of a vacuum',CFG+'#cleaning-cleaning'],
     ['weatherPanel','Weather (`sections[].weather`)',CFG+'#weather-weather'],
+    ['pcPanel','A computer (`sections[].computer`)',CFG+'#a-computer-computer'],
+    ['pcScreen','A screen of `computer.screens`',CFG+'#a-computer-computer'],
     ['tileOverlay','An image tile overlay',CFG+'#image-tiles'],
   ]],
   ['Overview page',[

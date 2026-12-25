@@ -49,7 +49,7 @@
  */
 (function(){
 'use strict';
-const ROC_STUDIO_VERSION='8.15.0';
+const ROC_STUDIO_VERSION='8.16.0';
 // The schema registry (src/schema/roc-schema.js) is bundled here for the validation status. Its
 // UMD footer exports to `module.exports` when `module` exists — this wrapper provides one, so the
 // registry stays private to the studio instead of becoming window globals.
@@ -258,7 +258,7 @@ const S={
   // ---------------------------------------------------------------- cockpit sections (v6.8.0)
   section:{keys:{id:{t:'str',req:true},title:{t:'str'},icon:{t:'str'},subtitle:{t:'str'},placement:{t:'enum:sheet-right|sheet-bottom|full|dialog'},
     placement_portrait:{t:'enum:screen|inline'},size:{t:'len'},columns:{t:'num'},badge:{t:'enum:auto|none'},backdrop:{t:'bool'},
-    visible_template:{t:'tmpl'},source:{t:'enum:auto'},domain:{t:'str'},card:{t:'card'},tiles:{t:'list:tile'},air:{t:'obj:airPanel',since:'8.10.0'},water:{t:'obj:waterPanel',since:'8.11.0'},appliances:{t:'obj:applPanel',since:'8.12.0'},cleaning:{t:'obj:cleanPanel',since:'8.13.0'},weather:{t:'obj:weatherPanel',since:'8.14.0'},wide:{t:'bool',d:false,since:'8.14.0'}}},
+    visible_template:{t:'tmpl'},source:{t:'enum:auto'},domain:{t:'str'},card:{t:'card'},tiles:{t:'list:tile'},air:{t:'obj:airPanel',since:'8.10.0'},water:{t:'obj:waterPanel',since:'8.11.0'},appliances:{t:'obj:applPanel',since:'8.12.0'},cleaning:{t:'obj:cleanPanel',since:'8.13.0'},weather:{t:'obj:weatherPanel',since:'8.14.0'},wide:{t:'bool',d:false,since:'8.14.0'},computer:{t:'obj:pcPanel',since:'8.16.0'}}},
   // 8.10.0: a wide panel for the dehumidifiers instead of tiles
   airPanel:{keys:{rooms:{t:'list:airRoom',req:true},start_above:{t:'num',d:60},stop_below:{t:'num',d:49},window:{t:'entity|list:str'},quiet_from:{t:'entity'},quiet_to:{t:'entity'},hours:{t:'list:num'}}},
   airRoom:{keys:{entity:{t:'entity',req:true},name:{t:'str'},humidity:{t:'entity'},image:{t:'url'},image_active:{t:'url'},timer:{t:'entity'},quiet:{t:'entity'},
@@ -273,6 +273,10 @@ const S={
     start:{t:'entity'},cancel:{t:'entity'},waiting:{t:'entity'},planned:{t:'entity'},autostart:{t:'bool',d:false},info:{t:'list:waterInfo'},controls:{t:'list:devControl'},more:{t:'action'}}},
   // 8.14.0: a wide panel for the weather
   weatherPanel:{keys:{entity:{t:'entity'},days:{t:'num',d:8},text:{t:'tmpl'},warning:{t:'tmpl'},info:{t:'list:waterInfo'},more:{t:'action'}}},
+  // 8.16.0: a wide panel for a computer
+  pcPanel:{keys:{name:{t:'str'},icon:{t:'str'},image:{t:'url'},image_active:{t:'url'},power:{t:'entity'},on_above:{t:'num',d:50},energy:{t:'entity'},turn_on:{t:'entity'},turn_off:{t:'entity'},since:{t:'entity'},
+    load:{t:'list:devControl'},screens:{t:'list:pcScreen'},disks:{t:'list:devControl'},buttons:{t:'list:devControl'},info:{t:'list:waterInfo'},more:{t:'action'}}},
+  pcScreen:{keys:{entity:{t:'entity',req:true},name:{t:'str'},power:{t:'entity'}},scalar:'entity'},
   // 8.13.0: a wide panel for cleaning: the rooms, the plan on a time line, the vacuums
   cleanPanel:{keys:{vacuums:{t:'list:cleanVacuum'},more:{t:'action'}}},
   cleanVacuum:{keys:{entity:{t:'entity',req:true},id:{t:'str'},name:{t:'str'},image:{t:'url'},image_active:{t:'url'},parts:{t:'list:cleanPart'},info:{t:'list:waterInfo'},controls:{t:'list:devControl'},more:{t:'action'}},scalar:'entity'},
@@ -1056,6 +1060,9 @@ en:{
   'section.weather':'Weather|A wide panel with the forecast instead of tiles','section.wide':'Wide panel|The card of this section across the whole width',
   'weatherPanel.entity':'Weather|Empty = the first one there is','weatherPanel.days':'Days|How many of the coming ones','weatherPanel.text':'A text of yours|A template, for example a written forecast','weatherPanel.warning':'Warning|A template; shown on top while it returns something','weatherPanel.info':'More rows|A name and a value each, templates work','weatherPanel.more':'Button for more|What it opens',
   // 8.13.0
+  // 8.16.0
+  'section.computer':'Computer|A wide panel for a computer instead of tiles','pcPanel.name':'Name','pcPanel.icon':'Icon','pcPanel.image':'Picture, off','pcPanel.image_active':'Picture, on','pcPanel.power':'Power|A measuring plug; it says whether the computer runs','pcPanel.on_above':'Runs above (W)','pcPanel.energy':'Energy counter|For the chart of the last 14 days','pcPanel.turn_on':'Turns it on|A Wake-on-LAN button, a script or a switch','pcPanel.turn_off':'Shuts it down|A button of the agent in the computer, a script or a switch','pcPanel.since':'Started at|A sensor with the time of the last start','pcPanel.load':'Load|Sensors in %','pcPanel.screens':'Screens','pcPanel.disks':'Disks|Sensors of free space','pcPanel.buttons':'More buttons|Shown while it runs','pcPanel.info':'More rows|A name and a value each, templates work','pcPanel.more':'Button for more|What it opens',
+  'pcScreen.entity':'Switch','pcScreen.name':'Name','pcScreen.power':'Power',
   'section.cleaning':'Cleaning|A wide panel with the rooms, the plan and the vacuums instead of tiles','cleanPanel.vacuums':'Vacuums|Empty = the vacuums of the floor plan','cleanPanel.more':'Button for the map|Empty = the vacuums\' dashboard of the floor plan',
   'cleanVacuum.entity':'Vacuum|An AnyVac map sensor or a vacuum','cleanVacuum.id':'Id|open-section can open it by this','cleanVacuum.name':'Name','cleanVacuum.image':'Picture','cleanVacuum.image_active':'Picture while it cleans','cleanVacuum.parts':'Parts that wear|Empty = found on the vacuum\'s device','cleanVacuum.info':'Rows beside the picture','cleanVacuum.controls':'More options|Volume, do not disturb…','cleanVacuum.more':'Button for more|What it opens',
   'cleanPart.entity':'Time left|A sensor','cleanPart.name':'Name','cleanPart.life':'Life (hours)','cleanPart.reset':'Button that starts it again',
@@ -1176,6 +1183,9 @@ cs:{
   'section.weather':'Počasí|Široký panel s předpovědí místo dlaždic','section.wide':'Široký panel|Karta téhle sekce přes celou šířku',
   'weatherPanel.entity':'Počasí|Prázdné = první, které najde','weatherPanel.days':'Dny|Kolik dalších dní ukázat','weatherPanel.text':'Vlastní text|Šablona, třeba slovní předpověď','weatherPanel.warning':'Výstraha|Šablona; ukáže se nahoře, dokud něco vrací','weatherPanel.info':'Další řádky|Vždy název a hodnota, fungují šablony','weatherPanel.more':'Tlačítko pro víc|Co otevře',
   // 8.13.0
+  // 8.16.0
+  'section.computer':'Počítač|Široký panel pro počítač místo dlaždic','pcPanel.name':'Název','pcPanel.icon':'Ikona','pcPanel.image':'Obrázek, vypnutý','pcPanel.image_active':'Obrázek, běží','pcPanel.power':'Odběr|Měřicí zásuvka; pozná podle ní, jestli počítač běží','pcPanel.on_above':'Běží nad (W)','pcPanel.energy':'Počítadlo energie|Pro graf posledních 14 dní','pcPanel.turn_on':'Zapíná|Tlačítko Wake-on-LAN, skript nebo spínač','pcPanel.turn_off':'Vypíná|Tlačítko programu v počítači, skript nebo spínač','pcPanel.since':'Spuštěný od|Senzor s časem posledního startu','pcPanel.load':'Vytížení|Senzory v %','pcPanel.screens':'Obrazovky','pcPanel.disks':'Disky|Senzory volného místa','pcPanel.buttons':'Další tlačítka|Jen když běží','pcPanel.info':'Další řádky|Vždy název a hodnota, fungují šablony','pcPanel.more':'Tlačítko pro víc|Co otevře',
+  'pcScreen.entity':'Spínač','pcScreen.name':'Název','pcScreen.power':'Odběr',
   'section.cleaning':'Úklid|Široký panel s místnostmi, plánem a vysavači místo dlaždic','cleanPanel.vacuums':'Vysavače|Prázdné = vysavače z půdorysu','cleanPanel.more':'Tlačítko pro mapu|Prázdné = stránka vysavačů z půdorysu',
   'cleanVacuum.entity':'Vysavač|Senzor mapy AnyVac nebo vacuum','cleanVacuum.id':'Id|Podle něj ho otevře open-section','cleanVacuum.name':'Název','cleanVacuum.image':'Obrázek','cleanVacuum.image_active':'Obrázek při úklidu','cleanVacuum.parts':'Díly, které se opotřebují|Prázdné = najdou se na zařízení vysavače','cleanVacuum.info':'Řádky vedle obrázku','cleanVacuum.controls':'Další volby|Hlasitost, noční klid…','cleanVacuum.more':'Tlačítko pro víc|Co otevře',
   'cleanPart.entity':'Zbývající čas|Senzor','cleanPart.name':'Název','cleanPart.life':'Životnost (hodiny)','cleanPart.reset':'Tlačítko, které počítání spustí znovu',

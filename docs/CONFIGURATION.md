@@ -1570,6 +1570,41 @@ sections:
 
 To open it from the overview's weather, give that `tap_action: { action: open-section, section: weather }`.
 
+### A computer (`computer:`)
+
+*(8.16.0)* A section with `computer:` opens a wide panel for a computer: whether it runs and the button that starts it or shuts it down,
+its load, what it used on each of the last 14 days, its screens and its disks. Every key can be left out.
+
+```yaml
+sections:
+  - id: pc
+    title: Computer
+    computer:
+      power: sensor.pc_plug_power        # a measuring plug…
+      on_above: 50                       # …the computer runs above this many watts
+      energy: sensor.pc_plug_energy      # a counter with long-term statistics
+      turn_on: button.wake_on_lan_pc
+      turn_off: button.pc_shutdown
+      since: sensor.pc_lastboot
+      load:
+        - { entity: sensor.pc_cpuload, name: CPU }
+        - { entity: sensor.pc_memoryusage, name: RAM }
+      info:
+        - { name: Clock, value: "{{ (states('sensor.pc_clock') | float(0) / 1000) | round(1) }} GHz" }
+      screens:
+        - { entity: switch.monitor, name: Monitor, power: sensor.monitor_power }
+      disks:
+        - { entity: sensor.pc_storage_c, name: C }
+      buttons:
+        - { entity: button.pc_monitorsleep, name: Turn the screens off }
+```
+
+- `turn_on` and `turn_off` take a button, a script or a switch. Shutting down asks once more. After a press the panel says that the computer
+  is starting or shutting down, and says so when nothing has happened for three minutes.
+- Without `power` the computer runs while the sensors of `load` or the button of `turn_off` are available.
+- `load`, `info`, `disks` and `buttons` show only while the computer runs and an agent in it (HASS.Agent, System Bridge…) reports them.
+- `disks` reads the attributes of HASS.Agent, or a sensor of free space in % or in a size. A disk is marked at 10 % and at 5 % free.
+
 ### Any card in the wide panel (`wide:`)
 
 *(8.14.0)* `wide: true` shows the `card` of a section across the whole width instead of in the narrow side panel:

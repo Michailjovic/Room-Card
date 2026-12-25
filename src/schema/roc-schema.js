@@ -202,7 +202,7 @@ const S={
   // ---------------------------------------------------------------- cockpit sections (v6.8.0)
   section:{keys:{id:{t:'str',req:true},title:{t:'str'},icon:{t:'str'},subtitle:{t:'str'},placement:{t:'enum:sheet-right|sheet-bottom|full|dialog'},
     placement_portrait:{t:'enum:screen|inline'},size:{t:'len'},columns:{t:'num'},badge:{t:'enum:auto|none'},backdrop:{t:'bool'},
-    visible_template:{t:'tmpl'},source:{t:'enum:auto'},domain:{t:'str'},card:{t:'card'},tiles:{t:'list:tile'},air:{t:'obj:airPanel',since:'8.10.0'},water:{t:'obj:waterPanel',since:'8.11.0'},appliances:{t:'obj:applPanel',since:'8.12.0'},cleaning:{t:'obj:cleanPanel',since:'8.13.0'},weather:{t:'obj:weatherPanel',since:'8.14.0'},wide:{t:'bool',d:false,since:'8.14.0'}}},
+    visible_template:{t:'tmpl'},source:{t:'enum:auto'},domain:{t:'str'},card:{t:'card'},tiles:{t:'list:tile'},air:{t:'obj:airPanel',since:'8.10.0'},water:{t:'obj:waterPanel',since:'8.11.0'},appliances:{t:'obj:applPanel',since:'8.12.0'},cleaning:{t:'obj:cleanPanel',since:'8.13.0'},weather:{t:'obj:weatherPanel',since:'8.14.0'},wide:{t:'bool',d:false,since:'8.14.0'},computer:{t:'obj:pcPanel',since:'8.16.0'}}},
   // 8.10.0: a wide panel for the dehumidifiers instead of tiles
   airPanel:{keys:{rooms:{t:'list:airRoom',req:true},start_above:{t:'num',d:60},stop_below:{t:'num',d:49},window:{t:'entity|list:str'},quiet_from:{t:'entity'},quiet_to:{t:'entity'},hours:{t:'list:num'}}},
   airRoom:{keys:{entity:{t:'entity',req:true},name:{t:'str'},humidity:{t:'entity'},image:{t:'url'},image_active:{t:'url'},timer:{t:'entity'},quiet:{t:'entity'},
@@ -217,6 +217,10 @@ const S={
     start:{t:'entity'},cancel:{t:'entity'},waiting:{t:'entity'},planned:{t:'entity'},autostart:{t:'bool',d:false},info:{t:'list:waterInfo'},controls:{t:'list:devControl'},more:{t:'action'}}},
   // 8.14.0: a wide panel for the weather
   weatherPanel:{keys:{entity:{t:'entity'},days:{t:'num',d:8},text:{t:'tmpl'},warning:{t:'tmpl'},info:{t:'list:waterInfo'},more:{t:'action'}}},
+  // 8.16.0: a wide panel for a computer
+  pcPanel:{keys:{name:{t:'str'},icon:{t:'str'},image:{t:'url'},image_active:{t:'url'},power:{t:'entity'},on_above:{t:'num',d:50},energy:{t:'entity'},turn_on:{t:'entity'},turn_off:{t:'entity'},since:{t:'entity'},
+    load:{t:'list:devControl'},screens:{t:'list:pcScreen'},disks:{t:'list:devControl'},buttons:{t:'list:devControl'},info:{t:'list:waterInfo'},more:{t:'action'}}},
+  pcScreen:{keys:{entity:{t:'entity',req:true},name:{t:'str'},power:{t:'entity'}},scalar:'entity'},
   // 8.13.0: a wide panel for cleaning: the rooms, the plan on a time line, the vacuums
   cleanPanel:{keys:{vacuums:{t:'list:cleanVacuum'},more:{t:'action'}}},
   cleanVacuum:{keys:{entity:{t:'entity',req:true},id:{t:'str'},name:{t:'str'},image:{t:'url'},image_active:{t:'url'},parts:{t:'list:cleanPart'},info:{t:'list:waterInfo'},controls:{t:'list:devControl'},more:{t:'action'}},scalar:'entity'},
