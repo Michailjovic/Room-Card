@@ -389,6 +389,10 @@ const sr=el=>el.shadowRoot;
         t('…the history in two calls, for what needs it; nothing for a tariff with its switching times',mine().length===2&&mine().some(q=>q.no_attributes===false&&q.entity_ids.join()==='water_heater.w')&&mine().some(q=>q.no_attributes&&q.entity_ids.join()==='binary_sensor.wh,sensor.hum'),JSON.stringify(mine().map(q=>q.entity_ids)));
         a.hass=hh({'sensor.w1p':{state:'60',attributes:{}},'sensor.w2':{state:'run',attributes:{}}});await sleep(40);
         t('…it follows its entities; two programmes are two lines; no new reading',ch(3).querySelectorAll('.two em').length===2&&/width:60%/.test(ch(3).innerHTML)&&mine().length===2);
+        const pc=clone(k);pc.rooms[0].overview.status.rows=[{type:'tariff',entity:'switch.hdo',schedule:'binary_sensor.low',chart:true,visible:[{entity:'sensor.hum',operator:'>',value:55}]}];
+        const z=w.document.createElement('room-overlay-card');z.setConfig(pc);z.hass=hh();w.document.body.appendChild(z);await sleep(40);const zr=()=>sr(z).querySelector('[data-ovs="0"]'),z0=zr().querySelector('b').textContent;
+        z.hass=hh({'sensor.hum':{state:'40',attributes:{}}});await sleep(20);const zh=zr().hidden;z.hass=hh();await sleep(20);
+        t('8.8.1: a row that hid and came back has its words again',!!z0&&zh&&!zr().hidden&&zr().querySelector('b').textContent===z0,z0+' / '+zr().querySelector('b').textContent);z.remove();
         a.remove();t('…and stops when the card is gone',!a._scTm);
         // a phone: the page itself without charts and without reading, the panel with them and with the picture
         w.innerWidth=400;w.innerHeight=860;calls.length=0;

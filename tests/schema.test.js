@@ -198,5 +198,10 @@ check('every snake_case key the card reads is in the schema (or a Home Assistant
   check('7.0.5: rocLint notes a blind action a float cover control makes unused — not with dock / off / no control',L.map(x=>x.path).join()==='blinds[0].tap_action,blinds[3].hold_action,rooms[0].blinds[0].double_tap_action',JSON.stringify(L.map(x=>x.path)));
 }
 
+{ // 8.8.1: the card takes one condition or a list
+  const V=v=>L({type:'custom:room-overlay-card',rooms:[{id:'o',overview:{status:{rows:[{type:'tariff',visible:v}]}}},{id:'a',base_image:'/a.png'}]},'error').length,c={entity:'sensor.a',operator:'>',value:1};
+  check('8.8.1: a status row\'s visible: a condition, or a list of them',V(c)===0&&V([c,c])===0&&V('x')>0);
+}
+
 console.log(fails?('\n'+fails+' SCHEMA TEST(S) FAILED'):'\nALL SCHEMA TESTS PASSED');
 process.exit(fails?1:0);

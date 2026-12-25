@@ -297,7 +297,8 @@ rows:
 - A row that is too narrow for its words says them shorter. When the column is too low for the forecast, the picture's
   row gets smaller first.
 - The history is read once for all rows and again after five minutes, only while the rows are on the page.
-- **A season** — a heating row that is of no use in summer can hide: `visible: { entity: select.central_mode, state_not: [Stopped] }`.
+- **A season** — a heating row that is of no use in summer can hide: by a mode, `visible: { entity: select.central_mode, state_not: [Stopped] }`,
+  or while every target is low, `visible: { entity: climate.a, attribute: temperature, operator: '>', value: 12, or: { … climate.b … } }`.
 
 ## Your room first, and pages a phone does not need
 

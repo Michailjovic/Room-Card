@@ -1036,7 +1036,7 @@ ovRow (or a bare type string) {
   overdue_days: num = 7 @8.8.0;
   active_state: any;
   show: "always"|"active" = "always";
-  visible: cond;
+  visible: cond | cond[];
   entities: ovAppl[];
   ready: entity;
   active_entity: entity;

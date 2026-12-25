@@ -369,7 +369,7 @@ function rocOvStatusPaint(card){
   V.forEach(function(v){
     let m=rocOvStModel(card,v,X,!!card._ovWx);const vis=!!m;if(m&&m.short&&v.r.picture!=null&&card._ovPics&&card._ovPics.length)m=Object.assign({},m,m.short); // beside its picture
     if(v.want!==vis||(vis&&v.active!==m.active)){v.want=vis;v.active=vis&&m.active;v.el.hidden=!vis;moved=true;}
-    if(!vis){if(v.key!==null){v.key=null;v.el.classList.remove('first');v.b.textContent='';v.s.textContent='';if(v.ic)v.ic.style.color='var(--roc-text-2-c)';}return;}
+    if(!vis){if(v.key!==null){v.key=null;v.fk='';v.el.classList.remove('first');v.b.textContent='';v.s.textContent='';if(v.ic)v.ic.style.color='var(--roc-text-2-c)';}return;}
     v.el.classList.toggle('first',first);first=false;
     if(v.c||(v.pic&&card._profile!=='portrait'))rocScFill(card,v,m,X);else rocOvStFill(v,m);
   });

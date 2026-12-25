@@ -49,7 +49,7 @@
  */
 (function(){
 'use strict';
-const ROC_STUDIO_VERSION='8.8.0';
+const ROC_STUDIO_VERSION='8.8.1';
 // The schema registry (src/schema/roc-schema.js) is bundled here for the validation status. Its
 // UMD footer exports to `module.exports` when `module` exists — this wrapper provides one, so the
 // registry stays private to the studio instead of becoming window globals.
@@ -272,7 +272,7 @@ const S={
   ovWeather:{keys:{entity:{t:'entity'},forecast:{t:'num',d:4},sky:{t:'bool',d:true},humidity:{t:'bool|entity',d:true,since:'8.8.0'},tap_action:{t:'action'},hold_action:{t:'action'}}},
   ovStatus:{keys:{rows:{t:'list:ovRow'}}},
   ovRow:{keys:{type:{t:'enum:entity|heating|hot_water|tariff|appliances|vacuums|battery|updates',d:'entity'},entity:{t:'entity'},name:{t:'tmpl'},text:{t:'tmpl'},icon:{t:'str'},color:{t:'color'},picture:{t:'str',since:'8.7.0'},chart:{t:'bool',d:false,since:'8.8.0'},schedule:{t:'entity',since:'8.8.0'},overdue_days:{t:'num',d:7,since:'8.8.0'},
-    active_state:{t:'any'},show:{t:'enum:always|active',d:'always'},visible:{t:'cond'},entities:{t:'list:ovAppl'},ready:{t:'entity'},active_entity:{t:'entity'},low_ends:{t:'entity'},high_ends:{t:'entity'},high_state:{t:'str'},
+    active_state:{t:'any'},show:{t:'enum:always|active',d:'always'},visible:{t:'cond|list:cond'},entities:{t:'list:ovAppl'},ready:{t:'entity'},active_entity:{t:'entity'},low_ends:{t:'entity'},high_ends:{t:'entity'},high_state:{t:'str'},
     below:{t:'num',d:20},exclude:{t:'list:str'},tap_action:{t:'action'},hold_action:{t:'action'},double_tap_action:{t:'action'}},scalar:'type'},
   ovAppl:{keys:{entity:{t:'entity'},name:{t:'str'},active_state:{t:'any'},remaining:{t:'entity'},progress:{t:'entity',since:'8.8.0'},tap_action:{t:'action'}},scalar:'entity'},
   ovSignals:{keys:{presence:{t:'bool|entity|list:fpEntity'},attention:{t:'bool',d:true},vacuum:{t:'bool',d:true}}},

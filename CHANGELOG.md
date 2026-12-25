@@ -1,5 +1,13 @@
 # Changelog
 
+## [8.8.1] - 2026-12-25
+
+Release notes: [`RELEASE_NOTES_v8.8.1.md`](docs/releases/RELEASE_NOTES_v8.8.1.md).
+
+### Fixed
+- A status row with a chart or a picture that hid (`visible`) and came back had no words until they changed.
+- **Studio:** a list of conditions in a status row's `visible` is no longer reported as an error; the card always took it.
+
 ## [8.8.0] - 2026-12-25
 
 Release notes: [`RELEASE_NOTES_v8.8.0.md`](docs/releases/RELEASE_NOTES_v8.8.0.md).

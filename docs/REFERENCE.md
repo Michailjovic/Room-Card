@@ -1263,7 +1263,7 @@ A bare `type` string is accepted as the short form (`- light.kitchen`). Guide: [
 | `overdue_days` | number | `7` | since 8.8.0 |
 | `active_state` | any |  |  |
 | `show` | `always` · `active` | `"always"` |  |
-| `visible` | [condition](#t-cond) |  |  |
+| `visible` | [condition](#t-cond) **or** list of [`cond`](#t-cond) |  |  |
 | `entities` | list of [`ovAppl`](#t-ovappl) |  |  |
 | `ready` | entity id |  |  |
 | `active_entity` | entity id |  |  |
