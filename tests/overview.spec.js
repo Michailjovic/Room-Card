@@ -137,6 +137,22 @@ test('8.8.0: charts beside the words fit on a laptop, a tablet and in the panel 
   const l=await run(1478,430);expect(l.low).toBe(true);expect(l.pic).toBeLessThan(62);expect(err).toEqual([]);
 });
 
+test('8.8.2: an animated picture goes on moving in a live tile, a still one gets its sharp copy',async({page})=>{
+  await open(page,1280,800);
+  const img=f=>fs.readFileSync(path.join(__dirname,'..','demo','img','Rooms',f));
+  await page.route('http://roc.test/*.webp',r=>r.fulfill({contentType:'image/webp',body:img(r.request().url().includes('anim')?'overlay_drum_spin.webp':'podlahovka-bedroom.webp')}));
+  const box=await page.evaluate(async()=>{
+    const c=JSON.parse(JSON.stringify(C._config));c.rooms=c.rooms.slice(0,5);c.rooms[0].overview={grid:{photo:'whole',live:'full'}};
+    c.rooms[1].overlays=[{id:'an',image:'http://roc.test/anim.webp',conditions:{opacity:[{value:1}]}},{id:'st',image:'http://roc.test/still.webp',conditions:{opacity:[{value:1}]}}];
+    C.setConfig(c);C.hass=H();await sleep(2500);
+    const m=C.shadowRoot.querySelector('[data-ovt-mini="1"] room-overlay-card').shadowRoot,bg=[...m.querySelectorAll('.layer')].map(e=>e.style.backgroundImage),r=C.shadowRoot.querySelector('[data-ovt-ph="1"]').getBoundingClientRect();
+    return{bg,clip:{x:r.x,y:r.y,width:r.width,height:r.height}};
+  });
+  expect(box.bg.some(b=>b.includes('anim.webp'))).toBe(true);expect(box.bg.some(b=>b.includes('still.webp'))).toBe(false);
+  const seen=new Set();for(let i=0;i<8&&seen.size<2;i++){seen.add((await page.screenshot({clip:box.clip})).toString('base64'));await page.waitForTimeout(120);}
+  expect(seen.size).toBeGreaterThan(1);
+});
+
 test('8.7.1: five rooms on a laptop fill the width — two big, three below; on a tablet the room you are in is the big one',async({page})=>{
   await open(page,1478,822);
   const run=async(me)=>page.evaluate(async me=>{

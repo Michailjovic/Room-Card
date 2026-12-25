@@ -265,6 +265,12 @@ t('bmFilter clamps below min',g.bmFilter({source:[{entity:'sensor.lux',min_input
   const l=g.rocScLine('en',[[now-90000000,50],[now-43200000,'52'],[now,51]],now-86400000,now,[[now-86400000,now-43200000]],6,'red',v=>v+'°');
   t('…a line over 24 hours with the heating behind it; nothing to draw, nothing drawn',/<rect x="0" y="0" width="50"/.test(l)&&/M0 /.test(l)&&/50° to 52°/.test(l)&&g.rocScLine('en',[],0,1,[],1,'red',String)===null);
 }
+// ---- v8.8.2: animated pictures are not resampled ------------------------------
+{
+  const B=(...p)=>Uint8Array.from([].concat(...p.map(x=>typeof x==='string'?[...x].map(c=>c.charCodeAt(0)):x))),Z=[0,0,0,0],sig=[137].concat([...'PNG\r\n\x1a\n'].map(c=>c.charCodeAt(0))),ch=(t,n)=>[0,0,0,n].concat([...t].map(c=>c.charCodeAt(0)),Array(n+4).fill(0));
+  t('8.8.2: an animated WebP, GIF, APNG or AVIF is known by its first bytes',g.rocHqAnimated(B('RIFF',Z,'WEBPVP8X',[10,0,0,0,2+16,0,0,0]))&&g.rocHqAnimated(B('GIF89a',Z))&&g.rocHqAnimated(B(sig,ch('IHDR',13),ch('acTL',8),ch('IDAT',9)))&&g.rocHqAnimated(B(Z,'ftypavis')));
+  t('…a still one is not',!g.rocHqAnimated(B('RIFF',Z,'WEBPVP8X',[10,0,0,0,16,0,0,0]))&&!g.rocHqAnimated(B('RIFF',Z,'WEBPVP8 ',[10,0,0,0,2,0]))&&!g.rocHqAnimated(B(sig,ch('IHDR',13),ch('IDAT',9),ch('acTL',8)))&&!g.rocHqAnimated(B(Z,'ftypavif'))&&!g.rocHqAnimated(B([255,216,255]))&&!g.rocHqAnimated(B([])));
+}
 // ---- v4.0: layout profiles ---------------------------------------------------
 t('rocProfile portrait by ratio',g.rocProfile({},390,750)==='portrait');
 t('rocProfile landscape by ratio',g.rocProfile({},1920,1000)==='landscape');

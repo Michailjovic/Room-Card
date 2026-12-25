@@ -1,5 +1,13 @@
 # Changelog
 
+## [8.8.2] - 2026-12-25
+
+Release notes: [`RELEASE_NOTES_v8.8.2.md`](docs/releases/RELEASE_NOTES_v8.8.2.md).
+
+### Fixed
+- **Animated pictures stood still in live miniatures** (overview tiles, the room strip, a status row's picture): the sharp
+  small copy the card makes of each picture is one frame. Animated WebP, GIF, APNG and AVIF are now shown as they are.
+
 ## [8.8.1] - 2026-12-25
 
 Release notes: [`RELEASE_NOTES_v8.8.1.md`](docs/releases/RELEASE_NOTES_v8.8.1.md).

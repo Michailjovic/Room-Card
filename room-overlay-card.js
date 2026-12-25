@@ -5,7 +5,7 @@
  * GENERATED FILE — assembled from src/ by `npm run assemble` (tools/assemble.js).
  * Edit the parts under src/ and re-assemble; CI fails when this file is out of date.
  */
-const ROC_VERSION='8.8.1';
+const ROC_VERSION='8.8.2';
 // 8.0.0: the user's time format from Home Assistant's profile (12 / 24 hours, else the language's);
 // set from every card's hass, read by the panels' clock times (rocTO)
 let ROC_TIME_FMT='';
@@ -159,6 +159,18 @@ function rocHqKeep(url,key){
   }
   ROC_HQ_SIZES.set(url,l);
 }
+// An animated picture (WebP, GIF, APNG, AVIF) from its first bytes: a resampled copy would be one still frame (pure)
+function rocHqAnimated(b){
+  const at=function(i,s){for(let k=0;k<s.length;k++)if(b[i+k]!==s.charCodeAt(k))return false;return true;};
+  if(at(0,'GIF8'))return true;
+  if(at(0,'RIFF')&&at(8,'WEBP'))return at(12,'VP8X')&&!!(b[20]&2);
+  if(at(4,'ftyp'))return at(8,'avis');
+  if(b[0]===137&&at(1,'PNG')){ // the chunks before the picture's data
+    const n=function(i){return b[i]*16777216+(b[i+1]<<16)+(b[i+2]<<8)+b[i+3];};
+    for(let i=8;i+8<=b.length;i+=12+n(i)){if(at(i+4,'acTL'))return true;if(at(i+4,'IDAT'))return false;}
+  }
+  return false;
+}
 // One job per (url, size): fetch + decode ONCE — the natural size is learned from the same
 // bitmap that is resampled (7.0.0-beta.4: the first sight of an image used to download and
 // decode it a second time just to read its size).
@@ -167,7 +179,9 @@ function rocHqJob(url,devW,devH,key){
     let bmp=null,k=key;
     try{
       const r=await fetch(url,{credentials:'same-origin'});if(!r.ok)throw 0;
-      bmp=await createImageBitmap(await r.blob());
+      const bl=await r.blob();
+      if(rocHqAnimated(new Uint8Array(await bl.slice(0,65536).arrayBuffer())))throw 0; // 8.8.2: it goes on moving, as it is
+      bmp=await createImageBitmap(bl);
       const nat={w:bmp.width,h:bmp.height};ROC_HQ_NAT.set(url,nat);
       const W=rocHqTarget(nat,devW,devH);
       if(W){
