@@ -62,6 +62,29 @@ test('the page stands still with Windows at 125 %, whichever room is the big pic
   await b.close();
   expect(r.b).toBeLessThan(1);expect(r.lead).toBe('abcde');expect(r.out).toEqual([]);
 });
+// 8.9.0: the room you are in shows all its buttons, the others the first three — nothing sticks out, on any screen
+test('more buttons where you are: all of them fit, and one that was hidden works',async({page})=>{
+  const chips=Array.from({length:8},(_,i)=>({entity:'switch.hdo',icon:'mdi:lightbulb',tap_action:{action:'perform-action',perform_action:'test.b'+i}}));
+  for(const [w,h,all] of [[412,860,8],[360,740,8],[1280,744,8],[1480,769,8],[860,400,3]])for(const labels of ['under','over']){
+    const rooms=[{id:'ov',overview:{weather:{entity:'weather.home'},grid:{photo:'whole',live:'off',labels}}}].concat('abcde'.split('').map(x=>({id:x,name:'Room '+x,base_image:'http://roc.test/'+x+'.svg',overview_tile:{chips}})));
+    await open(page,w,h,{},{follow_mode:'overview',follow_wait:0,follow_hold:0,room_entity:'sensor.area',rooms});
+    const r=await page.evaluate(async()=>{
+      const out=[];
+      for(const k of ['b','d']){
+        S['sensor.area']={entity_id:'sensor.area',state:k,attributes:{}};C.hass=H();await sleep(700);
+        const T=[...C.shadowRoot.querySelectorAll('.roc-ovt')],me=T.find(t=>C._config.rooms[+t.dataset.ovt].id===k);
+        const see=t=>[...t.querySelectorAll('.roc-ovc')].filter(b=>b.offsetWidth),box=t=>t.getBoundingClientRect();
+        const m=see(me),q=m.map(b=>box(b));
+        out.push({here:C._config.rooms[C._here].id,n:m.length,rest:[...new Set(T.filter(t=>t!==me).map(t=>see(t).length))].join(),in:q.every(b=>b.left>=box(me).left&&b.right<=box(me).right+.5&&b.bottom<=box(me).bottom+.5),apart:q.every((b,i)=>!i||b.left>=q[i-1].right),min:Math.min(...q.map(b=>b.width))});
+        const calls=[];const hs=H();hs.callService=(a,b)=>{calls.push(a+'.'+b);return Promise.resolve();};C.hass=hs;
+        const l=m[m.length-1],c=box(l);l.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,composed:true,pointerId:1,clientX:c.x+9,clientY:c.y+9,button:0,isPrimary:true}));l.dispatchEvent(new PointerEvent('pointerup',{bubbles:true,composed:true,pointerId:1,clientX:c.x+9,clientY:c.y+9,button:0,isPrimary:true}));l.click();await sleep(350);out[out.length-1].call=[...new Set(calls)].join();
+      }
+      return out;
+    });
+    const n=labels==='over'&&w===860?8:all;
+    r.forEach((x,i)=>{const at=w+'x'+h+' '+labels+' '+JSON.stringify(x);expect(x.here,at).toBe('bd'[i]);expect(x.n,at).toBe(n);expect(x.rest,at).toBe('3');expect(x.in,at).toBe(true);expect(x.apart,at).toBe(true);expect(x.min,at).toBeGreaterThan(27);expect(x.call,at).toBe('test.b'+(n-1));});
+  }
+});
 test('a phone: all six rooms without scrolling, resting rows give way; labels over the photo leave them their place',async({page})=>{
   await open(page,412,840);let g=await page.evaluate(()=>geo());
   same(g);expect(g.over).toBeLessThanOrEqual(1);expect(g.rows).toBeGreaterThanOrEqual(2);expect(g.rows).toBeLessThan(5);

@@ -5,7 +5,7 @@
  * GENERATED FILE — assembled from src/ by `npm run assemble` (tools/assemble.js).
  * Edit the parts under src/ and re-assemble; CI fails when this file is out of date.
  */
-const ROC_VERSION='8.8.4';
+const ROC_VERSION='8.9.0';
 // 8.0.0: the user's time format from Home Assistant's profile (12 / 24 hours, else the language's);
 // set from every card's hass, read by the panels' clock times (rocTO)
 let ROC_TIME_FMT='';
@@ -1341,6 +1341,7 @@ function rocOvChipDefaultTap(id){
 // State chips of one room tile. `overview_tile.chips`: omitted / 'auto' →
 // derived (lights of light_controls as ONE chip, blinds with a cover control,
 // media players); a list → exactly those; 'none' → no chips. Capped by `max`.
+const ROC_OV_CHIPS_ALL=8; // buttons of the room you are in: more are too narrow for a finger on a phone
 function rocOvChips(cAll,ri,max){
   const r=(cAll.rooms||[])[ri];if(!r)return[];
   const t=r.overview_tile||{};
@@ -1456,9 +1457,17 @@ function rocStep(cAll,from,dir,prof){
 // with whole photos, it is the big picture on top (8.7.1). Only for a
 // device with a position of its own, by the follow button's rule; the card itself never switches rooms for it.
 // A Bermuda area jumps between rooms for seconds at a time, so while the page is being looked at the tile changes
-// only for a room that lasted ROC_HERE_MS, and not sooner than follow_hold after a touch. When the page opens — or
+// only for a room that lasted follow_wait, and not sooner than follow_hold after a touch. When the page opens — or
 // the phone wakes up — it takes the room that is true at that moment.
-const ROC_HERE_MS=30000,ROC_HERE_OPEN=6000;
+// Both waits are short: whoever wants to stay with a room opens it. Five seconds on a phone (portrait), whose display is
+// off again after half a minute; ten in landscape, where the page is often on all day and a position that jumps shows.
+// follow_wait / follow_hold set them, each per profile (8.9.0).
+const ROC_FOLLOW_S={portrait:5,landscape:10},ROC_HERE_OPEN=6000;
+// what counts in a profile: k = 'wait' | 'hold' → milliseconds (pure). Outside follow_mode: overview a switch by hand holds 60 s
+function rocFollowMs(cAll,k,prof){
+  const p=prof==='portrait'?'portrait':'landscape',d=k==='wait'||cAll.follow_mode==='overview'?ROC_FOLLOW_S[p]:60,n=parseFloat(rocOvPV(cAll['follow_'+k],p,d));
+  return Math.max(0,isNaN(n)?d:n)*1000;
+}
 function rocHereOn(card){
   const c=card._config;
   return!!c&&c.follow_mode==='overview'&&!c._roc_mini&&!c._roc_ghost&&(!!c._roc_studio||!!card._followBtnEntity());
@@ -1499,8 +1508,8 @@ function rocHereTick(card){
   const now=Date.now(),i=rocHereRead(card,L);
   if(i<0||i===card._here){card._hereC=-1;return;}
   if(i!==card._hereC){card._hereC=i;card._hereCT=now;}
-  const h=card._config.follow_hold,open=now-card._hereT0<ROC_HERE_OPEN&&ROC_ACTIVE_T<=card._hereT0; // the states come a moment after the phone wakes
-  let due=open?now:Math.max(card._hereCT+ROC_HERE_MS,ROC_ACTIVE_T+(h==null?60:Number(h)||0)*1000);
+  const c=card._config,open=now-card._hereT0<ROC_HERE_OPEN&&ROC_ACTIVE_T<=card._hereT0; // the states come a moment after the phone wakes
+  let due=open?now:Math.max(card._hereCT+rocFollowMs(c,'wait',card._profile),ROC_ACTIVE_T+rocFollowMs(c,'hold',card._profile));
   if(card._ovAnim)due=Math.max(due,now+500);
   if(now>=due)rocHereMove(card,i);
   else card._hereTm=setTimeout(function(){if(card.isConnected)rocHereTick(card);},due-now+20);
@@ -1517,10 +1526,17 @@ function rocHereMove(card,i){
   rocOvLayout(card);
   if(!rocReducedMotion())[lead?neu:host,old].forEach(function(e){if(e&&e.animate)e.animate([{opacity:.25},{opacity:1}],{duration:350,easing:'ease'});});
 }
-const ROC_ME_CSS=".roc-ov-me{grid-area:me;position:relative;height:134px;min-width:0;}.roc-ov-me .roc-ovt{width:100%!important;height:100%;aspect-ratio:auto!important;}"
+// The room you are in shows all its buttons, the other tiles the first ones (8.9.0): the tiles trade places without a
+// render, so every tile has them all and `more` are hidden. On a phone more than three get a line of their own.
+const ROC_ME_CSS=".roc-ovc.more{display:none;}[data-ov-me] .roc-ovc.more,[data-ov-lead]>.roc-ovt:first-child .roc-ovc.more{display:flex;}"
+  // a phone on its side: the big picture is too narrow for more than the first ones beside the name
+  +"@container (max-width:520px){[data-ov-lead]>.roc-ovt:first-child .roc-ovc.more{display:none;}}@container (min-width:520.1px){[data-ov-lead]>.roc-ovt:first-child .many{flex:0 1 auto;min-width:0;}[data-ov-lead]>.roc-ovt:first-child .many .roc-ovc{flex:0 1 var(--roc-ovc,40px);min-width:28px;}}"
+  +"[data-ov-me] .roc-ovt>.roc-ovt-chips.many{right:9px;}[data-ov-me] .roc-ovt>.roc-ovt-chips.many .roc-ovc{flex:0 1 var(--roc-ovc,40px);min-width:0;}"
+  +".roc-ov-me{grid-area:me;position:relative;height:134px;min-width:0;}.roc-ov-me .roc-ovt{width:100%!important;height:100%;aspect-ratio:auto!important;}"
   +".roc-ov-me .roc-ovt-bar{position:absolute;left:0;right:0;bottom:0;height:auto;padding:34px 10px 9px 13px;align-items:flex-end;gap:8px;background:linear-gradient(transparent,rgba(0,0,0,.72) 62%);container-type:normal;}.roc-ov-me .roc-ovt-bar .roc-ovt-name{flex:0 1 auto;min-width:40px;font-size:17px;line-height:1.5;letter-spacing:-.2px;}"
   +".roc-ov-me .roc-ovt-bar .roc-ovt-info{flex:1 1 auto;min-width:0;display:grid;grid-template-columns:auto auto;justify-content:start;align-items:center;gap:0 7px;font-size:11px;line-height:1.2;}.roc-ov-me .roc-ovt-bar .roc-ovt-info>*{background:none;padding:0;grid-column:2;white-space:nowrap;}.roc-ov-me .roc-ovt-bar .roc-ovt-info>:first-child{grid-column:1;grid-row:1/span 3;font-size:20px;}"
-  +".roc-ov-me .roc-ovt-bar .roc-ovt-chips{gap:7px;}.roc-ov-me .roc-ovt-bar .roc-ovc{--roc-ovc:42px;background:rgba(40,42,48,.82);}.roc-ov-me .roc-ovt-bar .roc-ovc.on{background:var(--roc-active-c);}";
+  +".roc-ov-me .roc-ovt-bar .roc-ovt-chips{gap:7px;}.roc-ov-me .roc-ovt-bar .roc-ovc{--roc-ovc:42px;background:rgba(40,42,48,.82);}.roc-ov-me .roc-ovt-bar .roc-ovc.on{background:var(--roc-active-c);}"
+  +".roc-ov-me .roc-ovt-bar.many{flex-wrap:wrap;gap:4px 8px;}.roc-ov-me .roc-ovt-bar .many{flex:1 1 100%;}.roc-ov-me .roc-ovt-bar .many .roc-ovc{flex:1 1 0;min-width:0;width:auto;border-radius:21px;}";
 // ----- Cross-room signals (v6.48.0, OVERVIEW_PLAN.md §9, V7_PLAN.md §6.4 / Phase 6) -------------
 // The "relationships across rooms" a strip of photos cannot show, computed once for the whole card
 // and drawn by both the overview tiles and the floor plan:
@@ -7970,6 +7986,8 @@ class RoomOverlayCard extends HTMLElement{
     const lead=prof!=='portrait'&&rocOvWhole(ov)&&!(parseInt(rocOvPV((ov.grid||{}).columns,prof,0),10)>0); // 8.7.1: landscape, whole photos
     const here=(prof==='portrait'||lead)&&style==='card'&&rooms.length>1&&rocHereOn(this)?rocHereStart(this,rooms,lead):null;if(here===null)rocHereStop(this,true); // 8.7.0
     const real=live==='full'||live==='custom';
+    // 8.9.0: with your room in its own big place, that one shows all its buttons and the others the first three
+    const chipsFew=here!==null&&P(g.chips_max,'')===''?3:chipsMax,chipsAll=here!==null&&!(parseInt(chipsFew,10)<=0)?Math.max(ROC_OV_CHIPS_ALL,parseInt(chipsFew,10)||0):chipsMax;
     const sig=rocSigCfg(ov.signals); // v6.48.0 cross-room signals (opt-in)
     meta.sig=sig;
     let tilesHtml='',meHtml='';
@@ -7978,17 +7996,17 @@ class RoomOverlayCard extends HTMLElement{
       const t=r.overview_tile||{};
       const name=t.name||r.name||r.id||('Room '+(ri+1));
       const f=rocOvTileFocus(cAll,ri,ov,prof);
-      const chips=rocOvChips(cAll,ri,chipsMax);
+      const chips=rocOvChips(cAll,ri,chipsAll),many=here!==null&&chips.length>3;
       const base=roomMerge(cAll,ri).base_image||'';
       const phStyle='--roc-ov-focus:'+Math.round(f.x*100)+'% '+Math.round(f.y*100)+'%;'+((real||live==='composite'||!base)?'':'background-image:url(\''+escA(escUrl(base))+'\');');
       const chipsHtml=chips.map(function(ch,k){
         const ic=rocOvChipIcon(ch,hass);
-        return'<button type="button" class="roc-ovc" data-ovchip="'+ri+':'+k+'" aria-pressed="false" aria-label="'+escA(ch.name||ch.entities[0]||ic)+'"><ha-icon icon="'+escA(ic)+'"></ha-icon></button>';
+        return'<button type="button" class="roc-ovc'+(k>=chipsFew?' more':'')+'" data-ovchip="'+ri+':'+k+'" aria-pressed="false" aria-label="'+escA(ch.name||ch.entities[0]||ic)+'"><ha-icon icon="'+escA(ic)+'"></ha-icon></button>';
       }).join('');
       const tile='<div class="roc-ovt roc-ovt-'+style+'" data-ovt="'+ri+'" tabindex="0" role="button" aria-label="'+escA(name)+'">'
         +'<div class="roc-ovt-ph" data-ovt-ph="'+ri+'" style="'+escA(''+phStyle+'')+'">'+(real?'<div class="roc-ovt-mini" data-ovt-mini="'+ri+'"></div>':'')+'</div>'
-        +(under?'<div class="roc-ovt-bar">':'<div class="roc-ovt-top">')+((t.show_name!==undefined?t.show_name!==false:namesOn)?'<div class="roc-ovt-name">'+escA(name)+'</div>':'<span></span>')+(showInfo?'<div class="roc-ovt-info" data-ovt-info="'+ri+'"></div>':'')+(under?'':'</div>')
-        +(chipsHtml?'<div class="roc-ovt-chips">'+chipsHtml+'</div>':'')+(under?'</div>':'')
+        +(under?'<div class="roc-ovt-bar'+(many?' many':'')+'">':'<div class="roc-ovt-top">')+((t.show_name!==undefined?t.show_name!==false:namesOn)?'<div class="roc-ovt-name">'+escA(name)+'</div>':'<span></span>')+(showInfo?'<div class="roc-ovt-info" data-ovt-info="'+ri+'"></div>':'')+(under?'':'</div>')
+        +(chipsHtml?'<div class="roc-ovt-chips'+(many?' many':'')+'">'+chipsHtml+'</div>':'')+(under?'</div>':'')
         +(sig?'<div class="roc-ovt-sig" data-ovt-sig="'+ri+'"></div>':'')
         +'</div>';
       if(ri===here&&lead)tilesHtml=tile+tilesHtml;else if(ri===here)meHtml='<div class="roc-ov-me" data-ov-me>'+tile+'</div>';else tilesHtml+=tile;
@@ -8557,7 +8575,7 @@ class RoomOverlayCard extends HTMLElement{
     if(!this._hashInit){
       this._hashInit=true;
       const _hi=this._roomIdxFromHash();
-      if(_hi>=0){this._roomIdx=_hi;this._manualHoldUntil=Date.now()+((cAll.follow_hold??60)*1000);}
+      if(_hi>=0){this._roomIdx=_hi;this._manualHoldUntil=Date.now()+rocFollowMs(cAll,'hold',rocProfile(cAll,this._vpW(),this._vpH()));}
       else{
         // 8.7.0: the page a card opens on is never one that is left out of this profile
         if(Array.isArray(cAll.rooms)&&!cAll._roc_mini&&!cAll._roc_ghost&&!cAll._roc_preview&&!cAll._roc_studio){const _p0=rocProfile(cAll,this._vpW(),this._vpH());if(rocHidden(cAll.rooms[this._roomIdx],_p0))this._roomIdx=rocStep(cAll,this._roomIdx,1,_p0);}
@@ -10291,7 +10309,7 @@ navSelf._navChipInto(chipCont,chCfg,r);
   _switchRoom(idx,dir,manual,noGhost){
     const cAll=this._config;
     if(!Array.isArray(cAll.rooms)||idx<0||idx>=cAll.rooms.length||idx===this._roomIdx)return;
-    if(manual)this._manualHoldUntil=Date.now()+((cAll.follow_hold??60)*1000);
+    if(manual)this._manualHoldUntil=Date.now()+rocFollowMs(cAll,'hold',this._profile);
     if(rocStep(cAll,this._roomIdx,1,this._profile)!==idx&&rocStep(cAll,this._roomIdx,-1,this._profile)!==idx)dir=0; // non-adjacent → crossfade (last ↔ first wraps around and still slides — 7.0.0-beta.4)
     if(rocReducedMotion())dir=0; // reduced motion: crossfade, no slide
     // Ghost of the old room for the transition (embedded cards render blank in
@@ -12244,6 +12262,7 @@ RoomOverlayCard._rocInternals={
   esc:escA,
   studioUrl:rocStudioUrl,
   ROOM_KEYS:ROOM_KEYS,
+  rocFollowMs:rocFollowMs, // 8.9.0 — the defaults shown beside follow_wait / follow_hold
   actTypes:ROC_ACT_TYPES, // v6.44.0 — the studio's action builder offers the same types as the editor
   // v6.46.0 — the new-card wizard: the card's domain icons, its placeholder image and how it spots a fresh card
   domainIcon:ROC_DOMAIN_ICON,

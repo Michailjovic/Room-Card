@@ -124,7 +124,7 @@ rooms:
 | `grid.style` | `card` | `card` (photo tile) or `row` (list row), per profile |
 | `grid.live` | `inherit` | tile picture tier — `inherit` follows `nav.live`; `row` tiles default to `composite` |
 | `grid.width_ref` | `auto` | reference width of a live tile mini (px), `auto` = the tile's own width |
-| `grid.chips_max` | 4 / 3 | state chips per tile, per profile (3 keeps a 44 px touch target on a phone) |
+| `grid.chips_max` | 4 / 3 | state chips per tile, per profile (3 keeps a 44 px touch target on a phone). Where your room has the big place of its own ([follow me](#your-room-first-and-pages-a-phone-does-not-need)) it is 3 on both, and that room shows all of its chips, up to 8 *(8.9.0)* |
 | `grid.info` | `true` | show `nav.chips` / the room's `chips:` on its tile |
 | `grid.names` | `true` | `false` hides the room names on the tiles (v6.31.0) |
 | `dock.lenses` | — | *(7.9.0)* the floor plan's panels as dock buttons, before the sections: `heating` (the [house panel](HEATING.md#the-house-panel)), `cleaning`, `lights` |
@@ -337,8 +337,13 @@ rooms:
   `by_user`; a browser_mod ID changes when the app's or browser's data is cleared.
 - **A tablet on the wall** can name its room instead of a sensor: `by_user: { Wall tablet: living_room }`.
 - **It does not jump.** Opening the page (or waking the phone) shows the room you are in at once. After that a new
-  room has to last 30 seconds, and nothing moves for `follow_hold` seconds after a touch. While the position is not
-  known, the tile keeps the last room; a phone's page opened without it starts with the first one.
+  room has to last 5 seconds on a phone and 10 seconds in landscape, and nothing moves for as long after a touch.
+  Both can be set, for each profile *(8.9.0)*: `follow_wait: { portrait: 5, landscape: 10 }` and `follow_hold: { portrait: 5,
+  landscape: 10 }`, or one number for both; `0` = at once. In the Studio: Card → Behaviour. While the position is not known, the
+  tile keeps the last room; a phone's page opened without it starts with the first one.
+- **More buttons where you are** *(8.9.0)*. Your room shows all the buttons of its `overview_tile.chips`, up to 8; every other
+  tile shows the first `chips_max`, here 3 by default. So the order in the list decides: the ones you use from anywhere first,
+  the rest (a projector, an armchair) after them. On a phone more than three get a line of their own.
 - The other rooms keep their order: the order of `rooms:`, or of `grid.rooms` when it is set.
 - **`hide: portrait | landscape | always`** on any room or page leaves it out of the strip, the overview and the swipe
   there. A `switch-room` action or a link still opens it, its picture still works in a status row, and the rooms drawn on

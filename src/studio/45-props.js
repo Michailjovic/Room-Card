@@ -597,7 +597,7 @@ const RS_ROOM_PARTS={
 const RS_CARD_PARTS={
   layout:[['layout',['layout']],['frame',['aspect_ratio','lock_aspect','border_radius','image_fit','image_align']]],
   actions:[['shared_actions',['actions']]], // 8.5.0
-  behaviour:[['presence',['room_entity','room_state_entity','follow_mode','follow_hold','url_sync']],['idle',['idle_return','idle_room']],['feedback',['haptic','hold_feedback','hold_color']],['image_fx',['zoom','parallax','filter_transition']]],
+  behaviour:[['presence',['room_entity','room_state_entity','follow_mode','follow_wait','follow_hold','url_sync']],['idle',['idle_return','idle_room']],['feedback',['haptic','hold_feedback','hold_color']],['image_fx',['zoom','parallax','filter_transition']]],
   ha:[['ha',['card_id','grid_options','view_layout','card_mod','test_mode']]],
 };
 // objects edited as a form of their own (one level up): where they live and how they are grouped
@@ -761,6 +761,21 @@ function rsPresenceSet(re,map,key,v){
   if(!Object.keys(m).length)delete n[map];
   const ks=Object.keys(n);
   return ks.length?(ks.length===1&&n.default?n.default:n):undefined;
+}
+// follow_wait / follow_hold (8.9.0): seconds for a phone and for landscape, always side by side — the two are rarely the same
+function rsFollowSecs(ctx,key,item){
+  const ov=item.follow_mode==='overview',tx=rsFieldText(ctx,ov&&key==='follow_hold'?'follow_hold_ov':key),box=rsFieldBox(tx.l,key,true),v=item[key];
+  const cur=v&&typeof v==='object'?Object.assign({},v):(v===undefined||v===null||v===''?{}:{portrait:v,landscape:v});
+  box.appendChild(rsEl('div',{class:'pf-hint',text:tx.h}));
+  ['portrait','landscape'].forEach(function(p){
+    const d={follow_mode:item.follow_mode},w=rsSimpleWidget(ctx,'num',cur[p],function(x){
+      if(x===undefined)delete cur[p];else cur[p]=Math.max(0,Number(x)||0);
+      ctx.set(key,Object.keys(cur).length?Object.assign({},cur):undefined);
+    },{dflt:ctx.I.rocFollowMs(d,key.slice(7),p)/1000});
+    w.min='0';w.setAttribute('aria-label',tx.l+' – '+ctx.t('fw_'+p));
+    box.appendChild(rsEl('div',{class:'pf-prof pf-fw'},[rsEl('span',{class:'pf-tag',text:ctx.t('fw_'+p)}),w]));
+  });
+  return ctx.pin(box,key,false);
 }
 function rsPresenceMap(ctx,item){
   const DOM=['sensor','input_select','device_tracker','person'];let re=item.room_entity;const obj=re&&typeof re==='object'?re:{};
@@ -1064,8 +1079,9 @@ function rsBuildProps(ctx,target){
     if((g[0]==='ov_grid'||g[0]==='ov_status')&&target.kind==='ovpage'){const nb=rsOvSetup(ctx,item);if(nb)grid.appendChild(nb);} // 8.4.0
     keys.forEach(function(k){
       shown.add(k);
+      if(target.kind==='card'&&(k==='follow_wait'||k==='follow_hold')){if(k==='follow_hold'||item.follow_mode==='overview'||item[k]!==undefined)grid.appendChild(rsFollowSecs(ctx,k,item));return;} // 8.9.0
       const inh=ctx.shared&&schemaKeys[k].room?ctx.shared[k]:undefined;
-      grid.appendChild(rsKeyField(ctx,k,schemaKeys[k],item[k],function(v){ctx.set(k,v);},{depth:0,rel:k,item:item,inherit:item[k]===undefined?inh:undefined,schema:spec.schema,lschema:spec.lschema}));
+      grid.appendChild(rsKeyField(ctx,k,schemaKeys[k],item[k],function(v){ctx.set(k,v);if(k==='follow_mode'&&target.kind==='card')setTimeout(ctx.rerender,0);},{depth:0,rel:k,item:item,inherit:item[k]===undefined?inh:undefined,schema:spec.schema,lschema:spec.lschema}));
       if(k==='room_entity'&&target.kind==='card')grid.appendChild(rsPresenceMap(ctx,item));
     });
     sec.appendChild(grid);

@@ -1,6 +1,6 @@
 # Room Overlay Card — Roadmap
 
-Current release: **8.8.4** (2026-12-25). Verified against Home Assistant 2026.11.3, installed from
+Current release: **8.9.0** (2026-12-25). Verified against Home Assistant 2026.11.3, installed from
 its Marketplace.
 
 The full record of every release is [`CHANGELOG.md`](CHANGELOG.md). Finished plans live in

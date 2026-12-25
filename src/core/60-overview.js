@@ -96,6 +96,7 @@ function rocOvChipDefaultTap(id){
 // State chips of one room tile. `overview_tile.chips`: omitted / 'auto' →
 // derived (lights of light_controls as ONE chip, blinds with a cover control,
 // media players); a list → exactly those; 'none' → no chips. Capped by `max`.
+const ROC_OV_CHIPS_ALL=8; // buttons of the room you are in: more are too narrow for a finger on a phone
 function rocOvChips(cAll,ri,max){
   const r=(cAll.rooms||[])[ri];if(!r)return[];
   const t=r.overview_tile||{};

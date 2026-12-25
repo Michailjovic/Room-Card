@@ -73,6 +73,7 @@ RoomOverlayCard._rocInternals={
   esc:escA,
   studioUrl:rocStudioUrl,
   ROOM_KEYS:ROOM_KEYS,
+  rocFollowMs:rocFollowMs, // 8.9.0 — the defaults shown beside follow_wait / follow_hold
   actTypes:ROC_ACT_TYPES, // v6.44.0 — the studio's action builder offers the same types as the editor
   // v6.46.0 — the new-card wizard: the card's domain icons, its placeholder image and how it spots a fresh card
   domainIcon:ROC_DOMAIN_ICON,

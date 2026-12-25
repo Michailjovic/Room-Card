@@ -272,7 +272,8 @@ card {
   room_entity: entity | roomEntity;
   room_state_entity: entity | roomEntity;
   follow_mode: "always"|"overview"|"initial"|"manual" = "always";
-  follow_hold: num = 60;
+  follow_wait: prof<num> @8.9.0;
+  follow_hold: prof<num>;
   url_sync: bool | str;
   language: str @8.4.0;
   idle_return: prof<num> @8.5.0;

@@ -51,7 +51,9 @@ const S={
     room_entity:{t:'entity|obj:roomEntity'},
     room_state_entity:{t:'entity|obj:roomEntity'},
     follow_mode:{t:'enum:always|overview|initial|manual',d:'always'}, // overview: since 8.7.0
-    follow_hold:{t:'num',d:60},
+    // seconds, per profile. follow_wait: how long a new room must last (follow_mode: overview; 5 portrait, 10 landscape).
+    // follow_hold: how long a touch / a switch by hand stops the following (overview: the same 5 / 10; otherwise 60)
+    follow_wait:{t:'prof:num',since:'8.9.0'},follow_hold:{t:'prof:num'},
     url_sync:{t:'bool|str'},
     // 8.4.0: the language of the card's own words (cs, en); without it Home Assistant's
     language:{t:'str',since:'8.4.0'},

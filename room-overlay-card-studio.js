@@ -49,7 +49,7 @@
  */
 (function(){
 'use strict';
-const ROC_STUDIO_VERSION='8.8.4';
+const ROC_STUDIO_VERSION='8.9.0';
 // The schema registry (src/schema/roc-schema.js) is bundled here for the validation status. Its
 // UMD footer exports to `module.exports` when `module` exists — this wrapper provides one, so the
 // registry stays private to the studio instead of becoming window globals.
@@ -107,7 +107,9 @@ const S={
     room_entity:{t:'entity|obj:roomEntity'},
     room_state_entity:{t:'entity|obj:roomEntity'},
     follow_mode:{t:'enum:always|overview|initial|manual',d:'always'}, // overview: since 8.7.0
-    follow_hold:{t:'num',d:60},
+    // seconds, per profile. follow_wait: how long a new room must last (follow_mode: overview; 5 portrait, 10 landscape).
+    // follow_hold: how long a touch / a switch by hand stops the following (overview: the same 5 / 10; otherwise 60)
+    follow_wait:{t:'prof:num',since:'8.9.0'},follow_hold:{t:'prof:num'},
     url_sync:{t:'bool|str'},
     // 8.4.0: the language of the card's own words (cs, en); without it Home Assistant's
     language:{t:'str',since:'8.4.0'},
@@ -550,7 +552,7 @@ valid_none:'The schema found nothing to report.',
   al_top:'Align top edges',al_middle:'Align middles (vertically)',al_bottom:'Align bottom edges',
   dist_h:'Distribute horizontally (equal gaps)',dist_v:'Distribute vertically (equal gaps)',
   al_skipped:'{n} not moved (position not in %)',
-  copy_suffix:'(copy)',room_dup:'Duplicate this room',bm_this:'This device ({id}) follows',bm_sum:'Exception for one device (browser_mod)',bm_hint:'Only for a device that should differ from the user signed in on it, or several devices on one account — it wins over the user. The browser_mod ID changes when the app\'s or browser\'s data is cleared; then it has to be set again.',pu_title:'Whose position is whose',pu_you:'you',pu_gone:'No user of this name in Home Assistant (renamed or removed?)',pu_hint:'Every device a user is signed in on follows their sensor — a laptop then shows the room their phone is in. Give a wall tablet an account of its own. Empty: no position of their own.',room_add_btn:'Room',room_add:'Add an empty room',room_add_single:'Add a room — this card becomes a card with rooms; what it shows now is the first room',ov_add_btn:'Overview page',ov_add:'Add an overview page: every room as a tile, tap opens the room',room_up:'Move this room up',room_down:'Move this room down',room_n:'Room {n}',ov_name:'Overview',room_copy:'Copy this room (paste into any card)',
+  copy_suffix:'(copy)',room_dup:'Duplicate this room',fw_portrait:'Portrait (phone)',fw_landscape:'Landscape (tablet, PC)',bm_this:'This device ({id}) follows',bm_sum:'Exception for one device (browser_mod)',bm_hint:'Only for a device that should differ from the user signed in on it, or several devices on one account — it wins over the user. The browser_mod ID changes when the app\'s or browser\'s data is cleared; then it has to be set again.',pu_title:'Whose position is whose',pu_you:'you',pu_gone:'No user of this name in Home Assistant (renamed or removed?)',pu_hint:'Every device a user is signed in on follows their sensor — a laptop then shows the room their phone is in. Give a wall tablet an account of its own. Empty: no position of their own.',room_add_btn:'Room',room_add:'Add an empty room',room_add_single:'Add a room — this card becomes a card with rooms; what it shows now is the first room',ov_add_btn:'Overview page',ov_add:'Add an overview page: every room as a tile, tap opens the room',room_up:'Move this room up',room_down:'Move this room down',room_n:'Room {n}',ov_name:'Overview',room_copy:'Copy this room (paste into any card)',
   room_del:'Delete room',room_del_title:'Delete the room “{r}”?',room_del_body:'The room and everything in it is removed from the card. Undo brings it back.',
   room_paste:'Paste room “{r}”',
   layer_hide:'Hide on the canvas (studio only)',layer_show:'Show on the canvas',layer_lock:'Lock — cannot be selected or dragged',layer_unlock:'Unlock',
@@ -795,7 +797,7 @@ ROC_STUDIO_STR.cs={
   al_left:'Zarovnat levé okraje',al_center:'Zarovnat středy (vodorovně)',al_right:'Zarovnat pravé okraje',al_top:'Zarovnat horní okraje',
   al_middle:'Zarovnat středy (svisle)',al_bottom:'Zarovnat dolní okraje',dist_h:'Rozmístit vodorovně (stejné mezery)',dist_v:'Rozmístit svisle (stejné mezery)',
   al_skipped:'{n} neposunuto (poloha není v %)',copy_suffix:'(kopie)',room_dup:'Duplikovat tuto místnost',
-  bm_this:'Toto zařízení ({id}) sleduje',bm_sum:'Výjimka pro jedno zařízení (browser_mod)',bm_hint:'Jen když se má zařízení chovat jinak než přihlášený uživatel, nebo když je víc zařízení pod jedním účtem — má přednost před uživatelem. ID browser_mod se změní, když se smažou data aplikace nebo prohlížeče; pak je potřeba ho nastavit znovu.',pu_title:'Čí poloha je čí',pu_you:'ty',pu_gone:'Uživatel s tímhle jménem v Home Assistantu není (přejmenovaný nebo smazaný?)',pu_hint:'Každé zařízení, kde je uživatel přihlášený, sleduje jeho senzor — notebook tak ukáže místnost, kde má telefon. Tabletu na zdi dej vlastní účet. Prázdné: uživatel vlastní polohu nemá.',
+  fw_portrait:'Na výšku (telefon)',fw_landscape:'Na šířku (tablet, PC)',bm_this:'Toto zařízení ({id}) sleduje',bm_sum:'Výjimka pro jedno zařízení (browser_mod)',bm_hint:'Jen když se má zařízení chovat jinak než přihlášený uživatel, nebo když je víc zařízení pod jedním účtem — má přednost před uživatelem. ID browser_mod se změní, když se smažou data aplikace nebo prohlížeče; pak je potřeba ho nastavit znovu.',pu_title:'Čí poloha je čí',pu_you:'ty',pu_gone:'Uživatel s tímhle jménem v Home Assistantu není (přejmenovaný nebo smazaný?)',pu_hint:'Každé zařízení, kde je uživatel přihlášený, sleduje jeho senzor — notebook tak ukáže místnost, kde má telefon. Tabletu na zdi dej vlastní účet. Prázdné: uživatel vlastní polohu nemá.',
   room_add_btn:'Místnost',room_add:'Přidat prázdnou místnost',room_add_single:'Přidat místnost — z karty se stane karta s místnostmi; co teď ukazuje, bude první místnost',
   ov_add_btn:'Přehled',ov_add:'Přidat stránku přehledu: každá místnost jako dlaždice, ťuknutí ji otevře',
   room_up:'Posunout místnost nahoru',room_down:'Posunout místnost dolů',room_n:'Místnost {n}',ov_name:'Přehled',
@@ -951,7 +953,8 @@ en:{
   layout:'Layout|Rows, columns and regions; different for portrait and landscape',lock_aspect:'Lock the aspect|The image keeps this ratio when the height changes',
   image_fit:'Image fit|cover fills the frame, contain shows all of it',filter_transition:'Filter transition|How fast the photo changes its filter',
   room_entity:'Presence sensor|Its state is the room you are in; the card switches there',room_state_entity:'Room state sensor',
-  follow_mode:'Follow|always: the card switches to your room · overview: your room is the big one on the overview, the card does not switch · initial: only when it opens · manual: never',follow_hold:'Hold after a tap (s)|After you switch rooms by hand the card waits this long before it follows again',
+  follow_mode:'Follow|always: the card switches to your room · overview: your room is the big one on the overview, the card does not switch · initial: only when it opens · manual: never',follow_wait:'A new room has to last (s)|So long you have to be in a room before it becomes the big one. Longer = a position that jumps does not show; 0 = at once',follow_hold:'Pause after a switch by hand (s)|After you switch rooms by hand the card waits this long before it follows again',
+  follow_hold_ov:'Pause after a touch (s)|After a touch the big room stays this long, so nothing moves under your finger; 0 = no pause',
   url_sync:'Room in the address|#room=… in the URL, bookmarks and Back work',zoom:'Pinch to zoom',parallax:'Parallax|A slight tilt with the pointer or the device',
   haptic:'Vibrate on tap',hold_feedback:'Hold ring|The ring that fills while you hold',hold_color:'Hold ring colour',
   card_id:'Card id|Finds the card in the dashboard and keeps its history',grid_options:'Grid options|Size in a sections dashboard',view_layout:'View layout|Placement in a layout-card view',card_mod:'card_mod',
@@ -995,6 +998,7 @@ en:{
   idle_return:'Return to the overview (s)|After so many seconds without a touch; empty = never. Can differ for portrait and landscape',idle_room:'Return to another room|Empty = the overview page','sharedAction.do':'Action','sharedAction.id':'Id|Places that use it follow a rename','sharedAction.name':'Name',actions:'Shared actions',
   'overview.weather':'Weather|Drawn by the card itself','overview.status':'State of the home','ovStatus.rows':'Rows',
   'ovGrid.photo':'Photos|crop: the tile is filled, edges are cut · whole: the entire photo is visible','ovGrid.labels':'Labels|under: below the photo · over: on it. Can differ for portrait and landscape',
+  'ovGrid.chips_max':'Buttons on a tile|Empty = 3 on a phone, 4 in landscape; 3 on both when your room is the big one, which shows all of its own (up to 8)','overviewTile.chips':'Buttons|The order counts: the first ones are always on the tile, the rest shows only while you are in the room (follow: overview)',
   'ovGrid.columns':'Columns|With whole photos: empty = as many as show the photos biggest',
   'ovWeather.forecast':'Days of forecast|0 hides them','ovWeather.sky':'Moving sky','ovWeather.humidity':'Humidity outside|The weather\'s own; or a sensor outside',
   'ovRow.picture':'Picture of a room|The row shows the picture of this room (e.g. the floor plan with the heating) beside its words','ovRow.chart':'Chart|Water and numbers: the last 24 hours · tariff: today · appliances: the progress · vacuums: the rooms that wait longest, or the time left. In landscape and in the panel on a phone','ovRow.schedule':'Today\'s switching times|An entity with them in an attribute (periods_today of PRE Distribuce); without it the chart shows only what was and the next change','ovRow.overdue_days':'Clean at least every (days)|A room that waits longer turns orange','ovAppl.progress':'Progress|A sensor in %','ovRow.show':'Show|always · active: only while it has something to report','ovRow.name':'Title|Text or a template; an empty result hides the row','ovRow.text':'Second line|Text or a template',
@@ -1069,7 +1073,8 @@ cs:{
   image_align:'Zarovnání obrázku',filter_transition:'Přechod filtrů|Jak rychle fotka mění filtr',rooms:'Místnosti',nav:'Pruh místností',sections:'Sekce',heating:'Topení',
   room_entity:'Senzor přítomnosti|Jeho stav je místnost, kde jsi; karta se tam přepne',room_state_entity:'Senzor stavu místnosti',
   default:'Výchozí',by_browser:'Podle zařízení (browser_mod)',by_user:'Podle uživatele',
-  follow_mode:'Sledovat|always: karta se přepne do místnosti, kde jsi · overview: tvoje místnost je na Přehledu nahoře a velká, karta se nepřepíná · initial: jen při otevření · manual: nikdy',follow_hold:'Pauza po ručním přepnutí (s)|Po přepnutí místnosti rukou karta tak dlouho nesleduje',
+  follow_mode:'Sledovat|always: karta se přepne do místnosti, kde jsi · overview: tvoje místnost je na Přehledu nahoře a velká, karta se nepřepíná · initial: jen při otevření · manual: nikdy',follow_wait:'Nová místnost musí vydržet (s)|Tak dlouho musíš v místnosti být, než se ukáže jako velká. Delší čas skryje přeskoky polohy; 0 = hned',follow_hold:'Pauza po ručním přepnutí (s)|Po přepnutí místnosti rukou karta tak dlouho nesleduje',
+  follow_hold_ov:'Pauza po dotyku (s)|Po dotyku velká místnost tak dlouho zůstane, aby ti nic neuteklo pod prstem; 0 = bez pauzy',
   url_sync:'Místnost v adrese|#room=… v adrese, záložky a Zpět fungují',test_mode:'Režim úprav (starý)|Úpravy přímo na dashboardu; nahradilo je Studio',
   zoom:'Přiblížení prsty',parallax:'Paralaxa|Jemné naklonění podle ukazatele nebo zařízení',haptic:'Vibrace při ťuknutí',hold_feedback:'Kroužek podržení|Kroužek, který se při podržení plní',
   hold_color:'Barva kroužku podržení',grid_options:'Volby mřížky|Velikost v dashboardu se sekcemi',view_layout:'Rozvržení pohledu|Umístění v pohledu layout-card',card_mod:'card_mod',
@@ -1092,6 +1097,7 @@ cs:{
   idle_return:'Návrat na Přehled (s)|Po tolika sekundách bez dotyku; prázdné = nikdy. Na výšku a na šířku může být jinak',idle_room:'Vracet se do jiné místnosti|Prázdné = stránka přehledu','sharedAction.do':'Akce','sharedAction.id':'Id|Po přejmenování se místa, která ji používají, upraví sama','sharedAction.name':'Název',actions:'Sdílené akce',
   'overview.weather':'Počasí|Kreslí ho sama karta','overview.status':'Stav domu','ovStatus.rows':'Řádky',status:'Stav domu',weather:'Počasí',
   'ovGrid.photo':'Fotky|crop: dlaždice je plná, okraje se oříznou · whole: je vidět celá fotka','ovGrid.labels':'Popisky|under: pod fotkou · over: na fotce. Na výšku a na šířku může být každé jinak',
+  'ovGrid.chips_max':'Tlačítek na dlaždici|Prázdné = 3 na telefonu, 4 na šířku; když je tvoje místnost velká, tak 3 všude a ona sama ukáže všechna svoje (nejvýš 8)',
   'ovGrid.columns':'Sloupce|S celými fotkami: prázdné = tolik, aby byly fotky co největší',
   'ovWeather.forecast':'Dní předpovědi|0 je skryje','ovWeather.sky':'Pohyblivá obloha','ovWeather.humidity':'Venkovní vlhkost|Z počasí; nebo vlastní venkovní senzor',
   'ovRow.picture':'Obrázek z místnosti|Vedle textu řádku se ukáže obrázek téhle místnosti (třeba půdorys s topením)','ovRow.chart':'Graf|Voda a čísla: posledních 24 hodin · tarif: dnešek · spotřebiče: průběh programu · vysavače: místnosti, které čekají nejdéle, nebo zbývající čas. Na šířku a v panelu na telefonu','ovRow.schedule':'Dnešní časy přepnutí|Entita, která je má v atributu (periods_today z PRE Distribuce); bez ní graf ukáže jen to, co bylo, a příští změnu','ovRow.overdue_days':'Uklidit aspoň jednou za (dní)|Místnost, která čeká déle, zoranžoví','ovAppl.progress':'Průběh|Senzor v %','ovRow.show':'Ukázat|always: vždy · active: jen když je co hlásit','ovRow.name':'Titulek|Text nebo šablona; prázdný výsledek řádek skryje','ovRow.text':'Druhý řádek|Text nebo šablona',
@@ -1099,7 +1105,7 @@ cs:{
   'ovRow.low_ends':'Konec nízkého tarifu|Senzor s časem','ovRow.high_ends':'Konec vysokého tarifu|Senzor s časem','ovRow.high_state':'Stav vysokého tarifu',
   'ovRow.below':'Hlásit pod (%)','ovRow.exclude':'Vynechat|Id entit','ovRow.entities':'Entity|Prázdné = karta je najde sama','ovAppl.remaining':'Zbývající čas|Senzor se zbývajícím časem nebo s časem dokončení',
   'ovPageDock.place':'Místo|bottom: pod stránkou · side: na široké obrazovce v levém sloupci','ovPageDock.labels':'Popisky pod ikonami',language:'Jazyk|Vlastní texty karty: cs nebo en; prázdné = podle Home Assistantu',
-  'overviewTile.hidden':'Skrýt dlaždici','overviewTile.chips':'Čipy',
+  'overviewTile.hidden':'Skrýt dlaždici','overviewTile.chips':'Tlačítka|Záleží na pořadí: první jsou na dlaždici vždy, ostatní jen když v místnosti jsi (sledování: overview)',
   // light pills
   'lightControls.entities':'Světla','lightControls.style':'Styl','lightControls.lux_sensor':'Luxmetr|Barva pilulek sleduje světlo v místnosti',
   'lightControls.lux_max':'Luxů pro plné světlo','lightControls.color_low':'Barva ve tmě','lightControls.color_high':'Barva v plném světle','lightControls.bg_off':'Pozadí, když nesvítí',
@@ -1278,6 +1284,7 @@ textarea.pf-in{height:auto;padding:6px 8px;resize:vertical;font:12px/1.45 ui-mon
 .pf-icprev{--mdc-icon-size:22px;width:32px;height:32px;align-items:center;justify-content:center;border:1px solid var(--rs-line);border-radius:6px;flex:none;}
 .pf-thumb{width:48px;height:32px;flex:none;border-radius:6px;border:1px solid var(--rs-line);background:center/cover no-repeat var(--rs-sub);}
 .pf-tag{font-size:11px;color:var(--rs-txt2);width:64px;flex:none;}
+.pf-fw .pf-tag{width:150px;}
 .pf-links{display:flex;gap:12px;flex-wrap:wrap;}
 .pf-link{border:none;background:none;padding:0;color:var(--rs-acc);cursor:pointer;font-size:11px;text-align:left;}
 .pf-link:hover{text-decoration:underline;}
@@ -2248,7 +2255,7 @@ const RS_ROOM_PARTS={
 const RS_CARD_PARTS={
   layout:[['layout',['layout']],['frame',['aspect_ratio','lock_aspect','border_radius','image_fit','image_align']]],
   actions:[['shared_actions',['actions']]], // 8.5.0
-  behaviour:[['presence',['room_entity','room_state_entity','follow_mode','follow_hold','url_sync']],['idle',['idle_return','idle_room']],['feedback',['haptic','hold_feedback','hold_color']],['image_fx',['zoom','parallax','filter_transition']]],
+  behaviour:[['presence',['room_entity','room_state_entity','follow_mode','follow_wait','follow_hold','url_sync']],['idle',['idle_return','idle_room']],['feedback',['haptic','hold_feedback','hold_color']],['image_fx',['zoom','parallax','filter_transition']]],
   ha:[['ha',['card_id','grid_options','view_layout','card_mod','test_mode']]],
 };
 // objects edited as a form of their own (one level up): where they live and how they are grouped
@@ -2412,6 +2419,21 @@ function rsPresenceSet(re,map,key,v){
   if(!Object.keys(m).length)delete n[map];
   const ks=Object.keys(n);
   return ks.length?(ks.length===1&&n.default?n.default:n):undefined;
+}
+// follow_wait / follow_hold (8.9.0): seconds for a phone and for landscape, always side by side — the two are rarely the same
+function rsFollowSecs(ctx,key,item){
+  const ov=item.follow_mode==='overview',tx=rsFieldText(ctx,ov&&key==='follow_hold'?'follow_hold_ov':key),box=rsFieldBox(tx.l,key,true),v=item[key];
+  const cur=v&&typeof v==='object'?Object.assign({},v):(v===undefined||v===null||v===''?{}:{portrait:v,landscape:v});
+  box.appendChild(rsEl('div',{class:'pf-hint',text:tx.h}));
+  ['portrait','landscape'].forEach(function(p){
+    const d={follow_mode:item.follow_mode},w=rsSimpleWidget(ctx,'num',cur[p],function(x){
+      if(x===undefined)delete cur[p];else cur[p]=Math.max(0,Number(x)||0);
+      ctx.set(key,Object.keys(cur).length?Object.assign({},cur):undefined);
+    },{dflt:ctx.I.rocFollowMs(d,key.slice(7),p)/1000});
+    w.min='0';w.setAttribute('aria-label',tx.l+' – '+ctx.t('fw_'+p));
+    box.appendChild(rsEl('div',{class:'pf-prof pf-fw'},[rsEl('span',{class:'pf-tag',text:ctx.t('fw_'+p)}),w]));
+  });
+  return ctx.pin(box,key,false);
 }
 function rsPresenceMap(ctx,item){
   const DOM=['sensor','input_select','device_tracker','person'];let re=item.room_entity;const obj=re&&typeof re==='object'?re:{};
@@ -2715,8 +2737,9 @@ function rsBuildProps(ctx,target){
     if((g[0]==='ov_grid'||g[0]==='ov_status')&&target.kind==='ovpage'){const nb=rsOvSetup(ctx,item);if(nb)grid.appendChild(nb);} // 8.4.0
     keys.forEach(function(k){
       shown.add(k);
+      if(target.kind==='card'&&(k==='follow_wait'||k==='follow_hold')){if(k==='follow_hold'||item.follow_mode==='overview'||item[k]!==undefined)grid.appendChild(rsFollowSecs(ctx,k,item));return;} // 8.9.0
       const inh=ctx.shared&&schemaKeys[k].room?ctx.shared[k]:undefined;
-      grid.appendChild(rsKeyField(ctx,k,schemaKeys[k],item[k],function(v){ctx.set(k,v);},{depth:0,rel:k,item:item,inherit:item[k]===undefined?inh:undefined,schema:spec.schema,lschema:spec.lschema}));
+      grid.appendChild(rsKeyField(ctx,k,schemaKeys[k],item[k],function(v){ctx.set(k,v);if(k==='follow_mode'&&target.kind==='card')setTimeout(ctx.rerender,0);},{depth:0,rel:k,item:item,inherit:item[k]===undefined?inh:undefined,schema:spec.schema,lschema:spec.lschema}));
       if(k==='room_entity'&&target.kind==='card')grid.appendChild(rsPresenceMap(ctx,item));
     });
     sec.appendChild(grid);

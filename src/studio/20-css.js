@@ -132,6 +132,7 @@ textarea.pf-in{height:auto;padding:6px 8px;resize:vertical;font:12px/1.45 ui-mon
 .pf-icprev{--mdc-icon-size:22px;width:32px;height:32px;align-items:center;justify-content:center;border:1px solid var(--rs-line);border-radius:6px;flex:none;}
 .pf-thumb{width:48px;height:32px;flex:none;border-radius:6px;border:1px solid var(--rs-line);background:center/cover no-repeat var(--rs-sub);}
 .pf-tag{font-size:11px;color:var(--rs-txt2);width:64px;flex:none;}
+.pf-fw .pf-tag{width:150px;}
 .pf-links{display:flex;gap:12px;flex-wrap:wrap;}
 .pf-link{border:none;background:none;padding:0;color:var(--rs-acc);cursor:pointer;font-size:11px;text-align:left;}
 .pf-link:hover{text-decoration:underline;}

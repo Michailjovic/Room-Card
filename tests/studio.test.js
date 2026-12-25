@@ -664,6 +664,17 @@ const layerBtn=(S,act)=>S._sr.querySelector('.layer [data-act="'+act+'"]');
   check('Layout: the layout and the image frame (aspect ratio…), nothing of the rooms',!!f10('layout')&&!!f10('aspect_ratio')&&!f10('base_image')&&!f10('follow_mode'));
   S10.selectCard('behaviour');S10._propsOpen.add('presence');S10._syncProps(true);
   check('Behaviour: following presence, feedback, image effects',!!f10('follow_mode')&&!!f10('room_entity')&&!!f10('haptic')&&!!f10('zoom')&&!f10('aspect_ratio'));
+  {
+    const f2=k=>pn.querySelector('.pf-field[data-key="'+k+'"]'),sel=v=>{const q=f2('follow_mode').querySelector('select');q.value=v;q.dispatchEvent(new w.Event('change'));},inp=k=>[...f2(k).querySelectorAll('input')],put=(i,v)=>{i.value=v;i.dispatchEvent(new w.Event('change'));};
+    check('8.9.0: the pause after a switch by hand, for a phone and for landscape; no wait while the card itself switches',!f2('follow_wait')&&inp('follow_hold').length===2&&inp('follow_hold').every(i=>/^60 /.test(i.placeholder)),f2('follow_hold')&&f2('follow_hold').textContent);
+    sel('overview');await wait(20);
+    check('…with your room on the overview: how long a new one has to last, and the pause after a touch',!!f2('follow_wait')&&inp('follow_wait').map(i=>parseInt(i.placeholder,10)).join()==='5,10'&&inp('follow_hold').map(i=>parseInt(i.placeholder,10)).join()==='5,10'&&/touch/.test(f2('follow_hold').textContent));
+    put(inp('follow_wait')[1],'20');const one=J(S10.work.follow_wait);put(inp('follow_wait')[0],'8');const two=J(S10.work.follow_wait);put(inp('follow_wait')[1],'');put(inp('follow_wait')[0],'');
+    check('…each is written on its own, an empty one goes back to the default',one===J({landscape:20})&&two===J({landscape:20,portrait:8})&&S10.work.follow_wait===undefined,one+' '+two+' '+J(S10.work.follow_wait));
+    S10.work.follow_hold=30;S10._syncProps(true);check('…one number for both shows in both',inp('follow_hold').map(i=>i.value).join()==='30,30');put(inp('follow_hold')[0],'0');
+    check('…and 0 is a value',J(S10.work.follow_hold)===J({portrait:0,landscape:30}),J(S10.work.follow_hold));
+    check('…the settings check has nothing to say',!S10._validate().some(x=>/follow_/.test(x.path||'')),J(S10._validate().filter(x=>/follow_/.test(x.path||''))));
+  }
   const fm=f10('follow_mode').querySelector('select');fm.value='manual';fm.dispatchEvent(new w.Event('change'));
   check('…write to the top level',S10.work.follow_mode==='manual');
   S10.deselect();

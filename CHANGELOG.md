@@ -1,5 +1,20 @@
 # Changelog
 
+## [8.9.0] - 2026-12-25
+
+Release notes: [`RELEASE_NOTES_v8.9.0.md`](docs/releases/RELEASE_NOTES_v8.9.0.md).
+
+### Added
+- **More buttons in the room you are in** (`follow_mode: overview`): it shows all the buttons of its `overview_tile.chips`, up
+  to 8, on a phone on a line of their own when there are more than three. The other tiles show the first `grid.chips_max`.
+- **`follow_wait`** — how many seconds a new room has to last before it becomes the big one — and **`follow_hold`** — how long a
+  touch stops that — each for `portrait` and `landscape` or one number for both. In the Studio: Card → Behaviour, under Follow.
+
+### Changed
+- **`follow_mode: overview` follows sooner:** the wait is 5 seconds on a phone and 10 in landscape instead of 30, and as long
+  after a touch instead of 60. A phone's display used to go off before that; whoever wants to stay with a room opens it.
+- In landscape a tile beside the room you are in has 3 buttons when `grid.chips_max` is not set (it was 4), the same as on a phone.
+
 ## [8.8.4] - 2026-12-25
 
 Release notes: [`RELEASE_NOTES_v8.8.4.md`](docs/releases/RELEASE_NOTES_v8.8.4.md).

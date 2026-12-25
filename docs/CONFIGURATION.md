@@ -1501,7 +1501,9 @@ room_entity:                    # string, or per-device mapping:
     Wall tablet: sensor.tablet_living_area   # a wall tablet with an account of its own
   by_browser:                   # one device, wins over by_user; the browser_mod ID changes when the app's data is cleared
     browser_mod_1a2b3c4d_5e6f7a8b: sensor.tablet_hall_area
-follow_hold: 60                 # s — manual navigation outranks presence
+follow_hold: 60                 # s — manual navigation outranks presence; with follow_mode: overview a pause after a touch,
+                                # by default 5 on a phone and 10 in landscape. Also { portrait: …, landscape: … } (8.9.0)
+follow_wait: { portrait: 5, landscape: 10 }   # 8.9.0, follow_mode: overview: s a new room has to last (these are the defaults)
 follow_mode: always             # always | initial (only on load) | manual (button only) | overview (8.7.0: your room
                                 # first on a phone's overview, the card never switches by itself)
 room_state_entity: input_text.active_room   # card mirrors the active room here

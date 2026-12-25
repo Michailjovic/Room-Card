@@ -52,7 +52,8 @@ Every **room-scoped** key of [`room`](#t-room) is also valid here, as the defaul
 | `room_entity` | entity id **or** [`roomEntity`](#t-roomentity) |  |  |
 | `room_state_entity` | entity id **or** [`roomEntity`](#t-roomentity) |  |  |
 | `follow_mode` | `always` · `overview` · `initial` · `manual` | `"always"` |  |
-| `follow_hold` | number | `60` |  |
+| `follow_wait` | number, or `{portrait, landscape}` of it |  | since 8.9.0 |
+| `follow_hold` | number, or `{portrait, landscape}` of it |  |  |
 | `url_sync` | boolean **or** string |  |  |
 | `language` | string |  | since 8.4.0 |
 | `idle_return` | number, or `{portrait, landscape}` of it |  | since 8.5.0 |

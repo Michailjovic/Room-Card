@@ -1254,6 +1254,8 @@ class RoomOverlayCard extends HTMLElement{
     const lead=prof!=='portrait'&&rocOvWhole(ov)&&!(parseInt(rocOvPV((ov.grid||{}).columns,prof,0),10)>0); // 8.7.1: landscape, whole photos
     const here=(prof==='portrait'||lead)&&style==='card'&&rooms.length>1&&rocHereOn(this)?rocHereStart(this,rooms,lead):null;if(here===null)rocHereStop(this,true); // 8.7.0
     const real=live==='full'||live==='custom';
+    // 8.9.0: with your room in its own big place, that one shows all its buttons and the others the first three
+    const chipsFew=here!==null&&P(g.chips_max,'')===''?3:chipsMax,chipsAll=here!==null&&!(parseInt(chipsFew,10)<=0)?Math.max(ROC_OV_CHIPS_ALL,parseInt(chipsFew,10)||0):chipsMax;
     const sig=rocSigCfg(ov.signals); // v6.48.0 cross-room signals (opt-in)
     meta.sig=sig;
     let tilesHtml='',meHtml='';
@@ -1262,17 +1264,17 @@ class RoomOverlayCard extends HTMLElement{
       const t=r.overview_tile||{};
       const name=t.name||r.name||r.id||('Room '+(ri+1));
       const f=rocOvTileFocus(cAll,ri,ov,prof);
-      const chips=rocOvChips(cAll,ri,chipsMax);
+      const chips=rocOvChips(cAll,ri,chipsAll),many=here!==null&&chips.length>3;
       const base=roomMerge(cAll,ri).base_image||'';
       const phStyle='--roc-ov-focus:'+Math.round(f.x*100)+'% '+Math.round(f.y*100)+'%;'+((real||live==='composite'||!base)?'':'background-image:url(\''+escA(escUrl(base))+'\');');
       const chipsHtml=chips.map(function(ch,k){
         const ic=rocOvChipIcon(ch,hass);
-        return'<button type="button" class="roc-ovc" data-ovchip="'+ri+':'+k+'" aria-pressed="false" aria-label="'+escA(ch.name||ch.entities[0]||ic)+'"><ha-icon icon="'+escA(ic)+'"></ha-icon></button>';
+        return'<button type="button" class="roc-ovc'+(k>=chipsFew?' more':'')+'" data-ovchip="'+ri+':'+k+'" aria-pressed="false" aria-label="'+escA(ch.name||ch.entities[0]||ic)+'"><ha-icon icon="'+escA(ic)+'"></ha-icon></button>';
       }).join('');
       const tile='<div class="roc-ovt roc-ovt-'+style+'" data-ovt="'+ri+'" tabindex="0" role="button" aria-label="'+escA(name)+'">'
         +'<div class="roc-ovt-ph" data-ovt-ph="'+ri+'" style="'+escA(''+phStyle+'')+'">'+(real?'<div class="roc-ovt-mini" data-ovt-mini="'+ri+'"></div>':'')+'</div>'
-        +(under?'<div class="roc-ovt-bar">':'<div class="roc-ovt-top">')+((t.show_name!==undefined?t.show_name!==false:namesOn)?'<div class="roc-ovt-name">'+escA(name)+'</div>':'<span></span>')+(showInfo?'<div class="roc-ovt-info" data-ovt-info="'+ri+'"></div>':'')+(under?'':'</div>')
-        +(chipsHtml?'<div class="roc-ovt-chips">'+chipsHtml+'</div>':'')+(under?'</div>':'')
+        +(under?'<div class="roc-ovt-bar'+(many?' many':'')+'">':'<div class="roc-ovt-top">')+((t.show_name!==undefined?t.show_name!==false:namesOn)?'<div class="roc-ovt-name">'+escA(name)+'</div>':'<span></span>')+(showInfo?'<div class="roc-ovt-info" data-ovt-info="'+ri+'"></div>':'')+(under?'':'</div>')
+        +(chipsHtml?'<div class="roc-ovt-chips'+(many?' many':'')+'">'+chipsHtml+'</div>':'')+(under?'</div>':'')
         +(sig?'<div class="roc-ovt-sig" data-ovt-sig="'+ri+'"></div>':'')
         +'</div>';
       if(ri===here&&lead)tilesHtml=tile+tilesHtml;else if(ri===here)meHtml='<div class="roc-ov-me" data-ov-me>'+tile+'</div>';else tilesHtml+=tile;
@@ -1841,7 +1843,7 @@ class RoomOverlayCard extends HTMLElement{
     if(!this._hashInit){
       this._hashInit=true;
       const _hi=this._roomIdxFromHash();
-      if(_hi>=0){this._roomIdx=_hi;this._manualHoldUntil=Date.now()+((cAll.follow_hold??60)*1000);}
+      if(_hi>=0){this._roomIdx=_hi;this._manualHoldUntil=Date.now()+rocFollowMs(cAll,'hold',rocProfile(cAll,this._vpW(),this._vpH()));}
       else{
         // 8.7.0: the page a card opens on is never one that is left out of this profile
         if(Array.isArray(cAll.rooms)&&!cAll._roc_mini&&!cAll._roc_ghost&&!cAll._roc_preview&&!cAll._roc_studio){const _p0=rocProfile(cAll,this._vpW(),this._vpH());if(rocHidden(cAll.rooms[this._roomIdx],_p0))this._roomIdx=rocStep(cAll,this._roomIdx,1,_p0);}
@@ -3575,7 +3577,7 @@ navSelf._navChipInto(chipCont,chCfg,r);
   _switchRoom(idx,dir,manual,noGhost){
     const cAll=this._config;
     if(!Array.isArray(cAll.rooms)||idx<0||idx>=cAll.rooms.length||idx===this._roomIdx)return;
-    if(manual)this._manualHoldUntil=Date.now()+((cAll.follow_hold??60)*1000);
+    if(manual)this._manualHoldUntil=Date.now()+rocFollowMs(cAll,'hold',this._profile);
     if(rocStep(cAll,this._roomIdx,1,this._profile)!==idx&&rocStep(cAll,this._roomIdx,-1,this._profile)!==idx)dir=0; // non-adjacent → crossfade (last ↔ first wraps around and still slides — 7.0.0-beta.4)
     if(rocReducedMotion())dir=0; // reduced motion: crossfade, no slide
     // Ghost of the old room for the transition (embedded cards render blank in
