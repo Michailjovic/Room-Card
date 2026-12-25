@@ -1,5 +1,17 @@
 # Changelog
 
+## [8.15.0] - 2026-12-25
+
+Release notes: [`RELEASE_NOTES_v8.15.0.md`](docs/releases/RELEASE_NOTES_v8.15.0.md).
+
+### Added
+- **The heating's relays by hand** — in the administration's settings check, the heater and every room's valve, found on Versatile
+  Thermostat. The heater does not start with every valve closed, and the last open valve stays open while the heater is on.
+
+### Fixed
+- **`wide: true`** — a card that takes its width from the space around it (`container-type: inline-size`, such as the electricity panel
+  card) was not visible in the wide panel.
+
 ## [8.14.0] - 2026-12-25
 
 Release notes: [`RELEASE_NOTES_v8.14.0.md`](docs/releases/RELEASE_NOTES_v8.14.0.md).

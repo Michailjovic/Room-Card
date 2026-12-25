@@ -27,6 +27,7 @@
         "core/74-heat-analysis.js",
         "core/75-heat-experiment.js",
         "core/76-heat-guard.js",
+        "core/76-heat-relays.js",
         "core/77-heat-day.js",
         "core/78-status-charts.js",
         "core/79-controls.js",

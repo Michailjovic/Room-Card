@@ -220,3 +220,11 @@ for(const [name,w,h] of [['laptop',1366,640],['phone',390,844]])
     await page.evaluate(async()=>{S['switch.hdo']={...S['switch.hdo'],state:'off'};C.hass=H();await sleep(200);});
     g=await look();expect(g).toHaveLength(2);expect(g[1].right).toBeLessThan(12);expect(err).toEqual([]);
   });
+
+test('a card that takes its width from the space around it fills the wide panel',async({page})=>{
+  const err=await open(page,1280,744,{},{sections:[{id:'el',title:'El',wide:true,card:{type:'custom:cq-card'}}]});
+  const w=await page.evaluate(async()=>{
+    customElements.define('cq-card',class extends HTMLElement{setConfig(){this.attachShadow({mode:'open'}).innerHTML='<style>:host{display:block}div{container-type:inline-size;height:200px}</style><div></div>';}set hass(h){}});
+    C._openSection('el');await sleep(600);const e=C.shadowRoot.querySelector('.roc-ws-card cq-card');return e?e.getBoundingClientRect().width:-1;});
+  expect(w).toBeGreaterThan(1000);expect(err).toEqual([]);
+});

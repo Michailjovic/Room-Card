@@ -104,7 +104,7 @@ function rocWeUpdate(card){
 // ----- any card in the wide panel (`wide: true`) ---------------------------------------------------
 function rocCwOpen(card,id){
   const sec=(card._config.sections||[]).find(function(s){return s&&s.id===id&&s.wide&&s.card;});if(!sec||!card._hass)return;
-  const P=rocWsOpen(card,sec,'card',sec.title||sec.id,ROC_AP_CSS+'.cw{max-width:1500px;margin:0 auto;}.roc-ws-card .hp-hd p:empty{display:none;}','<div class="cw" data-cw></div>',{update:rocCwUpdate,click:function(){}});if(!P)return;
+  const P=rocWsOpen(card,sec,'card',sec.title||sec.id,ROC_AP_CSS+'.cw{width:100%;box-sizing:border-box;max-width:1500px;margin:0 auto;}.roc-ws-card .hp-hd p:empty{display:none;}','<div class="cw" data-cw></div>',{update:rocCwUpdate,click:function(){}});if(!P)return;
   const el=makeHACard(sec.card,function(c){P.card=c;c.style.height='auto';if(card._ap===P)c.hass=card._hass;});
   if(el){el.style.height='auto';P.el.querySelector('[data-cw]').appendChild(el);}
   rocApUpdate(card);

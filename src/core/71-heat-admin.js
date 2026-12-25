@@ -14,7 +14,7 @@
 //     currents are read out of it. The detail draws the highest current of each phase during the
 //     pause (history of heating.log.phases), with the boiler's share (heating.log.boiler_amps) and
 //     the main breaker (heating.log.breaker).
-// Everything here only reads; nothing is changed from the sheet.
+// Everything here only reads, but for the strategy's journal and the relays by hand (76-heat-relays.js).
 // In English the heating boiler (kotel) is the "heater": "boiler" reads as the hot-water tank
 // (bojler, the water_heater). The config keys keep `boiler` (heating.boiler, log.boiler_*).
 const ROC_AD_STR={
@@ -506,7 +506,7 @@ function rocAdOpen(card,tab){
   const lang=rocHcLang(card._hass),T=function(k,v){return rocHcEsc(rocAdT(lang,k,v));};
   const bd=document.createElement('div');bd.className='roc-hm-bd';bd.addEventListener('click',function(){rocAdClose(card);});
   const el=document.createElement('div');el.className='roc-hm';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label',rocAdT(lang,'title'));
-  el.innerHTML='<style>'+ROC_AD_CSS+ROC_ST_CSS+ROC_AN_CSS+ROC_EX_CSS+'</style><div class="hm-hd"><h3>'+T('title')+'</h3><div class="hm-tabs" role="tablist"><button data-hm="tab" data-v="strategy" role="tab">'+rocHcEsc(rocStT(lang,'t_strat'))+'</button><button data-hm="tab" data-v="analysis" role="tab">'+rocHcEsc(rocAnT(lang,'t_an'))+'</button><button data-hm="tab" data-v="check" role="tab"></button><button data-hm="tab" data-v="log" role="tab">'+T('t_log')+'</button></div>'
+  el.innerHTML='<style>'+ROC_AD_CSS+ROC_ST_CSS+ROC_AN_CSS+ROC_EX_CSS+ROC_HR_CSS+'</style><div class="hm-hd"><h3>'+T('title')+'</h3><div class="hm-tabs" role="tablist"><button data-hm="tab" data-v="strategy" role="tab">'+rocHcEsc(rocStT(lang,'t_strat'))+'</button><button data-hm="tab" data-v="analysis" role="tab">'+rocHcEsc(rocAnT(lang,'t_an'))+'</button><button data-hm="tab" data-v="check" role="tab"></button><button data-hm="tab" data-v="log" role="tab">'+T('t_log')+'</button></div>'
     +'<button class="hm-x" data-hm="close" aria-label="'+T('close')+'">×</button></div><div class="hm-bd" data-hm-bd></div>';
   el.addEventListener('click',function(e){
     const b=e.target.closest&&e.target.closest('[data-hm]');if(!b)return;
@@ -530,6 +530,7 @@ function rocAdOpen(card,tab){
     else if(k==='ex-cancel'){A.exForm=false;A.exMsg='';A.exChange='';A.sig='';rocAdUpdate(card);}
     else if(k==='ex-go'){if(!A.exBusy)rocExStart(card);}
     else if(k==='ex-stop'||k==='ex-keep'||k==='ex-revert')rocExDecide(card,k.slice(3));
+    else if(k==='relay')rocHrTap(card,b.getAttribute('data-v')); // 8.15.0
     else if(k==='filter'){A.filter=b.getAttribute('data-v');A.sig='';rocAdUpdate(card);}
     else if(k==='ev'){A.sel=b.getAttribute('data-v');A.detail=true;A.sig='';rocAdUpdate(card);rocHlPhases(card);}
     else if(k==='back'){A.detail=false;A.sig='';rocAdUpdate(card);}
@@ -612,6 +613,7 @@ function rocAdUpdate(card){
   else if(A.tab==='analysis')h=rocAnHtml(card);
   else if(A.tab==='check'){
     h='<div class="hm-cards">'+ck.cards.map(function(c){return'<div class="hm-card"><h4>'+rocHcEsc(c.title)+'</h4>'+c.rows.map(function(r){return'<div class="hm-row"><span>'+rocHcEsc(r.k)+'</span><b class="'+r.c+'">'+rocHcEsc(r.v)+'</b></div>';}).join('')+'</div>';}).join('')+'</div>'
+      +rocHrHtml(card)
       +'<div class="hm-lbl">'+T('findings')+'</div><div>'+ck.checks.map(function(c){return'<div class="hm-ck '+c.lvl+'"><i>'+c.icon+'</i><div><b>'+rocHcEsc(c.title)+'</b>'+(c.text?'<span>'+rocHcEsc(c.text)+'</span>':'')+(c.links&&c.links.length&&c.lvl!=='ok'?'<div class="hm-lk">'+T('open_ha')+c.links.map(function(l){return'<button data-hm="dev" data-v="'+rocHcEsc(l.dev)+'">'+rocHcEsc(l.name)+' ↗</button>';}).join('')+'</div>':'')+'</div></div>';}).join('')+'</div>';
   }else h=rocHlHtml(card);
   if(h!==A.sig){A.sig=h;A.el.querySelector('[data-hm-bd]').innerHTML=h;}

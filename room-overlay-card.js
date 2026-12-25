@@ -5,7 +5,7 @@
  * GENERATED FILE — assembled from src/ by `npm run assemble` (tools/assemble.js).
  * Edit the parts under src/ and re-assemble; CI fails when this file is out of date.
  */
-const ROC_VERSION='8.14.0';
+const ROC_VERSION='8.15.0';
 // 8.0.0: the user's time format from Home Assistant's profile (12 / 24 hours, else the language's);
 // set from every card's hass, read by the panels' clock times (rocTO)
 let ROC_TIME_FMT='';
@@ -3595,7 +3595,7 @@ function rocFpLensBadges(card,def,lang){
 //     currents are read out of it. The detail draws the highest current of each phase during the
 //     pause (history of heating.log.phases), with the boiler's share (heating.log.boiler_amps) and
 //     the main breaker (heating.log.breaker).
-// Everything here only reads; nothing is changed from the sheet.
+// Everything here only reads, but for the strategy's journal and the relays by hand (76-heat-relays.js).
 // In English the heating boiler (kotel) is the "heater": "boiler" reads as the hot-water tank
 // (bojler, the water_heater). The config keys keep `boiler` (heating.boiler, log.boiler_*).
 const ROC_AD_STR={
@@ -4087,7 +4087,7 @@ function rocAdOpen(card,tab){
   const lang=rocHcLang(card._hass),T=function(k,v){return rocHcEsc(rocAdT(lang,k,v));};
   const bd=document.createElement('div');bd.className='roc-hm-bd';bd.addEventListener('click',function(){rocAdClose(card);});
   const el=document.createElement('div');el.className='roc-hm';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label',rocAdT(lang,'title'));
-  el.innerHTML='<style>'+ROC_AD_CSS+ROC_ST_CSS+ROC_AN_CSS+ROC_EX_CSS+'</style><div class="hm-hd"><h3>'+T('title')+'</h3><div class="hm-tabs" role="tablist"><button data-hm="tab" data-v="strategy" role="tab">'+rocHcEsc(rocStT(lang,'t_strat'))+'</button><button data-hm="tab" data-v="analysis" role="tab">'+rocHcEsc(rocAnT(lang,'t_an'))+'</button><button data-hm="tab" data-v="check" role="tab"></button><button data-hm="tab" data-v="log" role="tab">'+T('t_log')+'</button></div>'
+  el.innerHTML='<style>'+ROC_AD_CSS+ROC_ST_CSS+ROC_AN_CSS+ROC_EX_CSS+ROC_HR_CSS+'</style><div class="hm-hd"><h3>'+T('title')+'</h3><div class="hm-tabs" role="tablist"><button data-hm="tab" data-v="strategy" role="tab">'+rocHcEsc(rocStT(lang,'t_strat'))+'</button><button data-hm="tab" data-v="analysis" role="tab">'+rocHcEsc(rocAnT(lang,'t_an'))+'</button><button data-hm="tab" data-v="check" role="tab"></button><button data-hm="tab" data-v="log" role="tab">'+T('t_log')+'</button></div>'
     +'<button class="hm-x" data-hm="close" aria-label="'+T('close')+'">×</button></div><div class="hm-bd" data-hm-bd></div>';
   el.addEventListener('click',function(e){
     const b=e.target.closest&&e.target.closest('[data-hm]');if(!b)return;
@@ -4111,6 +4111,7 @@ function rocAdOpen(card,tab){
     else if(k==='ex-cancel'){A.exForm=false;A.exMsg='';A.exChange='';A.sig='';rocAdUpdate(card);}
     else if(k==='ex-go'){if(!A.exBusy)rocExStart(card);}
     else if(k==='ex-stop'||k==='ex-keep'||k==='ex-revert')rocExDecide(card,k.slice(3));
+    else if(k==='relay')rocHrTap(card,b.getAttribute('data-v')); // 8.15.0
     else if(k==='filter'){A.filter=b.getAttribute('data-v');A.sig='';rocAdUpdate(card);}
     else if(k==='ev'){A.sel=b.getAttribute('data-v');A.detail=true;A.sig='';rocAdUpdate(card);rocHlPhases(card);}
     else if(k==='back'){A.detail=false;A.sig='';rocAdUpdate(card);}
@@ -4193,6 +4194,7 @@ function rocAdUpdate(card){
   else if(A.tab==='analysis')h=rocAnHtml(card);
   else if(A.tab==='check'){
     h='<div class="hm-cards">'+ck.cards.map(function(c){return'<div class="hm-card"><h4>'+rocHcEsc(c.title)+'</h4>'+c.rows.map(function(r){return'<div class="hm-row"><span>'+rocHcEsc(r.k)+'</span><b class="'+r.c+'">'+rocHcEsc(r.v)+'</b></div>';}).join('')+'</div>';}).join('')+'</div>'
+      +rocHrHtml(card)
       +'<div class="hm-lbl">'+T('findings')+'</div><div>'+ck.checks.map(function(c){return'<div class="hm-ck '+c.lvl+'"><i>'+c.icon+'</i><div><b>'+rocHcEsc(c.title)+'</b>'+(c.text?'<span>'+rocHcEsc(c.text)+'</span>':'')+(c.links&&c.links.length&&c.lvl!=='ok'?'<div class="hm-lk">'+T('open_ha')+c.links.map(function(l){return'<button data-hm="dev" data-v="'+rocHcEsc(l.dev)+'">'+rocHcEsc(l.name)+' ↗</button>';}).join('')+'</div>':'')+'</div></div>';}).join('')+'</div>';
   }else h=rocHlHtml(card);
   if(h!==A.sig){A.sig=h;A.el.querySelector('[data-hm-bd]').innerHTML=h;}
@@ -5734,6 +5736,70 @@ function rocHgIdleSpans(stats,ids){
 function rocHgSpanText(lang,l){
   const d=function(t){return new Date(t).toLocaleDateString(lang,{day:'numeric',month:'numeric'});},h=function(t){return new Date(t).toLocaleTimeString(lang,rocTO({hour:'2-digit',minute:'2-digit'}));};
   return l.map(function(p){return d(p[0])+' '+h(p[0])+'–'+h(p[1])+' ('+rocHcDur(lang,Math.round((p[1]-p[0])/60000))+')';}).join(', ');
+}
+// ---- The heating's relays by hand (8.15.0) --------------------------------------------------------
+// In the administration's settings check: the heater's relay and every valve the rooms' thermostats switch, with a
+// button each. Nothing to set up: Versatile Thermostat names them (vtherm_over_switch.underlying_entities, the central
+// boiler's service_activate). Two rules hold here: the heater is not turned on while every valve is closed, and the
+// last open valve is not closed while the heater's relay is on. Turning the heater on asks once more.
+const ROC_HR_STR={
+  en:{title:'By hand',heater:'Heater',valve:'{r} · valve',on:'on',off:'off',open:'open',closed:'closed',na:'unavailable',
+    b_on:'Turn on',b_off:'Turn off',b_open:'Open',b_close:'Close',b_sure:'Really turn on?',b_busy:'Sent…',
+    no_valve:'open a valve first',last:'turn the heater off first',stopped:'heating is stopped now',err:'The command failed',
+    note:'Versatile Thermostat runs them and puts them back itself: a valve in its next cycle{c}, the heater with its next command{k}. An opened valve may call the heater.'},
+  cs:{title:'Ručně',heater:'Kotel',valve:'{r} · ventil',on:'zapnutý',off:'vypnutý',open:'otevřený',closed:'zavřený',na:'nedostupný',
+    b_on:'Zapnout',b_off:'Vypnout',b_open:'Otevřít',b_close:'Zavřít',b_sure:'Opravdu zapnout?',b_busy:'Odesláno…',
+    no_valve:'nejdřív otevři ventil',last:'nejdřív vypni kotel',stopped:'topení teď stojí',err:'Povel se nepovedl',
+    note:'Řídí je Versatile Thermostat a sám je vrátí: ventil v dalším cyklu{c}, kotel s dalším povelem{k}. Otevřený ventil může kotel zavolat.'}
+};
+function rocHrT(lang,k,v){const t=ROC_HR_STR[lang]||ROC_HR_STR.en;let s=t[k]!=null?t[k]:(ROC_HR_STR.en[k]!=null?ROC_HR_STR.en[k]:k);if(v)for(const x in v)s=s.split('{'+x+'}').join(v[x]);return s;}
+const ROC_HR_ASK=6000,ROC_HR_WAIT=10000;
+// The relays (pure): [{id, kind: heater | valve, name, on (a valve: open), ok, since, inv, block}], and what the note says
+function rocHrModel(hass,cAll){
+  const S=(hass&&hass.states)||{},house=rocHpHouse(hass,cAll),out=[];let cyc=NaN;
+  const add=function(id,kind,name,inv){
+    if(out.some(function(x){return x.id===id;}))return;
+    const s=S[id],ok=!!s&&(s.state==='on'||s.state==='off'),t=Date.parse((s&&(s.last_changed||s.last_updated))||'');
+    out.push({id:id,kind:kind,name:name,ok:ok,inv:inv,on:ok&&(s.state==='on')!==inv,since:t,block:''});
+  };
+  if(house.relay)add(house.relay,'heater','',false);
+  rocHpRooms(cAll,null).forEach(function(r){
+    const a=(S[r.entity]&&S[r.entity].attributes)||{},w=a.vtherm_over_switch,ids=(w&&Array.isArray(w.underlying_entities)?w.underlying_entities:[]).map(String).filter(function(x){return/^(switch|input_boolean)\.[a-z0-9_]+$/.test(x);});
+    ids.forEach(function(id,i){add(id,'valve',rocHpName(hass,r)+(ids.length>1?' '+(i+1):''),w.is_inversed===true);});
+    const c=rocHcNum(a.configuration&&a.configuration.cycle_min);if(ids.length&&c>0&&!(cyc>=c))cyc=c;
+  });
+  const V=out.filter(function(x){return x.kind==='valve';}),open=V.filter(function(x){return x.on;}),H=out.find(function(x){return x.kind==='heater';});
+  if(H&&H.ok&&!H.on&&V.length&&!open.length)H.block='no_valve';
+  if(H&&H.on&&open.length===1)open[0].block='last';
+  const bm=((S[house.boiler]||{}).attributes||{}).central_boiler_manager,ka=rocHcNum(bm&&typeof bm==='object'?bm.keep_alive_boiler_delay_sec:NaN);
+  return{list:out,cycle:cyc,keep:H&&ka>0?ka:NaN,stopped:!!(house.mode&&S[house.mode]&&S[house.mode].state==='Stopped')};
+}
+const ROC_HR_CSS='.hr-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:10px}.hr{display:flex;align-items:center;gap:10px;min-height:56px;border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:6px 8px 6px 12px;box-sizing:border-box;background:rgba(255,255,255,.03)}'
+  +'.hr>i{flex:none;width:9px;height:9px;border-radius:50%;background:#7d8590}.hr.on>i{background:#ffa24c}.hr>div{flex:1;min-width:0}.hr b{display:block;font-weight:600}.hr span{display:block;font-size:12px;color:var(--secondary-text-color,#9aa3ad)}'
+  +'.hr button{flex:none;min-height:44px;min-width:92px;border-radius:22px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06);color:inherit;font:inherit;font-size:13px;font-weight:600;padding:0 14px;cursor:pointer}.hr button.ask{background:#ffa24c;border-color:#ffa24c;color:#1c1f24}.hr button:disabled{opacity:.45;cursor:default}'
+  +'.hr-n{font-size:12px;color:var(--secondary-text-color,#9aa3ad);margin:-6px 0 0}';
+function rocHrHtml(card){
+  const A=card._ad,lang=A.lang,M=rocHrModel(card._hass,card._config),T=function(k,v){return rocHcEsc(rocHrT(lang,k,v));},now=Date.now();if(!M.list.length)return'';
+  const P=A.hr||(A.hr={});
+  return'<div class="hm-lbl">'+T('title')+'</div><div class="hr-g">'+M.list.map(function(x){
+    const h=x.kind==='heater',p=P[x.id]||{};
+    if(p.at&&(now-p.at>ROC_HR_WAIT||(x.ok&&x.on===p.to)))p.at=0;
+    const ask=h&&!x.on&&p.ask&&now-p.ask<ROC_HR_ASK,busy=!!p.at,blk=x.block&&!busy;
+    const st=[T(!x.ok?'na':h?(x.on?'on':'off'):(x.on?'open':'closed'))].concat(x.ok&&now-x.since>=60000?[rocHcEsc(rocAdDur(lang,Math.floor((now-x.since)/60000)))]:[],p.err?[T('err')]:blk?[T(x.block)]:h&&!x.on&&M.stopped?[T('stopped')]:[]).join(' · ');
+    return'<div class="hr'+(x.on?' on':'')+'"><i></i><div><b>'+(h?T('heater'):T('valve',{r:x.name}))+'</b><span>'+st+'</span></div><button data-hm="relay" data-v="'+rocHcEsc(x.id)+'"'+(ask?' class="ask"':'')+(!x.ok||busy||blk?' disabled':'')+'>'
+      +T(busy?'b_busy':ask?'b_sure':h?(x.on?'b_off':'b_on'):(x.on?'b_close':'b_open'))+'</button></div>';}).join('')
+    +'</div><p class="hr-n">'+T('note',{c:isFinite(M.cycle)?' ('+rocAdDur(lang,M.cycle)+')':'',k:isFinite(M.keep)?' ('+Math.round(M.keep)+' s)':''})+'</p>';
+}
+// A tap: the state is read anew, so a rule that came to hold since the last paint still counts
+function rocHrTap(card,id){
+  const A=card._ad,x=A&&rocHrModel(card._hass,card._config).list.find(function(q){return q.id===id;});if(!x)return;
+  const P=A.hr||(A.hr={}),p=P[id]||(P[id]={}),now=Date.now(),again=function(){if(card._ad===A)rocAdUpdate(card);};
+  if(!x.ok||x.block||(p.at&&now-p.at<ROC_HR_WAIT)){again();return;}
+  if(x.kind==='heater'&&!x.on&&!(p.ask&&now-p.ask<ROC_HR_ASK)){p.ask=now;p.err=false;again();setTimeout(again,ROC_HR_ASK+50);return;}
+  p.ask=0;p.err=false;p.at=now;p.to=!x.on;
+  const bad=function(e){p.at=0;p.err=true;console.warn('[room-overlay-card] '+id+' failed:',(e&&e.message)||e);again();};
+  try{const r=card._hass.callService(id.split('.')[0],p.to!==x.inv?'turn_on':'turn_off',{entity_id:id});if(r&&r.catch)r.catch(bad);}catch(e){bad(e);}
+  again();setTimeout(again,ROC_HR_WAIT+50);
 }
 // ---- The house panel's last 24 hours (v8.4.0) -----------------------------------------------------
 // One sentence that says how the heating did, and the picture behind it: the rooms' temperatures, when
@@ -7404,7 +7470,7 @@ function rocWeUpdate(card){
 // ----- any card in the wide panel (`wide: true`) ---------------------------------------------------
 function rocCwOpen(card,id){
   const sec=(card._config.sections||[]).find(function(s){return s&&s.id===id&&s.wide&&s.card;});if(!sec||!card._hass)return;
-  const P=rocWsOpen(card,sec,'card',sec.title||sec.id,ROC_AP_CSS+'.cw{max-width:1500px;margin:0 auto;}.roc-ws-card .hp-hd p:empty{display:none;}','<div class="cw" data-cw></div>',{update:rocCwUpdate,click:function(){}});if(!P)return;
+  const P=rocWsOpen(card,sec,'card',sec.title||sec.id,ROC_AP_CSS+'.cw{width:100%;box-sizing:border-box;max-width:1500px;margin:0 auto;}.roc-ws-card .hp-hd p:empty{display:none;}','<div class="cw" data-cw></div>',{update:rocCwUpdate,click:function(){}});if(!P)return;
   const el=makeHACard(sec.card,function(c){P.card=c;c.style.height='auto';if(card._ap===P)c.hass=card._hass;});
   if(el){el.style.height='auto';P.el.querySelector('[data-cw]').appendChild(el);}
   rocApUpdate(card);

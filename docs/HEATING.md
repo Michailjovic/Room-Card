@@ -353,6 +353,12 @@ cold is over: about 33.5 °C is enough now*.
 
 ### Settings check
 
+*(8.15.0)* **By hand** has a button for the heater's relay and for each room's valve, found on Versatile Thermostat (its
+central boiler and the switches under the thermostats), so there is nothing to set. The heater cannot be turned on while every valve
+is closed, the last open valve cannot be closed while the heater is on, and turning the heater on asks once more. Versatile
+Thermostat keeps running them: it puts a valve back in its next cycle and the heater with its next command. To keep a loop closed,
+turn its thermostat off.
+
 What Versatile Thermostat reports about every room, in cards — regulation (auto-TPI coefficients
 and cycles, or *learning since …*; *(8.0.0-beta.6)* with the SmartPI plugin its stage — *learning 40 %*,
 *waiting for a first response*, *learned* … — and the measured dead time of the heating, read from

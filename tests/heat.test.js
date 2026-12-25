@@ -391,6 +391,27 @@ const CFG={type:'custom:room-overlay-card',base_image:'/x.png',heating:{quick:[2
     const ck1=CK(st(boiler('on',10),'off',12)),ck2=CK(st(boiler('on',10,{keep_alive_boiler_delay_sec:60}),'on',9,4));
     t('check: keep-alive 0 → a warning with a link to the central configuration; 60 s → none',ck1.some(c=>c.lvl==='warn'&&/nezopakuje/.test(c.title)&&c.links[0].dev==='cc')&&!ck2.some(c=>/nezopakuje/.test(c.title)));
     t('check: the fault comes first and names the relay',ck1[0].lvl==='alert'&&ck1[0].title==='Kotel netopí'&&/switch\.heater/.test(ck1[0].text));
+    // 8.15.0: the relays by hand
+    {
+      const RC=Object.assign({type:'custom:room-overlay-card',base_image:'/x.png'},{heating:{boiler:'binary_sensor.boiler',central_mode:'select.cm',rooms:[{climate:'climate.bed',name:'Ložnice'},{climate:'climate.liv',name:'Obývák'}]}});
+      const cl=(u,inv)=>({state:'heat',attributes:{current_temperature:21,temperature:22,vtherm_over_switch:{underlying_entities:u,is_inversed:!!inv},configuration:{cycle_min:20},specific_states:{}}});
+      const R=(h,b,l,o)=>Object.assign(st(boiler(h,10),h,10,h==='on'?4:0),{'climate.bed':cl(['switch.v1']),'climate.liv':cl(['switch.v2'],true),'switch.v1':{state:b,last_changed:new Date(now-5*MIN).toISOString()},'switch.v2':{state:l,last_changed:new Date(now-5*MIN).toISOString()},'select.cm':{state:'Auto',attributes:{options:['Auto','Stopped']}}},o||{});
+      const M=s=>pure('rocHrModel')({states:s,entities:{}},RC),br=m=>m.list.map(x=>x.id+'='+x.on+(x.block?'!'+x.block:'')).join(' ');
+      t('relays: found on VTherm — the heater and each room\'s valve; an inverted one is open when off',br(M(R('off','on','on')))==='switch.heater=false switch.v1=true switch.v2=false'&&M(R('off','on','on')).cycle===20);
+      t('relays: no heater with every valve closed; the last open valve stays open while the heater is on',br(M(R('off','off','on')))==='switch.heater=false!no_valve switch.v1=false switch.v2=false'&&br(M(R('on','on','on')))==='switch.heater=true switch.v1=true!last switch.v2=false'&&!/!/.test(br(M(R('on','on','off')))));
+      t('relays: an unavailable valve does not count as open',/no_valve/.test(br(M(R('off','unavailable','on')))));
+      const calls=[],mk=s=>({states:s,entities:{},language:'cs',user:{is_admin:true},callWS:()=>Promise.resolve([]),callService:(d,n,x)=>{calls.push(d+'.'+n+' '+x.entity_id);return Promise.resolve();}});
+      const eR=w.document.createElement('room-overlay-card');eR.setConfig(RC);w.document.body.appendChild(eR);eR.hass=mk(R('off','on','on'));await sleep(30);
+      eR._execAct({action:'heating',view:'check'});await sleep(30);
+      const B=id=>eR.shadowRoot.querySelector('.roc-hm [data-hm="relay"][data-v="'+id+'"]');
+      B('switch.heater').click();const ask=B('switch.heater').textContent,n0=calls.length;B('switch.heater').click();
+      t('relays: turning the heater on asks once more, then sends it',ask==='Opravdu zapnout?'&&n0===0&&calls.join()==='switch.turn_on switch.heater'&&B('switch.heater').disabled);
+      eR.hass=mk(R('on','on','on'));await sleep(60);if(eR._ad)w.rocAdUpdate?w.rocAdUpdate(eR):0;
+      t('relays: with the heater on, the only open valve cannot be closed',B('switch.v1').disabled&&/nejdřív vypni kotel/.test(B('switch.v1').parentNode.textContent)&&B('switch.heater').textContent==='Vypnout');
+      B('switch.v2').click();B('switch.heater').click();
+      t('relays: an inverted valve opens with turn_off; the heater turns off at once',calls.slice(1).join()==='switch.turn_off switch.v2,switch.turn_off switch.heater');
+      eR.remove();
+    }
     // the past: 2026-12-23, as Home Assistant recorded it
     const T=x=>Date.parse('2026-12-'+x+':00+01:00'),O=pure('rocHgOutages');
     const bo=[[T('23T20:00'),'on'],[T('23T21:14'),'off'],[T('23T22:01'),'on'],[T('23T22:32'),'off'],[T('23T22:33'),'on'],[T('24T01:44'),'off'],[T('24T02:15'),'on']];
