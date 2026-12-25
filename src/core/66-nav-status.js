@@ -34,7 +34,7 @@ function rocNsSection(cAll,hass){
   const lang=rocHcLang(hass);
   return{def:{id:ROC_NS,title:rocO2T(lang,'ns'),icon:'mdi:home-heart',columns:1,_status:true},tiles:[]};
 }
-function rocNsPanelHtml(cAll){return rocOvStatusHtml(rocNsCfg(cAll,true).rows).replace('data-ov-st','data-nv-st').replace(/data-ovs=/g,'data-nvs=');}
+function rocNsPanelHtml(cAll){const R=rocNsCfg(cAll,true).rows;return rocOvStatusHtml(R,rocOvPics(cAll,R),true).replace('data-ov-st','data-nv-st').replace(/data-ovs=/g,'data-nvs=').replace(/data-ovs-pic=/g,'data-nvs-pic=');} // 8.8.0: with the pictures and the charts
 const ROC_NS_CSS=".roc-nst{position:relative;display:flex;align-items:center;gap:12px;box-sizing:border-box;padding:0 14px;min-width:0;border-radius:6px;background:var(--roc-surface-c);color:var(--roc-text-c);cursor:pointer;outline:none;overflow:hidden;container-type:inline-size;-webkit-tap-highlight-color:transparent;}.roc-nst[hidden]{display:none;}.roc-nst:focus-visible{box-shadow:inset 0 0 0 2px var(--primary-color,#03a9f4);}"
   +".roc-nst .it{flex:1 1 0;min-width:0;display:flex;align-items:center;gap:12px;}.roc-nst .it[hidden]{display:none;}.roc-nst .it+.it{border-left:1px solid var(--roc-border-c);padding-left:14px;}.roc-nst .ic{flex:none;display:flex;--mdc-icon-size:26px;}.roc-nst .s{flex:1 1 0;min-width:0;display:flex;flex-direction:column;}.roc-nst b{font-size:16px;line-height:1.3;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}.roc-nst .s span{font-size:14px;line-height:1.35;color:var(--roc-text-2-c);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}.roc-nst .s span:empty{display:none;}"
   +".roc-nst .n{flex:none;font-style:normal;font-size:15px;font-weight:600;line-height:28px;min-width:28px;padding:0 9px;box-sizing:border-box;text-align:center;border-radius:14px;background:rgba(255,255,255,.12);font-variant-numeric:tabular-nums;}.roc-nst .n:empty{display:none;}.roc-nst .n.bad{background:var(--roc-alert-c);color:#1c0503;}"
@@ -65,6 +65,7 @@ function rocNsWire(card){
     // a templated name / text keeps its last value over a room switch: the number must not blink
     const v={r:r,el:p,b:p&&p.querySelector('b'),s:p&&p.querySelector('.s span'),ic:p&&p.querySelector('ha-icon,.roc-lens-svg'),tap:r.tap_action!==undefined?r.tap_action:{action:'none'},key:'',tn:rocTmpl(r.name)?(o?o.tn:''):null,tt:rocTmpl(r.text)?(o?o.tt:''):null};
     if(p){
+      rocScWire(v);
       card._addZoneListeners(p,v.tap,r.hold_action||null,r.double_tap_action||null,null,r.entity);
       // an action that shows something of the card's own (the heating, the cleaning) takes the panel's place
       p.addEventListener('click',function(){setTimeout(function(){if(card._sectionOpen===ROC_NS&&(card._hp||card._lc||card._xp||card._heat))card._closeSection();},0);});
@@ -83,11 +84,12 @@ function rocNsPaint(card){
   const k=card._navSky;
   if(k){k.el.hass=hass;const s=hass.states[k.id],t=s?rocO2Deg(rocHcLang(hass),rocHcNum(s.attributes&&s.attributes.temperature)):'—';if(k.t&&k.t.textContent!==t)k.t.textContent=t;}
   const V=card._navStV,el=card._navStEl;if(!V||!el)return;
-  const X=rocOvStX(card);let first=true;
+  const X=rocOvStX(card),open=card._sectionOpen===ROC_NS;let first=true;
   V.forEach(function(v){
     const m=v.m=rocOvStModel(card,v,X,false);
-    if(v.el){if(v.el.hidden!==!m)v.el.hidden=!m;if(m){v.el.classList.toggle('first',first);first=false;rocOvStFill(v,m);}}
+    if(v.el){if(v.el.hidden!==!m)v.el.hidden=!m;if(m){v.el.classList.toggle('first',first);first=false;if(open&&(v.c||v.pic))rocScFill(card,v,m,X);else{v.fk='';rocOvStFill(v,m);}}}
   });
+  if(open){const C=V.filter(function(v){return v.c&&v.m;});if(C.length){rocScLoad(card,C.map(function(v){return v.r;}),X);rocScTick(card);}} // 8.8.0: charts only while somebody looks
   // the main row; a heater that is called and does not heat goes before it
   const BAD='var(--roc-alert-c)',pair=el.classList.contains('ovp'),off=function(j){return pair&&(card._ovPics||[]).indexOf(j)>=0;}; // 8.7.0: a row with a picture has its own tile
   let i=X.fault&&!pair?V.findIndex(function(v){return v.m&&v.r.type==='heating';}):-1;

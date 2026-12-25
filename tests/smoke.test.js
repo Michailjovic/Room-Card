@@ -246,6 +246,25 @@ t('bmFilter none when no source matches',g.bmFilter({source:[{entity:'sensor.mis
 t('bmFilter respects source condition',g.bmFilter({source:[{entity:'sensor.lux',condition:{entity:'sun.sun',state:'above_horizon'}}],filter_gradient:bm.filter_gradient},bmStates)==='none');
 t('bmFilter clamps below min',g.bmFilter({source:[{entity:'sensor.lux',min_input:60,max_input:160}],filter_gradient:bm.filter_gradient},bmStates)==='brightness(0.4)');
 
+// ---- v8.8.0: the charts of the status rows ------------------------------------
+{
+  const J=x=>JSON.stringify(x),now=new Date(2026,11,25,14,30).getTime(),iso=m=>new Date(now+m*60000).toISOString();
+  t('8.8.0: Czech times: ve 2:30, ve 14:37, v 5:00, v 1:40',['hotovo v 2:30','hotovo v 14:37','v 5:00','hotovo v 1:40','hotovo v 21:05'].map(s=>g.rocCsAt('cs',s)).join('|')==='hotovo ve 2:30|hotovo ve 14:37|v 5:00|hotovo v 1:40|hotovo ve 21:05'&&g.rocCsAt('en','v 2:30')==='v 2:30');
+  t('…today\'s switching times from an attribute, to the end of the day',J(g.rocScSchedule({attributes:{periods_today:[{tariff:'NT',start:'00:00',end:'01:40'},{tariff:'VT',start:'01:40',end:'02:20'},{tariff:'NT',start:'22:40',end:'00:00'}]}}))==='[[0,100,false],[100,140,true],[1360,1440,false]]'&&g.rocScSchedule({attributes:{a:[1,2],b:'x'}})===null&&g.rocScSchedule(null)===null);
+  const d0=new Date(2026,11,25).getTime(),h=x=>d0+x*3600000;
+  t('…without them: what was, and until the next change',J(g.rocScToday([[h(-3),'off'],[h(6),'on'],[h(7),'off']],'on',false,h(18),now))==='[[0,360,false],[360,420,true],[420,870,false],[870,1080,false]]',J(g.rocScToday([[h(-3),'off'],[h(6),'on'],[h(7),'off']],'on',false,h(18),now)));
+  t('…a day bar: the high tariff in red, now where it is',/left:10%;width:5%;background:var\(--roc-alert-c\)/.test(g.rocScDayBar('en',[[0,144,false],[144,216,true]],now))&&/class="now" style="left:60.42%/.test(g.rocScDayBar('en',[[0,144,false]],now)));
+  const job={queues:{'vacuum.s6':{items:[{state:'done',est_min:10,pct:100},{state:'active',est_min:10,pct:50,finish_at:iso(5)}]},'vacuum.s7':{items:[{state:'done',est_min:9}]},'vacuum.s8':{items:[{state:'queued',est_min:20,pct:0,finish_at:null,held:'x'}]},'vacuum.idle':{items:[]}}};
+  const V=g.rocScJob(job,{'vacuum.s6':{attributes:{friendly_name:'S6 Kitchen'}},'vacuum.s7':{attributes:{friendly_name:'S7 MaxV'}},'vacuum.s8':{attributes:{friendly_name:'S8 MaxV Ultra'}}},now);
+  t('…a cleaning job: what is left of each queue and how much is done',J(V)==='[{"n":"S6","done":false,"min":5,"p":75},{"n":"S7","done":true,"min":null,"p":100},{"n":"S8","done":false,"min":null,"p":0}]',J(V));
+  t('…names as short as they can be told apart',g.rocScShort(['S7 MaxV','S7 Bunker','Rocky']).join()==='S7 MaxV,S7 Bunker,Rocky'&&g.rocScShort(['A','A B']).join()==='A,A B');
+  const R=g.rocScRooms([{name:'Hall',last_dry:iso(-60),last_wet:iso(-30)},{name:'Living',last_dry:iso(-9*1440),last_wet:iso(-3*1440)},{name:'Bath',last_wet:iso(-3*1440-10)},{name:'New'}],x=>x.name,now);
+  t('…a room is as clean as its older pass; the oldest first, one never cleaned left out',J(R.map(r=>[r.n,r.d]))==='[["Living",9],["Bath",3],["Hall",0]]',J(R));
+  const e=g.rocScEnd({state:'1.5',attributes:{unit_of_measurement:'h'},last_updated:iso(-10)},now);
+  t('…a programme ends when the sensor said, not later with every minute',Math.round((e-now)/60000)===80&&isNaN(g.rocScEnd({state:'unavailable',attributes:{}},now)));
+  const l=g.rocScLine('en',[[now-90000000,50],[now-43200000,'52'],[now,51]],now-86400000,now,[[now-86400000,now-43200000]],6,'red',v=>v+'°');
+  t('…a line over 24 hours with the heating behind it; nothing to draw, nothing drawn',/<rect x="0" y="0" width="50"/.test(l)&&/M0 /.test(l)&&/50° to 52°/.test(l)&&g.rocScLine('en',[],0,1,[],1,'red',String)===null);
+}
 // ---- v4.0: layout profiles ---------------------------------------------------
 t('rocProfile portrait by ratio',g.rocProfile({},390,750)==='portrait');
 t('rocProfile landscape by ratio',g.rocProfile({},1920,1000)==='landscape');

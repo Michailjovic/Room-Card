@@ -880,6 +880,15 @@ const layerBtn=(S,act)=>S._sr.querySelector('.layer [data-act="'+act+'"]');
     check('…mapping it writes room_entity.by_browser and keeps the default',J(S3.work.room_entity)===J({default:'sensor.bermuda_a',by_browser:{'tablet-hall':'sensor.bermuda_hall'}}),J(S3.work.room_entity));
     check('8.7.2: …an exception that is set is shown unfolded',!!S3._propsPane.querySelector('details.pf-bm[open]'));
     S3.close();delete w.browser_mod;
+    // 8.8.0: a status row's chart, only where a row can have one
+    {
+      const S6=await C._rocStudio.open({config:{type:'custom:room-overlay-card',card_id:'ch',rooms:[{id:'o',name:'O',overview:{status:{rows:[{type:'tariff',entity:'switch.hdo'},'battery']}}},{id:'a',name:'A',base_image:IMG+'a'}]},hass});await wait(40);
+      S6._setRoom(0,false,'outline');S6.selectCard('ovpage');S6._propsOpen.add('ov_status');S6._syncProps(true);await wait(20);
+      const F=S6._propsPane,ks=i=>{const d=[...F.querySelectorAll('details[data-nest]')].filter(x=>/rows/.test(x.getAttribute('data-nest')))[i];return d?[...d.querySelectorAll('.pf-field[data-key]')].map(x=>x.getAttribute('data-key')):[];};
+      const all=[...F.querySelectorAll('.pf-field[data-key]')].map(x=>x.getAttribute('data-key'));
+      check('8.8.0: a tariff row offers its chart and today\'s switching times, a battery row does not',all.filter(k=>k==='chart').length===1&&all.includes('schedule')&&!all.includes('overdue_days'),all.join());
+      S6.close();
+    }
     // 8.7.2: whose position is whose — a row for each Home Assistant user
     {
       let asked=0;

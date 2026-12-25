@@ -1229,6 +1229,7 @@ Guide: [OVERVIEW.md](OVERVIEW.md#weather-and-status).
 | `entity` | entity id |  |  |
 | `forecast` | number | `4` |  |
 | `sky` | boolean | `true` |  |
+| `humidity` | boolean **or** entity id | `true` | since 8.8.0 |
 | `tap_action` | [action](#t-action) |  |  |
 | `hold_action` | [action](#t-action) |  |  |
 
@@ -1257,6 +1258,9 @@ A bare `type` string is accepted as the short form (`- light.kitchen`). Guide: [
 | `icon` | string |  |  |
 | `color` | colour |  |  |
 | `picture` | string |  | since 8.7.0 |
+| `chart` | boolean | `false` | since 8.8.0 |
+| `schedule` | entity id |  | since 8.8.0 |
+| `overdue_days` | number | `7` | since 8.8.0 |
 | `active_state` | any |  |  |
 | `show` | `always` · `active` | `"always"` |  |
 | `visible` | [condition](#t-cond) |  |  |
@@ -1284,6 +1288,7 @@ A bare `entity` string is accepted as the short form (`- light.kitchen`). Guide:
 | `name` | string |  |  |
 | `active_state` | any |  |  |
 | `remaining` | entity id |  |  |
+| `progress` | entity id |  | since 8.8.0 |
 | `tap_action` | [action](#t-action) |  |  |
 
 <a id="t-ovpagedock"></a>

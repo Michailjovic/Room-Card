@@ -879,7 +879,7 @@ async function rsStCreate(ctx,item,opt){
 }
 // ---- the new overview (8.4.0) -------------------------------------------------------------------
 const RS_OVROW_ALL=['type','name','text','icon','color','show','visible','tap_action','hold_action','double_tap_action','picture'];
-const RS_OVROW_KEYS={entity:['entity','active_state'],heating:[],hot_water:['entity','active_entity','ready'],tariff:['entity','high_state','low_ends','high_ends'],appliances:['entities'],vacuums:['entities'],battery:['below','entities','exclude'],updates:['exclude']};
+const RS_OVROW_KEYS={entity:['entity','active_state','chart'],heating:[],hot_water:['chart','entity','active_entity','ready'],tariff:['chart','entity','high_state','low_ends','high_ends','schedule'],appliances:['chart','entities'],vacuums:['chart','overdue_days','entities'],battery:['below','entities','exclude'],updates:['exclude']};
 // a card or a pill that only shows the weather — the page's own weather takes its place
 function rsOvIsWx(x){const c=x&&(x.card||x),p=x&&x.pill;return!!((p&&/^weather\./.test(String(p.entity||'')))||(c&&typeof c.type==='string'&&/weather/.test(c.type)));}
 // today's overview → the new one (pure): whole photos with the labels under them, the weather, the

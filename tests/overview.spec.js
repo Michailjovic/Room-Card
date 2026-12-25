@@ -118,6 +118,25 @@ test('8.7.0: a phone — your room above the others, the heating with its pictur
   expect([r.a.who,r.a.order,r.b.who,r.b.order]).toEqual(['Room b','acde','Room d','abce']);
 });
 
+test('8.8.0: charts beside the words fit on a laptop, a tablet and in the panel on a phone; a low page gives the forecast its room first',async({page})=>{
+  const err=await open(page,1478,822);
+  const run=(w,h,panel)=>page.setViewportSize({width:w,height:h}).then(()=>page.evaluate(async panel=>{
+    const c=JSON.parse(JSON.stringify(C._config));c.nav=panel?{status:true}:c.nav;const ov=c.rooms[0].overview,rm=c.rooms.find(r=>r.base_image);ov.weather=Object.assign({forecast:4},typeof ov.weather==='object'?ov.weather:{});
+    ov.status.rows=[{type:'heating',picture:rm.id},{entity:'sensor.zz',chart:true},{type:'tariff',entity:'switch.hdo',schedule:'binary_sensor.zzs',chart:true},{type:'appliances',chart:true,entities:[{entity:'sensor.zw',name:'Pračka',active_state:'run',progress:'sensor.zp',remaining:'sensor.zr'}]}];
+    const hs=()=>{const h=H(),cw=h.callWS;h.states=Object.assign({},h.states,{'sensor.zz':{entity_id:'sensor.zz',state:'52',attributes:{friendly_name:'Voda',unit_of_measurement:'°C'}},'binary_sensor.zzs':{entity_id:'binary_sensor.zzs',state:'on',attributes:{periods_today:[{tariff:'NT',start:'00:00',end:'11:00'},{tariff:'VT',start:'11:00',end:'12:00'},{tariff:'NT',start:'12:00',end:'00:00'}]}},
+      'sensor.zw':{entity_id:'sensor.zw',state:'run',attributes:{}},'sensor.zp':{entity_id:'sensor.zp',state:'40',attributes:{}},'sensor.zr':{entity_id:'sensor.zr',state:'155',attributes:{unit_of_measurement:'min'},last_updated:new Date().toISOString()}});
+      h.callWS=m=>m.type==='history/history_during_period'&&m.entity_ids.includes('sensor.zz')?Promise.resolve({'sensor.zz':[{s:'47',lu:Date.now()/1000-80000},{s:'53',lu:Date.now()/1000-30000}]}):(cw?cw(m):Promise.resolve({}));return h;};
+    C.setConfig(c);C.hass=hs();await sleep(900);if(panel){C._openSection('__status');await sleep(700);}
+    const root=C.shadowRoot.querySelector(panel?'[data-section-panel="__status"]':'[data-ov-st]'),L=[...root.querySelectorAll('.roc-ovs-r')].filter(e=>!e.hidden),wx=C.shadowRoot.querySelector('.roc-ov-left>.roc-ovx');
+    return{rows:L.length,wx:wx&&wx.clientHeight,low:!!C.shadowRoot.querySelector('.roc-ovs.low'),pic:L[0].offsetHeight,mini:!!L[0].querySelector('.pic room-overlay-card'),L:L.map(e=>{const r=e.getBoundingClientRect(),s=e.querySelector('.s').getBoundingClientRect(),q=e.querySelector('.ch'),k=q&&q.getBoundingClientRect(),b=e.querySelector('b');return{ch:!!q&&!q.hidden&&k.width>90,ok:!q||q.hidden||(s.right<=k.left+1&&k.right<=r.right),cut:b.scrollWidth>b.clientWidth+1};})};
+  },panel));
+  for(const a of [[1478,822],[1280,800],[390,800,true]]){
+    const r=await run(...a);expect(r.rows).toBe(4);expect(r.mini).toBe(true);expect(r.pic).toBeGreaterThan(75);expect(r.low).toBe(false);
+    expect(r.L.slice(1).map(x=>x.ch)).toEqual([true,true,true]);expect(r.L.every(x=>x.ok&&!x.cut)).toBe(true);
+  }
+  const l=await run(1478,430);expect(l.low).toBe(true);expect(l.pic).toBeLessThan(62);expect(err).toEqual([]);
+});
+
 test('8.7.1: five rooms on a laptop fill the width — two big, three below; on a tablet the room you are in is the big one',async({page})=>{
   await open(page,1478,822);
   const run=async(me)=>page.evaluate(async me=>{

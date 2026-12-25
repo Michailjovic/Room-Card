@@ -1,5 +1,25 @@
 # Changelog
 
+## [8.8.0] - 2026-12-25
+
+Release notes: [`RELEASE_NOTES_v8.8.0.md`](docs/releases/RELEASE_NOTES_v8.8.0.md).
+
+### Added
+- **Charts in the status rows:** `overview.status.rows[].chart: true`. Hot water over the last 24 hours with the times
+  it was heated, today's tariff (`schedule`), the progress of a programme (`entities[].progress`) and its end, the two
+  rooms that wait longest for cleaning (`overdue_days`) or the minutes left for each vacuum (AnyVac), and any number over
+  a day. In the left column in landscape and in the panel with all rows.
+- **Humidity outside** in the overview's weather: the weather entity's own, or a sensor (`weather.humidity`); `false` hides it.
+- A narrow column says a row's words shorter instead of cutting them.
+- **Studio:** *Chart* and its settings in a status row.
+
+### Changed
+- `overview.status.rows[].picture` shows in landscape and in the panel too, not only on a phone's page. When the column is
+  too low for the forecast, that row gets smaller first.
+
+### Fixed
+- Czech times: "ve 2:30" and "ve 14:37" instead of "v 2:30".
+
 ## [8.7.2] - 2026-12-24
 
 Release notes: [`RELEASE_NOTES_v8.7.2.md`](docs/releases/RELEASE_NOTES_v8.7.2.md). The card itself behaves as in 8.7.1.

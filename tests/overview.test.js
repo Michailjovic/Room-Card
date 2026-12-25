@@ -367,6 +367,39 @@ const sr=el=>el.shadowRoot;
         w.browser_mod={browserID:'pc-1'};t('…but the device\'s own entry wins',as('Eva')==='sensor.pc');delete w.browser_mod;
       }
       w.innerWidth=W0;w.innerHeight=H0;
+      // 8.8.0: the humidity outside
+      {
+        const wx=async(cfg,x)=>{const k=clone(c);k.rooms[0].overview.weather=Object.assign({entity:'weather.home'},cfg);const o=w.document.createElement('room-overlay-card');o.setConfig(k);o.hass=Object.assign({},h,{states:Object.assign({},h.states,{'weather.home':{state:'cloudy',attributes:Object.assign({temperature:6,wind_speed:11,wind_speed_unit:'km/h'},x)},'sensor.out':{state:'71.6',attributes:{}}})});w.document.body.appendChild(o);await sleep(40);const s=sr(o).querySelector('[data-wx-s]').textContent;o.remove();return s;};
+        t('8.8.0: the weather says the humidity outside, a sensor\'s when one is given; without either nothing',/89 %/.test(await wx({},{humidity:89}))&&/72 %/.test(await wx({humidity:'sensor.out'},{humidity:89}))&&!/%/.test(await wx({humidity:false},{humidity:89}))&&!/%/.test(await wx({},{})));
+      }
+      // 8.8.0: charts in the rows — in landscape and in the panel, read once, only what is on the page
+      {
+        w.innerWidth=1480;w.innerHeight=822;
+        const calls=[],now=Date.now(),iso=m=>new Date(now+m*60000).toISOString(),k=clone(cp);k.follow_mode='manual';
+        k.rooms[0].overview.status.rows=[{type:'heating',picture:'plan'},{type:'hot_water',entity:'water_heater.w',active_entity:'binary_sensor.wh',chart:true},{type:'tariff',entity:'switch.hdo',schedule:'binary_sensor.low',chart:true},
+          {type:'appliances',chart:true,entities:[{entity:'sensor.w1',name:'Washer',active_state:'run',progress:'sensor.w1p',remaining:'sensor.w1r'},{entity:'sensor.w2',name:'Dish',active_state:'run',progress:'sensor.w2p'}]},
+          {entity:'sensor.hum',name:'Damp',chart:true},{entity:'sensor.txt',name:'Bin',chart:true}];
+        const st={'water_heater.w':{state:'eco',attributes:{current_temperature:52,temperature:55}},'binary_sensor.wh':{state:'off',attributes:{}},'switch.hdo':{state:'on',attributes:{}},'binary_sensor.low':{state:'on',attributes:{periods_today:[{tariff:'NT',start:'00:00',end:'12:00'},{tariff:'VT',start:'12:00',end:'00:00'}]}},
+          'sensor.w1':{state:'run',attributes:{}},'sensor.w1p':{state:'40',attributes:{}},'sensor.w1r':{state:'30',attributes:{unit_of_measurement:'min'},last_updated:iso(0)},'sensor.w2':{state:'ready',attributes:{}},'sensor.w2p':{state:'70',attributes:{}},'sensor.hum':{state:'58',attributes:{unit_of_measurement:'%'}},'sensor.txt':{state:'paper',attributes:{}}};
+        const hh=x=>Object.assign({},h4('a',Object.assign({},st,x)),{callWS(q){if(q.type!=='history/history_during_period')return Promise.resolve({});calls.push(q);const r={};q.entity_ids.forEach(id=>{r[id]=id==='water_heater.w'?[{s:'eco',a:{current_temperature:47},lu:now/1000-80000},{s:'eco',a:{current_temperature:52},lu:now/1000-40000}]:[{s:id==='sensor.hum'?'50':'on',lu:now/1000-70000},{s:id==='sensor.hum'?'55':'off',lu:now/1000-50000}];});return Promise.resolve(r);}});
+        const a=w.document.createElement('room-overlay-card');a.setConfig(clone(k));a.hass=hh();w.document.body.appendChild(a);await sleep(80);
+        const ch=i=>sr(a).querySelector('[data-ovs="'+i+'"] .ch'),mine=()=>calls.filter(q=>q.entity_ids.some(x=>/water_heater.w|sensor.hum|binary_sensor.wh/.test(x)));
+        t('8.8.0: a chart beside the words: water, tariff, a programme, a number',!!ch(1).querySelector('svg.ln rect')&&ch(2).querySelectorAll('.bar i').length===2&&/40 %/.test(ch(3).textContent)&&!!ch(4).querySelector('svg.ln')&&[1,2,3,4].every(i=>!ch(i).hidden));
+        t('…a row that has nothing to draw keeps its words alone',ch(5).hidden&&!sr(a).querySelector('[data-ovs="0"] .ch'));
+        t('…the history in two calls, for what needs it; nothing for a tariff with its switching times',mine().length===2&&mine().some(q=>q.no_attributes===false&&q.entity_ids.join()==='water_heater.w')&&mine().some(q=>q.no_attributes&&q.entity_ids.join()==='binary_sensor.wh,sensor.hum'),JSON.stringify(mine().map(q=>q.entity_ids)));
+        a.hass=hh({'sensor.w1p':{state:'60',attributes:{}},'sensor.w2':{state:'run',attributes:{}}});await sleep(40);
+        t('…it follows its entities; two programmes are two lines; no new reading',ch(3).querySelectorAll('.two em').length===2&&/width:60%/.test(ch(3).innerHTML)&&mine().length===2);
+        a.remove();t('…and stops when the card is gone',!a._scTm);
+        // a phone: the page itself without charts and without reading, the panel with them and with the picture
+        w.innerWidth=400;w.innerHeight=860;calls.length=0;
+        const b=w.document.createElement('room-overlay-card');b.setConfig(clone(k));b.hass=hh();w.document.body.appendChild(b);await sleep(80);
+        const P=()=>sr(b).querySelector('[data-section-panel="__status"]');
+        t('…a phone\'s overview has none and reads nothing',!sr(b).querySelector('[data-ov-st] .ch')&&!mine().length&&!P().querySelector('room-overlay-card'));
+        b._openSection('__status');await sleep(60);
+        t('…its panel shows them, and the picture live',P().querySelectorAll('.ch:not([hidden])').length===4&&!!P().querySelector('.wp [data-nvs-pic="0"] room-overlay-card')&&mine().length===2);
+        b._closeSection();await sleep(380);t('…the picture goes when it is closed',!P().querySelector('room-overlay-card')&&!b._nvMinis.length);b.remove();
+        w.innerWidth=W0;w.innerHeight=H0;
+      }
       // 8.7.1: landscape with whole photos — the room you are in is first, on a row of its own
       {
         const L=clone(cp);L.rooms[0].overview.grid=Object.assign({},L.rooms[0].overview.grid,{photo:'whole'});delete L.rooms[0].overview.grid.columns;
@@ -387,7 +420,7 @@ const sr=el=>el.shadowRoot;
         t('…nothing to lay out: null',F([],900,700,8,bar)===null&&F([1.8],0,700,8,bar)===null&&F([1.8],900,20,8,bar)===null);
       }
       const p3=w.document.createElement('room-overlay-card');p3.setConfig(clone(cp));p3.hass=h4('Area '+ids[1]);w.document.body.appendChild(p3);await sleep(40);
-      t('…in landscape the page is as it was',!sr(p3).querySelector('[data-ov-me]')&&!sr(p3).querySelector('.roc-ovpair')&&!sr(p3).querySelector('.roc-ovs-r.wp')&&sr(p3).querySelectorAll('[data-ovs]').length===cp.rooms[0].overview.status.rows.length);p3.remove();
+      t('…in landscape every row is there, the one with a picture shows it too (8.8.0)',!sr(p3).querySelector('[data-ov-me]')&&!sr(p3).querySelector('.roc-ovpair')&&sr(p3).querySelectorAll('.roc-ovs-r.wp').length===1&&sr(p3).querySelectorAll('[data-ovs]').length===cp.rooms[0].overview.status.rows.length);p3.remove();
     }
     const e3=mk(clone(BASE));await sleep(30);
     t('a config without the new keys renders the page as before',!sr(e3).querySelector('.roc-ov-whole')&&!sr(e3).querySelector('[data-ov-wx]')&&!sr(e3).querySelector('.roc-ovt-bar')&&!e3._ovSt);

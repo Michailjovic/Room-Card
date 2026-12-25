@@ -28,6 +28,7 @@
         "core/75-heat-experiment.js",
         "core/76-heat-guard.js",
         "core/77-heat-day.js",
+        "core/78-status-charts.js",
         "core/70-format.js",
         "core/80-light-controls.js",
         "core/85-nav-live-blinds.js",

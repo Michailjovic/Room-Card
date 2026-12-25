@@ -244,8 +244,8 @@ overview:
   dock: { place: side, labels: true }
 ```
 
-- **weather** — the sky of the [weather window](CONFIGURATION.md#weather-window-v810), the temperature, the wind and the daily
-  forecast. `sky: false` leaves a plain panel. A tap opens the entity.
+- **weather** — the sky of the [weather window](CONFIGURATION.md#weather-window-v810), the temperature, the wind, the humidity and the
+  daily forecast. `humidity:` takes a sensor of your own, or `false` *(8.8.0)*. `sky: false` leaves a plain panel. A tap opens the entity.
 - **A row** has a title, a second line and an icon that is coloured while the row is *active* (it heats, it
   runs, the tariff is high). `name`, `text`, `icon` and `color` replace the built-in ones; `name` and `text`
   take templates, and an empty title hides the row.
@@ -254,13 +254,50 @@ overview:
 - **remaining** — a number with its unit (h, min, s), `h:mm:ss`, or a finish time.
 - **On a phone** the rows are in two columns. When the rooms would not fit, the rows at rest give way first;
   at least two stay.
-- **A picture beside a row** *(8.7.0)* — `picture: <room id>` shows that room's picture, live, in the row. On a phone
-  the row then takes the whole width, and one small tile beside the weather stands for the other rows: what needs
-  somebody first, then what is going on, and how many more there are. A tap opens all of them. In landscape the rows
-  stay a list.
+- **A picture beside a row** *(8.7.0)* — `picture: <room id>` shows that room's picture, live, in the row: in landscape,
+  in the panel with all rows, and on a phone's page. There the row takes the whole width, and one small tile beside the weather stands for the other rows: what needs
+  somebody first, then what is going on, and how many more there are. A tap opens all of them.
+- **A chart beside a row** *(8.8.0)* — see [below](#charts-in-the-rows).
 - **Language** — the words follow Home Assistant; `language: cs` at the top of the card changes them for the
   card.
 - **A heater fault** takes the weather's place and the weather shrinks; the rooms do not move.
+
+## Charts in the rows
+
+*(8.8.0)* `chart: true` fills the right half of a row with what its words leave out. It shows in the left column in
+landscape and in the panel with all rows (a tap on the tile on a phone, or [`nav.status`](CONFIGURATION.md)).
+
+```yaml
+rows:
+  - { type: heating, picture: floorplan }
+  - type: hot_water
+    entity: water_heater.boiler
+    active_entity: binary_sensor.water_is_heating
+    chart: true
+  - type: tariff
+    low_ends: sensor.high_tariff_starts
+    high_ends: sensor.low_tariff_starts
+    schedule: binary_sensor.low_tariff      # has today's switching times in an attribute
+    chart: true
+  - type: appliances
+    chart: true
+    entities:
+      - { entity: sensor.washer_state, name: Washer, active_state: run, remaining: sensor.washer_time_left, progress: sensor.washer_progress }
+  - { type: vacuums, chart: true, overdue_days: 7 }
+```
+
+| Row | Its chart |
+|---|---|
+| `hot_water` | The temperature over the last 24 hours; behind it, when `active_entity` was on |
+| `tariff` | Today from 0 to 24: low green, high red, and now. The times come from `schedule`, an entity with a list of `{tariff, start, end}` in an attribute (`periods_today` of the PRE Distribuce integration). Without it: what the recorder saw today, and until the next change |
+| `appliances` | How far the programme is (`progress`, in %) and when it ends. Two running at once are two lines |
+| `vacuums` | With [AnyVac](https://github.com/Michailjovic/AnyVac). Docked: the two rooms that wait longest, by the older of vacuuming and mopping; orange after `overdue_days` (7). At work: the minutes left for each vacuum |
+| an entity | A number over the last 24 hours |
+
+- A row that is too narrow for its words says them shorter. When the column is too low for the forecast, the picture's
+  row gets smaller first.
+- The history is read once for all rows and again after five minutes, only while the rows are on the page.
+- **A season** — a heating row that is of no use in summer can hide: `visible: { entity: select.central_mode, state_not: [Stopped] }`.
 
 ## Your room first, and pages a phone does not need
 

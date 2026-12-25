@@ -1016,6 +1016,7 @@ ovWeather {
   entity: entity;
   forecast: num = 4;
   sky: bool = true;
+  humidity: bool | entity = true @8.8.0;
   tap_action: action;
   hold_action: action;
 }
@@ -1030,6 +1031,9 @@ ovRow (or a bare type string) {
   icon: str;
   color: color;
   picture: str @8.7.0;
+  chart: bool = false @8.8.0;
+  schedule: entity @8.8.0;
+  overdue_days: num = 7 @8.8.0;
   active_state: any;
   show: "always"|"active" = "always";
   visible: cond;
@@ -1050,6 +1054,7 @@ ovAppl (or a bare entity string) {
   name: str;
   active_state: any;
   remaining: entity;
+  progress: entity @8.8.0;
   tap_action: action;
 }
 ovPageDock {

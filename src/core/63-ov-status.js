@@ -5,14 +5,14 @@
 //   weather — the card's own sky (room-weather-window) with the temperature, the wind and the next days.
 //   status — rows that say how the home is doing; a row can be there only while it has something to say.
 const ROC_OV2_STR={
-  en:{feels:'feels like {t}',wind:'wind {w}',today:'Today',to:'{a} to {b}°',
-    target:'target {t}',heat_1:'{r} is heating',heat_n:'{n} rooms are heating',heat_0:'The heating rests',heat_ok:'Every room is warm enough',heat_p:'The heating is paused',since:'since {t}',
+  en:{feels:'feels like {t}',wind:'wind {w}',hum:'humidity {h}',today:'Today',to:'{a} to {b}°',
+    target:'target {t}',heat_1:'{r} is heating',heat_n:'{n} rooms are heating',heat_0:'The heating rests',heat_ok:'Every room is warm enough',heat_p:'The heating is paused',heat_s0:'Resting',heat_sn:'{n} rooms',heat_sp:'Paused',since:'since {t}',
     wat_h:'Water {t}, heating',wat_t:'To {g}',wat:'Hot water {t}',wat_g:'Target {t}',ready:'ready at {t}',low:'Low tariff',high:'High tariff',until:'Until {t}',
     ap_0:'The appliances rest',ap_1:'{a} is running',ap_n:'{n} appliances are running',left:'{t} left',min:'{m} min',hm:'{h} h {m} min',hh:'{h} h',
     va_0:'The vacuums are docked',va_1:'{v} is cleaning',va_n:'{n} vacuums are cleaning',va_e:'A vacuum needs help',va_tap:'Pick rooms',
     ba_1:'Low battery {p}',ba_n:'Low batteries: {n}',up_1:'An update is ready',up_n:'Updates ready: {n}',s_w:'{a} → {b}°',s_wat:'Water {t}',s_at:'at {t}',s_heat:'heating',s_low:'Low',s_high:'High',s_run:'{n} running',s_cl:'Cleaning',s_err:'Needs help',s_bat:'Battery',s_batn:'{n} low',s_up:'Updates',more:'+{n}',ns:'The home now'},
-  cs:{feels:'pocitově {t}',wind:'vítr {w}',today:'Dnes',to:'{a} až {b}°',
-    target:'cíl {t}',heat_1:'Topí {r}',heat_n:'Topí {n} místnosti',heat_n5:'Topí {n} místností',heat_0:'Topení odpočívá',heat_ok:'Všude je dost teplo',heat_p:'Topení má pauzu',since:'od {t}',
+  cs:{feels:'pocitově {t}',wind:'vítr {w}',hum:'vlhkost {h}',today:'Dnes',to:'{a} až {b}°',
+    target:'cíl {t}',heat_1:'Topí {r}',heat_n:'Topí {n} místnosti',heat_n5:'Topí {n} místností',heat_0:'Topení odpočívá',heat_ok:'Všude je dost teplo',heat_p:'Topení má pauzu',heat_s0:'Netopí',heat_sn:'Topí {n}',heat_sp:'Pauza',since:'od {t}',
     wat_h:'Voda {t}, ohřívá se',wat_t:'Na {g}',wat:'Teplá voda {t}',wat_g:'Cíl {t}',ready:'hotovo v {t}',low:'Nízký tarif',high:'Vysoký tarif',until:'Do {t}',
     ap_0:'Spotřebiče stojí',ap_1:'{a} běží',ap_n:'Běží {n} spotřebiče',ap_n5:'Běží {n} spotřebičů',left:'Zbývá {t}',min:'{m} min',hm:'{h} h {m} min',hh:'{h} h',
     va_0:'Vysavače v doku',va_1:'{v} uklízí',va_n:'Uklízí {n} vysavače',va_n5:'Uklízí {n} vysavačů',va_e:'Vysavač potřebuje pomoc',va_tap:'Vybrat místnosti',
@@ -21,7 +21,7 @@ const ROC_OV2_STR={
 const ROC_WX_NAME={
   en:{'clear-night':'Clear',cloudy:'Cloudy',fog:'Fog',hail:'Hail',lightning:'Thunder','lightning-rainy':'Thunderstorm',partlycloudy:'Partly cloudy',pouring:'Pouring',rainy:'Rain',snowy:'Snow','snowy-rainy':'Sleet',sunny:'Sunny',windy:'Windy','windy-variant':'Windy',exceptional:'Exceptional'},
   cs:{'clear-night':'Jasno',cloudy:'Zataženo',fog:'Mlha',hail:'Kroupy',lightning:'Bouřka','lightning-rainy':'Bouřka s deštěm',partlycloudy:'Polojasno',pouring:'Liják',rainy:'Déšť',snowy:'Sněžení','snowy-rainy':'Déšť se sněhem',sunny:'Slunečno',windy:'Větrno','windy-variant':'Větrno',exceptional:'Výjimečné počasí'}};
-function rocO2T(lang,k,v){const t=ROC_OV2_STR[lang]||ROC_OV2_STR.en;if(v&&v.n>4&&t[k+'5'])k+='5';let s=t[k]!=null?t[k]:(ROC_OV2_STR.en[k]!=null?ROC_OV2_STR.en[k]:k);if(v)for(const x in v)s=s.split('{'+x+'}').join(v[x]);return s;}
+function rocO2T(lang,k,v){const t=ROC_OV2_STR[lang]||ROC_OV2_STR.en;if(v&&v.n>4&&t[k+'5'])k+='5';let s=t[k]!=null?t[k]:(ROC_OV2_STR.en[k]!=null?ROC_OV2_STR.en[k]:k);if(v)for(const x in v)s=s.split('{'+x+'}').join(v[x]);return rocCsAt(lang,s);}
 function rocO2Time(lang,v){const d=v instanceof Date?v:new Date(v);return isNaN(d)?'':d.toLocaleTimeString(lang,rocTO({hour:'numeric',minute:'2-digit'}));}
 function rocO2Deg(lang,v,d){return isFinite(v)?rocHcFmt(lang,v,d==null?1:d)+'°':'—';}
 // minutes → "20 min", "1 h", "1 h 20 min"
@@ -178,7 +178,7 @@ function rocOvWxCfg(ov,hass){
   const o=typeof w==='object'?w:{},e=o.entity||RoomWeatherWindow.getStubConfig(hass).entity;
   if(!e)return null;
   const d=parseInt(o.forecast,10);
-  return{entity:String(e),days:isNaN(d)?4:Math.max(0,Math.min(6,d)),sky:o.sky!==false,tap:o.tap_action!==undefined?o.tap_action:{action:'more-info',entity:String(e)},hold:o.hold_action};
+  return{entity:String(e),days:isNaN(d)?4:Math.max(0,Math.min(6,d)),sky:o.sky!==false,hum:o.humidity===false?null:(typeof o.humidity==='string'&&o.humidity?o.humidity:''),tap:o.tap_action!==undefined?o.tap_action:{action:'more-info',entity:String(e)},hold:o.hold_action};
 }
 const ROC_ST_TYPES=['entity','heating','hot_water','tariff','appliances','vacuums','battery','updates'];
 const ROC_ST_ICON={heating:'mdi:fire',hot_water:'mdi:water',tariff:'mdi:flash',appliances:'mdi:washing-machine',vacuums:'roc:vacuum',battery:'mdi:battery-alert-variant-outline',updates:'mdi:package-up',entity:'mdi:information-outline'};
@@ -190,7 +190,7 @@ function rocOvRows(ov){
   });
 }
 function rocTmpl(v){return typeof v==='string'&&/\{\{|\{%/.test(v);}
-// status.rows[].picture (8.7.0): a room whose picture — the photo with its live overlays — the row shows on a phone
+// status.rows[].picture (8.7.0): a room whose picture — the photo with its live overlays — the row shows
 function rocOvPicRoom(cAll,r){
   const id=r&&r.picture;if(id==null||id==='')return-1;
   return((cAll&&cAll.rooms)||[]).findIndex(function(x){return x&&String(x.id)===String(id)&&!!x.base_image&&!x.overview;});
@@ -198,11 +198,13 @@ function rocOvPicRoom(cAll,r){
 function rocOvPics(cAll,rows){const o=[];rows.forEach(function(r,i){if(rocOvPicRoom(cAll,r)>=0)o.push(i);});return o;}
 // a phone with such a row: the weather and one tile for the other rows share a line (the tile is nav.status's own)
 function rocOvPairHtml(wx,tile){return wx||tile?'<div class="roc-ovpair'+(wx&&tile?'':' one')+'">'+wx+(tile?rocNsHtml('').replace('class="roc-nst"','class="roc-nst ovp"'):'')+'</div>':'';}
-function rocOvStatusHtml(rows,pics){
-  const only=pics&&pics.length?pics:null;
+// pics: the rows with a picture. A phone's overview shows only those (the tile stands for the rest); `side` (8.8.0) — the
+// column in landscape and the panel — every row, with its chart
+function rocOvStatusHtml(rows,pics,side){
+  const only=!side&&pics&&pics.length?pics:null,P=pics||[];
   return rows.length?'<div class="roc-ovs" data-ov-st>'+rows.map(function(r,i){
     if(only&&only.indexOf(i)<0)return'';
-    return'<button type="button" class="roc-ovs-r'+(only?' wp':'')+'" data-ovs="'+i+'" hidden>'+(only?'<span class="pic" data-ovs-pic="'+i+'"></span>':'')+rocLensIconHtml('ovs'+i,r.icon||ROC_ST_ICON[r.type],'26px')+'<span class="s"><b></b><span></span></span></button>';
+    return'<button type="button" class="roc-ovs-r'+(P.indexOf(i)>=0?' wp':(side&&rocScOn(r)?' wc':''))+'" data-ovs="'+i+'" hidden>'+(P.indexOf(i)>=0?'<span class="pic" data-ovs-pic="'+i+'"></span>':'')+rocLensIconHtml('ovs'+i,r.icon||ROC_ST_ICON[r.type],'26px')+'<span class="s"><b></b><span></span></span>'+(side&&rocScOn(r)&&P.indexOf(i)<0?'<span class="ch" hidden></span>':'')+'</button>';
   }).join('')+'</div>':'';
 }
 function rocOvWxHtml(w){
@@ -233,13 +235,18 @@ const ROC_OV2_CSS=".roc-ov-pm.roc-ov-w{--roc-ov-gap:8px;--roc-ov-pad:10px;}.roc-
   +".roc-ov-pm .roc-ovs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;background:none;border-radius:0!important;overflow:visible!important;}.roc-ov-pm .roc-ovs-r{border:0;border-radius:14px;background:var(--roc-surface-c);padding:6px 12px;gap:10px;}.roc-ov-pm .roc-ovs-r b{font-size:15px;}.roc-ov-pm .roc-ovs-r .s span{font-size:13px;}"
   // 8.7.0: a phone's row with a picture, and the line above it
   +".roc-ov-pm .roc-ovs-r.wp{grid-column:1/-1;overflow:hidden;}.roc-ovs-r.wp .pic{position:absolute;top:0;right:0;bottom:0;width:54%;overflow:hidden;pointer-events:none;-webkit-mask-image:linear-gradient(90deg,transparent,#000 26%);mask-image:linear-gradient(90deg,transparent,#000 26%);}.roc-ovs-r.wp .s{margin-right:44%;text-shadow:0 1px 3px rgba(0,0,0,.8);}.roc-ovs-r.wp>:not(.pic){position:relative;}"
-  +".roc-ovpair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,38%);gap:8px;border-radius:0!important;overflow:visible!important;}.roc-ovpair.one{grid-template-columns:minmax(0,1fr);}.roc-ov-pm .roc-ovpair .roc-ovx{height:58px;min-height:58px;display:block;}.roc-ovpair:not(.one) .roc-ovx .x-in{padding:6px 12px!important;}.roc-ovpair:not(.one) .roc-ovx .x-hd b{font-size:28px!important;}.roc-ovpair:not(.one) .roc-ovx .x-hd span{font-size:13px!important;}"
+  +".roc-ovpair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,38%);gap:8px;border-radius:0!important;overflow:visible!important;}.roc-ovpair.one{grid-template-columns:minmax(0,1fr);}.roc-ov-pm .roc-ovpair .roc-ovx{height:58px;min-height:58px;display:block;}.roc-ovpair:not(.one) .roc-ovx .x-in{padding:6px 12px!important;}.roc-ovpair:not(.one) .roc-ovx .x-hd b{font-size:28px!important;}.roc-ovpair:not(.one) .roc-ovx .x-hd span{font-size:13px!important;}.roc-ovx .hu{font-style:normal;white-space:nowrap;margin-left:3px;--mdc-icon-size:14px;}.roc-ovx .hu ha-icon{display:inline-flex;width:14px;height:14px;vertical-align:-2px;}"
   +".roc-nst.ovp{height:58px;border-radius:14px;padding:6px 8px 6px 10px;container-type:normal;}.roc-nst.ovp .it{gap:7px;}.roc-nst.ovp .s{min-width:0;}.roc-nst.ovp b{font-size:15px;letter-spacing:-.2px;}.roc-nst.ovp .s span{font-size:13px;}.roc-nst.ovp .n{position:absolute;right:7px;bottom:7px;font-size:12px;line-height:20px;min-width:20px;padding:0 5px;border-radius:10px;}.roc-nst.ovp.more .s span{padding-right:26px;}.roc-nst.ovp.more .s.solo b{padding-right:26px;}"
   // launchers with their names
   +".roc-ov-dock.lab{display:grid;grid-template-columns:repeat(var(--roc-dk,5),minmax(max-content,1fr));gap:4px 2px;padding:0 4px;background:var(--roc-surface-c);border-radius:14px!important;}.roc-ov-dock.lab .roc-ov-sep,.roc-ov-dock.lab .ico-ring{display:none!important;}.roc-ov-dock.lab .ico{border-radius:14px!important;padding:0 2px!important;height:64px;flex-direction:column;gap:5px;box-shadow:none;min-width:44px;}.roc-ov-dock.lab .ico::before,.roc-ov-dock.lab .ico::after{display:none;}.roc-ov-dock.lab .ico-badge{top:5px;right:calc(50% - 26px);}.roc-ov-dock.lab .lb{font-size:13px;line-height:1.2;color:var(--roc-text-c);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;pointer-events:none;}.roc-ov-side>.roc-ov-dock{overflow:visible!important;}";
 
+// the appliances of a row, and those of them that run (pure)
+function rocOvAppls(r){return(Array.isArray(r.entities)?r.entities:[]).map(function(e){return typeof e==='string'?{entity:e}:e;}).filter(function(e){return e&&e.entity;});}
+function rocOvRunning(r,S){
+  return rocOvAppls(r).filter(function(e){const s=S[e.entity];if(!s)return false;const a=e.active_state!=null?[].concat(e.active_state).map(String):['on','run','running'];return a.indexOf(String(s.state).toLowerCase())>=0||a.indexOf(String(s.state))>=0;});
+}
 // ----- the rows' words (pure) ----------------------------------------------------------------------
-// → {title, text, color, icon, active, tap} or null (nothing to say). X: {hass, cAll, lang, now, def, house, fault, avs}
+// → {title, text, color, icon, active, tap, short?, tiny?} or null (nothing to say). X: {hass, cAll, lang, now, def, house, fault, avs}
 function rocOvRow(r,X){
   const S=X.hass.states,L=X.lang,T=function(k,v){return rocO2T(L,k,v);};
   const st=function(id){return id?S[id]:null;},ok=function(s){return!!s&&s.state!=='unavailable'&&s.state!=='unknown';};
@@ -253,11 +260,12 @@ function rocOvRow(r,X){
     const M=rooms.map(function(q){return{n:rocHpName(X.hass,q),m:rocHcModel(S[q.entity])};}),hot=M.filter(function(q){return q.m.on&&(q.m.action==='heating'||q.m.action==='preheating');});
     const low=M.filter(function(q){return q.m.on&&isFinite(q.m.target-q.m.cur);}).sort(function(a,b){return(b.m.target-b.m.cur)-(a.m.target-a.m.cur);})[0];
     const say=function(q,nm){return(nm?q.n+' ':'')+rocO2Deg(L,q.m.cur)+', '+T('target',{t:rocO2Deg(L,q.m.target)});};
-    if(M.some(function(q){return q.m.pause&&/central/.test(q.m.reason);}))return{title:T('heat_p'),text:low?say(low,true):'',color:'',active:false,tap:tap};
-    if(!hot.length){const c0=low&&low.m.target-low.m.cur>0.3;return{title:T('heat_0'),text:c0?say(low,true):T('heat_ok'),color:'',active:false,tap:tap,short:c0?{title:T('heat_0'),text:low.n+' '+rocO2Deg(L,low.m.cur)}:null};}
+    if(M.some(function(q){return q.m.pause&&/central/.test(q.m.reason);}))return{title:T('heat_p'),text:low?say(low,true):'',color:'',active:false,tap:tap,tiny:{title:T('heat_sp')}};
+    if(!hot.length){const c0=low&&low.m.target-low.m.cur>0.3;return{title:T('heat_0'),text:c0?say(low,true):T('heat_ok'),color:'',active:false,tap:tap,short:c0?{title:T('heat_0'),text:low.n+' '+rocO2Deg(L,low.m.cur)}:null,tiny:{title:T('heat_s0'),text:c0?low.n+' '+rocO2Deg(L,low.m.cur):(low?rocO2Deg(L,low.m.cur):'')}};}
     const c=low&&hot.indexOf(low)>=0?low:hot[0];
     const ti=hot.length===1?T('heat_1',{r:hot[0].n}):T('heat_n',{n:hot.length});
-    return{title:ti,text:say(c,hot.length>1),color:WARM,active:true,tap:tap,short:hot.length>1?{title:ti,text:hot.map(function(q){return q.n;}).join(', ')}:null};
+    return{title:ti,text:say(c,hot.length>1),color:WARM,active:true,tap:tap,short:hot.length>1?{title:ti,text:hot.map(function(q){return q.n;}).join(', ')}:null,
+      tiny:hot.length>1?{title:T('heat_sn',{n:hot.length}),text:hot.map(function(q){return q.n;}).join(', ')}:{title:c.n,text:rocHcFmt(L,c.m.cur,1)+' → '+rocO2Deg(L,c.m.target)}};
   }
   if(r.type==='hot_water'){
     const id=r.entity||X.house.water,s=st(id);if(!ok(s))return null;
@@ -274,9 +282,9 @@ function rocOvRow(r,X){
     return{title:T(hi?'high':'low'),text:t?T('until',{t:t}):'',color:hi?BAD:GOOD,active:hi,tap:{action:'more-info',entity:id},short:{title:T(hi?'s_high':'s_low'),text:t?T('until',{t:t}):''}};
   }
   if(r.type==='appliances'){
-    const l=(Array.isArray(r.entities)?r.entities:[]).map(function(e){return typeof e==='string'?{entity:e}:e;}).filter(function(e){return e&&e.entity;});if(!l.length)return null;
+    const l=rocOvAppls(r);if(!l.length)return null;
     const nm=function(e){return e.name||nameOf(e.entity);};
-    const run=l.filter(function(e){const s=S[e.entity];if(!s)return false;const a=e.active_state!=null?[].concat(e.active_state).map(String):['on','run','running'];return a.indexOf(String(s.state).toLowerCase())>=0||a.indexOf(String(s.state))>=0;});
+    const run=rocOvRunning(r,S);
     if(!run.length)return{title:T('ap_0'),text:names(l.map(nm)),color:'',active:false,tap:{action:'more-info',entity:l[0].entity}};
     const left=function(e){const m=rocO2Left(S[e.remaining],X.now);return isFinite(m)?rocO2Dur(L,m):'';};
     return{title:run.length===1?T('ap_1',{a:nm(run[0])}):T('ap_n',{n:run.length}),
@@ -318,12 +326,12 @@ function rocOvBatteries(S){return Object.keys(S).filter(function(id){const a=S[i
 // what the rows read — a change of any of these repaints the page
 function rocOvStatusIds(card,ov){
   const out=[],S=(card._hass&&card._hass.states)||{},cAll=card._config,add=function(x){if(typeof x==='string'&&x&&out.indexOf(x)<0)out.push(x);};
-  const w=rocOvWxCfg(ov,card._hass);if(w)add(w.entity);
+  const w=rocOvWxCfg(ov,card._hass);if(w){add(w.entity);add(w.hum);}
   const rows=rocOvRows(ov);if(!rows.length)return out;
   const def=rocFpCfgAny(cAll,-1),house=rocHgHouse(card);
   rows.forEach(function(r){
-    ['entity','active_entity','ready','low_ends','high_ends'].forEach(function(k){add(r[k]);});
-    (Array.isArray(r.entities)?r.entities:[]).forEach(function(e){if(typeof e==='string')add(e);else if(e){add(e.entity);add(e.remaining);}});
+    ['entity','active_entity','ready','low_ends','high_ends'].concat(r.chart?['schedule']:[]).forEach(function(k){add(r[k]);});
+    (Array.isArray(r.entities)?r.entities:[]).forEach(function(e){if(typeof e==='string')add(e);else if(e){add(e.entity);add(e.remaining);if(r.chart)add(e.progress);}});
     if(r.visible){const c=[r.visible];while(c.length){const x=c.pop();if(Array.isArray(x))x.forEach(function(q){c.push(q);});else if(x&&typeof x==='object'){add(x.entity);if(x.and)c.push(x.and);if(x.or)c.push(x.or);}}}
     if(r.type==='heating'){rocHpRooms(cAll,def).forEach(function(q){add(q.entity);});add(house.mode);}
     else if(r.type==='hot_water')add(house.water);
@@ -363,13 +371,14 @@ function rocOvStatusPaint(card){
     if(v.want!==vis||(vis&&v.active!==m.active)){v.want=vis;v.active=vis&&m.active;v.el.hidden=!vis;moved=true;}
     if(!vis){if(v.key!==null){v.key=null;v.el.classList.remove('first');v.b.textContent='';v.s.textContent='';if(v.ic)v.ic.style.color='var(--roc-text-2-c)';}return;}
     v.el.classList.toggle('first',first);first=false;
-    rocOvStFill(v,m);
+    if(v.c||(v.pic&&card._profile!=='portrait'))rocScFill(card,v,m,X);else rocOvStFill(v,m);
   });
-  if(moved&&card._profile==='portrait')rocOvLayout(card);
+  const C=V.filter(function(v){return v.c&&v.want;});if(C.length){rocScLoad(card,C.map(function(v){return v.r;}),X);rocScTick(card);} // 8.8.0
+  if(moved&&card._profile==='portrait')rocOvLayout(card);else if(moved)rocScRoom(card);
 }
 // the attributes a row (or the weather) reads, beside the state
 function rocOvStAttrs(id){
-  return id.indexOf('climate.')===0?['hvac_action','current_temperature','temperature','specific_states']:(id.indexOf('weather.')===0?['temperature','apparent_temperature','wind_speed','cloud_coverage']:(id.indexOf('water_heater.')===0?['current_temperature','temperature','hvac_action']:(id.indexOf('_map')>0?['in_cleaning','vacuum_room_name','vacuum_error','dock_status']:[])));
+  return id.indexOf('climate.')===0?['hvac_action','current_temperature','temperature','specific_states']:(id.indexOf('weather.')===0?['temperature','apparent_temperature','wind_speed','cloud_coverage','humidity']:(id.indexOf('water_heater.')===0?['current_temperature','temperature','hvac_action']:(id.indexOf('_map')>0?['in_cleaning','vacuum_room_name','vacuum_error','dock_status','job_progress','rooms']:[id.indexOf('binary_sensor.')===0?'periods_today':'']).filter(Boolean)));
 }
 function rocOvWxPaint(card){
   const w=card._ovWx;if(!w||!card._hass)return;
@@ -379,11 +388,18 @@ function rocOvWxPaint(card){
   const L=[];
   if(s){const nm=(ROC_WX_NAME[lang]||ROC_WX_NAME.en)[s.state];L.push([nm||s.state,a.apparent_temperature!=null?T('feels',{t:deg(a.apparent_temperature,0)}):''].filter(Boolean).join(', '));}
   if(a.wind_speed!=null)L.push(T('wind',{w:rocHcFmt(lang,rocHcNum(a.wind_speed),0)+' '+(a.wind_speed_unit||'')}));
+  // 8.8.0: the humidity outside — the weather's own, or a sensor's
+  const hu=w.cfg.hum===null?NaN:rocHcNum(w.cfg.hum?hass.states[w.cfg.hum]&&hass.states[w.cfg.hum].state:a.humidity),hp=isFinite(hu)?rocHcFmt(lang,hu,0)+' %':'';
   const land=card._profile!=='portrait',fc=w.fc||[];
   // a phone has no row for the days: tomorrow goes into the second line
   if(w.pair)L.splice(0,9,L.length&&s?((ROC_WX_NAME[lang]||ROC_WX_NAME.en)[s.state]||s.state):'',fc.length?T('today').toLowerCase()+' '+T('to',{a:rocHcFmt(lang,fc[0].lo,0),b:rocHcFmt(lang,fc[0].hi,0)}):(L[1]||'')); // 8.7.0: half a line
   else if(!land&&fc.length)L[1]=(L[1]?L[1]+', ':'')+T('today').toLowerCase()+' '+T('to',{a:rocHcFmt(lang,fc[0].lo,0),b:rocHcFmt(lang,fc[0].hi,0)});
-  rocHtml(w.t,rocHcEsc(deg(a.temperature)));rocHtml(w.s,L.map(rocHcEsc).join('<br>'));
+  rocHtml(w.t,rocHcEsc(deg(a.temperature)));if(hp&&!w.pair)L.push(T('hum',{h:hp}));
+  rocHtml(w.s,L.map(rocHcEsc).join('<br>')+(hp&&w.pair?' <i class="hu" role="img" aria-label="'+rocHcEsc(T('hum',{h:hp}))+'"><ha-icon icon="mdi:water-percent"></ha-icon>'+rocHcEsc(hp)+'</i>':''));
+  if(hp&&w.pair&&w.s.offsetHeight>44){ // a cold day needs more letters than half a line has: "today" goes first, then the humidity
+    const h=w.s.innerHTML,td=rocHcEsc(T('today').toLowerCase()+' ');
+    w.s.innerHTML=h.replace('<br>'+td,'<br>');if(w.s.offsetHeight>44){w.s.innerHTML=h;const q=w.s.querySelector('.hu');if(q)q.remove();}
+  }
   if(w.f)rocHtml(w.f,fc.slice(0,w.cfg.days).map(function(d,i){return'<span>'+rocHcEsc(i===0&&new Date(d.t).toDateString()===new Date().toDateString()?T('today'):rocCap(new Date(d.t).toLocaleDateString(lang,{weekday:'short'})))+'<br><b>'+rocHcEsc(deg(d.hi,0))+'</b> <i>'+rocHcEsc(deg(d.lo,0))+'</i></span>';}).join(''));
 }
 function rocCap(s){return s.charAt(0).toUpperCase()+s.slice(1);}
@@ -403,12 +419,13 @@ function rocOvWire2(card,meta){
     meta.rows.forEach(function(r,i){
       const el=sr.querySelector('[data-ovs="'+i+'"]');if(!el)return;
       const v={r:r,el:el,b:el.querySelector('b'),s:el.querySelector('.s span'),ic:el.querySelector('ha-icon,.roc-lens-svg'),tap:r.tap_action!==undefined?r.tap_action:{action:'none'},key:'',tn:rocTmpl(r.name)?'':null,tt:rocTmpl(r.text)?'':null};
+      rocScWire(v);
       card._addZoneListeners(el,v.tap,r.hold_action||null,r.double_tap_action||null,null,r.entity);
       card._ovSt.push(v);
     });
   }
   if(meta.whole||sr.querySelector('.roc-ov-dock.lab')){
-    const lay=function(){rocOvDockFit(card);rocOvLayout(card);rocOvDockFit(card);}; // before: a phone's dock takes from the rooms; after: the column's width is known
+    const lay=function(){rocOvDockFit(card);rocOvLayout(card);rocOvDockFit(card);rocScRoom(card);if(card._ovSt&&card._hass&&card._ovSt.some(function(v){return v.fk;}))rocOvStatusPaint(card);}; // before: a phone's dock takes from the rooms; after: the column's width is known
     lay();
     const root=sr.querySelector('[data-ov-root]');
     if(root&&window.ResizeObserver){let q=0;card._ovRootRo=new ResizeObserver(function(){cancelAnimationFrame(q);q=requestAnimationFrame(lay);});card._ovRootRo.observe(root);const g=root.querySelector('[data-ov-grid]');if(g)card._ovRootRo.observe(g);}
@@ -421,7 +438,7 @@ function rocOvTileFocus(cAll,ri,ov,prof){
 }
 function rocOvDrop2(card){
   if(card._ovRootRo){card._ovRootRo.disconnect();card._ovRootRo=null;}
-  clearTimeout(card._ovLayT);
+  clearTimeout(card._ovLayT);rocScStop(card);
 }
 // the target of the room's thermostat (a plan room's climate), '' when it has none or is off
 function rocOvClimates(cAll){

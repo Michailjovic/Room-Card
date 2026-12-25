@@ -49,7 +49,7 @@
  */
 (function(){
 'use strict';
-const ROC_STUDIO_VERSION='8.7.2';
+const ROC_STUDIO_VERSION='8.8.0';
 // The schema registry (src/schema/roc-schema.js) is bundled here for the validation status. Its
 // UMD footer exports to `module.exports` when `module` exists — this wrapper provides one, so the
 // registry stays private to the studio instead of becoming window globals.
@@ -269,12 +269,12 @@ const S={
     signals:{t:'bool|obj:ovSignals',since:'6.48.0'},
     // 8.4.0: the card's own weather and the home's state in words, in the left column (on a phone at the top)
     weather:{t:'bool|obj:ovWeather',since:'8.4.0'},status:{t:'obj:ovStatus',since:'8.4.0'}}},
-  ovWeather:{keys:{entity:{t:'entity'},forecast:{t:'num',d:4},sky:{t:'bool',d:true},tap_action:{t:'action'},hold_action:{t:'action'}}},
+  ovWeather:{keys:{entity:{t:'entity'},forecast:{t:'num',d:4},sky:{t:'bool',d:true},humidity:{t:'bool|entity',d:true,since:'8.8.0'},tap_action:{t:'action'},hold_action:{t:'action'}}},
   ovStatus:{keys:{rows:{t:'list:ovRow'}}},
-  ovRow:{keys:{type:{t:'enum:entity|heating|hot_water|tariff|appliances|vacuums|battery|updates',d:'entity'},entity:{t:'entity'},name:{t:'tmpl'},text:{t:'tmpl'},icon:{t:'str'},color:{t:'color'},picture:{t:'str',since:'8.7.0'},
+  ovRow:{keys:{type:{t:'enum:entity|heating|hot_water|tariff|appliances|vacuums|battery|updates',d:'entity'},entity:{t:'entity'},name:{t:'tmpl'},text:{t:'tmpl'},icon:{t:'str'},color:{t:'color'},picture:{t:'str',since:'8.7.0'},chart:{t:'bool',d:false,since:'8.8.0'},schedule:{t:'entity',since:'8.8.0'},overdue_days:{t:'num',d:7,since:'8.8.0'},
     active_state:{t:'any'},show:{t:'enum:always|active',d:'always'},visible:{t:'cond'},entities:{t:'list:ovAppl'},ready:{t:'entity'},active_entity:{t:'entity'},low_ends:{t:'entity'},high_ends:{t:'entity'},high_state:{t:'str'},
     below:{t:'num',d:20},exclude:{t:'list:str'},tap_action:{t:'action'},hold_action:{t:'action'},double_tap_action:{t:'action'}},scalar:'type'},
-  ovAppl:{keys:{entity:{t:'entity'},name:{t:'str'},active_state:{t:'any'},remaining:{t:'entity'},tap_action:{t:'action'}},scalar:'entity'},
+  ovAppl:{keys:{entity:{t:'entity'},name:{t:'str'},active_state:{t:'any'},remaining:{t:'entity'},progress:{t:'entity',since:'8.8.0'},tap_action:{t:'action'}},scalar:'entity'},
   ovSignals:{keys:{presence:{t:'bool|entity|list:fpEntity'},attention:{t:'bool',d:true},vacuum:{t:'bool',d:true}}},
   ovHeader:{keys:{height:{t:'len'},items:{t:'list:ovHeaderItem'}}},
   ovHeaderItem:{keys:{pill:{t:'obj:ovPill'},nav_cards:{t:'bool'},card:{t:'card'},width:{t:'len'},media:{t:'enum:landscape|portrait|all'},type:{t:'str'}},open:'type'},
@@ -996,8 +996,8 @@ en:{
   'overview.weather':'Weather|Drawn by the card itself','overview.status':'State of the home','ovStatus.rows':'Rows',
   'ovGrid.photo':'Photos|crop: the tile is filled, edges are cut · whole: the entire photo is visible','ovGrid.labels':'Labels|under: below the photo · over: on it. Can differ for portrait and landscape',
   'ovGrid.columns':'Columns|With whole photos: empty = as many as show the photos biggest',
-  'ovWeather.forecast':'Days of forecast|0 hides them','ovWeather.sky':'Moving sky',
-  'ovRow.picture':'Picture of a room|On a phone the row is wide and shows the picture of this room (e.g. the floor plan with the heating) beside its words','ovRow.show':'Show|always · active: only while it has something to report','ovRow.name':'Title|Text or a template; an empty result hides the row','ovRow.text':'Second line|Text or a template',
+  'ovWeather.forecast':'Days of forecast|0 hides them','ovWeather.sky':'Moving sky','ovWeather.humidity':'Humidity outside|The weather\'s own; or a sensor outside',
+  'ovRow.picture':'Picture of a room|The row shows the picture of this room (e.g. the floor plan with the heating) beside its words','ovRow.chart':'Chart|Water and numbers: the last 24 hours · tariff: today · appliances: the progress · vacuums: the rooms that wait longest, or the time left. In landscape and in the panel on a phone','ovRow.schedule':'Today\'s switching times|An entity with them in an attribute (periods_today of PRE Distribuce); without it the chart shows only what was and the next change','ovRow.overdue_days':'Clean at least every (days)|A room that waits longer turns orange','ovAppl.progress':'Progress|A sensor in %','ovRow.show':'Show|always · active: only while it has something to report','ovRow.name':'Title|Text or a template; an empty result hides the row','ovRow.text':'Second line|Text or a template',
   'ovRow.active_state':'Active state|The state that counts as active','ovRow.active_entity':'Heats now|A sensor that is on while the water heats','ovRow.ready':'Ready at|A sensor with the time the water is ready',
   'ovRow.low_ends':'Low tariff ends|A sensor with the time','ovRow.high_ends':'High tariff ends|A sensor with the time','ovRow.high_state':'State of the high tariff',
   'ovRow.below':'Report below (%)','ovRow.exclude':'Leave out|Entity ids','ovRow.entities':'Entities|Empty = found by the card','ovAppl.remaining':'Time left|A sensor with the time left or the finish time',
@@ -1093,8 +1093,8 @@ cs:{
   'overview.weather':'Počasí|Kreslí ho sama karta','overview.status':'Stav domu','ovStatus.rows':'Řádky',status:'Stav domu',weather:'Počasí',
   'ovGrid.photo':'Fotky|crop: dlaždice je plná, okraje se oříznou · whole: je vidět celá fotka','ovGrid.labels':'Popisky|under: pod fotkou · over: na fotce. Na výšku a na šířku může být každé jinak',
   'ovGrid.columns':'Sloupce|S celými fotkami: prázdné = tolik, aby byly fotky co největší',
-  'ovWeather.forecast':'Dní předpovědi|0 je skryje','ovWeather.sky':'Pohyblivá obloha',
-  'ovRow.picture':'Obrázek z místnosti|Na telefonu bude řádek široký a vedle textu ukáže obrázek téhle místnosti (třeba půdorys s topením)','ovRow.show':'Ukázat|always: vždy · active: jen když je co hlásit','ovRow.name':'Titulek|Text nebo šablona; prázdný výsledek řádek skryje','ovRow.text':'Druhý řádek|Text nebo šablona',
+  'ovWeather.forecast':'Dní předpovědi|0 je skryje','ovWeather.sky':'Pohyblivá obloha','ovWeather.humidity':'Venkovní vlhkost|Z počasí; nebo vlastní venkovní senzor',
+  'ovRow.picture':'Obrázek z místnosti|Vedle textu řádku se ukáže obrázek téhle místnosti (třeba půdorys s topením)','ovRow.chart':'Graf|Voda a čísla: posledních 24 hodin · tarif: dnešek · spotřebiče: průběh programu · vysavače: místnosti, které čekají nejdéle, nebo zbývající čas. Na šířku a v panelu na telefonu','ovRow.schedule':'Dnešní časy přepnutí|Entita, která je má v atributu (periods_today z PRE Distribuce); bez ní graf ukáže jen to, co bylo, a příští změnu','ovRow.overdue_days':'Uklidit aspoň jednou za (dní)|Místnost, která čeká déle, zoranžoví','ovAppl.progress':'Průběh|Senzor v %','ovRow.show':'Ukázat|always: vždy · active: jen když je co hlásit','ovRow.name':'Titulek|Text nebo šablona; prázdný výsledek řádek skryje','ovRow.text':'Druhý řádek|Text nebo šablona',
   'ovRow.active_state':'Aktivní stav|Stav, který se počítá jako aktivní','ovRow.active_entity':'Právě ohřívá|Senzor, který je zapnutý, když se voda ohřívá','ovRow.ready':'Hotovo v|Senzor s časem, kdy bude voda ohřátá',
   'ovRow.low_ends':'Konec nízkého tarifu|Senzor s časem','ovRow.high_ends':'Konec vysokého tarifu|Senzor s časem','ovRow.high_state':'Stav vysokého tarifu',
   'ovRow.below':'Hlásit pod (%)','ovRow.exclude':'Vynechat|Id entit','ovRow.entities':'Entity|Prázdné = karta je najde sama','ovAppl.remaining':'Zbývající čas|Senzor se zbývajícím časem nebo s časem dokončení',
@@ -2530,7 +2530,7 @@ async function rsStCreate(ctx,item,opt){
 }
 // ---- the new overview (8.4.0) -------------------------------------------------------------------
 const RS_OVROW_ALL=['type','name','text','icon','color','show','visible','tap_action','hold_action','double_tap_action','picture'];
-const RS_OVROW_KEYS={entity:['entity','active_state'],heating:[],hot_water:['entity','active_entity','ready'],tariff:['entity','high_state','low_ends','high_ends'],appliances:['entities'],vacuums:['entities'],battery:['below','entities','exclude'],updates:['exclude']};
+const RS_OVROW_KEYS={entity:['entity','active_state','chart'],heating:[],hot_water:['chart','entity','active_entity','ready'],tariff:['chart','entity','high_state','low_ends','high_ends','schedule'],appliances:['chart','entities'],vacuums:['chart','overdue_days','entities'],battery:['below','entities','exclude'],updates:['exclude']};
 // a card or a pill that only shows the weather — the page's own weather takes its place
 function rsOvIsWx(x){const c=x&&(x.card||x),p=x&&x.pill;return!!((p&&/^weather\./.test(String(p.entity||'')))||(c&&typeof c.type==='string'&&/weather/.test(c.type)));}
 // today's overview → the new one (pure): whole photos with the labels under them, the weather, the
