@@ -87,6 +87,9 @@ const CHAPTERS=[
     ['applPanel','Appliances (`sections[].appliances`)',CFG+'#appliances-appliances'],
     ['appliance','An appliance of `appliances.items`',CFG+'#appliances-appliances'],
     ['applProgram','A program of an appliance',CFG+'#appliances-appliances'],
+    ['cleanPanel','Cleaning (`sections[].cleaning`)',CFG+'#cleaning-cleaning'],
+    ['cleanVacuum','A vacuum of `cleaning.vacuums`',CFG+'#cleaning-cleaning'],
+    ['cleanPart','A part of a vacuum',CFG+'#cleaning-cleaning'],
     ['tileOverlay','An image tile overlay',CFG+'#image-tiles'],
   ]],
   ['Overview page',[

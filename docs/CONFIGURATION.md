@@ -614,7 +614,7 @@ zones:
 | `browser-mod-popup` | `title`, `size`, `content` | Open a browser-mod popup |
 | `toggle-group` / `show-group` / `hide-group` | `group` | Control element groups |
 | `switch-room` / `next-room` / `prev-room` / `follow-room` | — / `room` | Multi-room navigation |
-| `open-section` / `close-section` | `section`, `item` *(8.12.0)* / — | Open/close a [cockpit panel](#sections--panels-cockpit-tiles); `item` is the `id` of an [appliance](#appliances-appliances) whose details open at once |
+| `open-section` / `close-section` | `section`, `item` *(8.12.0)* / — | Open/close a [cockpit panel](#sections--panels-cockpit-tiles); `item` is the `id` of an [appliance](#appliances-appliances) or of a [vacuum](#cleaning-cleaning) whose details open at once |
 | `fire-dom-event` | anything | Dispatches the action as a Lovelace `ll-custom` event (v6.16.0) — browser_mod 2 popups and other custom actions |
 | `shared` | `id` | One of the card's [shared actions](#shared-actions) (v8.5.0) |
 | `none` | — | Do nothing |
@@ -1505,6 +1505,48 @@ and `planned` holds the time.
 says when it starts after you close the door.
 
 In the dock the item runs while an appliance does, and gets a dot when one has finished or needs you.
+
+### Cleaning (`cleaning:`)
+
+*(8.13.0)* A section with `cleaning:` opens a wide panel instead of tiles: the rooms with when each was cleaned, what every vacuum will do
+or is doing on one time line, and the vacuums. Once a section has it, the vacuums' row on the overview, the cleaning lens and the action
+`cleaning` open this panel too.
+
+```yaml
+sections:
+  - id: cleaning
+    title: Cleaning
+    icon: mdi:robot-vacuum
+    cleaning:
+      vacuums:
+        - id: upstairs                             # open-section can open it by this id
+          entity: sensor.robot_anyvac_map          # an AnyVac map sensor, or a vacuum entity
+          name: Robot
+          image: /local/robot.webp
+          controls:
+            - { entity: number.robot_volume, name: Volume }
+      more: { action: navigate, navigation_path: /lovelace/vacuums }
+```
+
+`cleaning: {}` is enough: the rooms, the vacuums and the pass that is chosen first come from the [floor plan](FLOORPLAN.md)
+(`floorplan.rooms`, `vacuums`, `clean_mode`, `clean_dashboard`), which this panel needs.
+
+**With AnyVac** the panel shows its plan for the chosen rooms before the start: which vacuum takes which room, from when to when. While a job
+runs, the same line shows what is done and what is left, and more rooms can join it. **With plain vacuum entities** the rooms are cleaned by their
+Home Assistant area, without a plan.
+
+*Details* of a vacuum has pause, the way to the dock and *Find it*; with AnyVac also the dock (emptying, washing, drying), the presets and
+whether it vacuums or mops.
+
+**The parts that wear** are found on the vacuum's device (Roborock's *time left* sensors) and the panel says when one is due. `parts` lists
+your own instead:
+
+```yaml
+          parts:
+            - { name: Main brush, entity: sensor.robot_brush_left, life: 300, reset: button.robot_reset_brush }
+```
+
+In the dock the item runs while a vacuum cleans, and gets a dot when one has an error or a part is due.
 
 ### Per-element `section:` and `tile:`
 

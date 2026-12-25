@@ -16,7 +16,7 @@ const ROC_AA_STR={
     lg_heat:'heating',lg_rest:'the rest',lg_done:'done',lg_low:'low tariff',lg_high:'high tariff',
     ok_all:'The whole program runs in the low tariff.',ok_heat:'The heating runs in the low tariff.',bad_heat:'{n} min of the heating fall into the high tariff.',bad_len:'{n} min fall into the high tariff.',no_all:'This program is longer than the low tariff, so it cannot run in it as a whole.',est:'After midnight it counts with today\'s times.',
     go:'Start now',go_at:'Start at {t}',cancel:'Cancel the start',sent:'Sent…',close:'Close the door, then it can start.',close_now:'Close the door and it starts at once.',close_at:'Close the door and it starts at {t}.',remote:'Press Remote Start on the appliance, then it can be started from here.',prev:'This is how it would go. The program is chosen once it is on.',pick:'Choose a program to see when it would run.',
-    less:'A quarter of an hour earlier',mores:'A quarter of an hour later',all_x:'All about the appliance',r_w:'{n} at {t}',r_wd:'Done at {t}',aria:'The program from {a} to {b}'},
+    less:'A quarter of an hour earlier',mores:'A quarter of an hour later',all_x:'All about the appliance',r_fin:'Done: {n}',r_act:'Check: {n}',r_w:'{n} at {t}',r_wd:'Done at {t}',aria:'The program from {a} to {b}'},
   cs:{title:'Spotřebiče',idle:'Spotřebiče stojí',h_run:'{n} běží',h_wait:'{n} čeká na svůj čas',
     s_off:'Vypnuto',s_ready:'Připraveno',s_run:'Běží',s_wait:'Čeká',s_fin:'Hotovo',s_act:'Potřebuje tě',s_err:'Chyba',s_na:'Nehlásí se',s_pause:'Pozastaveno',
     m_run:'Hotovo asi v {t}.',m_wait:'Začne v {a}, hotovo asi v {b}.',m_wait0:'Začne v {a}.',m_door:'Dvířka jsou otevřená.',m_fin:'Můžeš to vyndat.',m_act:'Zkontroluj spotřebič.',m_na:'Zkontroluj zásuvku a Wi-Fi.',
@@ -25,7 +25,7 @@ const ROC_AA_STR={
     lg_heat:'ohřev',lg_rest:'zbytek programu',lg_done:'hotovo',lg_low:'levný proud',lg_high:'drahý proud',
     ok_all:'Celý program proběhne v levném proudu.',ok_heat:'Ohřev proběhne v levném proudu.',bad_heat:'{n} min ohřevu spadne do drahého proudu.',bad_len:'{n} min spadne do drahého proudu.',no_all:'Tenhle program je delší než levný proud, celý se do něj nevejde.',est:'Po půlnoci počítám s dnešními časy.',
     go:'Spustit hned',go_at:'Spustit v {t}',cancel:'Zrušit start',sent:'Posláno…',close:'Zavři dvířka, pak půjde spustit.',close_now:'Zavři dvířka a hned začne.',close_at:'Zavři dvířka a začne v {t}.',remote:'Zmáčkni na spotřebiči Remote Start, pak půjde spustit odsud.',prev:'Takhle by to vyšlo. Program se zvolí, až spotřebič zapneš.',pick:'Vyber program a ukáže se, kdy to vyjde.',
-    less:'O čtvrt hodiny dřív',mores:'O čtvrt hodiny později',all_x:'Všechno o spotřebiči',r_w:'{n} v {t}',r_wd:'Hotovo v {t}',aria:'Program od {a} do {b}'},
+    less:'O čtvrt hodiny dřív',mores:'O čtvrt hodiny později',all_x:'Všechno o spotřebiči',r_fin:'Hotovo: {n}',r_act:'Zkontroluj: {n}',r_w:'{n} v {t}',r_wd:'Hotovo v {t}',aria:'Program od {a} do {b}'},
 };
 function rocAaT(lang,k,v){const t=ROC_AA_STR[lang]||ROC_AA_STR.en;let s=t[k]!=null?t[k]:ROC_AA_STR.en[k];if(v)for(const x in v)s=s.replace('{'+x+'}',v[x]);return rocCsAt(lang,s);}
 function rocAaSec(cAll,id){return(Array.isArray(cAll&&cAll.sections)?cAll.sections:[]).find(function(s){return s&&s.appliances&&typeof s.appliances==='object'&&(id?s.id===id:true);})||null;}
@@ -98,9 +98,13 @@ function rocAaModel(lang,q,S,now){
 function rocAaAll(card,sec){const lang=rocHcLang(card._hass),S=card._hass.states,now=Date.now();return rocAaItems(sec).map(function(q){return rocAaModel(lang,q,S,now);});}
 function rocAaRuns(items,S,now){return items.some(function(q){return rocAaModel('en',q,S,now).kind==='run';});}
 function rocAaWants(items,S,now){return items.some(function(q){const k=rocAaModel('en',q,S,now).kind;return k==='act'||k==='err'||k==='fin';});}
-// the overview's row while nothing runs, but something waits for its time; null = nothing does
+// the overview's row while nothing runs, but something needs somebody, has finished or waits for its time; null = nothing does
 function rocAaRow(X){
   const secs=(Array.isArray(X.cAll.sections)?X.cAll.sections:[]).filter(function(s){return s&&s.appliances;});
+  // 8.13.0: first one that needs somebody, then one that has finished
+  const all=[];secs.forEach(function(sec){rocAaItems(sec).forEach(function(q){all.push({sec:sec,q:q,o:rocAaModel(X.lang,q,X.hass.states,X.now)});});});
+  const w=all.find(function(x){return x.o.kind==='err'||x.o.kind==='act';})||all.find(function(x){return x.o.kind==='fin';});
+  if(w)return{title:rocAaT(X.lang,w.o.kind==='fin'?'r_fin':'r_act',{n:w.o.name}),text:w.o.kind==='err'?w.o.status:w.o.msg,color:w.o.kind==='fin'?'var(--roc-active-c)':'var(--roc-alert-c)',active:true,tap:{action:'open-section',section:w.sec.id,item:w.q.id}};
   for(const sec of secs)for(const q of rocAaItems(sec)){
     const o=rocAaModel(X.lang,q,X.hass.states,X.now);if(o.kind!=='wait'||!isFinite(o.start))continue;
     const f=function(t){return rocO2Time(X.lang,new Date(Math.round(t/60000)*60000));};

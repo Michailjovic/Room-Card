@@ -208,8 +208,9 @@ const ROC_XP_CSS=ROC_HP_CSS.replace(/roc-hp/g,'roc-xp').replace(/hp-/g,'xp-')
   +'.xp-job{font-size:13px}.xp-hint.warn{color:var(--roc-alert-c,#ff7a6e)}.xp-stop{flex:1;border-color:rgba(255,122,110,.5)}'
   +'.roc-xp button:focus-visible,.roc-xp .xp-vac.pick:focus-visible{outline:2px solid var(--primary-color,#03a9f4);outline-offset:2px}';
 // one bottom panel at a time for the lights and cleaning lenses (the house panel has its own)
-function rocXpOpen(card,kind){
+function rocXpOpen(card,kind,item){
   if(!card||!card._hass)return;
+  if(kind==='cleaning'){const cs=rocCvSec(card._config);if(cs){rocCvOpen(card,cs.id,item);return;}} // 8.13.0: the wide panel, when a section has one
   rocXpClose(card);if(card._hp)rocHpClose(card);if(card._heat)rocHcClose(card);if(card._lc)rocLcClose(card);if(card._hs)rocHsClose(card);if(card._ad)rocAdClose(card);
   const sr=card.shadowRoot,wrap=sr&&sr.querySelector('.wrap');if(!wrap)return;
   const lang=rocHcLang(card._hass),T=function(k,v){return rocHcEsc(rocLcT(lang,k,v));};

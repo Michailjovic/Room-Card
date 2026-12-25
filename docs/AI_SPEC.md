@@ -904,6 +904,7 @@ section {
   air: airPanel @8.10.0;
   water: waterPanel @8.11.0;
   appliances: applPanel @8.12.0;
+  cleaning: cleanPanel @8.13.0;
 }
 tile {
   id: str;
@@ -1035,6 +1036,27 @@ applProgram {
   note: str;
   action: action;
   active: cond | cond[];
+}
+cleanPanel {
+  vacuums: cleanVacuum[];
+  more: action;
+}
+cleanVacuum (or a bare entity string) {
+  entity!: entity;
+  id: str;
+  name: str;
+  image: url;
+  image_active: url;
+  parts: cleanPart[];
+  info: waterInfo[];
+  controls: devControl[];
+  more: action;
+}
+cleanPart {
+  entity!: entity;
+  name: str;
+  life: num;
+  reset: entity;
 }
 tileOverlay {
   id: str;

@@ -189,7 +189,7 @@ function rocApCtl(card,k,id,v){
 }
 // a view that opens gets the focus on its way back; the one before it on the button that led there
 function rocApFocus(P,v0){
-  if(P.view===v0)return;const b=P.view!=null?P.el.querySelector('[data-ap="back"]'):P.el.querySelector(P.pick!=null?'[data-ap="run"]':P.kind==='appl'?'[data-ap="details"][data-v="'+v0+'"]':P.kind==='water'?'[data-ap="details"]':'[data-ap="set"][data-v="'+v0+'"]');if(b)try{b.focus({preventScroll:true});}catch(_){}
+  if(P.view===v0)return;const b=P.view!=null?P.el.querySelector('[data-ap="back"]'):P.el.querySelector(P.pick!=null?'[data-ap="run"]':P.kind==='appl'||P.kind==='clean'?'[data-ap="details"][data-v="'+v0+'"]':P.kind==='water'?'[data-ap="details"]':'[data-ap="set"][data-v="'+v0+'"]');if(b)try{b.focus({preventScroll:true});}catch(_){}
 }
 // writes a fragment and gives the focus back to the button that had it
 function rocApHtml(el,h){
@@ -311,7 +311,8 @@ function rocCondIds(c,add){const l=[c];while(l.length){const x=l.pop();if(Array.
 function rocDkIds(cAll,dk,add){
   rocDkItems(cAll,dk).forEach(function(o){
     ['visible','active','attention'].forEach(function(k){if(o.x[k]&&typeof o.x[k]==='object')rocCondIds(o.x[k],add);});
-    if(o.sec&&o.sec.appliances)rocAaIds(rocAaItems(o.sec)).forEach(function(id){add(id);}); // 8.12.0
+    if(o.sec&&o.sec.cleaning)(Array.isArray(o.sec.cleaning.vacuums)?o.sec.cleaning.vacuums:[]).forEach(function(q){const e=typeof q==='string'?q:q&&q.entity;if(e)add(e);}); // 8.13.0
+    else if(o.sec&&o.sec.appliances)rocAaIds(rocAaItems(o.sec)).forEach(function(id){add(id);}); // 8.12.0
     else if(o.sec&&o.sec.water)rocWpIds(o.sec.water).forEach(function(id){add(id);}); // 8.11.0
     else if(o.sec&&!o.sec.air&&!o.x.active)(o.sec.tiles||[]).forEach(function(t){if(t&&t.entity&&t.active_state!==undefined)add(t.entity);});
     if(o.lens==='heating')rocHpRooms(cAll,rocFpCfgAny(cAll,-1)).forEach(function(r){add(r.entity,'hvac_action');});
@@ -328,11 +329,12 @@ function rocDkPaint(card){
     let run=false,att=false;
     if(o.x.active)run=evalCond(o.x.active,S);
     else if(o.sec&&o.sec.air)run=rocApRooms(o.sec.air).some(function(r){return S[r.entity]&&S[r.entity].state==='on';});
+    else if(o.sec&&o.sec.cleaning){const v=rocCvData(card,o.sec,Date.now()).vacs;run=v.some(function(x){return x.busy;});att=v.some(function(x){return x.s==='err'||x.dockErr||!!x.care;});}
     else if(o.sec&&o.sec.appliances)run=rocAaRuns(rocAaItems(o.sec),S,Date.now());
     else if(o.sec&&o.sec.water)run=rocWpHeats(o.sec.water,S);
     else if(o.sec)run=(o.sec.tiles||[]).some(function(t){return t&&rocTileActive(t,S[t.entity]);});
     else if(o.lens==='heating')run=rocHpRooms(cAll,rocFpCfgAny(cAll,-1)).some(function(r){const s=S[r.entity];return s&&s.state!=='off'&&s.attributes&&s.attributes.hvac_action==='heating';});
-    if(o.x.attention)att=evalCond(o.x.attention,S);else if(o.sec&&o.sec.air)att=rocApNow(card,o.sec).tasks.length>0;else if(o.sec&&o.sec.water)att=rocWpBad(o.sec.water,S);else if(o.sec&&o.sec.appliances)att=rocAaWants(rocAaItems(o.sec),S,Date.now());
+    if(o.x.attention)att=evalCond(o.x.attention,S);else if(o.sec&&o.sec.cleaning){}else if(o.sec&&o.sec.air)att=rocApNow(card,o.sec).tasks.length>0;else if(o.sec&&o.sec.water)att=rocWpBad(o.sec.water,S);else if(o.sec&&o.sec.appliances)att=rocAaWants(rocAaItems(o.sec),S,Date.now());
     el.classList.toggle('run',run);const dot=el.querySelector('.dot');if(dot)dot.hidden=!att;
     const a=el.querySelector('img[data-a]'),b=el.querySelector('img[data-b]');
     if(b){if(run&&!b.getAttribute('src'))b.src=b.getAttribute('data-src');b.hidden=!run;if(a)a.hidden=run;} // the animation is fetched when it is first needed

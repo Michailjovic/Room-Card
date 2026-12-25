@@ -49,6 +49,8 @@ if(SRC){
   m=M(DISH,{'sensor.d':st('inactive'),'switch.d':st('off'),'input_boolean.d':st('on'),'input_datetime.d':st(stamp(now+40*MIN))},now);t('waiting by a helper, although it is off',m.kind==='wait'&&isFinite(m.start));
   t('a planned time from the past is not shown',!isFinite(M(DISH,{'input_boolean.d':st('on')}).start));
   t('finished, wants something, in error',M(WASH,{'sensor.w':st('finished'),'switch.w':st('on')}).kind==='fin'&&M(WASH,{'sensor.w':st('actionrequired'),'switch.w':st('on')}).kind==='act'&&M(WASH,{'sensor.w':st('error'),'switch.w':st('on')}).kind==='err');
+  const Rw=o=>P('rocAaRow')({lang:'cs',cAll:{sections:[{id:'s',appliances:{items:[WASH,DISH]}}]},hass:{states:Object.assign(base(),o)},now:now});
+  t('the overview\'s row: nothing at rest, a finished one, one that needs somebody first',Rw({})===null&&Rw({'sensor.w':st('finished'),'switch.w':st('on')}).title==='Hotovo: Pračka'&&Rw({'sensor.w':st('finished'),'switch.w':st('on'),'sensor.d':st('error')}).title==='Zkontroluj: Myčka',Rw({'sensor.w':st('finished'),'switch.w':st('on')}));
   const L=P('rocAaLine')('cs',{from:at(14),to:at(24),now:at(14,30),start:at(15,20),end:at(17,50),heat:95,highs:H(at(14))});
   t('the time line: programme, heating, high tariff, now, hours',(L.match(/<i /g)||[]).length===4&&/<b style="left:5%/.test(L)&&/>16</.test(L)&&/15:20/.test(L)&&!/NaN/.test(L),L);
   t('…and nothing for a programme of unknown length',!/NaN/.test(P('rocAaLine')('cs',{from:at(14),to:at(24),now:at(14,30),start:NaN,end:NaN,highs:null})));

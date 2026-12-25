@@ -21,7 +21,7 @@ every room. Every element type also accepts its own keys under `portrait:` / `la
 - **Shared values:** [`cond`](#t-cond) · [`condVal`](#t-condval) · [`action`](#t-action) · [`transform`](#t-transform) · [`spin`](#t-spin) · [`gradStop`](#t-gradstop) · [`baseImageCond`](#t-baseimagecond) · [`filterCond`](#t-filtercond) · [`weather`](#t-weather) · [`brightnessModel`](#t-brightnessmodel) · [`bmSource`](#t-bmsource) · [`bmStop`](#t-bmstop) · [`companion`](#t-companion)
 - **Elements on the image:** [`overlay`](#t-overlay) · [`stateImage`](#t-stateimage) · [`overlayConds`](#t-overlayconds) · [`zone`](#t-zone) · [`slider`](#t-slider) · [`badge`](#t-badge) · [`icon`](#t-icon) · [`label`](#t-label) · [`gauge`](#t-gauge) · [`blind`](#t-blind) · [`coverControl`](#t-covercontrol) · [`coverPreset`](#t-coverpreset) · [`element`](#t-element) · [`glow`](#t-glow) · [`sharedAction`](#t-sharedaction) · [`group`](#t-group) · [`vacuumWidget`](#t-vacuumwidget) · [`vacuumRef`](#t-vacuumref) · [`lightControls`](#t-lightcontrols) · [`lightEntity`](#t-lightentity)
 - **Navigation:** [`nav`](#t-nav) · [`navMini`](#t-navmini) · [`navStatus`](#t-navstatus) · [`navChip`](#t-navchip)
-- **Sections (cockpit tiles):** [`section`](#t-section) · [`tile`](#t-tile) · [`quick`](#t-quick) · [`airPanel`](#t-airpanel) · [`airRoom`](#t-airroom) · [`devControl`](#t-devcontrol) · [`waterPanel`](#t-waterpanel) · [`waterHeater`](#t-waterheater) · [`waterInfo`](#t-waterinfo) · [`waterBoiler`](#t-waterboiler) · [`applPanel`](#t-applpanel) · [`appliance`](#t-appliance) · [`applProgram`](#t-applprogram) · [`tileOverlay`](#t-tileoverlay)
+- **Sections (cockpit tiles):** [`section`](#t-section) · [`tile`](#t-tile) · [`quick`](#t-quick) · [`airPanel`](#t-airpanel) · [`airRoom`](#t-airroom) · [`devControl`](#t-devcontrol) · [`waterPanel`](#t-waterpanel) · [`waterHeater`](#t-waterheater) · [`waterInfo`](#t-waterinfo) · [`waterBoiler`](#t-waterboiler) · [`applPanel`](#t-applpanel) · [`appliance`](#t-appliance) · [`applProgram`](#t-applprogram) · [`cleanPanel`](#t-cleanpanel) · [`cleanVacuum`](#t-cleanvacuum) · [`cleanPart`](#t-cleanpart) · [`tileOverlay`](#t-tileoverlay)
 - **Overview page:** [`overview`](#t-overview) · [`ovSignals`](#t-ovsignals) · [`ovHeader`](#t-ovheader) · [`ovHeaderItem`](#t-ovheaderitem) · [`ovPill`](#t-ovpill) · [`ovSide`](#t-ovside) · [`ovSideCard`](#t-ovsidecard) · [`ovGrid`](#t-ovgrid) · [`ovWeather`](#t-ovweather) · [`ovStatus`](#t-ovstatus) · [`ovRow`](#t-ovrow) · [`ovAppl`](#t-ovappl) · [`ovPageDock`](#t-ovpagedock) · [`ovDockItem`](#t-ovdockitem) · [`ovDock`](#t-ovdock) · [`overviewTile`](#t-overviewtile) · [`ovChip`](#t-ovchip)
 - **Heating controller:** [`heating`](#t-heating) · [`hcRoom`](#t-hcroom) · [`hcTariff`](#t-hctariff) · [`hcSupply`](#t-hcsupply) · [`hcLog`](#t-hclog) · [`hcEnt`](#t-hcent) · [`hcStrategy`](#t-hcstrategy) · [`hcBlocked`](#t-hcblocked) · [`hcStratRoom`](#t-hcstratroom)
 - **Floor plan page:** [`floorplan`](#t-floorplan) · [`fpRoom`](#t-fproom) · [`fpLight`](#t-fplight) · [`fpOpening`](#t-fpopening) · [`fpItem`](#t-fpitem) · [`fpVacuum`](#t-fpvacuum) · [`fpTransform`](#t-fptransform) · [`fpHeating`](#t-fpheating) · [`fpPass`](#t-fppass) · [`fpLayers`](#t-fplayers) · [`fpEntity`](#t-fpentity) · [`fpBackground`](#t-fpbackground) · [`fpThemeBy`](#t-fpthemeby) · [`fpWall`](#t-fpwall) · [`fpSource`](#t-fpsource) · [`fpTrace`](#t-fptrace)
@@ -1033,6 +1033,7 @@ Guide: [CONFIGURATION.md](CONFIGURATION.md#sections--panels-cockpit-tiles).
 | `air` | [`airPanel`](#t-airpanel) |  | since 8.10.0 |
 | `water` | [`waterPanel`](#t-waterpanel) |  | since 8.11.0 |
 | `appliances` | [`applPanel`](#t-applpanel) |  | since 8.12.0 |
+| `cleaning` | [`cleanPanel`](#t-cleanpanel) |  | since 8.13.0 |
 
 <a id="t-tile"></a>
 
@@ -1248,6 +1249,48 @@ Guide: [CONFIGURATION.md](CONFIGURATION.md#appliances-appliances).
 | `note` | string |  |  |
 | `action` | [action](#t-action) |  |  |
 | `active` | [condition](#t-cond) **or** list of [`cond`](#t-cond) |  |  |
+
+<a id="t-cleanpanel"></a>
+
+### Cleaning (`sections[].cleaning`) — `cleanPanel`
+
+Guide: [CONFIGURATION.md](CONFIGURATION.md#cleaning-cleaning).
+
+| Key | Type | Default | Notes |
+|---|---|---|---|
+| `vacuums` | list of [`cleanVacuum`](#t-cleanvacuum) |  |  |
+| `more` | [action](#t-action) |  |  |
+
+<a id="t-cleanvacuum"></a>
+
+### A vacuum of `cleaning.vacuums` — `cleanVacuum`
+
+A bare `entity` string is accepted as the short form (`- light.kitchen`). Guide: [CONFIGURATION.md](CONFIGURATION.md#cleaning-cleaning).
+
+| Key | Type | Default | Notes |
+|---|---|---|---|
+| `entity` | entity id |  | required |
+| `id` | string |  |  |
+| `name` | string |  |  |
+| `image` | image URL |  |  |
+| `image_active` | image URL |  |  |
+| `parts` | list of [`cleanPart`](#t-cleanpart) |  |  |
+| `info` | list of [`waterInfo`](#t-waterinfo) |  |  |
+| `controls` | list of [`devControl`](#t-devcontrol) |  |  |
+| `more` | [action](#t-action) |  |  |
+
+<a id="t-cleanpart"></a>
+
+### A part of a vacuum — `cleanPart`
+
+Guide: [CONFIGURATION.md](CONFIGURATION.md#cleaning-cleaning).
+
+| Key | Type | Default | Notes |
+|---|---|---|---|
+| `entity` | entity id |  | required |
+| `name` | string |  |  |
+| `life` | number |  |  |
+| `reset` | entity id |  |  |
 
 <a id="t-tileoverlay"></a>
 

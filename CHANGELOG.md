@@ -1,5 +1,18 @@
 # Changelog
 
+## [8.13.0] - 2026-12-25
+
+Release notes: [`RELEASE_NOTES_v8.13.0.md`](docs/releases/RELEASE_NOTES_v8.13.0.md).
+
+### Added
+- **`sections[].cleaning`** — a wide panel for cleaning: the rooms with when each was cleaned, AnyVac's plan and the running job on a time line per
+  vacuum, and the vacuums. *Details* of a vacuum has its buttons, its dock, its presets, its role and its parts that wear, found on its
+  device. Plain vacuum entities clean by Home Assistant area.
+- The action `cleaning`, the vacuums' row and the cleaning lens open this panel when a section has it.
+- `open-section` with `item` opens one vacuum.
+- The overview's `appliances` row also says when an appliance has finished or needs you. With `show: active` it is there only when there is
+  something to say.
+
 ## [8.12.0] - 2026-12-25
 
 Release notes: [`RELEASE_NOTES_v8.12.0.md`](docs/releases/RELEASE_NOTES_v8.12.0.md).
