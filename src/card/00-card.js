@@ -902,7 +902,7 @@ class RoomOverlayCard extends HTMLElement{
     const secs=this._getSections(this._config);
     if(id===ROC_NS?!this._navStV:!secs.some(function(sx){return sx.def.id===id;}))return;
     if(this._secVisMap&&this._secVisMap[id]===false)return; // visible_template says hidden
-    if(id!==ROC_NS&&secs.some(function(sx){return sx.def.id===id&&sx.def.air;})){rocApOpen(this,id);return;} // 8.10.0: the dehumidifiers' wide panel
+    {const _ws=id!==ROC_NS&&secs.find(function(sx){return sx.def.id===id;});if(_ws&&_ws.def.air){rocApOpen(this,id);return;}if(_ws&&_ws.def.water){rocWpOpen(this,id);return;}} // 8.10.0: the wide panels: dehumidifiers, 8.11.0: water
     // remember what opened it (a launcher icon / tile) to hand focus back on close
     if(!this._sectionOpen){try{this._secReturnFocus=this.shadowRoot&&this.shadowRoot.activeElement||null;}catch(_){this._secReturnFocus=null;}}
     this._sectionOpen=id;

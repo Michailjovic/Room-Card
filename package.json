@@ -1,6 +1,6 @@
 {
   "name": "room-overlay-card",
-  "version": "8.10.0",
+  "version": "8.11.0",
   "description": "Home Assistant Lovelace card for room visualization with image overlay layers, conditional transitions, clickable zones, sliders, gauges, weather effects and embedded HA cards.",
   "keywords": [
     "home-assistant",
@@ -14,7 +14,7 @@
     "assemble:check": "node tools/assemble.js --check",
     "docs": "node tools/gen-docs.js",
     "docs:check": "node tools/gen-docs.js --check",
-    "test": "node tools/assemble.js --check && node tools/gen-docs.js --check && node tests/smoke.test.js && node tests/render.test.js && node tests/lifecycle.test.js && node tests/design.test.js && node tests/overview.test.js && node tests/air.test.js && node tests/shared.test.js && node tests/schema.test.js && node tests/floorplan.test.js && node tests/heat.test.js && node tests/studio.test.js && node tests/release.test.js",
+    "test": "node tools/assemble.js --check && node tools/gen-docs.js --check && node tests/smoke.test.js && node tests/render.test.js && node tests/lifecycle.test.js && node tests/design.test.js && node tests/overview.test.js && node tests/air.test.js && node tests/water.test.js && node tests/shared.test.js && node tests/schema.test.js && node tests/floorplan.test.js && node tests/heat.test.js && node tests/studio.test.js && node tests/release.test.js",
     "test:smoke": "node tests/smoke.test.js",
     "test:lifecycle": "node tests/lifecycle.test.js",
     "test:schema": "node tests/schema.test.js",
@@ -28,7 +28,7 @@
     "test:e2e": "playwright test",
     "test:ha": "node tests/ha/run-ha.js",
     "build": "node tools/assemble.js --check && node build.js --check",
-    "build:verify": "node tools/assemble.js --check && node build.js --check && node tests/smoke.test.js dist/room-overlay-card.js && node tests/render.test.js dist/room-overlay-card.js && node tests/lifecycle.test.js dist/room-overlay-card.js && node tests/design.test.js dist/room-overlay-card.js && node tests/overview.test.js dist/room-overlay-card.js && node tests/air.test.js dist/room-overlay-card.js && node tests/shared.test.js dist/room-overlay-card.js && node tests/schema.test.js dist/room-overlay-card.js && node tests/floorplan.test.js dist/room-overlay-card.js dist/room-overlay-card-floorplan.js dist/room-overlay-card-studio.js && node tests/heat.test.js dist/room-overlay-card.js && node tests/studio.test.js dist/room-overlay-card.js dist/room-overlay-card-studio.js"
+    "build:verify": "node tools/assemble.js --check && node build.js --check && node tests/smoke.test.js dist/room-overlay-card.js && node tests/render.test.js dist/room-overlay-card.js && node tests/lifecycle.test.js dist/room-overlay-card.js && node tests/design.test.js dist/room-overlay-card.js && node tests/overview.test.js dist/room-overlay-card.js && node tests/air.test.js dist/room-overlay-card.js && node tests/water.test.js dist/room-overlay-card.js && node tests/shared.test.js dist/room-overlay-card.js && node tests/schema.test.js dist/room-overlay-card.js && node tests/floorplan.test.js dist/room-overlay-card.js dist/room-overlay-card-floorplan.js dist/room-overlay-card-studio.js && node tests/heat.test.js dist/room-overlay-card.js && node tests/studio.test.js dist/room-overlay-card.js dist/room-overlay-card-studio.js"
   },
   "devDependencies": {
     "@playwright/test": "1.64.1",

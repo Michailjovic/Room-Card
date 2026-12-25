@@ -901,6 +901,7 @@ section {
   card: card;
   tiles: tile[];
   air: airPanel @8.10.0;
+  water: waterPanel @8.11.0;
 }
 tile {
   id: str;
@@ -952,6 +953,44 @@ airRoom (or a bare entity string) {
   filter_note: str;
   defrost: entity;
   fault: entity;
+  dry_mode: str @8.11.0;
+  controls: devControl[] @8.11.0;
+}
+devControl (or a bare entity string) {
+  entity!: entity;
+  name: str;
+}
+waterPanel {
+  heater: waterHeater;
+  boiler: waterBoiler;
+}
+waterHeater {
+  entity!: entity;
+  name: str;
+  heating: entity;
+  ready: entity;
+  energy_today: entity;
+  errors: entity;
+  image: url;
+  image_active: url;
+  boost: num;
+  rest: num;
+  until: "tariff";
+  info: waterInfo[];
+  more: action;
+}
+waterInfo {
+  name!: tmpl;
+  value!: tmpl;
+}
+waterBoiler {
+  name: str;
+  active: entity;
+  power: entity;
+  energy_today: entity;
+  energy: entity;
+  image: url;
+  image_active: url;
 }
 tileOverlay {
   id: str;

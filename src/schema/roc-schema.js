@@ -202,11 +202,20 @@ const S={
   // ---------------------------------------------------------------- cockpit sections (v6.8.0)
   section:{keys:{id:{t:'str',req:true},title:{t:'str'},icon:{t:'str'},subtitle:{t:'str'},placement:{t:'enum:sheet-right|sheet-bottom|full|dialog'},
     placement_portrait:{t:'enum:screen|inline'},size:{t:'len'},columns:{t:'num'},badge:{t:'enum:auto|none'},backdrop:{t:'bool'},
-    visible_template:{t:'tmpl'},source:{t:'enum:auto'},domain:{t:'str'},card:{t:'card'},tiles:{t:'list:tile'},air:{t:'obj:airPanel',since:'8.10.0'}}},
+    visible_template:{t:'tmpl'},source:{t:'enum:auto'},domain:{t:'str'},card:{t:'card'},tiles:{t:'list:tile'},air:{t:'obj:airPanel',since:'8.10.0'},water:{t:'obj:waterPanel',since:'8.11.0'}}},
   // 8.10.0: a wide panel for the dehumidifiers instead of tiles
   airPanel:{keys:{rooms:{t:'list:airRoom',req:true},start_above:{t:'num',d:60},stop_below:{t:'num',d:49},window:{t:'entity|list:str'},quiet_from:{t:'entity'},quiet_to:{t:'entity'},hours:{t:'list:num'}}},
   airRoom:{keys:{entity:{t:'entity',req:true},name:{t:'str'},humidity:{t:'entity'},image:{t:'url'},image_active:{t:'url'},timer:{t:'entity'},quiet:{t:'entity'},
-    tank:{t:'entity'},filter:{t:'entity'},filter_note:{t:'str'},defrost:{t:'entity'},fault:{t:'entity'}},scalar:'entity'},
+    tank:{t:'entity'},filter:{t:'entity'},filter_note:{t:'str'},defrost:{t:'entity'},fault:{t:'entity'},
+    dry_mode:{t:'str',since:'8.11.0'},controls:{t:'list:devControl',since:'8.11.0'}},scalar:'entity'},
+  // 8.11.0: an entity as a big control in a wide panel
+  devControl:{keys:{entity:{t:'entity',req:true},name:{t:'str'}},scalar:'entity'},
+  // 8.11.0: a wide panel for the water heater and the boiler of the floor heating
+  waterPanel:{keys:{heater:{t:'obj:waterHeater'},boiler:{t:'obj:waterBoiler'}}},
+  waterHeater:{keys:{entity:{t:'entity',req:true},name:{t:'str'},heating:{t:'entity'},ready:{t:'entity'},energy_today:{t:'entity'},errors:{t:'entity'},image:{t:'url'},image_active:{t:'url'},
+    boost:{t:'num'},rest:{t:'num'},until:{t:'enum:tariff'},info:{t:'list:waterInfo'},more:{t:'action'}}},
+  waterInfo:{keys:{name:{t:'tmpl',req:true},value:{t:'tmpl',req:true}}},
+  waterBoiler:{keys:{name:{t:'str'},active:{t:'entity'},power:{t:'entity'},energy_today:{t:'entity'},energy:{t:'entity'},image:{t:'url'},image_active:{t:'url'}}},
   tile:{keys:{id:{t:'str'},name:{t:'str'},entity:{t:'entity'},icon:{t:'str'},icon_animation:{t:'enum:none|spin|pulse|blink'},state:{t:'tmpl'},
     state_class:{t:'enum:auto|run|done|'},active_state:{t:'any'},value:{t:'tmpl'},progress:{t:'entity'},progress_always:{t:'bool'},quick:{t:'list:quick'},
     tap_action:{t:'action'},hold_action:{t:'action'},double_tap_action:{t:'action'},hold_delay:{t:'num'},

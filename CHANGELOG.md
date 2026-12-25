@@ -1,5 +1,22 @@
 # Changelog
 
+## [8.11.0] - 2026-12-25
+
+Release notes: [`RELEASE_NOTES_v8.11.0.md`](docs/releases/RELEASE_NOTES_v8.11.0.md).
+
+### Added
+- **`sections[].water`** — a wide panel for the water heater and the boiler of the heating: the water's last 24 hours and when it was
+  heating, the boiler's energy hour by hour, and what the rooms are doing. *Details* has the target, *Heat to … now*, *Stop heating*,
+  what was used today, and rows of your own (`info`).
+- **The settings of a dehumidifier** in its panel: programs, target humidity, and anything in `air.rooms[].controls` — speed, swing,
+  sleep, a lock — as big buttons. Before that only *Dry now* and *Turn off* were there.
+- **`air.rooms[].dry_mode`** — *Dry now* also chooses the program that dries.
+- The dehumidifiers' panel warns when the chosen program does not dry (it only cleans the air).
+
+### Fixed
+- The task "Clean the dehumidifier's filter" said that it dries on even when it stood.
+- A dehumidifier that only cleans the air was listed as drying.
+
 ## [8.10.0] - 2026-12-25
 
 Release notes: [`RELEASE_NOTES_v8.10.0.md`](docs/releases/RELEASE_NOTES_v8.10.0.md).

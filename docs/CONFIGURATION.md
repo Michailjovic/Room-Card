@@ -1381,6 +1381,63 @@ alone while its timer is `active`, and switch it off when the timer ends. Withou
 
 **On the overview:** the row type [`dehumidifiers`](OVERVIEW.md#weather-and-status) and a [dock item](OVERVIEW.md#dock-items).
 
+**Settings of a dehumidifier** *(8.11.0)*. The button beside *Dry now* opens everything the device can do: its programs and the target
+humidity come from the `humidifier` entity, the rest from `controls`:
+
+```yaml
+        - entity: humidifier.living_room
+          dry_mode: continuous            # Dry now also chooses this program
+          controls:
+            - { entity: fan.living_room_dehumidifier, name: Speed }
+            - { entity: switch.living_room_dehumidifier_sleep, name: Sleep }
+            - lock.living_room_dehumidifier_child_lock
+```
+
+A `fan` becomes a button per speed, a `select` a button per option, a `number` a − and a +, a `switch` or a `lock` a switch. The panel
+warns about a program that only cleans the air: the dehumidifier runs then, but does not dry.
+
+### Hot water and the boiler (`water:`)
+
+*(8.11.0)* A section with `water:` opens a wide panel instead of tiles: the water heater with its temperature over 24 hours and when it
+was heating, and the boiler of the heating with what it used hour by hour. Either of them can be left out.
+
+```yaml
+sections:
+  - id: water
+    title: Water
+    icon: mdi:water-boiler
+    water:
+      heater:
+        entity: water_heater.boiler
+        name: Water heater
+        heating: binary_sensor.boiler_is_heating
+        ready: sensor.boiler_ready_at          # a time; said only while it heats
+        energy_today: sensor.boiler_energy_today
+        errors: sensor.boiler_errors
+        image: /local/boiler.webp
+        image_active: /local/boiler-hot.webp
+        boost: 53                              # the button "Heat to 53° now"
+        rest: 40                               # what "Stop heating" sets
+        until: tariff                          # an automation sets the target again when the tariff changes
+        info:
+          - name: This month
+            value: "{{ states('sensor.boiler_energy_month') }} kWh"
+        more: { action: navigate, navigation_path: /lovelace/boiler }
+      boiler:
+        name: Heating boiler
+        power: sensor.heating_power
+        energy_today: sensor.heating_energy_today
+        energy: sensor.heating_energy_total     # a counter with long-term statistics
+        image: /local/heating.webp
+        image_active: /local/heating-on.webp
+```
+
+*Details* shows the water heater alone: its target, *Heat to 53° now* and *Stop heating*, what it used, and the rows of `info` — a row
+whose template returns nothing is not shown. The boiler takes its state from [`heating`](FLOORPLAN.md) unless `active` names another
+sensor, and says what the rooms are doing. `until: tariff` only changes what the panel says; the automation is yours.
+
+In the dock the item runs while the water is heating and gets a dot when the heater reports an error.
+
 ### Per-element `section:` and `tile:`
 
 Add these two keys to any `zones`, `icons`, `elements` or `blinds` entry (badges cannot be tagged).

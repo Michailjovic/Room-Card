@@ -5,7 +5,7 @@
  * GENERATED FILE — assembled from src/ by `npm run assemble` (tools/assemble.js).
  * Edit the parts under src/ and re-assemble; CI fails when this file is out of date.
  */
-const ROC_VERSION='8.10.0';
+const ROC_VERSION='8.11.0';
 // 8.0.0: the user's time format from Home Assistant's profile (12 / 24 hours, else the language's);
 // set from every card's hass, read by the panels' clock times (rocTO)
 let ROC_TIME_FMT='';
@@ -5949,7 +5949,7 @@ function rocScLoad(card,rows,X){
   };
   get(miss.filter(function(n){return!n[1];}),false);get(miss.filter(function(n){return!!n[1];}),true);
 }
-function rocScAgain(card){rocOvStatusPaint(card);if(card._sectionOpen===ROC_NS)rocNsPaint(card);}
+function rocScAgain(card){if(card._ap&&card._ap.kind==='water')rocApUpdate(card);rocOvStatusPaint(card);if(card._sectionOpen===ROC_NS)rocNsPaint(card);}
 // "now" moves without a change of any entity: once a minute, while a chart is on the page
 function rocScTick(card){
   if(card._scTm)return;
@@ -6144,6 +6144,87 @@ const ROC_SC_CSS=".roc-ovs{container-type:inline-size;}.roc-ovs-r .ch{flex:0 0 4
   // the row with a picture: in landscape, and in the panel on a phone
   +".roc-ov:not(.roc-ov-pm) .roc-ov-left .roc-ovs-r.wp,[data-section-panel='"+ROC_NS+"'] .roc-ovs-r.wp{overflow:hidden;min-height:clamp(78px,24cqw,112px);}.roc-ov:not(.roc-ov-pm) .roc-ov-left .roc-ovs-r.wp .s,[data-section-panel='"+ROC_NS+"'] .roc-ovs-r.wp .s{margin-right:50%;}"
   +".roc-ovs.low .roc-ovs-r.wp{min-height:58px!important;}@container (max-width:360px){.roc-ovs .roc-ovs-r{padding-left:12px;padding-right:12px;gap:11px;}.roc-ov:not(.roc-ov-pm) .roc-ov-left .roc-ovs-r.wp .s,[data-section-panel='"+ROC_NS+"'] .roc-ovs-r.wp .s{margin-right:54%;}}";
+// ---- Controls of a device, for the wide panels (8.11.0) ----------------------------------------
+// A list of entities ({entity, name?, icon?} or just the id) as big plain controls, by what each can do:
+//   select, input_select            a button per option (more than eight: a drop-down)
+//   fan                             a button per speed; without speeds its preset modes, else a switch
+//   switch, input_boolean, light…   a switch; a lock is on when it is locked
+//   number, input_number            − value +
+//   anything else                   its state
+// rocCtHtml is pure; rocCtClick does what data-ct asks for. What was asked for and has not come back yet
+// (cloud devices take seconds) is kept in `pend` for a while, so that a control does not jump back.
+const ROC_CT_STR={
+  en:{lo:'Low',mid:'Medium',hi:'High',lvl:'{n}',less:'Less',more:'More',na:'not available',off_only:'Can be set while it runs.',
+    o:{off:'Off',on:'On',low:'Low',medium:'Medium',mid:'Medium',high:'High',auto:'Auto',normal:'Auto',smart:'Smart',continuous:'Continuous',laundry:'Dry laundry',dry_clothes:'Dry laundry',purify:'Clean the air',purifier:'Clean the air',sleep:'Sleep',quiet:'Quiet',silent:'Quiet',eco:'Eco',boost:'Boost',turbo:'Turbo',manual:'Manual',fan:'Fan only',fan_only:'Fan only',cancel:'Off',comfort:'Comfort',away:'Away',home:'Home'}},
+  cs:{lo:'Slabě',mid:'Středně',hi:'Silně',lvl:'{n}',less:'Méně',more:'Více',na:'nedostupné',off_only:'Půjde nastavit, až poběží.',
+    o:{off:'Vypnuto',on:'Zapnuto',low:'Slabě',medium:'Středně',mid:'Středně',high:'Silně',auto:'Automaticky',normal:'Automaticky',smart:'Chytrý',continuous:'Nepřetržitě',laundry:'Sušit prádlo',dry_clothes:'Sušit prádlo',purify:'Čistit vzduch',purifier:'Čistit vzduch',sleep:'Noční',quiet:'Tichý',silent:'Tichý',eco:'Úsporně',boost:'Naplno',turbo:'Naplno',manual:'Ručně',fan:'Jen ventilátor',fan_only:'Jen ventilátor',cancel:'Vypnuto',comfort:'Komfort',away:'Pryč',home:'Doma'}},
+};
+function rocCtT(lang,k,v){const t=ROC_CT_STR[lang]||ROC_CT_STR.en;let s=t[k]!=null?t[k]:ROC_CT_STR.en[k];if(v)for(const x in v)s=s.replace('{'+x+'}',v[x]);return s;}
+// an option in the user's language: the card's words, Home Assistant's translation, else the option as it is
+function rocCtWord(lang,hass,st,attr,v){
+  const raw=String(v),k=raw.toLowerCase().replace(/[\s-]+/g,'_'),o=(ROC_CT_STR[lang]||ROC_CT_STR.en).o;
+  if(o[k])return o[k];
+  try{const h=attr?hass.formatEntityAttributeValue&&hass.formatEntityAttributeValue(st,attr,raw):hass.formatEntityState&&hass.formatEntityState(st,raw);if(h&&String(h).toLowerCase().replace(/[\s_-]/g,'')!==raw.toLowerCase().replace(/[\s_-]/g,''))return String(h);}catch(_){}
+  const s=raw.replace(/_/g,' ').trim();return s.charAt(0).toUpperCase()+s.slice(1);
+}
+function rocCtList(l){return(Array.isArray(l)?l:[]).map(function(c){return typeof c==='string'?{entity:c}:c;}).filter(function(c){return c&&typeof c==='object'&&c.entity;});}
+function rocCtSpeeds(st){const s=rocHcNum(st&&st.attributes&&st.attributes.percentage_step),n=s>0?Math.round(100/s):0;return n>=2&&n<=6?n:0;}
+function rocCtSpeedName(lang,i,n){return n===2?rocCtT(lang,i?'hi':'lo'):n===3?rocCtT(lang,['lo','mid','hi'][i]):rocCtT(lang,'lvl',{n:i+1});}
+// what is waiting for the device: pend[entity] = {v, at}
+function rocCtPend(pend,id,cur,now){const p=pend&&pend[id];if(!p)return cur;if(String(p.v)===String(cur)||now-p.at>15000){delete pend[id];return cur;}return p.v;}
+function rocCtSeg(id,kind,opts,cur,dis){ // opts: [[value, word]]
+  return'<div class="ct-seg'+(opts.length>3?' wide':'')+'" style="--n:'+Math.min(opts.length,4)+'">'+opts.map(function(o){const on=String(o[0])===String(cur);return'<button data-ct="'+kind+'" data-ce="'+rocHcEsc(id)+'" data-cv="'+rocHcEsc(o[0])+'" aria-pressed="'+on+'"'+(on?' class="on"':'')+(dis?' disabled':'')+'>'+rocHcEsc(o[1])+'</button>';}).join('')+'</div>';
+}
+function rocCtStep(lang,id,kind,v,unit,min,max,step,label){
+  const d=(String(step).split('.')[1]||'').length;
+  return'<div class="ct-step"><button data-ct="'+kind+'" data-ce="'+rocHcEsc(id)+'" data-cv="'+Math.max(min,+(v-step).toFixed(6))+'" aria-label="'+rocHcEsc(label+': '+rocCtT(lang,'less'))+'"'+(v<=min?' disabled':'')+'>−</button><b>'+rocHcEsc(rocHcFmt(lang,v,d))+(unit?'<small>'+rocHcEsc(unit)+'</small>':'')+'</b><button data-ct="'+kind+'" data-ce="'+rocHcEsc(id)+'" data-cv="'+Math.min(max,+(v+step).toFixed(6))+'" aria-label="'+rocHcEsc(label+': '+rocCtT(lang,'more'))+'"'+(v>=max?' disabled':'')+'>+</button></div>';
+}
+// one control; X: {lang, hass, pend, now, run: the device runs}
+function rocCtHtml(c,X){
+  const S=X.hass.states,st=S[c.entity],L=X.lang,E=rocHcEsc,dom=c.entity.split('.')[0],a=st&&st.attributes||{};
+  const name=c.name||a.friendly_name||c.entity,na=!st||st.state==='unavailable'||st.state==='unknown'&&dom!=='select';
+  const block=function(h,n){return'<div class="ct"><h5>'+E(name)+'</h5>'+h+(n?'<p>'+E(n)+'</p>':'')+'</div>';};
+  if(na)return'<div class="ct-sw na"><span>'+E(name)+'</span><em>'+E(rocCtT(L,'na'))+'</em></div>';
+  if((dom==='select'||dom==='input_select')&&Array.isArray(a.options)){
+    const cur=rocCtPend(X.pend,c.entity,st.state,X.now);
+    if(a.options.length<=8)return block(rocCtSeg(c.entity,'select',a.options.map(function(o){return[o,rocCtWord(L,X.hass,st,'',o)];}),cur));
+    return block('<select class="ct-dd" data-ct="select" data-ce="'+E(c.entity)+'" aria-label="'+E(name)+'">'+a.options.map(function(o){return'<option value="'+E(o)+'"'+(String(o)===String(cur)?' selected':'')+'>'+E(rocCtWord(L,X.hass,st,'',o))+'</option>';}).join('')+'</select>');
+  }
+  if(dom==='fan'){
+    const n=rocCtSpeeds(st),off=X.run===false&&st.state==='off'; // setting the speed would switch the whole device on
+    if(n){const cur=rocCtPend(X.pend,c.entity,Math.round(rocHcNum(a.percentage)/100*n),X.now),o=[];for(let i=0;i<n;i++)o.push([i+1,rocCtSpeedName(L,i,n)]);return block(rocCtSeg(c.entity,'speed',o,cur,off),off?rocCtT(L,'off_only'):'');}
+    if(Array.isArray(a.preset_modes)&&a.preset_modes.length)return block(rocCtSeg(c.entity,'preset',a.preset_modes.map(function(o){return[o,rocCtWord(L,X.hass,st,'preset_mode',o)];}),rocCtPend(X.pend,c.entity,a.preset_mode,X.now),off),off?rocCtT(L,'off_only'):'');
+  }
+  if(dom==='number'||dom==='input_number'){
+    const v=rocHcNum(rocCtPend(X.pend,c.entity,st.state,X.now));
+    if(isFinite(v))return block(rocCtStep(L,c.entity,'number',v,a.unit_of_measurement,isFinite(rocHcNum(a.min))?rocHcNum(a.min):0,isFinite(rocHcNum(a.max))?rocHcNum(a.max):100,rocHcNum(a.step)>0?rocHcNum(a.step):1,name));
+  }
+  if(/^(switch|input_boolean|light|fan|lock|siren|automation)$/.test(dom)){
+    const on=String(rocCtPend(X.pend,c.entity,dom==='lock'?st.state==='locked':st.state==='on',X.now))==='true';
+    return'<button class="ct-sw" role="switch" aria-checked="'+on+'" data-ct="toggle" data-ce="'+E(c.entity)+'" data-cv="'+!on+'"><span>'+E(name)+'</span><i></i></button>';
+  }
+  return'<div class="ct-sw"><span>'+E(name)+'</span><em>'+E(rocFmtState(X.hass,st,{}))+'</em></div>';
+}
+// every device in a list: the blocks first, then the switches together
+function rocCtAll(list,X){
+  const h=rocCtList(list).map(function(c){return rocCtHtml(c,X);});
+  const sw=h.filter(function(x){return/^<(button|div) class="ct-sw/.test(x);});
+  return h.filter(function(x){return sw.indexOf(x)<0;}).join('')+(sw.length?'<div class="ct-sws">'+sw.join('')+'</div>':'');
+}
+function rocCtClick(card,pend,k,id,v){
+  const dom=id.split('.')[0],call=function(d,s,data){try{const p=card._hass.callService(d,s,Object.assign({entity_id:id},data||{}));if(p&&p.catch)p.catch(function(e){delete pend[id];console.warn('[room-overlay-card] '+d+'.'+s+' failed:',(e&&e.message)||e);});}catch(e){console.warn('[room-overlay-card] '+d+'.'+s+':',e);}};
+  pend[id]={v:v,at:Date.now()};
+  if(k==='select')call(dom,'select_option',{option:v});
+  else if(k==='speed'){const n=rocCtSpeeds(card._hass.states[id])||1;call('fan','set_percentage',{percentage:Math.round(+v*100/n)});}
+  else if(k==='preset')call('fan','set_preset_mode',{preset_mode:v});
+  else if(k==='toggle'){if(dom==='lock')call('lock',v==='true'?'lock':'unlock');else call('homeassistant',v==='true'?'turn_on':'turn_off');}
+  else if(k==='number'){ // a few taps in a row are one change
+    clearTimeout(pend['#'+id]);pend['#'+id]=setTimeout(function(){delete pend['#'+id];call(dom,'set_value',{value:+v});},700);
+  }
+}
+const ROC_CT_CSS='.ct h5,.ap-b h5{margin:0 0 8px;font-size:14px;line-height:1.3;font-weight:500;color:#aab2bd;}.ct p{margin:7px 0 0;font-size:14px;line-height:1.35;color:#aab2bd;}.ct-seg{display:grid;grid-template-columns:repeat(var(--n,2),minmax(0,1fr));gap:8px;}.ct-seg button{min-height:50px;border:0;border-radius:13px;background:rgba(255,255,255,.08);color:inherit;font:inherit;font-size:15px;font-weight:600;line-height:1.2;padding:4px 6px;cursor:pointer;overflow-wrap:anywhere;}.ct-seg button.on{background:#f1f3f5;color:#14171b;}.ct-seg button[disabled],.ct-step button[disabled]{opacity:.45;cursor:default;}'
+  +'@container (max-width:560px){.ct-seg.wide{grid-template-columns:repeat(2,minmax(0,1fr));}}.ct-step{display:flex;align-items:center;justify-content:space-between;gap:12px;}.ct-step button{flex:none;width:64px;height:52px;border:0;border-radius:13px;background:rgba(255,255,255,.1);color:inherit;font:inherit;font-size:24px;cursor:pointer;}.ct-step b{font-size:34px;line-height:1.1;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap;}.ct-step b small{font-size:17px;font-weight:500;letter-spacing:0;color:#aab2bd;margin-left:4px;}'
+  +'.ct-dd{width:100%;min-height:50px;border:0;border-radius:13px;background:#2a3038;color:inherit;font:inherit;font-size:16px;padding:0 12px;}.ct-sw{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:50px;box-sizing:border-box;border:0;border-top:1px solid rgba(255,255,255,.09);background:none;color:inherit;font:inherit;font-size:16px;padding:0;text-align:left;}button.ct-sw{cursor:pointer;}.ct-sws>:first-child{border-top:0;}.ct-sw em{font-style:normal;color:#aab2bd;font-size:15px;}.ct-sw i{flex:none;width:50px;height:30px;border-radius:15px;background:#4a525d;padding:3px;box-sizing:border-box;}.ct-sw i::before{content:"";display:block;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .15s;}.ct-sw[aria-checked=true] i{background:var(--roc-active-c);}.ct-sw[aria-checked=true] i::before{transform:translateX(20px);}';
 // ---- The dehumidifiers' panel and the dock with pictures (8.10.0) -------------------------------
 // `sections[].air` turns a section into a wide panel for dehumidifiers: a card per room with its
 // picture (another one, usually animated, while it runs), the humidity, one sentence that says what
@@ -6161,9 +6242,10 @@ const ROC_AP_STR={
     ask:'For how long?',ask_win:'Close the window first, it would dry the air from outside.',ask_q:'It is the quiet time now. For how long should it run anyway?',
     b_off:'Turn off',b_on:'Dry now',h:'{n} h',cancel:'Cancel',dry:'dry',good:'fine',humid:'humid',
     q:'Quiet time',q_x:'A dehumidifier does not run at all in this time, so that it does not disturb.',from:'from',to:'to',less:'Half an hour earlier',more:'Half an hour later',q_none:'No room is chosen, so the quiet time does nothing now.',q_on:'Does not run from {a} to {b}: {r}.',
-    t_filter:'Clean the dehumidifier\'s filter',t_tank:'Empty the dehumidifier\'s tank',t_err:'A dehumidifier has a fault',t_na:'A dehumidifier does not respond',x_filter:'{r}, it dries on',x_more:'and {n} more',
+    t_filter:'Clean the dehumidifier\'s filter',t_tank:'Empty the dehumidifier\'s tank',t_err:'A dehumidifier has a fault',t_na:'A dehumidifier does not respond',x_filter:'{r}, it works meanwhile',x_more:'and {n} more',
     how:'How to',how_x:'Hide',h1:'Turn the dehumidifier off and unplug it.',h2:'Take the filter out, rinse it with lukewarm water or vacuum it, and let it dry.',h3:'Put it back and plug the dehumidifier in.',
-    r_run:'Drying: {r}',r_stop:'Stops below {p} %',r_until:'Until {t}',r_hum:'Humid: {r}',lt:'low tariff',ht:'high tariff, they wait',now:'now',close:'Close',s_filter:'Filter',s_tank:'Tank full',s_err:'Fault',s_na:'No reply'},
+    r_run:'Drying: {r}',r_stop:'Stops below {p} %',r_until:'Until {t}',r_hum:'Humid: {r}',lt:'low tariff',ht:'high tariff, they wait',now:'now',close:'Close',s_filter:'Filter',s_tank:'Tank full',s_err:'Fault',s_na:'No reply',
+    set:'Settings',set_r:'Settings: {r}',back:'Back',st_air:'Cleaning the air',pr:'Program',tgt:'Target humidity',m_nodry:'The program {m} does not dry.',m_nodry2:' But the program {m} does not dry.',tgt_x:'It stops by itself at {t} %. The automation would dry to {p} %.',all:'All settings of the device',cont:'It dries all the time in this program and does not mind the target.'},
   cs:{title:'Vzduch',run_1:'Suší se {r}',idle:'Teď nic nesuší',low:'Levný proud do {t}.',low0:'Levný proud.',high:'Drahý proud do {t}.',high0:'Drahý proud.',win:'Je otevřené okno.',
     off:'Vypnuto',on:'Suší',man:'Suší ručně',fr:'Rozmrazuje se',tank:'Plná nádržka',err:'Porucha',na:'Nehlásí se',wait:'Čeká',quiet:'Má dobu klidu',
     m_man:'Poběží do {t}, i v drahém proudu. Pak ho převezme automatika.',m_on:'Vypne se sám pod {p} %.',m_hi:' V {t} ho zastaví drahý proud.',m_q:' V {t} ho zastaví doba klidu.',m_fr:'Na chladiči je námraza. Za chvíli bude pokračovat.',
@@ -6172,9 +6254,10 @@ const ROC_AP_STR={
     ask:'Na jak dlouho ho pustit?',ask_win:'Nejdřív zavři okno, sušil by vzduch zvenku.',ask_q:'Teď je doba klidu. Na jak dlouho ho přesto pustit?',
     b_off:'Vypnout',b_on:'Sušit teď',h:'{n} h',cancel:'Zrušit',dry:'sucho',good:'v pořádku',humid:'vlhko',
     q:'Doba klidu',q_x:'V tuhle dobu vysoušeč neběží vůbec, aby nerušil.',from:'od',to:'do',less:'O půl hodiny dřív',more:'O půl hodiny později',q_none:'Není vybraná žádná místnost, takže doba klidu teď nic nedělá.',q_on:'Od {a} do {b} neběží: {r}.',
-    t_filter:'Vyčistit filtr vysoušeče',t_tank:'Vylít nádržku vysoušeče',t_err:'Porucha vysoušeče',t_na:'Vysoušeč se nehlásí',x_filter:'{r}, suší dál',x_more:'a další {n}',
+    t_filter:'Vyčistit filtr vysoušeče',t_tank:'Vylít nádržku vysoušeče',t_err:'Porucha vysoušeče',t_na:'Vysoušeč se nehlásí',x_filter:'{r}, jinak funguje dál',x_more:'a další {n}',
     how:'Jak na to',how_x:'Skrýt',h1:'Vypni vysoušeč a vytáhni ho ze zásuvky.',h2:'Vyndej filtr, opláchni ho vlažnou vodou nebo vysaj a nech uschnout.',h3:'Vrať ho zpátky a vysoušeč zapoj.',
-    r_run:'Suší se {r}',r_stop:'Skončí pod {p} %',r_until:'Do {t}',r_hum:'Vlhko: {r}',lt:'levný proud',ht:'drahý, čekají',now:'teď',close:'Zavřít',s_filter:'Filtr',s_tank:'Nádržka',s_err:'Porucha',s_na:'Nehlásí se'},
+    r_run:'Suší se {r}',r_stop:'Skončí pod {p} %',r_until:'Do {t}',r_hum:'Vlhko: {r}',lt:'levný proud',ht:'drahý, čekají',now:'teď',close:'Zavřít',s_filter:'Filtr',s_tank:'Nádržka',s_err:'Porucha',s_na:'Nehlásí se',
+    set:'Nastavení',set_r:'Nastavení: {r}',back:'Zpět',st_air:'Čistí vzduch',pr:'Program',tgt:'Cílová vlhkost',m_nodry:'Program {m} nesuší.',m_nodry2:' Zvolený program {m} ale nesuší.',tgt_x:'Sám přestane na {t} %. Automatika by sušila až do {p} %.',all:'Všechna nastavení zařízení',cont:'V tomhle programu suší pořád a na cíl nehledí.'},
 };
 function rocApT(lang,k,v){const t=ROC_AP_STR[lang]||ROC_AP_STR.en;let s=t[k]!=null?t[k]:ROC_AP_STR.en[k];if(v)for(const x in v)s=s.replace('{'+x+'}',v[x]);s=rocCsAt(lang,s);return(lang==='cs'?s.replace(/(^|\s)V (?=(?:[234]|1[234]|2[0-3]):\d)/g,'$1Ve '):s).replace(/ %/g,'\u00a0%');}
 // the section whose panel this is: by its id, or the first one with `air`
@@ -6192,6 +6275,7 @@ function rocApTariff(cAll,S,house){
 function rocApMin(st){const m=/(\d{1,2}):(\d{2})/.exec(String(st&&st.state||''));return m?+m[1]*60+ +m[2]:NaN;}
 function rocApHm(m){m=((m%1440)+1440)%1440;return Math.floor(m/60)+':'+('0'+m%60).slice(-2);}
 function rocApIn(n,a,b){return a===b?false:(a<b?n>=a&&n<b:n>=a||n<b);}
+const ROC_AP_NODRY=/^(purify|purifier|purification|air_?clean(ing)?|fan|fan_only|ventilat(e|ion))$/i;
 // What every room does and why (pure). a: section.air, tar: rocApTariff, now: ms
 function rocApModel(lang,a,S,now,tar){
   const T=function(k,v){return rocApT(lang,k,v);},N=function(v,d){const n=rocHcNum(v);return isFinite(n)?n:d;};
@@ -6206,7 +6290,8 @@ function rocApModel(lang,a,S,now,tar){
     const t=r.timer&&S[r.timer],until=t&&t.state==='active'?Date.parse(t.attributes&&t.attributes.finishes_at||''):NaN,man=run&&!!t&&t.state==='active';
     const quiet=on(r.quiet),q=quiet&&inQ,wet=isFinite(hum)&&hum>hi,fs=r.fault&&S[r.fault],fv=fs&&fs.state!=='off'&&!/^(ok|none|0|unknown|unavailable|)$/i.test(String(fs.state))?fs:null;
     const fc=fv?String(fv.attributes&&fv.attributes.description&&!/^ok$/i.test(fv.attributes.description)?fv.attributes.description:(fv.state!=='on'?fv.state:(fv.attributes&&fv.attributes.fault_code?fv.attributes.fault_code:''))):'';
-    const o={i:i,r:r,name:name,hum:hum,on:run,manual:man,quiet:quiet,inQuiet:q,na:na,win:win,tank:on(r.tank),fault:!!fv,filter:on(r.filter),cls:run?'on':'off',until:until};
+    const o={i:i,r:r,name:name,hum:hum,on:run,manual:man,quiet:quiet,inQuiet:q,na:na,win:win,tank:on(r.tank),fault:!!fv,filter:on(r.filter),cls:run?'on':'off',until:until,mode:st&&st.attributes&&st.attributes.mode!=null?String(st.attributes.mode):''};
+    o.nodry=ROC_AP_NODRY.test(o.mode.replace(/[\s-]+/g,'_'));const word=o.nodry?'„'+rocCtWord(lang,null,st,'mode',o.mode)+'“':'';
     if(na){o.status=T('na');o.msg=T('m_na');o.cls='bad';}
     else if(fv){o.status=T('err');o.msg=fc?T('m_errc',{c:fc}):T('m_err');o.cls='bad';}
     else if(o.tank){o.status=T('tank');o.msg=T('m_tank');o.cls='bad';}
@@ -6220,6 +6305,7 @@ function rocApModel(lang,a,S,now,tar){
       o.msg=T('m_hum')+(win?T('m_w_win'):q?T('m_w_q',{t:rocApHm(qb)}):high?(isFinite(tar.until)?T('m_w_hi',{t:tm(tar.until)}):T('m_w_hi0')):T('m_soon'));
       if(!win&&!q&&!high)o.status=T('off');
     }else{o.status=T(q?'quiet':'off');if(q)o.cls='quiet';o.msg=isFinite(hum)?T(hum<lo?'m_dry':'m_ok')+T('m_auto',{p:hi}):T('m_auto',{p:hi}).trim();}
+    if(o.nodry&&!na&&!fv&&!o.tank){if(run){o.status=/purif|clean/i.test(o.mode)?T('st_air'):rocCtWord(lang,null,st,'mode',o.mode);o.msg=T('m_nodry',{m:word});}else o.msg+=T('m_nodry2',{m:word});o.warn=true;}
     if(o.fault)tasks.push({k:'err',room:o,title:T('t_err'),text:name+(fc?', '+fc:'')});
     else if(o.tank)tasks.push({k:'tank',room:o,title:T('t_tank'),text:name});
     else if(na&&st&&now-Date.parse(st.last_changed||'')>3600000)tasks.push({k:'na',room:o,title:T('t_na'),text:name}); // not for a short break of the connection
@@ -6227,7 +6313,7 @@ function rocApModel(lang,a,S,now,tar){
     return o;
   });
   const ord={err:0,na:1,tank:2,filter:3};tasks.sort(function(x,y){return ord[x.k]-ord[y.k];});
-  const low=function(s){return lang==='cs'?s.charAt(0).toLowerCase()+s.slice(1):s;},run=rooms.filter(function(o){return o.on;}).map(function(o){return low(o.name);});
+  const low=function(s){return lang==='cs'?s.charAt(0).toLowerCase()+s.slice(1):s;},run=rooms.filter(function(o){return o.on&&!o.nodry;}).map(function(o){return low(o.name);});
   return{rooms:rooms,tasks:tasks,running:run,win:win,high:high,start:hi,stop:lo,hasQ:hasQ,qa:qa,qb:qb,low:low,
     head:run.length?T('run_1',{r:run.join(', ')}):T('idle'),
     sub:[tar?(isFinite(tar.until)?T(high?'high':'low',{t:tm(tar.until)}):T(high?'high0':'low0')):'',win?T('win'):''].filter(Boolean).join(' ')};
@@ -6253,14 +6339,20 @@ function rocApRow(r,X){
     if(!M.tasks.length)return null;
     const t=M.tasks[0];return{title:t.title,text:t.text+(M.tasks.length>1?', '+T('x_more',{n:M.tasks.length-1}):''),color:t.k==='err'?'var(--roc-alert-c)':'var(--roc-active-c)',active:true,tap:tap,short:{title:T('s_'+t.k),text:t.room.name}};
   }
-  const run=M.rooms.filter(function(o){return o.on;});
+  const run=M.rooms.filter(function(o){return o.on&&!o.nodry;});
   if(run.length)return{title:T('r_run',{r:M.running.join(', ')}),text:run.length===1&&run[0].manual&&isFinite(run[0].until)?T('r_until',{t:rocO2Time(L,run[0].until)}):run.map(function(o){return isFinite(o.hum)?Math.round(o.hum)+'\u00a0%':'';}).filter(Boolean).join(', ')+', '+M.low(T('r_stop',{p:M.stop})),color:'var(--roc-active-c)',active:true,tap:tap};
   const wet=M.rooms.filter(function(o){return isFinite(o.hum)&&o.hum>M.start;}).sort(function(a,b){return b.hum-a.hum;});
   if(!wet.length)return null;
   return{title:T('r_hum',{r:wet.map(function(o){return M.low(o.name);}).join(', ')}),text:Math.round(wet[0].hum)+'\u00a0%, '+M.low(wet[0].msg.replace(T('m_hum'),'').trim()||wet[0].status),color:'var(--roc-cold-c)',active:true,tap:tap};
 }
 // ---- the panel ----
-const ROC_AP_CSS='.roc-ap .ap-g{display:grid;gap:12px;}.ap-task{background:#3a2a12;border-radius:14px;padding:4px 6px 4px 16px;margin-bottom:12px;}.ap-task>div{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:46px;font-size:15px;}.ap-task b{font-weight:600;}.ap-task span{color:#dcc7a4;}.ap-task button{flex:none;min-height:46px;padding:0 14px;border:0;border-radius:12px;background:none;color:var(--roc-active-c);font:inherit;font-weight:600;cursor:pointer;}.ap-task ol{margin:0 10px 12px 0;padding-left:20px;font-size:15px;line-height:1.5;color:#f1e6d3;}'
+// the boxes of a detail in a wide panel, shared with the water panel (8.11.0)
+const ROC_AP_BOX='.ap-bk{flex:none;width:46px;height:46px;border:0;border-radius:50%;background:rgba(255,255,255,.08);color:inherit;font:inherit;cursor:pointer;display:flex;align-items:center;justify-content:center;}.ap-bk[hidden],.ap-g[hidden],.ap-d[hidden]{display:none!important;}.ap-bk ha-icon{--mdc-icon-size:26px;}'
+  +'.ap-d{display:grid;gap:12px;}.ap-b{background:rgba(255,255,255,.045);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:16px;min-width:0;}.ap-b h4{margin:0;font-size:19px;line-height:1.25;font-weight:600;}.ap-b p{margin:0;font-size:15px;line-height:1.4;color:#d5dae0;}.ap-b .ct p{margin-top:7px;font-size:14px;color:#aab2bd;}.ap-b p.mu{color:#aab2bd;}.ap-b p.warn{color:var(--roc-active-c);}'
+  +'.ap-b .pc{display:flex;align-items:center;gap:16px;}.ap-b .pc img{height:128px;width:auto;max-width:45%;object-fit:contain;display:block;}.ap-b .pc ha-icon{--mdc-icon-size:64px;color:#aab2bd;}.ap-b .pc b{display:block;font-size:46px;line-height:1;font-weight:700;letter-spacing:-.03em;white-space:nowrap;}.ap-b .pc b small{font-size:20px;font-weight:500;letter-spacing:0;color:#aab2bd;margin-left:3px;}.ap-b .pc span{font-size:15px;font-weight:500;color:#aab2bd;}.ap-b .pc span.on{color:var(--roc-active-c);}.ap-b .pc span.bad{color:#ff9d93;}'
+  +'.ap-bt{min-height:50px;border:0;border-radius:13px;background:rgba(255,255,255,.09);color:inherit;font:inherit;font-size:16px;font-weight:600;cursor:pointer;padding:6px 12px;}.ap-bt.on{background:var(--roc-active-c);color:#1a1206;}.ap-bt.end{margin-top:auto;}.ap-kv{display:flex;flex-direction:column;}.ap-kv>div{display:flex;justify-content:space-between;gap:14px;min-height:44px;align-items:center;border-top:1px solid rgba(255,255,255,.09);font-size:16px;}.ap-kv>div:first-child{border-top:0;}.ap-kv span{color:#aab2bd;}.ap-kv b{font-weight:600;text-align:right;}.ap-kv b.ok{color:#8fd0a5;}.ap-kv b.bad{color:#ff9d93;}'
+  +'@container (min-width:820px){.ap-d{grid-template-columns:minmax(200px,.72fr) minmax(0,1.6fr) minmax(250px,1fr);}.ap-b{padding:18px;}.ap-b .pc{flex-direction:column-reverse;align-items:flex-start;}.ap-b .pc img{height:var(--ap-ph,210px);max-width:100%;align-self:center;}}';
+const ROC_AP_CSS=ROC_CT_CSS+'.roc-ap .ap-g{display:grid;gap:12px;}.ap-task{background:#3a2a12;border-radius:14px;padding:4px 6px 4px 16px;margin-bottom:12px;}.ap-task>div{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:46px;font-size:15px;}.ap-task b{font-weight:600;}.ap-task span{color:#dcc7a4;}.ap-task button{flex:none;min-height:46px;padding:0 14px;border:0;border-radius:12px;background:none;color:var(--roc-active-c);font:inherit;font-weight:600;cursor:pointer;}.ap-task ol{margin:0 10px 12px 0;padding-left:20px;font-size:15px;line-height:1.5;color:#f1e6d3;}'
   +'.ap-task.bad{background:#3b1f1f;}.ap-task.bad span{color:#eec0bc;}'
   +'.ap-rs{display:grid;gap:12px;min-width:0;}.ap-r{background:rgba(255,255,255,.045);border-radius:14px;padding:14px;display:grid;grid-template-columns:76px minmax(0,1fr) auto;gap:10px 14px;align-items:center;min-width:0;}.ap-r .pic{width:76px;height:104px;display:flex;align-items:center;justify-content:center;}.ap-r .pic img{max-width:100%;max-height:100%;object-fit:contain;display:block;}.ap-r .pic ha-icon{--mdc-icon-size:46px;color:var(--roc-text-2-c);}.ap-r.on .pic ha-icon{color:var(--roc-active-c);}'
   +'.ap-r h4{margin:0;font-size:19px;line-height:1.25;font-weight:600;overflow-wrap:anywhere;}.ap-r .st{font-size:15px;color:#aab2bd;font-weight:500;}.ap-r.on .st{color:var(--roc-active-c);}.ap-r.bad .st{color:#ff9d93;}.ap-r.quiet .st{color:#b3adff;}.ap-r .h{font-size:42px;line-height:1;font-weight:700;letter-spacing:-.03em;font-variant-numeric:tabular-nums;white-space:nowrap;}.ap-r .h small{font-size:20px;font-weight:500;letter-spacing:0;color:#aab2bd;margin-left:3px;}'
@@ -6270,43 +6362,87 @@ const ROC_AP_CSS='.roc-ap .ap-g{display:grid;gap:12px;}.ap-task{background:#3a2a
   +'.ap-tl{position:relative;padding-top:34px;}.ap-tl .q{position:absolute;top:0;height:28px;border-radius:8px;background:#6a62d4;}.ap-tl.no .q{background:none;box-sizing:border-box;border:2px dashed #6a62d4;}.ap-tl .bar{position:relative;display:block;height:8px;border-radius:4px;overflow:hidden;background:rgba(255,255,255,.14);}.ap-tl .bar i{position:absolute;top:0;bottom:0;}.ap-tl .now{position:absolute;top:0;height:46px;width:2px;background:#fff;}.ap-tl .l{display:flex;justify-content:space-between;margin-top:6px;font-size:13px;color:#aab2bd;}'
   +'.ap-ts{display:flex;gap:8px;}.ap-ts>div{flex:1 1 0;min-width:0;background:rgba(255,255,255,.05);border-radius:13px;padding:5px;display:flex;align-items:center;justify-content:space-between;text-align:center;}.ap-ts button{flex:none;width:44px;height:46px;border:0;border-radius:10px;background:rgba(255,255,255,.1);color:inherit;font:inherit;font-size:22px;cursor:pointer;}.ap-ts small{display:block;font-size:13px;line-height:1.2;color:#aab2bd;}.ap-ts b{font-size:18px;font-weight:600;font-variant-numeric:tabular-nums;}'
   +'.ap-sw{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:48px;border:0;border-top:1px solid rgba(255,255,255,.09);background:none;color:inherit;font:inherit;font-size:16px;cursor:pointer;padding:0;text-align:left;}.ap-sw i{flex:none;width:50px;height:30px;border-radius:15px;background:#4a525d;padding:3px;box-sizing:border-box;}.ap-sw i::before{content:"";display:block;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .15s;}.ap-sw[aria-checked=true] i{background:#7a72e6;}.ap-sw[aria-checked=true] i::before{transform:translateX(20px);}'
+  +'.ap-r p.warn{color:var(--roc-active-c);}.ap-r .bt button.ic{flex:0 0 54px;display:flex;align-items:center;justify-content:center;}.ap-r .bt ha-icon{--mdc-icon-size:22px;}'
+  +ROC_AP_BOX
   +'@container (min-width:820px){.roc-ap .ap-g.q{grid-template-columns:minmax(0,1fr) minmax(300px,350px);gap:14px;}.ap-rs{grid-template-columns:repeat(auto-fit,minmax(230px,1fr));}.ap-r{grid-template-columns:minmax(0,1fr) minmax(0,46%);grid-template-rows:auto 1fr auto auto auto;padding:18px;gap:0 8px;align-items:start;}.ap-r .pic{grid-column:2;grid-row:1/3;width:100%;height:min(232px,var(--ap-h,232px));align-items:flex-end;justify-content:flex-end;}.ap-r .n{grid-column:1;grid-row:1;}.ap-r .h{grid-column:1;grid-row:2;align-self:end;font-size:60px;}.ap-r .h small{font-size:24px;}.ap-r>.sc{margin-top:16px;}.ap-r>p{margin:14px 0;min-height:42px;}}';
-function rocApOpen(card,id){
-  const sec=rocApSec(card&&card._config,id);if(!sec||!card._hass)return;
+// The frame of a wide section panel: the head, the body, closing, focus. `kind` says whose it is
+// (air, water), so that one slot, one key handler and one timer serve them all (8.11.0).
+function rocWsOpen(card,sec,kind,ttl,css,body){
   rocApClose(card);[['_hp',rocHpClose],['_heat',rocHcClose],['_lc',rocLcClose],['_xp',rocXpClose],['_hs',rocHsClose],['_ad',rocAdClose]].forEach(function(x){if(card[x[0]])x[1](card);});
   if(card._sectionOpen)card._closeSection();
-  const wrap=card.shadowRoot&&card.shadowRoot.querySelector('.wrap');if(!wrap)return;
-  const lang=rocHcLang(card._hass),ttl=sec.title||rocApT(lang,'title');
+  const wrap=card.shadowRoot&&card.shadowRoot.querySelector('.wrap');if(!wrap)return null;
+  const lang=rocHcLang(card._hass);
   const bd=document.createElement('div');bd.className='roc-hp-bd';bd.addEventListener('click',function(){rocApClose(card);});
-  const el=document.createElement('div');el.className='roc-hp roc-ap';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label',ttl);
-  el.innerHTML='<style>'+ROC_HP_CSS+ROC_HD_CSS+ROC_AP_CSS+'</style><div class="hp-hd"><div><h3 data-ap-h></h3><p data-ap-x></p></div><button class="hp-x" data-ap="close" aria-label="'+rocHcEsc(rocApT(lang,'close'))+'">×</button></div><div data-ap-t></div><div class="ap-g" data-ap-g><div class="ap-rs" data-ap-rs></div><div class="ap-q" data-ap-q hidden></div></div>';
-  el.addEventListener('click',function(e){const b=e.target.closest&&e.target.closest('[data-ap]');if(b&&!b.disabled)rocApClick(card,b.getAttribute('data-ap'),b.getAttribute('data-v'),b.getAttribute('data-h'));});
+  const el=document.createElement('div');el.className='roc-hp roc-ap roc-ws-'+kind;el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label',ttl);
+  el.innerHTML='<style>'+ROC_HP_CSS+ROC_HD_CSS+css+'</style><div class="hp-hd"><button class="ap-bk" data-ap="back" aria-label="'+rocHcEsc(rocApT(lang,'back'))+'" hidden><ha-icon icon="mdi:chevron-left"></ha-icon></button><div><h3 data-ap-h></h3><p data-ap-x></p></div><button class="hp-x" data-ap="close" aria-label="'+rocHcEsc(rocApT(lang,'close'))+'">×</button></div>'+body;
+  el.addEventListener('click',function(e){
+    const c=e.target.closest&&e.target.closest('button[data-ct]');
+    if(c&&!c.disabled){rocApCtl(card,c.getAttribute('data-ct'),c.getAttribute('data-ce'),c.getAttribute('data-cv'));return;}
+    const b=e.target.closest&&e.target.closest('[data-ap]');if(b&&!b.disabled)rocApClick(card,b.getAttribute('data-ap'),b.getAttribute('data-v'),b.getAttribute('data-h'));
+  });
+  el.addEventListener('change',function(e){const c=e.target;if(c&&c.getAttribute&&c.getAttribute('data-ct')==='select')rocApCtl(card,'select',c.getAttribute('data-ce'),c.value);});
   let rf=null;try{rf=card.shadowRoot.activeElement;}catch(_){}
   rocPanelAttach(card,wrap,bd,el);
-  card._ap={el:el,bd:bd,id:sec.id,pick:null,how:false,rf:rf};
+  card._ap={el:el,bd:bd,id:sec.id,kind:kind,pick:null,how:false,view:null,pend:{},rf:rf};
   el.style.setProperty('--ap-h',Math.max(130,Math.round((wrap.clientHeight||700)*0.94-400))+'px');
-  if(!card._apKey){card._apKey=function(e){if(e.key==='Escape'&&card._ap)rocApClose(card);};document.addEventListener('keydown',card._apKey);}
+  el.style.setProperty('--ap-ph',Math.max(110,Math.min(230,Math.round((wrap.clientHeight||700)*0.94-330)))+'px');
+  if(!card._apKey){card._apKey=function(e){if(e.key!=='Escape'||!card._ap)return;if(card._ap.view!=null)rocApClick(card,'back');else rocApClose(card);};document.addEventListener('keydown',card._apKey);}
   rocApUpdate(card);
   card._apT=setInterval(function(){rocApUpdate(card);},30000); // the times in the sentences
   const x=el.querySelector('[data-ap="close"]');if(x)try{x.focus();}catch(_){}
+  return card._ap;
+}
+function rocApOpen(card,id){
+  const sec=rocApSec(card&&card._config,id);if(!sec||!card._hass)return;
+  rocWsOpen(card,sec,'air',sec.title||rocApT(rocHcLang(card._hass),'title'),ROC_AP_CSS,'<div data-ap-t></div><div class="ap-g" data-ap-g><div class="ap-rs" data-ap-rs></div><div class="ap-q" data-ap-q hidden></div></div><div class="ap-d" data-ap-d hidden></div>');
+}
+// a control of the detail: the dehumidifier's own ones, the rest by their entity
+function rocApCtl(card,k,id,v){
+  const P=card._ap;if(!P)return;
+  if(k==='hmode'||k==='htgt'){
+    const key=k+id,call=function(s,d){const p=card._hass.callService('humidifier',s,Object.assign({entity_id:id},d));if(p&&p.catch)p.catch(function(e){delete P.pend[key];console.warn('[room-overlay-card] humidifier.'+s+' failed:',(e&&e.message)||e);});};
+    P.pend[key]={v:v,at:Date.now()};
+    if(k==='hmode')call('set_mode',{mode:v});
+    else{clearTimeout(P.pend['#'+key]);P.pend['#'+key]=setTimeout(function(){delete P.pend['#'+key];call('set_humidity',{humidity:+v});},700);}
+  }else rocCtClick(card,P.pend,k,id,v);
+  rocApUpdate(card);
+}
+// a view that opens gets the focus on its way back; the one before it on the button that led there
+function rocApFocus(P,v0){
+  if(P.view===v0)return;const b=P.view!=null?P.el.querySelector('[data-ap="back"]'):P.el.querySelector(P.pick!=null?'[data-ap="run"]':P.kind==='water'?'[data-ap="details"]':'[data-ap="set"][data-v="'+v0+'"]');if(b)try{b.focus({preventScroll:true});}catch(_){}
+}
+// writes a fragment and gives the focus back to the button that had it
+function rocApHtml(el,h){
+  if(!el||el._rocH===h)return;
+  let i=-1;const q='button,select';try{const f=el.getRootNode().activeElement;if(f&&el.contains(f))i=[].indexOf.call(el.querySelectorAll(q),f);}catch(_){}
+  rocHtml(el,h);
+  if(i>=0){const n=el.querySelectorAll(q)[i];if(n)try{n.focus({preventScroll:true});}catch(_){}}
 }
 function rocApClose(card){
   const P=card&&card._ap;if(!P)return;
+  if(P.kind==='water')rocWpClosed(P);
   P.el.remove();P.bd.remove();card._ap=null;clearInterval(card._apT);card._apT=null;
   if(card._apKey){document.removeEventListener('keydown',card._apKey);card._apKey=null;}
   if(P.rf&&P.rf.isConnected&&P.rf.focus)try{P.rf.focus();}catch(_){}
 }
 function rocApClick(card,k,v,h){
   const P=card._ap;if(!P)return;
+  if(P.kind==='water'&&k!=='close'){rocWpClick(card,k,v);return;}
   const sec=rocApSec(card._config,P.id),r=sec&&rocApRooms(sec.air)[+v],hass=card._hass,S=hass.states;
   const call=function(d,s,data){const p=hass.callService(d,s,data);if(p&&p.catch)p.catch(function(e){console.warn('[room-overlay-card] '+d+'.'+s+' failed:',(e&&e.message)||e);});return p;};
   if(k==='close'){rocApClose(card);return;}
+  const v0=P.view;
   if(k==='how')P.how=!P.how;
   else if(k==='cancel')P.pick=null;
+  else if(k==='set'&&r){P.view=+v;P.pick=null;P.el.scrollTop=0;}
+  else if(k==='back')P.view=null;
+  else if(k==='all'&&r){card._exec({action:'more-info',entity:r.entity});return;}
   else if(k==='off'&&r){if(r.timer&&S[r.timer]&&S[r.timer].state!=='idle')call('timer','cancel',{entity_id:r.timer});call('humidifier','turn_off',{entity_id:r.entity});}
-  else if(k==='on'&&r){if(r.timer&&S[r.timer])P.pick=+v;else call('humidifier','turn_on',{entity_id:r.entity});}
+  else if(k==='on'&&r){if(r.timer&&S[r.timer]){P.pick=+v;P.view=null;}else call('humidifier','turn_on',{entity_id:r.entity});}
   else if(k==='run'&&r){ // the timer first: the automation asks it when the dehumidifier comes on
-    P.pick=null;const p=call('timer','start',{entity_id:r.timer,duration:('0'+Math.floor(+h)).slice(-2)+':'+('0'+Math.round((+h%1)*60)).slice(-2)+':00'}),go=function(){call('humidifier','turn_on',{entity_id:r.entity});};
+    P.pick=null;const p=call('timer','start',{entity_id:r.timer,duration:('0'+Math.floor(+h)).slice(-2)+':'+('0'+Math.round((+h%1)*60)).slice(-2)+':00'}),go=function(){const st=S[r.entity],q=call('humidifier','turn_on',{entity_id:r.entity});
+      // 8.11.0: the program that dries, if another one is chosen
+      if(r.dry_mode&&st&&st.attributes&&String(st.attributes.mode)!==String(r.dry_mode)){const set=function(){call('humidifier','set_mode',{entity_id:r.entity,mode:r.dry_mode});};if(q&&q.then)q.then(set,function(){});else set();}};
     if(p&&p.then)p.then(go,function(){});else go();
   }
   else if(k==='quiet'&&r&&r.quiet)call('homeassistant','toggle',{entity_id:r.quiet});
@@ -6314,14 +6450,32 @@ function rocApClick(card,k,v,h){
     const a=sec.air,id=k==='from'?a.quiet_from:a.quiet_to,m=rocApMin(S[id]),o=rocApMin(S[k==='from'?a.quiet_to:a.quiet_from]),n=((m+ +h)%1440+1440)%1440;
     if(isFinite(m)&&n!==o)call('input_datetime','set_datetime',{entity_id:id,time:('0'+Math.floor(n/60)).slice(-2)+':'+('0'+n%60).slice(-2)+':00'});
   }
-  rocApUpdate(card);
+  rocApUpdate(card);rocApFocus(P,v0);
+}
+// one dehumidifier with all it can be set to: its program, the target humidity, and `controls`
+function rocApDetail(card,lang,o,M,P){
+  const E=rocHcEsc,T=function(k,v){return E(rocApT(lang,k,v));},hass=card._hass,st=hass.states[o.r.entity],a=st&&st.attributes||{},now=Date.now(),id=o.r.entity;
+  const img=o.on&&o.r.image_active||o.r.image,no=o.na||o.tank||(!o.on&&o.win);
+  const mode=rocCtPend(P.pend,'hmode'+id,o.mode,now),modes=Array.isArray(a.available_modes)?a.available_modes:[],cont=/^contin/i.test(mode);
+  const step=rocHcNum(a.target_humidity_step)>0?rocHcNum(a.target_humidity_step):5,mn=isFinite(rocHcNum(a.min_humidity))?rocHcNum(a.min_humidity):30,mx=isFinite(rocHcNum(a.max_humidity))?rocHcNum(a.max_humidity):80,tg=rocHcNum(rocCtPend(P.pend,'htgt'+id,a.humidity,now));
+  const L=rocCtList(o.r.controls),blk=L.filter(function(c){return!/^(switch|input_boolean|light|lock)\./.test(c.entity);}),sw=L.filter(function(c){return blk.indexOf(c)<0;}),X={lang:lang,hass:hass,pend:P.pend,now:now,run:o.on};
+  return'<section class="ap-b"><div class="pc">'+(img?'<img src="'+E(img)+'" alt="" draggable="false">':'<ha-icon icon="mdi:air-humidifier"></ha-icon>')+'<div><b>'+(isFinite(o.hum)?Math.round(o.hum):'–')+'<small>%</small></b><span class="'+(o.cls==='bad'?'bad':o.on?'on':'')+'">'+E(o.status)+'</span></div></div>'
+      +'<p'+(o.warn?' class="warn"':'')+'>'+E(o.msg)+'</p>'+(o.on?'<button class="ap-bt on end" data-ap="off" data-v="'+o.i+'">'+T('b_off')+'</button>':'<button class="ap-bt end" data-ap="on" data-v="'+o.i+'"'+(no?' disabled':'')+'>'+T('b_on')+'</button>')+'</section>'
+    +'<section class="ap-b">'+(o.na?'<p>'+T('m_na')+'</p>':(modes.length?'<div class="ct"><h5>'+T('pr')+'</h5>'+rocCtSeg(id,'hmode',modes.map(function(m){return[m,rocCtWord(lang,hass,st,'mode',m)];}),mode)+'</div>':'')
+      +rocCtAll(blk,X)
+      +(isFinite(tg)?'<div class="ct"><h5>'+T('tgt')+'</h5>'+rocCtStep(lang,id,'htgt',tg,'%',mn,mx,step,rocApT(lang,'tgt'))+(cont?'<p>'+T('cont')+'</p>':(tg>M.stop&&!o.nodry?'<p>'+T('tgt_x',{t:Math.round(tg),p:M.stop})+'</p>':''))+'</div>':''))+'</section>'
+    +'<section class="ap-b">'+(sw.length?rocCtAll(sw,X):'')+'<button class="ap-bt end" data-ap="all" data-v="'+o.i+'">'+T('all')+'</button></section>';
 }
 function rocApUpdate(card){
   const P=card._ap;if(!P)return;
   if(!P.el.isConnected){rocApClose(card);return;}
+  if(P.kind==='water'){rocWpUpdate(card);return;}
   const sec=rocApSec(card._config,P.id);if(!sec){rocApClose(card);return;}
   const a=sec.air,lang=rocHcLang(card._hass),T=function(k,v){return rocHcEsc(rocApT(lang,k,v));},E=rocHcEsc,M=rocApNow(card,sec),q=function(s){return P.el.querySelector(s);};
-  rocHtml(q('[data-ap-h]'),E(M.head));rocHtml(q('[data-ap-x]'),E(M.sub));
+  const D=P.view!=null?M.rooms[P.view]:null;if(P.view!=null&&!D)P.view=null;
+  q('[data-ap="back"]').hidden=!D;q('[data-ap-g]').hidden=q('[data-ap-t]').hidden=!!D;q('[data-ap-d]').hidden=!D;
+  rocHtml(q('[data-ap-h]'),E(D?D.name:M.head));rocHtml(q('[data-ap-x]'),E(D?rocApT(lang,'set'):M.sub));
+  if(D){rocApHtml(q('[data-ap-d]'),rocApDetail(card,lang,D,M,P));return;}
   rocHtml(q('[data-ap-t]'),M.tasks.map(function(t){
     const f=t.k==='filter';
     return'<div class="ap-task'+(t.k==='err'||t.k==='na'?' bad':'')+'"><div><p style="margin:0"><b>'+E(t.title)+'.</b> <span>'+E(t.text)+'</span></p>'+(f?'<button data-ap="how" aria-expanded="'+P.how+'">'+T(P.how?'how_x':'how')+'</button>':'')+'</div>'
@@ -6334,8 +6488,8 @@ function rocApUpdate(card){
     return'<section class="ap-r '+o.cls+'"><div class="pic">'+(img?'<img src="'+E(img)+'" alt="" draggable="false">':'<ha-icon icon="mdi:air-humidifier"></ha-icon>')+'</div><div class="n"><h4>'+E(o.name)+'</h4><div class="st">'+E(o.status)+'</div></div>'
       +'<div class="h">'+(isFinite(o.hum)?Math.round(o.hum):'–')+'<small>%</small></div>'
       +'<div class="sc"><div class="b" aria-hidden="true"><i style="width:'+A+'%;background:#59626d"></i><i style="width:'+(B-A)+'%;background:#58b98a"></i><i style="flex:1;background:#2f7fd1"></i>'+(isFinite(o.hum)?'<u style="left:'+p0(o.hum)+'%"></u>':'')+'</div><div class="w" aria-hidden="true"><span style="width:'+A+'%">'+T('dry')+'</span><span style="width:'+(B-A)+'%">'+T('good')+'</span><span style="flex:1">'+T('humid')+'</span></div></div>'
-      +'<p>'+E(pick?rocApT(lang,o.inQuiet?'ask_q':'ask'):(!o.on&&o.win&&!o.na&&!o.tank&&!o.fault?rocApT(lang,'ask_win'):o.msg))+'</p>'
-      +'<div class="bt">'+(o.on?'<button class="on" data-ap="off" data-v="'+o.i+'">'+T('b_off')+'</button>':pick?hrs.map(function(h){return'<button data-ap="run" data-v="'+o.i+'" data-h="'+h+'">'+T('h',{n:rocHcFmt(lang,h,h%1?1:0)})+'</button>';}).join('')+'<button data-ap="cancel" aria-label="'+T('cancel')+'">×</button>':'<button data-ap="on" data-v="'+o.i+'"'+(no?' disabled':'')+'>'+T('b_on')+'</button>')+'</div></section>';
+      +'<p'+(o.warn&&!pick?' class="warn"':'')+'>'+E(pick?rocApT(lang,o.inQuiet?'ask_q':'ask'):(!o.on&&o.win&&!o.na&&!o.tank&&!o.fault?rocApT(lang,'ask_win'):o.msg))+'</p>'
+      +'<div class="bt">'+(o.on?'<button class="on" data-ap="off" data-v="'+o.i+'">'+T('b_off')+'</button>':pick?hrs.map(function(h){return'<button data-ap="run" data-v="'+o.i+'" data-h="'+h+'">'+T('h',{n:rocHcFmt(lang,h,h%1?1:0)})+'</button>';}).join('')+'<button data-ap="cancel" aria-label="'+T('cancel')+'">×</button>':'<button data-ap="on" data-v="'+o.i+'"'+(no?' disabled':'')+'>'+T('b_on')+'</button>')+(pick?'':'<button class="ic" data-ap="set" data-v="'+o.i+'" aria-label="'+T('set_r',{r:o.name})+'" title="'+T('set')+'"><ha-icon icon="mdi:tune-variant"></ha-icon></button>')+'</div></section>';
   }).join(''));
   const hq=M.hasQ&&M.rooms.some(function(o){return o.r.quiet;}),qe=q('[data-ap-q]');qe.hidden=!hq;q('[data-ap-g]').classList.toggle('q',hq);
   if(!hq)return;
@@ -6377,7 +6531,8 @@ function rocCondIds(c,add){const l=[c];while(l.length){const x=l.pop();if(Array.
 function rocDkIds(cAll,dk,add){
   rocDkItems(cAll,dk).forEach(function(o){
     ['visible','active','attention'].forEach(function(k){if(o.x[k]&&typeof o.x[k]==='object')rocCondIds(o.x[k],add);});
-    if(o.sec&&!o.sec.air&&!o.x.active)(o.sec.tiles||[]).forEach(function(t){if(t&&t.entity&&t.active_state!==undefined)add(t.entity);});
+    if(o.sec&&o.sec.water)rocWpIds(o.sec.water).forEach(function(id){add(id);}); // 8.11.0
+    else if(o.sec&&!o.sec.air&&!o.x.active)(o.sec.tiles||[]).forEach(function(t){if(t&&t.entity&&t.active_state!==undefined)add(t.entity);});
     if(o.lens==='heating')rocHpRooms(cAll,rocFpCfgAny(cAll,-1)).forEach(function(r){add(r.entity,'hvac_action');});
   });
 }
@@ -6392,14 +6547,219 @@ function rocDkPaint(card){
     let run=false,att=false;
     if(o.x.active)run=evalCond(o.x.active,S);
     else if(o.sec&&o.sec.air)run=rocApRooms(o.sec.air).some(function(r){return S[r.entity]&&S[r.entity].state==='on';});
+    else if(o.sec&&o.sec.water)run=rocWpHeats(o.sec.water,S);
     else if(o.sec)run=(o.sec.tiles||[]).some(function(t){return t&&rocTileActive(t,S[t.entity]);});
     else if(o.lens==='heating')run=rocHpRooms(cAll,rocFpCfgAny(cAll,-1)).some(function(r){const s=S[r.entity];return s&&s.state!=='off'&&s.attributes&&s.attributes.hvac_action==='heating';});
-    if(o.x.attention)att=evalCond(o.x.attention,S);else if(o.sec&&o.sec.air)att=rocApNow(card,o.sec).tasks.length>0;
+    if(o.x.attention)att=evalCond(o.x.attention,S);else if(o.sec&&o.sec.air)att=rocApNow(card,o.sec).tasks.length>0;else if(o.sec&&o.sec.water)att=rocWpBad(o.sec.water,S);
     el.classList.toggle('run',run);const dot=el.querySelector('.dot');if(dot)dot.hidden=!att;
     const a=el.querySelector('img[data-a]'),b=el.querySelector('img[data-b]');
     if(b){if(run&&!b.getAttribute('src'))b.src=b.getAttribute('data-src');b.hidden=!run;if(a)a.hidden=run;} // the animation is fetched when it is first needed
   });
   if(moved){rocOvDockFit(card);if(card._profile!=='portrait')rocScRoom(card);}
+}
+// ---- The panel for hot water and the heating boiler (8.11.0) -------------------------------------
+// `sections[].water` turns a section into a wide panel: the water heater on the left (its temperature over
+// 24 hours, and when it heated), the boiler of the floor heating on the right (what it used hour by hour).
+// "Details" opens the water heater alone: its target, and what it used. rocWpModel is pure.
+// The card only sets the target; when the water is heated is an automation's job (`until: tariff` says so).
+const ROC_WP_STR={
+  en:{title:'Water',head:'Water {t}',h_on:'heating up',k_on:'the boiler heats',k_off:'the boiler is idle',k_bad:'the boiler has a fault',
+    st_on:'Heating',st_idle:'Keeps warm',st_off:'Off',st_na:'Not responding',st_bad:'Reports an error',
+    on_g:'It heats to {g}.',on_r:'It heats to {g}, ready at {t}.',idle:'It does not heat.',used:'It used {n} today.',na:'Check the plug and the Wi-Fi.',err_1:'It reports an error.',err_n:'It reports errors: {n}.',
+    kt_on:'Heating',kt_off:'Idle',kt_bad:'Fault',takes:'It takes {p}.',warm:'It is warm enough everywhere.',today:'today',
+    c_t:'Water temperature, last 24 hours',c_tl:'it was heating',c_k:'Energy per hour, kWh',load:'Reading the last day…',none:'No history yet.',nowx:'now',
+    more:'Details',heat:'Open the heating',d_h:'The water has {t}',tgt:'Heat to',until_l:'It applies until {t} at the latest. Then the automation sets it again.',until_h:'The automation sets it again in the low tariff from {t}.',
+    boost:'Heat to {g} now',rest:'Stop heating',vt:'It is the high tariff now, until {t}.',vt0:'It is the high tariff now.',day:'Today',en:'Used',err:'Errors',err_0:'none',all:'Measurements',a_t:'Water temperature over the last 24 hours, {a} to {b}',a_k:'Energy of the boiler per hour over the last 24 hours, at most {b} kWh'},
+  cs:{title:'Voda',head:'Voda {t}',h_on:'ohřívá se',k_on:'kotel topí',k_off:'kotel stojí',k_bad:'kotel má poruchu',
+    st_on:'Ohřívá',st_idle:'Drží teplo',st_off:'Vypnuto',st_na:'Nehlásí se',st_bad:'Hlásí chybu',
+    on_g:'Ohřívá na {g}.',on_r:'Ohřívá na {g}, hotovo v {t}.',idle:'Teď neohřívá.',used:'Dnes spotřeboval {n}.',na:'Zkontroluj zásuvku a Wi-Fi.',err_1:'Hlásí chybu.',err_n:'Hlásí chyby: {n}.',
+    kt_on:'Topí',kt_off:'Stojí',kt_bad:'Porucha',takes:'Odebírá {p}.',warm:'Všude je dost teplo.',today:'dnes',
+    c_t:'Teplota vody za 24 hodin',c_tl:'kdy ohříval',c_k:'Spotřeba za hodinu, kWh',load:'Načítám poslední den…',none:'Historie zatím není.',nowx:'teď',
+    more:'Podrobnosti',heat:'Otevřít topení',d_h:'Voda má {t}',tgt:'Ohřívat na',until_l:'Platí nejdéle do {t}, pak cíl zase nastaví automatika.',until_h:'V levném proudu od {t} cíl zase nastaví automatika.',
+    boost:'Ohřát teď na {g}',rest:'Přestat ohřívat',vt:'Teď je drahý proud, až do {t}.',vt0:'Teď je drahý proud.',day:'Dnes',en:'Spotřeba',err:'Chyby',err_0:'žádné',all:'Měření a rozbor',a_t:'Teplota vody za posledních 24 hodin, {a} až {b}',a_k:'Spotřeba kotle po hodinách za posledních 24 hodin, nejvíc {b} kWh'},
+};
+function rocWpT(lang,k,v){const t=ROC_WP_STR[lang]||ROC_WP_STR.en;let s=t[k]!=null?t[k]:ROC_WP_STR.en[k];if(v)for(const x in v)s=s.replace('{'+x+'}',v[x]);return rocCsAt(lang,s);}
+function rocWpSec(cAll,id){return(Array.isArray(cAll&&cAll.sections)?cAll.sections:[]).find(function(s){return s&&s.water&&typeof s.water==='object'&&(id?s.id===id:true);})||null;}
+function rocWpHeats(w,S){const h=w&&w.heater;if(!h||!h.entity)return false;const s=S[h.entity],a=h.heating?S[h.heating]:null;return a?a.state==='on'||a.state==='heating':!!s&&(s.state==='heating'||!!(s.attributes&&s.attributes.hvac_action==='heating'));}
+function rocWpErr(w,S){const h=w&&w.heater,s=h&&h.errors&&S[h.errors];if(!s)return 0;const n=rocHcNum(s.state);return isFinite(n)?Math.max(0,n):(s.state==='on'?1:0);}
+function rocWpBad(w,S){return rocWpErr(w,S)>0;}
+function rocWpIds(w){const h=w&&w.heater||{};return[h.entity,h.heating,h.errors].filter(function(x){return typeof x==='string'&&x;});}
+// a power as a person reads it: 45 W, 6,4 kW
+function rocWpPow(lang,st){
+  const v=rocHcNum(st&&st.state),u=String(st&&st.attributes&&st.attributes.unit_of_measurement||'W');if(!isFinite(v))return'';
+  const w=u==='kW'?v*1000:(u==='MW'?v*1e6:v);return w<1000?Math.round(w)+' W':rocHcFmt(lang,w/1000,1)+' kW';
+}
+function rocWpKwh(lang,st){
+  const v=rocHcNum(st&&st.state),u=String(st&&st.attributes&&st.attributes.unit_of_measurement||'kWh');if(!isFinite(v))return'';
+  const k=u==='Wh'?v/1000:(u==='MWh'?v*1000:v);return rocHcFmt(lang,k,k<1?2:1);
+}
+// What both say (pure). w: section.water, tar: rocApTariff, X: {boiler: its on/off entity, fault, rooms: {title, text, active} — the heating's row}
+function rocWpModel(lang,w,S,now,tar,X){
+  X=X||{};const T=function(k,v){return rocWpT(lang,k,v);},deg=function(v,d){return rocO2Deg(lang,v,d||0);},out={heater:null,boiler:null};
+  const h=w.heater,b=w.boiler,gone=function(s){return!s||s.state==='unavailable'||s.state==='unknown';};
+  if(h&&h.entity){
+    const s=S[h.entity],a=s&&s.attributes||{},na=gone(s),on=!na&&rocWpHeats(w,S),err=rocWpErr(w,S),cur=na?NaN:rocHcNum(a.current_temperature!=null?a.current_temperature:s.state),tgt=na?NaN:rocHcNum(a.temperature);
+    const rd=h.ready&&S[h.ready]?Date.parse(S[h.ready].state):NaN,rt=on&&rd>now+60000?rocO2Time(lang,rd):'',e=rocWpKwh(lang,S[h.energy_today]),off=!na&&s.state==='off';
+    const num=function(v,d){v=rocHcNum(v);return isFinite(v)?v:d;};
+    out.heater={name:String(h.name||a.friendly_name||h.entity),na:na,on:on,off:off,err:err,cur:cur,tgt:tgt,min:num(a.min_temp,40),max:num(a.max_temp,65),step:num(a.target_temp_step,1)||1,energy:e,
+      status:T(na?'st_na':err?'st_bad':off?'st_off':on?'st_on':'st_idle'),cls:na||err?'bad':on?'on':'',
+      msg:na?T('na'):[err?T(err>1?'err_n':'err_1',{n:err}):'',on?T(rt?'on_r':'on_g',{g:deg(tgt),t:rt}):'',e?T('used',{n:e+' kWh'}):''].filter(Boolean).join(' '),
+      line:na?T('na'):on?T(rt?'on_r':'on_g',{g:deg(tgt),t:rt}):T('idle')};
+  }
+  if(b&&typeof b==='object'){
+    const id=b.active||X.boiler,s=id?S[id]:null,p=b.power?S[b.power]:null,kw=rocHcNum(p&&p.state)*(/^kW$/.test(String(p&&p.attributes&&p.attributes.unit_of_measurement))?1000:1),na=id?gone(s):gone(p);
+    const on=!na&&(id?s.state==='on':kw>200),bad=!!X.fault,q=X.rooms,say=q?(q.active?q.title+(q.text?', '+q.text:''):q.text):'';
+    out.boiler={name:String(b.name||T('title')),na:na,on:on,bad:bad,energy:rocWpKwh(lang,S[b.energy_today]),status:T(bad?'kt_bad':na?'st_na':on?'kt_on':'kt_off'),cls:bad||na?'bad':on?'on':'',
+      msg:[on&&isFinite(kw)?T('takes',{p:rocWpPow(lang,p)}):'',say?say.replace(/[.\s]*$/,'')+'.':''].filter(Boolean).join(' ')};
+  }
+  const H=out.heater,K=out.boiler,hd=[];
+  if(H&&!H.na)hd.push(T('head',{t:deg(H.cur)})+(H.on?', '+T('h_on'):''));
+  if(K&&!K.na)hd.push(T(K.bad?'k_bad':K.on?'k_on':'k_off'));
+  const hs=hd.join(', ');out.head=hs?hs.charAt(0).toUpperCase()+hs.slice(1):T('title');
+  out.high=!!(tar&&tar.high);out.until=tar&&isFinite(tar.until)?rocO2Time(lang,tar.until):'';
+  out.sub=tar?rocApT(lang,out.until?(out.high?'high':'low'):(out.high?'high0':'low0'),{t:out.until}):'';
+  return out;
+}
+function rocWpNow(card,sec){
+  const X=rocOvStX(card),S=X.hass.states;let q=null;
+  try{q=rocOvRow({type:'heating'},X);}catch(_){}
+  return rocWpModel(X.lang,sec.water,S,X.now,rocApTariff(card._config,S,X.house),{boiler:X.house.boiler,fault:X.fault,rooms:q&&!X.fault?q:null});
+}
+// ----- the pictures (pure): w × h in px ------------------------------------------------------------
+const ROC_WP_PAD={l:38,r:12,t:10,b:26};
+function rocWpStep(r,n){const p=Math.pow(10,Math.floor(Math.log10(r/n||1)));return[1,2,2.5,5,10].map(function(m){return m*p;}).find(function(s){return r/s<=n;})||10*p;}
+function rocWpAxis(lang,from,to,w,h,lo,hi,step,fy){
+  const P=ROC_WP_PAD,f=function(v){return v.toFixed(1);},y=function(v){return P.t+(hi-v)/(hi-lo)*(h-P.t-P.b);},x=function(t){return P.l+(t-from)/(to-from)*(w-P.l-P.r);};let s='';
+  for(let v=lo;v<=hi+1e-9;v+=step)s+='<line x1="'+P.l+'" x2="'+(w-P.r)+'" y1="'+f(y(v))+'" y2="'+f(y(v))+'" stroke="#2f3641"/><text x="'+(P.l-8)+'" y="'+f(y(v)+4.5)+'" text-anchor="end">'+rocHcEsc(fy(v))+'</text>';
+  const d=new Date(from);d.setMinutes(0,0,0);
+  for(let i=1;i<=25;i++){const t=d.getTime()+i*3600000,hr=new Date(t).getHours(),q=x(t);if(hr%6||t>to||q<P.l+10||q>w-P.r-44)continue;s+='<text x="'+f(q)+'" y="'+(h-6)+'" text-anchor="middle">'+rocHcEsc(rocO2Time(lang,t))+'</text>';}
+  return{s:s+'<text x="'+(w-P.r)+'" y="'+(h-6)+'" text-anchor="end">'+rocHcEsc(rocWpT(lang,'nowx'))+'</text>',x:x,y:y};
+}
+function rocWpLine(lang,rows,spans,from,to,w,h){
+  const T=(rows||[]).filter(function(p){return isFinite(p[1]);});let pts=T.filter(function(p){return p[0]>=from&&p[0]<=to;}),v0=NaN;T.forEach(function(p){if(p[0]<from)v0=p[1];});
+  if(isFinite(v0))pts.unshift([from,v0]);if(!pts.length||!(w>120))return null;pts.push([to,pts[pts.length-1][1]]);
+  let a=Infinity,b=-Infinity;pts.forEach(function(p){a=Math.min(a,p[1]);b=Math.max(b,p[1]);});
+  const st=Math.max(5,rocWpStep(Math.max(10,b-a),4)),lo=Math.floor((a-.5)/st)*st,hi=Math.max(lo+2*st,Math.ceil((b+.5)/st)*st),f=function(v){return v.toFixed(1);};
+  const A=rocWpAxis(lang,from,to,w,h,lo,hi,st,function(v){return rocHcFmt(lang,v,0)+'°';}),L=rocHdThin(pts,from,to,240),yb=h-ROC_WP_PAD.b;
+  let d='M'+f(A.x(L[0][0]))+' '+f(A.y(L[0][1]));for(let i=1;i<L.length;i++)d+='L'+f(A.x(L[i][0]))+' '+f(A.y(L[i][1]));
+  return{pts:pts,h:'<svg viewBox="0 0 '+w+' '+h+'" width="'+w+'" height="'+h+'" role="img" aria-label="'+rocHcEsc(rocWpT(lang,'a_t',{a:rocO2Deg(lang,a,0),b:rocO2Deg(lang,b,0)}))+'">'
+    +(spans||[]).map(function(s){return'<rect x="'+f(A.x(s[0]))+'" y="'+ROC_WP_PAD.t+'" width="'+f(Math.max(2,A.x(s[1])-A.x(s[0])))+'" height="'+(yb-ROC_WP_PAD.t)+'" fill="#c98a45" fill-opacity=".3"/>';}).join('')+A.s
+    +'<path d="'+d+'L'+f(A.x(to))+' '+yb+'L'+f(A.x(L[0][0]))+' '+yb+'Z" fill="#5eb3ff" fill-opacity=".13"/><path d="'+d+'" fill="none" stroke="#5eb3ff" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/><line data-wp-x y1="'+ROC_WP_PAD.t+'" y2="'+yb+'" stroke="#eef1f5" stroke-opacity=".55" visibility="hidden"/></svg>'};
+}
+function rocWpBars(lang,rows,from,to,w,h){ // rows: [[start of the hour, kWh]]
+  const R=(rows||[]).filter(function(p){return isFinite(p[1])&&p[0]>=from-1&&p[0]<to;});if(!R.length||!(w>120))return null;
+  const mx=Math.max.apply(null,R.map(function(p){return p[1];}).concat([.1])),st=rocWpStep(mx,3),hi=Math.ceil(mx/st-1e-9)*st,dg=st<1?(st<.1?2:1):(st%1?1:0),f=function(v){return v.toFixed(1);};
+  const A=rocWpAxis(lang,from,to,w,h,0,hi,st,function(v){return rocHcFmt(lang,v,v?dg:0);}),bw=Math.max(3,(A.x(from+3600000)-A.x(from))*.72),y0=A.y(0);
+  return{pts:R,bars:true,h:'<svg viewBox="0 0 '+w+' '+h+'" width="'+w+'" height="'+h+'" role="img" aria-label="'+rocHcEsc(rocWpT(lang,'a_k',{b:rocHcFmt(lang,mx,1)}))+'">'+A.s
+    +R.map(function(p){const x=A.x(p[0]+1800000)-bw/2,y=Math.min(y0-1,A.y(Math.max(0,p[1]))),r=Math.min(3,bw/2,y0-y);return'<path d="M'+f(x)+' '+f(y0)+'V'+f(y+r)+'Q'+f(x)+' '+f(y)+' '+f(x+r)+' '+f(y)+'H'+f(x+bw-r)+'Q'+f(x+bw)+' '+f(y)+' '+f(x+bw)+' '+f(y+r)+'V'+f(y0)+'Z" fill="#c98a45"/>';}).join('')
+    +'<line data-wp-x y1="'+ROC_WP_PAD.t+'" y2="'+f(y0)+'" stroke="#eef1f5" stroke-opacity=".55" visibility="hidden"/></svg>'};
+}
+// ----- what is read: the heater's day (shared with the overview's row) and the boiler's hours --------
+function rocWpRowOf(w){return{type:'hot_water',entity:w.heater&&w.heater.entity,active_entity:w.heater&&w.heater.heating};}
+function rocWpLoad(card,w){
+  const hass=card._hass,now=Date.now();if(!hass||typeof hass.callWS!=='function')return;
+  if(w.heater&&w.heater.entity)rocScLoad(card,[rocWpRowOf(w)],{hass:hass,house:{}});
+  const id=w.boiler&&w.boiler.energy,D=card._wpSt;if(!id||(D&&D.id===id&&now-D.at<600000))return;
+  const N=card._wpSt={id:id,at:now,rows:D&&D.id===id?D.rows:null};
+  const from=new Date(now-86400000);from.setMinutes(0,0,0);let p;
+  try{p=Promise.resolve(hass.callWS({type:'recorder/statistics_during_period',start_time:from.toISOString(),end_time:new Date(now).toISOString(),statistic_ids:[id],period:'hour',types:['change'],units:{energy:'kWh'}}));}catch(e){p=Promise.reject(e);}
+  p.then(function(r){N.rows=(r&&Array.isArray(r[id])?r[id]:[]).map(function(x){return[rocAnMs(x.start),rocHcNum(x.change)];});if(card._ap&&card._ap.kind==='water')rocApUpdate(card);})
+    .catch(function(e){N.rows=N.rows||[];console.warn('[room-overlay-card] water panel:',e);if(card._ap&&card._ap.kind==='water')rocApUpdate(card);});
+}
+// draws the pictures of the open view into their places; only when the data, the minute or the size changed
+function rocWpPics(card,w,lang){
+  const P=card._ap;if(!P)return;const now=Math.floor(Date.now()/60000)*60000,from=now-86400000,S=card._hass.states;
+  P.el.querySelectorAll('[data-wp-pic]').forEach(function(el){
+    const k=el.getAttribute('data-wp-pic'),W=Math.floor(el.clientWidth),H=Math.floor(el.clientHeight);let raw,key;
+    if(k==='t'){
+      const n=rocScNeeds(rocWpRowOf(w),{hass:card._hass,house:{}})[0],cur=n?rocHcNum(n[1]?S[n[0]].attributes[n[1]]:S[n[0]].state):NaN;raw=n?rocScHist(card,n[0],n[1]):[];
+      key=[now,W,H,cur,raw?raw.length:'b',w.heater.heating&&S[w.heater.heating]?S[w.heater.heating].state:''].join();if(el._k===key)return;el._k=key;
+      const hs=w.heater.heating?rocScHist(card,w.heater.heating,''):[];
+      el._c=raw?rocWpLine(lang,isFinite(cur)?raw.concat([[now,cur]]):raw,rocHdSpans(hs||[],from,now,function(v){return v==='on'||v==='heating';}),from,now,W,H):null;
+    }else{
+      raw=card._wpSt&&card._wpSt.rows;key=[Math.floor(now/3600000),W,H,raw?raw.length+':'+card._wpSt.at:'b'].join();if(el._k===key)return;el._k=key;
+      const d=new Date(now-86400000);d.setMinutes(0,0,0);el._c=raw?rocWpBars(lang,raw,d.getTime(),now,W,H):null;
+    }
+    el.innerHTML=el._c?el._c.h+'<div class="hd-tip" data-wp-tip hidden></div>':'<p>'+rocHcEsc(rocWpT(lang,raw?'none':'load'))+'</p>';el._f=from;el._n=now;
+  });
+}
+// a finger or the pointer over a picture: the time and the value there
+function rocWpPoint(card,e){
+  const el=e.target.closest&&e.target.closest('[data-wp-pic]'),P=card._ap;if(!P||!P.el)return;
+  P.el.querySelectorAll('[data-wp-pic]').forEach(function(q){if(q!==el||e.type==='pointerleave'){const l=q.querySelector('[data-wp-x]'),t=q.querySelector('[data-wp-tip]');if(l)l.setAttribute('visibility','hidden');if(t)t.hidden=true;}});
+  if(!el||!el._c||e.type==='pointerleave')return;
+  const C=el._c,R=el.getBoundingClientRect(),sc=R.width/(el.clientWidth||1)||1,x=(e.clientX-R.left)/sc,w=el.clientWidth,Q=ROC_WP_PAD,lang=rocHcLang(card._hass);
+  let from=el._f;if(C.bars){const d=new Date(el._n-86400000);d.setMinutes(0,0,0);from=d.getTime();}
+  const t=from+(Math.max(Q.l,Math.min(w-Q.r,x))-Q.l)/(w-Q.l-Q.r)*(el._n-from);let p=null;
+  if(C.bars)p=C.pts.find(function(q){return t>=q[0]&&t<q[0]+3600000;});else C.pts.forEach(function(q){if(q[0]<=t)p=q;});
+  const l=el.querySelector('[data-wp-x]'),tip=el.querySelector('[data-wp-tip]');if(!p||!tip){if(tip)tip.hidden=true;if(l)l.setAttribute('visibility','hidden');return;}
+  const tx=C.bars?Q.l+(p[0]+1800000-from)/(el._n-from)*(w-Q.l-Q.r):Math.max(Q.l,Math.min(w-Q.r,x));l.setAttribute('x1',tx);l.setAttribute('x2',tx);l.setAttribute('visibility','visible');
+  tip.innerHTML=(C.bars?rocHcEsc(rocO2Time(lang,p[0])+'–'+rocO2Time(lang,p[0]+3600000)):rocHcEsc(rocO2Time(lang,t)))+'<b>'+rocHcEsc(C.bars?rocHcFmt(lang,p[1],2)+' kWh':rocO2Deg(lang,p[1],0))+'</b>';tip.hidden=false;
+  const tw=tip.offsetWidth;tip.style.left=Math.max(0,Math.min(w-tw,tx+(tx>w/2?-tw-10:10)))+'px';
+}
+// ----- the panel -----------------------------------------------------------------------------------
+const ROC_WP_CSS='.wp-g{display:grid;gap:12px;}.wp-g .ap-b{gap:12px;}.wp-top{display:flex;justify-content:space-between;gap:12px;height:150px;}.wp-top .l{display:flex;flex-direction:column;min-width:0;}.wp-top .st{font-size:15px;line-height:1.35;font-weight:500;color:#aab2bd;margin-top:2px;}.wp-top .st.on{color:var(--roc-active-c);}.wp-top .st.bad{color:#ff9d93;}.wp-top .v{margin-top:auto;font-size:52px;line-height:1;font-weight:700;letter-spacing:-.03em;white-space:nowrap;font-variant-numeric:tabular-nums;}.wp-top .v small{font-size:18px;font-weight:500;letter-spacing:0;color:#aab2bd;margin-left:6px;}.wp-top img{flex:none;height:100%;width:auto;max-width:44%;object-fit:contain;display:block;}.wp-top ha-icon{--mdc-icon-size:84px;color:#aab2bd;}'
+  +'.wp-m{margin:0;font-size:15px;line-height:1.4;color:#d5dae0;min-height:21px;}.wp-ct{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:14px;line-height:1.3;color:#aab2bd;font-weight:500;}.wp-ct span{display:inline-flex;align-items:center;gap:7px;font-weight:400;white-space:nowrap;}.wp-ct i{width:14px;height:12px;border-radius:3px;background:#c98a45;opacity:.55;}.wp-pic{position:relative;height:160px;touch-action:pan-y;min-width:0;overflow:hidden;}.wp-pic svg{display:block;}.wp-pic text{font-size:13px;fill:#aab2bd;}.wp-pic>p{margin:0;padding-top:58px;text-align:center;color:#aab2bd;font-size:15px;}'
+  +'.wp-two{display:flex;gap:10px;}.wp-two .ap-bt{flex:1 1 0;}.roc-ws-water .ct-step b{font-size:50px;}'
+  +'@container (min-width:820px){.wp-g{grid-template-columns:repeat(auto-fit,minmax(0,1fr));grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);}.wp-top{height:var(--wp-ph,220px);}.wp-top .v{font-size:60px;}}';
+function rocWpOpen(card,id){
+  const sec=rocWpSec(card&&card._config,id);if(!sec||!card._hass)return;
+  const lang=rocHcLang(card._hass),w=sec.water,h=w.heater||{},P=rocWsOpen(card,sec,'water',sec.title||rocWpT(lang,'title'),ROC_AP_CSS+ROC_WP_CSS,'<div class="wp-g" data-wp-main></div><div class="ap-d" data-wp-det hidden></div>');
+  if(!P)return;
+  P.el.style.setProperty('--wp-ph',Math.max(120,Math.min(230,Math.round((P.el.parentNode.clientHeight||700)*0.94-440)))+'px');
+  ['pointermove','pointerdown','pointerleave'].forEach(function(n){P.el.addEventListener(n,function(e){rocWpPoint(card,e);});});
+  P.tpl={};P.un=[]; // the rows of his own: templates live while the panel is open
+  (Array.isArray(h.info)?h.info:[]).forEach(function(q){['name','value'].forEach(function(k){
+    const t=q&&q[k];if(!rocTmpl(t)||P.tpl[t]!==undefined||!card._hass.connection)return;P.tpl[t]='';
+    try{P.un.push(card._hass.connection.subscribeMessage(function(m){P.tpl[t]=m&&m.result!=null?String(m.result).trim():'';if(card._ap===P)rocApUpdate(card);},{type:'render_template',template:t}).catch(function(e){console.warn('[room-overlay-card] template failed:',t,e);return null;}));}catch(_){}
+  });});
+  rocWpLoad(card,w);rocApUpdate(card);
+}
+function rocWpClosed(P){(P.un||[]).forEach(function(p){Promise.resolve(p).then(function(u){if(typeof u==='function')u();}).catch(function(){});});P.un=[];}
+function rocWpSet(card,h,v,wait){
+  const P=card._ap,id=h.entity;P.pend['w'+id]={v:v,at:Date.now()};clearTimeout(P.pend['#w'+id]);
+  const go=function(){delete P.pend['#w'+id];const p=card._hass.callService('water_heater','set_temperature',{entity_id:id,temperature:v});if(p&&p.catch)p.catch(function(e){delete P.pend['w'+id];console.warn('[room-overlay-card] water_heater.set_temperature failed:',(e&&e.message)||e);});};
+  if(wait)P.pend['#w'+id]=setTimeout(go,900);else go(); // a few taps in a row are one change
+}
+function rocWpClick(card,k,v){
+  const P=card._ap,sec=rocWpSec(card._config,P.id);if(!sec)return;const h=sec.water.heater||{};
+  const v0=P.view;
+  if(k==='details'){P.view='heater';P.el.scrollTop=0;}
+  else if(k==='back')P.view=null;
+  else if(k==='heat'){rocApClose(card);rocHpOpen(card);return;}
+  else if(k==='temp')rocWpSet(card,h,+v,true);
+  else if(k==='set')rocWpSet(card,h,+v,false);
+  else if(k==='more'&&h.more){rocApClose(card);card._exec(h.more,null);return;}
+  rocApUpdate(card);rocApFocus(P,v0);
+}
+function rocWpUpdate(card){
+  const P=card._ap,sec=rocWpSec(card._config,P.id);if(!sec){rocApClose(card);return;}
+  const w=sec.water,lang=rocHcLang(card._hass),E=rocHcEsc,T=function(k,v){return E(rocWpT(lang,k,v));},M=rocWpNow(card,sec),H=M.heater,K=M.boiler,q=function(s){return P.el.querySelector(s);},D=P.view==='heater'&&H;
+  q('[data-ap="back"]').hidden=!D;q('[data-wp-main]').hidden=!!D;q('[data-wp-main]').style.display=D?'none':'';q('[data-wp-det]').hidden=!D;
+  rocHtml(q('[data-ap-h]'),E(D?(H.na?H.name:rocWpT(lang,'d_h',{t:rocO2Deg(lang,H.cur,0)})):M.head));rocHtml(q('[data-ap-x]'),E(D?(H.na?'':H.line):M.sub));
+  // the frames are written once; words, numbers and pictures have their own places, so that a picture is not drawn again with every word
+  const pic=function(c,on,ic){const i=on&&c.image_active||c.image;return i?'<img src="'+E(i)+'" alt="" draggable="false">':'<ha-icon icon="'+ic+'"></ha-icon>';};
+  if(!D){
+    const top=function(o,c,v,ic){return'<div class="l"><h4>'+E(o.name)+'</h4><span class="st '+o.cls+'">'+E(o.status)+'</span><span class="v">'+v+'</span></div>'+pic(c,o.on,ic);};
+    if(!P.main){P.main=true;q('[data-wp-main]').innerHTML=(H?'<section class="ap-b"><div class="wp-top" data-wp="ht"></div><p class="wp-m" data-wp="hm"></p><div class="wp-ct"><b>'+T('c_t')+'</b>'+(w.heater.heating?'<span><i></i>'+T('c_tl')+'</span>':'')+'</div><div class="wp-pic" data-wp-pic="t"></div><button class="ap-bt" data-ap="details">'+T('more')+'</button></section>':'')
+      +(K?'<section class="ap-b"><div class="wp-top" data-wp="kt"></div><p class="wp-m" data-wp="km"></p>'+(w.boiler.energy?'<div class="wp-ct"><b>'+T('c_k')+'</b></div><div class="wp-pic" data-wp-pic="k"></div>':'')+(rocHpRooms(card._config,rocFpCfgAny(card._config,-1)).length?'<button class="ap-bt end" data-ap="heat">'+T('heat')+'</button>':'')+'</section>':'');}
+    if(H){rocHtml(q('[data-wp="ht"]'),top(H,w.heater,E(rocO2Deg(lang,H.cur,0)),'mdi:water-boiler'));rocHtml(q('[data-wp="hm"]'),E(H.msg));}
+    if(K){rocHtml(q('[data-wp="kt"]'),top(K,w.boiler,K.energy?E(K.energy)+'<small>kWh '+T('today')+'</small>':E(rocWpPow(lang,card._hass.states[w.boiler.power])),'mdi:fire'));rocHtml(q('[data-wp="km"]'),E(K.msg));}
+  }else{
+    const now=Date.now(),tg=rocHcNum(rocCtPend(P.pend,'w'+w.heater.entity,H.tgt,now)),bo=rocHcNum(w.heater.boost),re=isFinite(rocHcNum(w.heater.rest))?rocHcNum(w.heater.rest):H.min,st=H.step,up=isFinite(tg)&&tg>re;
+    if(!q('[data-wp="d1"]'))q('[data-wp-det]').innerHTML='<section class="ap-b" data-wp="d1"></section><section class="ap-b"><div data-wp="d2" style="display:contents"></div><div class="wp-ct"><b>'+T('c_t')+'</b>'+(w.heater.heating?'<span><i></i>'+T('c_tl')+'</span>':'')+'</div><div class="wp-pic" data-wp-pic="t"></div></section><section class="ap-b" data-wp="d3"></section>';
+    rocApHtml(q('[data-wp="d1"]'),'<div class="pc">'+pic(w.heater,H.on,'mdi:water-boiler')+'<div><b>'+E(rocO2Deg(lang,H.cur,0))+'</b><span class="'+H.cls+'">'+E(H.status)+'</span></div></div>');
+    const step=isFinite(tg)&&!H.na?'<div class="ct-step"><button data-ap="temp" data-v="'+Math.max(H.min,tg-st)+'" aria-label="'+T('tgt')+': '+E(rocCtT(lang,'less'))+'"'+(tg<=H.min?' disabled':'')+'>−</button><b>'+E(rocO2Deg(lang,tg,st%1?1:0))+'</b><button data-ap="temp" data-v="'+Math.min(H.max,tg+st)+'" aria-label="'+T('tgt')+': '+E(rocCtT(lang,'more'))+'"'+(tg>=H.max?' disabled':'')+'>+</button></div>':'';
+    const can=isFinite(bo)&&tg<bo&&H.cur<bo&&!H.on,bt=(can?'<button class="ap-bt" data-ap="set" data-v="'+bo+'">'+T('boost',{g:rocO2Deg(lang,bo,0)})+'</button>':'')+(up?'<button class="ap-bt" data-ap="set" data-v="'+re+'">'+T('rest')+'</button>':'');
+    const note=[w.heater.until==='tariff'&&M.until?rocWpT(lang,M.high?'until_h':'until_l',{t:M.until}):''].filter(Boolean).join(' ');
+    rocApHtml(q('[data-wp="d2"]'),step?'<h4>'+T('tgt')+'</h4>'+step+(bt?'<div class="wp-two">'+bt+'</div>':'')+(M.high&&(can||up)?'<p class="warn">'+(M.until?T('vt',{t:M.until}):T('vt0'))+'</p>':'')+(note?'<p class="mu">'+E(note)+'</p>':''):'<p>'+T('na')+'</p>');
+    const val=function(t){return rocTmpl(t)?P.tpl[t]||'':String(t==null?'':t);},kv=[];
+    if(H.energy)kv.push([rocWpT(lang,'en'),H.energy+' kWh','']);
+    (Array.isArray(w.heater.info)?w.heater.info:[]).forEach(function(x){const n=x&&val(x.name),v=x&&val(x.value);if(n&&v)kv.push([n,v,'']);});
+    if(w.heater.errors&&card._hass.states[w.heater.errors])kv.push([rocWpT(lang,'err'),H.err?String(H.err):rocWpT(lang,'err_0'),H.err?'bad':'ok']);
+    rocApHtml(q('[data-wp="d3"]'),'<h4>'+T('day')+'</h4><div class="ap-kv">'+kv.map(function(r){return'<div><span>'+E(r[0])+'</span><b class="'+r[2]+'">'+E(r[1])+'</b></div>';}).join('')+'</div>'+(w.heater.more?'<button class="ap-bt end" data-ap="more">'+T('all')+'</button>':''));
+  }
+  rocWpLoad(card,w);rocWpPics(card,w,lang);
 }
 // ----- Value formatting (v6.16.0) ---------------------------------------------
 // One formatter for every place that prints an entity value: labels, nav
@@ -7896,7 +8256,7 @@ class RoomOverlayCard extends HTMLElement{
     const secs=this._getSections(this._config);
     if(id===ROC_NS?!this._navStV:!secs.some(function(sx){return sx.def.id===id;}))return;
     if(this._secVisMap&&this._secVisMap[id]===false)return; // visible_template says hidden
-    if(id!==ROC_NS&&secs.some(function(sx){return sx.def.id===id&&sx.def.air;})){rocApOpen(this,id);return;} // 8.10.0: the dehumidifiers' wide panel
+    {const _ws=id!==ROC_NS&&secs.find(function(sx){return sx.def.id===id;});if(_ws&&_ws.def.air){rocApOpen(this,id);return;}if(_ws&&_ws.def.water){rocWpOpen(this,id);return;}} // 8.10.0: the wide panels: dehumidifiers, 8.11.0: water
     // remember what opened it (a launcher icon / tile) to hand focus back on close
     if(!this._sectionOpen){try{this._secReturnFocus=this.shadowRoot&&this.shadowRoot.activeElement||null;}catch(_){this._secReturnFocus=null;}}
     this._sectionOpen=id;

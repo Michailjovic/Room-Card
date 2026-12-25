@@ -46,7 +46,7 @@ function rocScLoad(card,rows,X){
   };
   get(miss.filter(function(n){return!n[1];}),false);get(miss.filter(function(n){return!!n[1];}),true);
 }
-function rocScAgain(card){rocOvStatusPaint(card);if(card._sectionOpen===ROC_NS)rocNsPaint(card);}
+function rocScAgain(card){if(card._ap&&card._ap.kind==='water')rocApUpdate(card);rocOvStatusPaint(card);if(card._sectionOpen===ROC_NS)rocNsPaint(card);}
 // "now" moves without a change of any entity: once a minute, while a chart is on the page
 function rocScTick(card){
   if(card._scTm)return;

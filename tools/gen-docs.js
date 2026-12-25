@@ -79,6 +79,11 @@ const CHAPTERS=[
     ['quick','A quick action of a tile',CFG+'#declared-tiles-tiles'],
     ['airPanel','Dehumidifiers (`sections[].air`)',CFG+'#dehumidifiers-air'],
     ['airRoom','A room of `air.rooms`',CFG+'#dehumidifiers-air'],
+    ['devControl','A control of `air.rooms[].controls`',CFG+'#dehumidifiers-air'],
+    ['waterPanel','Hot water and the boiler (`sections[].water`)',CFG+'#hot-water-and-the-boiler-water'],
+    ['waterHeater','`water.heater`',CFG+'#hot-water-and-the-boiler-water'],
+    ['waterInfo','A row of `water.heater.info`',CFG+'#hot-water-and-the-boiler-water'],
+    ['waterBoiler','`water.boiler`',CFG+'#hot-water-and-the-boiler-water'],
     ['tileOverlay','An image tile overlay',CFG+'#image-tiles'],
   ]],
   ['Overview page',[
