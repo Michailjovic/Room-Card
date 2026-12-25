@@ -165,7 +165,7 @@ function rocExHtml(card,D){
   const A=card._ad,lang=A.lang,T=function(k,v){return rocHcEsc(rocExT(lang,k,v));},C=D.C,now=D.at,Dm=86400000;
   const L=rocExList(D.journal),x=rocExOpen(L);
   const dl=function(t){return rocHcEsc(new Date(t).toLocaleDateString(lang,{weekday:'short',day:'numeric',month:'numeric'}));};
-  let h='<div class="ad-card ex-c"><h4>'+T('ex')+'</h4>';
+  let h='<div class="hm-card ex-c"><h4>'+T('ex')+'</h4>';
   const table=function(V){
     const pc=function(v){return isFinite(v)?Math.round(v*100)+' %':'—';},g=function(v){return!isFinite(v)?'—':(v<=C.tol+1e-9?T('holds'):rocHcEsc(rocHcFmt(lang,v,1))+' °C');};
     return'<table class="ex-t"><tr><th>'+T('th_room')+'</th><th>'+T('th_share')+'</th><th>'+T('th_temp')+'</th></tr>'+V.rooms.filter(function(r){return r.role!=='excluded';}).map(function(r){
@@ -179,17 +179,17 @@ function rocExHtml(card,D){
     if(cut.over)h+='<p class="st-sub">'+rocHcEsc(rocAnT(lang,'loading'))+'</p>';
     else if(D.exLive&&now-x.t>=Dm){h+='<p class="st-sub">'+T('ex_sofar',{n:rocHcEsc(rocStPl(lang,'day',x.days))})+'</p>'+verdict(rocExVerdict(x,D.exLive,now,C,D.need?null:D.sig),'sofar');}
     else h+='<p class="st-sub">'+T('ex_soon')+'</p>';
-    h+='<div class="an-q"><button class="st-chg" data-ad="ex-stop">'+T('ex_stop')+'</button></div>';
+    h+='<div class="an-q"><button class="st-chg" data-hm="ex-stop">'+T('ex_stop')+'</button></div>';
   }else if(x&&x.done){
     const dn=x.done;
     h+='<div class="ex-h"><b>'+T('ex_done',{c:x.change})+'</b><span>'+dl(x.t)+' – '+dl(rocHcNum(dn.cut)||dn.t)+'</span></div>';
     const w=T(dn.by==='manifold'?'ex_w_manifold':'ex_w_heater');
-    if(dn.spoilt)h+='<p class="an-sat">'+T('ex_spoilt',{w:w,d:dl(rocHcNum(dn.cut)||dn.t)})+'</p><div class="an-q"><button class="st-chg" data-ad="ex-stop">'+T('ex_stop')+'</button></div>';
-    else if(dn.nohist||!dn.after)h+='<p class="an-sat">'+T('ex_nohist')+'</p><div class="an-q"><button class="st-chg" data-ad="ex-stop">'+T('ex_stop')+'</button></div>';
+    if(dn.spoilt)h+='<p class="an-sat">'+T('ex_spoilt',{w:w,d:dl(rocHcNum(dn.cut)||dn.t)})+'</p><div class="an-q"><button class="st-chg" data-hm="ex-stop">'+T('ex_stop')+'</button></div>';
+    else if(dn.nohist||!dn.after)h+='<p class="an-sat">'+T('ex_nohist')+'</p><div class="an-q"><button class="st-chg" data-hm="ex-stop">'+T('ex_stop')+'</button></div>';
     else{
       const V=rocExVerdict(x,dn.after,rocHcNum(dn.cut)||dn.t,C,D.need?null:D.sig),X=rocExText(lang,V,C);
       if(dn.by)h+='<p class="st-sub">'+T('ex_cut',{d:dl(rocHcNum(dn.cut)),w:w,n:rocHcEsc(rocStPl(lang,'day',Math.round((rocHcNum(dn.cut)-x.t)/Dm*2)/2))})+'</p>';
-      h+=verdict(V)+'<p class="st-a">'+rocHcEsc(X.advice)+'</p><div class="an-q"><button class="st-chg" data-ad="ex-keep">'+T('ex_keep')+'</button><button class="st-chg" data-ad="ex-revert">'+T('ex_revert')+'</button></div><div class="st-sub">'+T('ex_rev_x')+'</div>';
+      h+=verdict(V)+'<p class="st-a">'+rocHcEsc(X.advice)+'</p><div class="an-q"><button class="st-chg" data-hm="ex-keep">'+T('ex_keep')+'</button><button class="st-chg" data-hm="ex-revert">'+T('ex_revert')+'</button></div><div class="st-sub">'+T('ex_rev_x')+'</div>';
     }
   }else if(A.exForm){
     const rs=C.rooms.filter(function(r){return r.role!=='excluded';});
@@ -197,12 +197,12 @@ function rocExHtml(card,D){
       +'<label>'+T('ex_room')+'<select data-ex-room><option value="">'+T('ex_none')+'</option>'+rs.map(function(r){return'<option value="'+rocHcEsc(r.entity)+'"'+(A.exRoom===r.entity?' selected':'')+'>'+rocHcEsc(r.name)+'</option>';}).join('')+'</select></label>'
       +'<label>'+T('ex_days')+'<input type="number" data-ex-days min="1" max="'+ROC_EX_MAX_DAYS+'" step="1" value="'+rocHcEsc(A.exDays||ROC_EX_DEF_DAYS)+'"></label></div>'
       +'<div class="st-sub">'+T('ex_self')+'</div>'+(A.exMsg?'<p class="an-sat">'+rocHcEsc(A.exMsg)+'</p>':'')
-      +'<div class="an-q"><button class="st-chg" data-ad="ex-go"'+(A.exBusy?' disabled':'')+'>'+T('ex_go')+'</button><button class="st-chg" data-ad="ex-cancel">'+rocHcEsc(rocAnT(lang,'cancel'))+'</button></div>';
-  }else h+='<p>'+T('ex_x')+'</p><div class="an-q"><button class="st-chg" data-ad="ex-new">'+T('ex_start')+'</button></div>';
+      +'<div class="an-q"><button class="st-chg" data-hm="ex-go"'+(A.exBusy?' disabled':'')+'>'+T('ex_go')+'</button><button class="st-chg" data-hm="ex-cancel">'+rocHcEsc(rocAnT(lang,'cancel'))+'</button></div>';
+  }else h+='<p>'+T('ex_x')+'</p><div class="an-q"><button class="st-chg" data-hm="ex-new">'+T('ex_start')+'</button></div>';
   const past=L.filter(function(e){return e.decision;}).slice(-5).reverse();
-  if(past.length)h+='<div class="ad-lbl">'+T('past')+'</div>'+past.map(function(e){
+  if(past.length)h+='<div class="hm-lbl">'+T('past')+'</div>'+past.map(function(e){
     const V=e.done&&e.done.after?rocExVerdict(e,e.done.after,rocHcNum(e.done.cut)||e.done.t,C,null):null;
-    return'<div class="ad-row"><span>'+dl(e.t)+' · '+rocHcEsc(e.change)+'</span><b>'+T('st_'+e.decision.state)+(V?' · '+T('v_'+V.kind):'')+'</b></div>';}).join('');
+    return'<div class="hm-row"><span>'+dl(e.t)+' · '+rocHcEsc(e.change)+'</span><b>'+T('st_'+e.decision.state)+(V?' · '+T('v_'+V.kind):'')+'</b></div>';}).join('');
   return h+'</div>';
 }
 // the Strategy tab's line about an experiment

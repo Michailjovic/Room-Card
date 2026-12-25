@@ -5,7 +5,7 @@
  * GENERATED FILE — assembled from src/ by `npm run assemble` (tools/assemble.js).
  * Edit the parts under src/ and re-assemble; CI fails when this file is out of date.
  */
-const ROC_VERSION='8.8.2';
+const ROC_VERSION='8.8.3';
 // 8.0.0: the user's time format from Home Assistant's profile (12 / 24 hours, else the language's);
 // set from every card's hass, read by the panels' clock times (rocTO)
 let ROC_TIME_FMT='';
@@ -2891,7 +2891,7 @@ function rocHpOpen(card){
     +'<div class="hp-g"><div class="hd-c" data-hd><div class="hd-hd"><b>'+rocHcEsc(rocHdT(lang,'day'))+'</b><span class="hd-lg" data-hd-lg></span></div><div class="hd-p" data-hd-pic></div></div>'
     +'<div class="hp-side"><div class="hp-rooms" data-hp-rooms></div><div class="hp-facts" data-hp-facts></div>'
     +'<div class="hp-bt"><button data-hp="modes" aria-expanded="false" data-hp-mb>'+T('mode')+'</button>'
-    +(rocAdAllowed(card._hass,card._config)?'<button data-hp="admin" data-v="'+(rocStCfg(card._hass,card._config)?'strategy':'check')+'" data-hp-ad>'+rocHcEsc(rocHdT(lang,'details'))+'</button>':'')+'</div>' // 7.5.0: admins only
+    +(rocAdAllowed(card._hass,card._config)?'<button data-hp="admin" data-v="'+(rocStCfg(card._hass,card._config)?'strategy':'check')+'" data-hp-hm>'+rocHcEsc(rocHdT(lang,'details'))+'</button>':'')+'</div>' // 7.5.0: admins only
     +'<div class="hp-modew" data-hp-modew hidden><div class="hp-modes" data-hp-modes></div></div></div></div>';
   el.addEventListener('click',function(e){
     if(e.target.closest&&e.target.closest('[data-hg]')){rocHgClick(card,e);return;} // 8.3.0
@@ -2970,7 +2970,7 @@ function rocHpUpdate(card){
   rocHtml(q('[data-hp-rooms]'),rh);
   rocHdLoad(card);rocHdPaint(card);
   // the administration: how many findings the settings check has, and the strategy's verdict in a few words
-  const adb=q('[data-hp-ad]');
+  const adb=q('[data-hp-hm]');
   if(adb){
     // 8.0.3: the full settings check is a badge count here, not a live view — run it at most every 15 s
     const now=Date.now();
@@ -4012,24 +4012,24 @@ function rocHlMeters(lang,hass,L,house){
   return h+'</div>';
 }
 // ---- the sheet ----
-const ROC_AD_CSS='.roc-ad-bd{position:absolute;inset:0;z-index:412;background:rgba(0,0,0,.4);}'
-  +'.roc-ad{position:absolute;z-index:413;left:0;right:0;bottom:0;max-height:92%;height:92%;box-sizing:border-box;background:var(--card-background-color,#1c1f24);color:var(--primary-text-color,#f2f3f5);border-radius:14px 14px 0 0;box-shadow:0 -8px 30px rgba(0,0,0,.45);display:flex;flex-direction:column;font:14px/1.4 var(--paper-font-body1_-_font-family,system-ui,sans-serif);}'
-  +'.ad-hd{display:flex;align-items:center;gap:8px 8px;padding:10px 14px 0 18px;flex-wrap:wrap}.ad-hd h3{margin:0 8px 0 0;font-size:16px;font-weight:600;flex:1 1 auto}.ad-tabs{display:flex;gap:6px;order:3;flex:1 1 100%;min-width:0;overflow-x:auto}'
-  +'.ad-tabs button,.ad-chip{min-height:36px;border-radius:18px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.04);color:inherit;font:inherit;font-size:13px;padding:0 14px;cursor:pointer;white-space:nowrap}'
-  +'.ad-tabs button.on,.ad-chip.on{background:rgba(106,168,255,.16);border-color:#6aa8ff}.ad-tabs b{display:inline-block;min-width:18px;margin-left:6px;border-radius:9px;background:#f5b041;color:#1c1f24;font-size:11px;line-height:18px}'
-  +'.ad-x{background:none;border:0;color:inherit;width:40px;height:40px;border-radius:50%;cursor:pointer;font-size:22px;line-height:1}'
-  +'.ad-bd{flex:1;min-height:0;overflow-y:auto;padding:12px 18px 18px;display:flex;flex-direction:column;gap:14px}'
-  +'.ad-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}.ad-card{border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:10px 12px;background:rgba(255,255,255,.03)}'
-  +'.ad-card h4{margin:0 0 6px;font-size:12px;font-weight:600;color:var(--secondary-text-color,#9aa3ad);text-transform:uppercase;letter-spacing:.04em}'
-  +'.ad-row{display:flex;justify-content:space-between;gap:10px;font-size:13px;padding:3px 0}.ad-row span{color:var(--secondary-text-color,#9aa3ad)}.ad-row b{font-weight:500;text-align:right;font-variant-numeric:tabular-nums}'
-  +'.ad-row b.ok{color:#8fd9a6}.ad-row b.warn{color:#ffb877}.ad-row b.alert{color:#ff7a6c}'
-  +'.ad-lbl{font-size:11px;color:var(--secondary-text-color,#9aa3ad);text-transform:uppercase;letter-spacing:.04em;margin-bottom:-6px}'
-  +'.ad-ck{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px solid rgba(255,255,255,.06)}.ad-ck i{flex:none;width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-style:normal;font-weight:700;font-size:13px}'
-  +'.ad-ck.alert i{background:rgba(255,107,92,.2);color:#ff7a6c}.ad-ck.warn i{background:rgba(255,162,76,.18);color:#ffb877}.ad-ck.ok i{background:rgba(90,200,120,.18);color:#8fd9a6}.ad-ck.info i{background:rgba(255,255,255,.08);color:#9aa3ad}'
-  +'.ad-ck b{display:block;font-weight:600}.ad-ck span{font-size:13px;color:var(--secondary-text-color,#9aa3ad)}'
-  +'.ad-lk{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px;font-size:12px;color:var(--secondary-text-color,#9aa3ad)}.ad-lk button{min-height:28px;border-radius:14px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.04);color:inherit;font:inherit;font-size:12px;padding:0 10px;cursor:pointer}'
+const ROC_AD_CSS='.roc-hm-bd{position:absolute;inset:0;z-index:412;background:rgba(0,0,0,.4);}'
+  +'.roc-hm{position:absolute;z-index:413;left:0;right:0;bottom:0;max-height:92%;height:92%;box-sizing:border-box;background:var(--card-background-color,#1c1f24);color:var(--primary-text-color,#f2f3f5);border-radius:14px 14px 0 0;box-shadow:0 -8px 30px rgba(0,0,0,.45);display:flex;flex-direction:column;font:14px/1.4 var(--paper-font-body1_-_font-family,system-ui,sans-serif);}'
+  +'.hm-hd{display:flex;align-items:center;gap:8px 8px;padding:10px 14px 0 18px;flex-wrap:wrap}.hm-hd h3{margin:0 8px 0 0;font-size:16px;font-weight:600;flex:1 1 auto}.hm-tabs{display:flex;gap:6px;order:3;flex:1 1 100%;min-width:0;overflow-x:auto}'
+  +'.hm-tabs button,.hm-chip{min-height:36px;border-radius:18px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.04);color:inherit;font:inherit;font-size:13px;padding:0 14px;cursor:pointer;white-space:nowrap}'
+  +'.hm-tabs button.on,.hm-chip.on{background:rgba(106,168,255,.16);border-color:#6aa8ff}.hm-tabs b{display:inline-block;min-width:18px;margin-left:6px;border-radius:9px;background:#f5b041;color:#1c1f24;font-size:11px;line-height:18px}'
+  +'.hm-x{background:none;border:0;color:inherit;width:40px;height:40px;border-radius:50%;cursor:pointer;font-size:22px;line-height:1}'
+  +'.hm-bd{flex:1;min-height:0;overflow-y:auto;padding:12px 18px 18px;display:flex;flex-direction:column;gap:14px}'
+  +'.hm-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}.hm-card{border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:10px 12px;background:rgba(255,255,255,.03)}'
+  +'.hm-card h4{margin:0 0 6px;font-size:12px;font-weight:600;color:var(--secondary-text-color,#9aa3ad);text-transform:uppercase;letter-spacing:.04em}'
+  +'.hm-row{display:flex;justify-content:space-between;gap:10px;font-size:13px;padding:3px 0}.hm-row span{color:var(--secondary-text-color,#9aa3ad)}.hm-row b{font-weight:500;text-align:right;font-variant-numeric:tabular-nums}'
+  +'.hm-row b.ok{color:#8fd9a6}.hm-row b.warn{color:#ffb877}.hm-row b.alert{color:#ff7a6c}'
+  +'.hm-lbl{font-size:11px;color:var(--secondary-text-color,#9aa3ad);text-transform:uppercase;letter-spacing:.04em;margin-bottom:-6px}'
+  +'.hm-ck{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px solid rgba(255,255,255,.06)}.hm-ck i{flex:none;width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-style:normal;font-weight:700;font-size:13px}'
+  +'.hm-ck.alert i{background:rgba(255,107,92,.2);color:#ff7a6c}.hm-ck.warn i{background:rgba(255,162,76,.18);color:#ffb877}.hm-ck.ok i{background:rgba(90,200,120,.18);color:#8fd9a6}.hm-ck.info i{background:rgba(255,255,255,.08);color:#9aa3ad}'
+  +'.hm-ck b{display:block;font-weight:600}.hm-ck span{font-size:13px;color:var(--secondary-text-color,#9aa3ad)}'
+  +'.hm-lk{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px;font-size:12px;color:var(--secondary-text-color,#9aa3ad)}.hm-lk button{min-height:28px;border-radius:14px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.04);color:inherit;font:inherit;font-size:12px;padding:0 10px;cursor:pointer}'
   +'.hl-kpi{display:flex;gap:10px;flex-wrap:wrap}.hl-kpi div{flex:1 1 90px;border-radius:12px;background:rgba(255,255,255,.04);padding:8px 12px}.hl-kpi span{display:block;font-size:11px;color:var(--secondary-text-color,#9aa3ad)}.hl-kpi b{font-size:20px;font-weight:600;font-variant-numeric:tabular-nums}'
-  +'.hl-f{display:flex;gap:6px;flex-wrap:wrap}.ad-chip{min-height:32px;padding:0 12px}.ad-chip small{opacity:.7;margin-left:4px}'
+  +'.hl-f{display:flex;gap:6px;flex-wrap:wrap}.hm-chip{min-height:32px;padding:0 12px}.hm-chip small{opacity:.7;margin-left:4px}'
   +'.hl-main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:14px;align-items:start}.hl-main.one{grid-template-columns:minmax(0,1fr)}'
   +'.hl-day{font-size:11px;color:var(--secondary-text-color,#9aa3ad);text-transform:uppercase;letter-spacing:.04em;padding:10px 0 4px}'
   +'.hl-ev{display:flex;gap:10px;width:100%;text-align:left;border:0;border-radius:10px;background:none;color:inherit;font:inherit;padding:8px;cursor:pointer;align-items:flex-start}.hl-ev.on{background:rgba(255,255,255,.06)}'
@@ -4038,14 +4038,15 @@ const ROC_AD_CSS='.roc-ad-bd{position:absolute;inset:0;z-index:412;background:rg
   +'.hl-st{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;font-size:13px}.hl-st time{font-variant-numeric:tabular-nums;color:var(--secondary-text-color,#9aa3ad)}.hl-st small{display:block;font-size:11px;color:var(--secondary-text-color,#9aa3ad);font-family:ui-monospace,monospace;word-break:break-all}'
   +'.hl-ph svg{display:block;width:100%;max-width:440px;height:auto}.hl-tx{font-size:11px;fill:var(--primary-text-color,#f2f3f5)}.hl-tx.in{fill:#0b1a33;font-weight:600}.hl-tx.r{fill:#ff7a6c}'
   +'.hl-back{align-self:flex-start;background:none;border:1px solid rgba(255,255,255,.2);border-radius:8px;color:inherit;font:inherit;padding:5px 10px;cursor:pointer;min-height:32px}'
-  +'.ad-msg{color:var(--secondary-text-color,#9aa3ad);padding:16px 0}'
+  +'.hm-msg{color:var(--secondary-text-color,#9aa3ad);padding:16px 0}'
   +'.hl-mt{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px}.mt-c{border-radius:12px;background:rgba(255,255,255,.04);padding:10px 12px;display:flex;flex-direction:column;gap:6px}'
   +'.mt-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.mt-h b{font-weight:600}.mt-h span{font-size:12px;color:var(--secondary-text-color,#9aa3ad);font-variant-numeric:tabular-nums}.mt-h span.on{color:#ffb35c}'
   +'.mt-r{display:grid;grid-template-columns:22px 1fr 54px;align-items:center;gap:8px;font-size:12px}.mt-r span{color:var(--secondary-text-color,#9aa3ad)}.mt-r em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums}'
   +'.mt-t{position:relative;height:12px;border-radius:6px;background:rgba(255,255,255,.07);overflow:hidden}.mt-t i{position:absolute;top:0;bottom:0;left:0;transition:width .6s ease,left .6s ease}'
   +'.mt-b{background:#ffa24c}.mt-o{background:#6aa8ff}.mt-o.hot{background:#ff6b5c}.mt-br{width:0;border-left:2px dashed #ff6b5c;z-index:1}'
   +'.mt-lg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:11px;color:var(--secondary-text-color,#9aa3ad)}.mt-lg i{display:inline-block;width:10px;height:8px;border-radius:2px;margin-right:4px;vertical-align:middle}.mt-lg i.b{background:#ffa24c}.mt-lg i.o{background:#6aa8ff}.mt-lg i.r{width:0;height:10px;border-left:2px dashed #ff6b5c;border-radius:0}'
-  +'.roc-ad button:focus-visible{outline:2px solid var(--primary-color,#03a9f4);outline-offset:2px}';
+  +'.roc-hm button:focus-visible{outline:2px solid var(--primary-color,#03a9f4);outline-offset:2px}';
+// 8.8.3: hm- (heating management), never ad-: ad blockers hide .ad-card, .ad-row, .ad-tabs … in shadow roots too
 const ROC_HL_C={change:'#8fd9a6',cooking:'#ffc97a',overload:'#ff9b7a',tariff:'#6aa8ff',sensor:'#ffb877',manual:'#a3afbf',other:'#7d8590'};
 function rocAdOpen(card,tab){
   if(!card||!card._hass)return;
@@ -4053,13 +4054,13 @@ function rocAdOpen(card,tab){
   rocAdClose(card);if(card._hp)rocHpClose(card);if(card._heat)rocHcClose(card);if(card._hs)rocHsClose(card);if(card._lc)rocLcClose(card);if(card._xp)rocXpClose(card);
   const sr=card.shadowRoot,wrap=sr&&sr.querySelector('.wrap');if(!wrap)return;
   const lang=rocHcLang(card._hass),T=function(k,v){return rocHcEsc(rocAdT(lang,k,v));};
-  const bd=document.createElement('div');bd.className='roc-ad-bd';bd.addEventListener('click',function(){rocAdClose(card);});
-  const el=document.createElement('div');el.className='roc-ad';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label',rocAdT(lang,'title'));
-  el.innerHTML='<style>'+ROC_AD_CSS+ROC_ST_CSS+ROC_AN_CSS+ROC_EX_CSS+'</style><div class="ad-hd"><h3>'+T('title')+'</h3><div class="ad-tabs" role="tablist"><button data-ad="tab" data-v="strategy" role="tab">'+rocHcEsc(rocStT(lang,'t_strat'))+'</button><button data-ad="tab" data-v="analysis" role="tab">'+rocHcEsc(rocAnT(lang,'t_an'))+'</button><button data-ad="tab" data-v="check" role="tab"></button><button data-ad="tab" data-v="log" role="tab">'+T('t_log')+'</button></div>'
-    +'<button class="ad-x" data-ad="close" aria-label="'+T('close')+'">×</button></div><div class="ad-bd" data-ad-bd></div>';
+  const bd=document.createElement('div');bd.className='roc-hm-bd';bd.addEventListener('click',function(){rocAdClose(card);});
+  const el=document.createElement('div');el.className='roc-hm';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label',rocAdT(lang,'title'));
+  el.innerHTML='<style>'+ROC_AD_CSS+ROC_ST_CSS+ROC_AN_CSS+ROC_EX_CSS+'</style><div class="hm-hd"><h3>'+T('title')+'</h3><div class="hm-tabs" role="tablist"><button data-hm="tab" data-v="strategy" role="tab">'+rocHcEsc(rocStT(lang,'t_strat'))+'</button><button data-hm="tab" data-v="analysis" role="tab">'+rocHcEsc(rocAnT(lang,'t_an'))+'</button><button data-hm="tab" data-v="check" role="tab"></button><button data-hm="tab" data-v="log" role="tab">'+T('t_log')+'</button></div>'
+    +'<button class="hm-x" data-hm="close" aria-label="'+T('close')+'">×</button></div><div class="hm-bd" data-hm-bd></div>';
   el.addEventListener('click',function(e){
-    const b=e.target.closest&&e.target.closest('[data-ad]');if(!b)return;
-    const k=b.getAttribute('data-ad'),A=card._ad;if(!A)return;
+    const b=e.target.closest&&e.target.closest('[data-hm]');if(!b)return;
+    const k=b.getAttribute('data-hm'),A=card._ad;if(!A)return;
     if(k==='close')rocAdClose(card);
     else if(k==='tab'){A.tab=b.getAttribute('data-v');A.sig='';if(A.tab==='log'&&!A.log)rocHlLoad(card);if(A.tab==='strategy'&&(!A.st||Date.now()-(A.st.at||0)>600000))rocStLoad(card);if(A.tab==='analysis'&&(!A.an||Date.now()-(A.an.at||0)>600000))rocAnLoad(card);rocAdUpdate(card);}
     // 8.0.0-beta.2: the heating strategy (73-heat-strategy.js)
@@ -4100,7 +4101,7 @@ function rocAdOpen(card,tab){
   if(card._ad.tab==='strategy')rocStLoad(card);
   if(card._ad.tab==='analysis')rocAnLoad(card);
   rocAdUpdate(card);
-  const x=el.querySelector('[data-ad="close"]');if(x)try{x.focus();}catch(_){}
+  const x=el.querySelector('[data-hm="close"]');if(x)try{x.focus();}catch(_){}
 }
 function rocAdClose(card){
   const A=card&&card._ad;if(!A)return;
@@ -4155,31 +4156,31 @@ function rocAdUpdate(card){
   const nw=ck.checks.filter(function(c){return c.lvl==='warn'||c.lvl==='alert';}).length;
   const tb=A.el.querySelector('[data-v="check"]');
   const th=T('t_check')+(nw?'<b>'+nw+'</b>':'');rocHtml(tb,th);
-  [].forEach.call(A.el.querySelectorAll('[data-ad="tab"]'),function(b){const on=b.getAttribute('data-v')===A.tab;b.classList.toggle('on',on);b.setAttribute('aria-selected',on?'true':'false');});
+  [].forEach.call(A.el.querySelectorAll('[data-hm="tab"]'),function(b){const on=b.getAttribute('data-v')===A.tab;b.classList.toggle('on',on);b.setAttribute('aria-selected',on?'true':'false');});
   let h='';
   if(A.tab==='strategy')h=rocStHtml(card);
   else if(A.tab==='analysis')h=rocAnHtml(card);
   else if(A.tab==='check'){
-    h='<div class="ad-cards">'+ck.cards.map(function(c){return'<div class="ad-card"><h4>'+rocHcEsc(c.title)+'</h4>'+c.rows.map(function(r){return'<div class="ad-row"><span>'+rocHcEsc(r.k)+'</span><b class="'+r.c+'">'+rocHcEsc(r.v)+'</b></div>';}).join('')+'</div>';}).join('')+'</div>'
-      +'<div class="ad-lbl">'+T('findings')+'</div><div>'+ck.checks.map(function(c){return'<div class="ad-ck '+c.lvl+'"><i>'+c.icon+'</i><div><b>'+rocHcEsc(c.title)+'</b>'+(c.text?'<span>'+rocHcEsc(c.text)+'</span>':'')+(c.links&&c.links.length&&c.lvl!=='ok'?'<div class="ad-lk">'+T('open_ha')+c.links.map(function(l){return'<button data-ad="dev" data-v="'+rocHcEsc(l.dev)+'">'+rocHcEsc(l.name)+' ↗</button>';}).join('')+'</div>':'')+'</div></div>';}).join('')+'</div>';
+    h='<div class="hm-cards">'+ck.cards.map(function(c){return'<div class="hm-card"><h4>'+rocHcEsc(c.title)+'</h4>'+c.rows.map(function(r){return'<div class="hm-row"><span>'+rocHcEsc(r.k)+'</span><b class="'+r.c+'">'+rocHcEsc(r.v)+'</b></div>';}).join('')+'</div>';}).join('')+'</div>'
+      +'<div class="hm-lbl">'+T('findings')+'</div><div>'+ck.checks.map(function(c){return'<div class="hm-ck '+c.lvl+'"><i>'+c.icon+'</i><div><b>'+rocHcEsc(c.title)+'</b>'+(c.text?'<span>'+rocHcEsc(c.text)+'</span>':'')+(c.links&&c.links.length&&c.lvl!=='ok'?'<div class="hm-lk">'+T('open_ha')+c.links.map(function(l){return'<button data-hm="dev" data-v="'+rocHcEsc(l.dev)+'">'+rocHcEsc(l.name)+' ↗</button>';}).join('')+'</div>':'')+'</div></div>';}).join('')+'</div>';
   }else h=rocHlHtml(card);
-  if(h!==A.sig){A.sig=h;A.el.querySelector('[data-ad-bd]').innerHTML=h;}
+  if(h!==A.sig){A.sig=h;A.el.querySelector('[data-hm-bd]').innerHTML=h;}
   if(A.tab==='log')rocHlPhases(card);
 }
 function rocHlHtml(card){
   const A=card._ad,lang=A.lang,hass=card._hass,T=function(k,v){return rocHcEsc(rocAdT(lang,k,v));};
   const L=rocAdLog(card._config);
   const mt=rocHlMeters(lang,hass,L,rocHpHouse(hass,card._config)); // 7.5.1: live meters on top
-  if(A.err)return mt+'<div class="ad-msg">'+T('err',{e:A.err})+'</div><button class="hl-back" data-ad="reload">'+T('reload')+'</button>';
-  if(!A.log)return mt+'<div class="ad-msg">'+T('loading')+'</div>';
+  if(A.err)return mt+'<div class="hm-msg">'+T('err',{e:A.err})+'</div><button class="hl-back" data-hm="reload">'+T('reload')+'</button>';
+  if(!A.log)return mt+'<div class="hm-msg">'+T('loading')+'</div>';
   const now=Date.now(),k=rocHlKpi(A.log,now);
   let h=mt+'<div class="hl-kpi"><div><span>'+T('k_n')+'</span><b>'+k.n+'</b></div><div><span>'+T('k_sum')+'</span><b>'+rocHcEsc(rocAdDur(lang,k.sum))+'</b></div><div><span>'+T('k_max')+'</span><b>'+rocHcEsc(rocAdDur(lang,k.max))+'</b></div></div>';
   const cnt={};A.log.forEach(function(e){cnt[e.type]=(cnt[e.type]||0)+1;});
   h+='<div class="hl-f">'+['all','change','cooking','overload','tariff','sensor','manual','other'].filter(function(f){return f==='all'||cnt[f];}).map(function(f){
-    return'<button class="ad-chip'+(A.filter===f?' on':'')+'" data-ad="filter" data-v="'+f+'" aria-pressed="'+(A.filter===f)+'">'+T('f_'+f)+'<small>'+(f==='all'?A.log.length:cnt[f])+'</small></button>';}).join('')
-    +'<button class="ad-chip" data-ad="reload" aria-label="'+T('reload')+'">↻</button></div>';
+    return'<button class="hm-chip'+(A.filter===f?' on':'')+'" data-hm="filter" data-v="'+f+'" aria-pressed="'+(A.filter===f)+'">'+T('f_'+f)+'<small>'+(f==='all'?A.log.length:cnt[f])+'</small></button>';}).join('')
+    +'<button class="hm-chip" data-hm="reload" aria-label="'+T('reload')+'">↻</button></div>';
   const vis=A.log.filter(function(e){return A.filter==='all'||e.type===A.filter;});
-  if(!vis.length)return h+'<div class="ad-msg">'+T('empty',{n:L.days})+'</div>';
+  if(!vis.length)return h+'<div class="hm-msg">'+T('empty',{n:L.days})+'</div>';
   if(!vis.some(function(e){return e.id===A.sel;}))A.sel=vis[0].id;
   const wide=(A.el.clientWidth||0)>=700;
   const today=new Date(now).toDateString();
@@ -4188,28 +4189,28 @@ function rocHlHtml(card){
     const d=new Date(e.t),ds=d.toDateString();
     if(ds!==day){day=ds;const lbl=d.toLocaleDateString(lang,{weekday:'short',day:'numeric',month:'numeric'});list+='<div class="hl-day">'+rocHcEsc(ds===today?rocAdT(lang,'today')+' · '+lbl:lbl)+'</div>';}
     const sub=rocHlSub(lang,e,now);
-    list+='<button class="hl-ev'+(e.id===A.sel?' on':'')+'" data-ad="ev" data-v="'+e.id+'"><i style="background:'+ROC_HL_C[e.type]+'"></i><time>'+rocHcEsc(d.toLocaleTimeString(lang,rocTO({hour:'2-digit',minute:'2-digit'})))+'</time><div><b>'+rocHcEsc(rocHlTitle(lang,e))+'</b>'+(sub?'<span>'+rocHcEsc(sub)+'</span>':'')+'</div></button>';
+    list+='<button class="hl-ev'+(e.id===A.sel?' on':'')+'" data-hm="ev" data-v="'+e.id+'"><i style="background:'+ROC_HL_C[e.type]+'"></i><time>'+rocHcEsc(d.toLocaleTimeString(lang,rocTO({hour:'2-digit',minute:'2-digit'})))+'</time><div><b>'+rocHcEsc(rocHlTitle(lang,e))+'</b>'+(sub?'<span>'+rocHcEsc(sub)+'</span>':'')+'</div></button>';
   });
   const ev=vis.find(function(e){return e.id===A.sel;});
   const dt=rocHlDetail(card,ev,L,now);
   if(wide)return h+'<div class="hl-main"><div>'+list+'</div>'+dt+'</div>';
-  return h+(A.detail?'<button class="hl-back" data-ad="back">← '+T('back')+'</button>'+dt:'<div class="hl-main one"><div>'+list+'</div></div>');
+  return h+(A.detail?'<button class="hl-back" data-hm="back">← '+T('back')+'</button>'+dt:'<div class="hl-main one"><div>'+list+'</div></div>');
 }
 function rocHlDetail(card,ev,L,now){
   const A=card._ad,lang=A.lang,hass=card._hass,T=function(k,v){return rocHcEsc(rocAdT(lang,k,v));};
-  if(!ev)return'<div class="hl-dt"><div class="ad-msg">'+T('pick')+'</div></div>';
+  if(!ev)return'<div class="hl-dt"><div class="hm-msg">'+T('pick')+'</div></div>';
   const ctx=rocHlCtx(hass,card._config),f=function(t){return new Date(t).toLocaleTimeString(lang,rocTO({hour:'2-digit',minute:'2-digit'}));};
   const d=new Date(ev.t),when=d.toLocaleDateString(lang,{weekday:'short',day:'numeric',month:'numeric'})+' '+f(ev.t)+(isFinite(ev.end)?' – '+f(ev.end):'');
   let h='<div class="hl-dt"><div class="w">'+rocHcEsc(when)+'</div><h4>'+rocHcEsc(rocHlTitle(lang,ev))+'</h4>';
   const sub=rocHlSub(lang,ev,now);if(sub)h+='<div class="w">'+rocHcEsc(sub)+'</div>';
   if(ev.msg&&ev.kind==='pause')h+='<p>'+rocHcEsc(ev.msg)+'</p>';
   if(ev.kind==='change')h+='<p>'+T(ev.j.type==='experiment'?'c_exp_x':ev.j.type==='point'?'c_point_x':(ev.j.type==='exclude'?'c_excl_x':(ev.j.auto?'c_auto_x':(ev.j.type==='note'?(ev.j.day?'c_day_x':'c_note_x'):'c_wait_x'))))+'</p>';
-  if(ev.steps.length)h+='<div class="ad-lbl">'+T('steps')+'</div><div class="hl-st">'+ev.steps.map(function(s){const x=rocHlStep(lang,s,ctx,hass);return'<time>'+rocHcEsc(x.t)+'</time><div>'+rocHcEsc(x.what)+'<small>'+rocHcEsc(x.src)+'</small></div>';}).join('')+'</div>';
+  if(ev.steps.length)h+='<div class="hm-lbl">'+T('steps')+'</div><div class="hl-st">'+ev.steps.map(function(s){const x=rocHlStep(lang,s,ctx,hass);return'<time>'+rocHcEsc(x.t)+'</time><div>'+rocHcEsc(x.what)+'<small>'+rocHcEsc(x.src)+'</small></div>';}).join('')+'</div>';
   if(ev.kind==='pause'){
     const P=A.ph[ev.id];
     let ph=null,lbl='phases';
     if(P&&P.v)ph=P.v;else if(!(P&&P.loading)&&ev.ph){ph=ev.ph;lbl='ph_msg';}
-    if(ph)h+='<div class="ad-lbl">'+T(lbl)+'</div><div class="hl-ph">'+rocHlPhaseSvg(lang,ph,L)+'</div>'
+    if(ph)h+='<div class="hm-lbl">'+T(lbl)+'</div><div class="hl-ph">'+rocHlPhaseSvg(lang,ph,L)+'</div>'
       +(isFinite(L.boilerA)?'<div class="w">'+T('with_b',{v:rocHcFmt(lang,Math.max.apply(null,ph.map(function(x){return isFinite(x)?x:0;}))+L.boilerA)})+'</div>':'');
     else if(P&&P.loading)h+='<div class="w">'+T('ph_load')+'</div>';
   }
@@ -4856,8 +4857,8 @@ function rocStAutoHtml(card,C){
   if(!C.journal||!card._hass.states[C.journal])return'';
   const msg=a.state==='busy'?T('au_busy'):(a.state==='err'?T('au_err',{e:a.e||''}):T('au_'+a.state));
   const btn=a.state==='none'||a.state==='err'?T('au_make'):(a.state==='stale'?T('au_upd'):'');
-  return'<div class="ad-card st-au"><h4>'+T('au_h')+'</h4><p class="'+(a.state==='ok'?'ok':(a.state==='busy'?'':'warn'))+'">'+msg+'</p>'
-    +(btn?'<button class="st-chg" data-ad="st-auto">'+btn+'</button>':'')+'<div class="st-sub">'+T('au_x')+'</div></div>';
+  return'<div class="hm-card st-au"><h4>'+T('au_h')+'</h4><p class="'+(a.state==='ok'?'ok':(a.state==='busy'?'':'warn'))+'">'+msg+'</p>'
+    +(btn?'<button class="st-chg" data-hm="st-auto">'+btn+'</button>':'')+'<div class="st-sub">'+T('au_x')+'</div></div>';
 }
 // the open form of the sheet → rocStWrite
 function rocStSubmit(card){
@@ -4870,7 +4871,7 @@ function rocStSubmit(card){
 // the flow box's buttons, or the open form: heater (°C) · manifold (a loop's flowmeter, l/min) · note
 function rocStForm(card,C,fl){
   const A=card._ad,lang=A.lang,T=function(k,v){return rocHcEsc(rocStT(lang,k,v));},E=A.stEdit;
-  const sv='<button data-ad="st-save">'+T('save')+'</button><button data-ad="st-cancel">'+T('cancel')+'</button>';
+  const sv='<button data-hm="st-save">'+T('save')+'</button><button data-hm="st-cancel">'+T('cancel')+'</button>';
   if(E==='heater')return'<div class="st-ed"><input type="number" step="0.5" min="10" max="90" inputmode="decimal" data-st-in value="'+rocHcEsc(A.stVal!=null?A.stVal:(isFinite(fl.v)?fl.v:''))+'" aria-label="'+T('c_flow')+'">'+sv+'</div>';
   if(E==='manifold'){
     const rs=C.rooms.filter(function(r){return r.role!=='excluded';}),S=(card._hass&&card._hass.states)||{};
@@ -4880,29 +4881,29 @@ function rocStForm(card,C,fl){
       +'<input type="number" step="0.1" min="0" max="20" inputmode="decimal" data-st-in value="'+rocHcEsc(A.stVal!=null?A.stVal:(isFinite(cv)?cv:''))+'" aria-label="'+T('lmin')+'"><small>l/min</small>'+sv+'</div>';
   }
   if(E==='note')return'<div class="st-ed"><input type="text" data-st-note maxlength="200" value="'+rocHcEsc(A.stNote||'')+'" placeholder="'+T('note_ph')+'" aria-label="'+T('note')+'">'+sv+'</div>';
-  return(fl.writable?'<button class="st-chg" data-ad="st-edit" data-v="heater">'+T('changed')+'</button>':(fl.entity?'<small>'+T('flow_from',{e:rocHcEsc(fl.entity)})+'</small>':''))
-    +'<button class="st-chg" data-ad="st-edit" data-v="manifold">'+T('manifold')+'</button><button class="st-chg" data-ad="st-edit" data-v="note">'+T('note')+'</button>';
+  return(fl.writable?'<button class="st-chg" data-hm="st-edit" data-v="heater">'+T('changed')+'</button>':(fl.entity?'<small>'+T('flow_from',{e:rocHcEsc(fl.entity)})+'</small>':''))
+    +'<button class="st-chg" data-hm="st-edit" data-v="manifold">'+T('manifold')+'</button><button class="st-chg" data-hm="st-edit" data-v="note">'+T('note')+'</button>';
 }
 function rocStHtml(card){
   const A=card._ad,lang=A.lang,hass=card._hass,T=function(k,v){return rocHcEsc(rocStT(lang,k,v));};
   const C=rocStCfg(hass,card._config);
-  if(!C)return'<div class="ad-msg">'+T('setup')+'</div>';
+  if(!C)return'<div class="hm-msg">'+T('setup')+'</div>';
   const st=A.st||{};
-  if(st.err)return'<div class="ad-msg">'+T('err',{e:st.err})+'</div><button class="hl-back" data-ad="st-reload">'+T('reload')+'</button>';
-  if(!st.data)return'<div class="ad-msg">'+T('loading')+'</div>';
+  if(st.err)return'<div class="hm-msg">'+T('err',{e:st.err})+'</div><button class="hl-back" data-hm="st-reload">'+T('reload')+'</button>';
+  if(!st.data)return'<div class="hm-msg">'+T('loading')+'</div>';
   const R=st.data,x=rocStText(lang,R,C),fl=rocStFlow(hass,C);
   const pct=function(d){return isFinite(d)?Math.round(d*100)+' %':'—';};
   let h='<div class="st-v '+x.cls+'"><div class="st-vt"><b>'+rocHcEsc(x.title)+'</b><p>'+rocHcEsc(x.text)+'</p>'+(x.action?'<p class="st-a">'+rocHcEsc(x.action)+'</p>':'')+(x.extra?'<p class="st-x">'+rocHcEsc(x.extra)+'</p>':'')+'</div>'
     +'<div class="st-fl"><span>'+T('c_flow')+'</span><b>'+(isFinite(fl.v)?rocHcEsc(rocHcFmt(lang,fl.v,fl.v%1?1:0))+' °C':T('flow_unknown'))+'</b>'
     +rocStForm(card,C,fl)+'</div></div>';
-  if(st.noJournal)h+='<div class="ad-msg">'+T('no_journal',{e:C.journal})+'</div>';
-  const exb=rocExBanner(lang,st.journal,R.now);if(exb)h+='<div class="ad-msg ex-b">'+rocHcEsc(exb)+'</div>'; // 8.0.0-beta.5
-  if(R.outages&&R.outages.length)h+='<div class="ad-msg st-lost">'+rocHcEsc(rocHgT(lang,'s_out',{l:rocHgSpanText(lang,R.outages)}))+'</div>'; // 8.3.0
+  if(st.noJournal)h+='<div class="hm-msg">'+T('no_journal',{e:C.journal})+'</div>';
+  const exb=rocExBanner(lang,st.journal,R.now);if(exb)h+='<div class="hm-msg ex-b">'+rocHcEsc(exb)+'</div>'; // 8.0.0-beta.5
+  if(R.outages&&R.outages.length)h+='<div class="hm-msg st-lost">'+rocHcEsc(rocHgT(lang,'s_out',{l:rocHgSpanText(lang,R.outages)}))+'</div>'; // 8.3.0
   // 8.0.0-beta.4: the frost outlook (74-heat-analysis.js)
   if(C.forecast){const o=st.curve?rocAnOutlook(lang,st.fc,C,R,st.curve,R.now):null;
-    h+='<div class="ad-card st-out'+(o?' '+o.cls:'')+'"><h4>'+rocHcEsc(rocAnT(lang,'out_h'))+'</h4><p>'+rocHcEsc(o?o.text:rocAnT(lang,'o_none'))+'</p>'+(o&&o.act?'<p><b>'+rocHcEsc(o.act)+'</b></p>':'')+'</div>';}
+    h+='<div class="hm-card st-out'+(o?' '+o.cls:'')+'"><h4>'+rocHcEsc(rocAnT(lang,'out_h'))+'</h4><p>'+rocHcEsc(o?o.text:rocAnT(lang,'o_none'))+'</p>'+(o&&o.act?'<p><b>'+rocHcEsc(o.act)+'</b></p>':'')+'</div>';}
   const wl=R.kind==='settle'?T('w_since',{d:new Date(R.ws).toLocaleDateString(lang,{day:'numeric',month:'numeric'})}):T('w_last',{n:rocHcEsc(rocStPl(lang,'day',Math.round((R.now-R.ws)/86400000*2)/2))});
-  h+='<div class="ad-cards"><div class="ad-card st-rooms"><h4>'+T('c_rooms')+'</h4><div class="st-sub">'+T('c_rooms_x',{w:wl})+'</div>'
+  h+='<div class="hm-cards"><div class="hm-card st-rooms"><h4>'+T('c_rooms')+'</h4><div class="st-sub">'+T('c_rooms_x',{w:wl})+'</div>'
     +R.rooms.map(function(r){
       const isB=r.entity===R.bott,ev=r.role==='evaluated'&&!r.off;
       const cls=!ev?'mute':(r.duty>=C.raise-1e-9&&!r.holding?'alert':(r.duty<C.lower?'low':(r.duty>C.ideal?'warn':'ok')));
@@ -4912,11 +4913,11 @@ function rocStHtml(card){
         +'<div class="st-bar"><i class="'+cls+'" style="width:'+w+'%"></i><u style="left:'+C.lowerP+'%"></u><u style="left:'+C.idealP+'%"></u></div>'
         +'<div class="st-sub">'+T('temp_v',{c:rocHcFmt(lang,r.cur,1),t:rocHcFmt(lang,r.target,1)})+'</div></div>';
     }).join('')+'<div class="st-sub st-lg">'+T('legend',{l:C.lowerP,i:C.idealP,r:C.raiseP})+'</div></div>';
-  h+='<div class="ad-card"><h4>'+T('c_out')+'</h4><div class="ad-row"><span>'+T('now')+'</span><b>'+(isFinite(R.out.now)?rocHcEsc(rocHcFmt(lang,R.out.now,1))+' °C':'—')+'</b></div>'
-    +'<div class="ad-row"><span>'+T('mean')+' · '+wl+'</span><b>'+(isFinite(R.out.mean)?rocHcEsc(rocHcFmt(lang,R.out.mean,1))+' °C':'—')+'</b></div></div>';
+  h+='<div class="hm-card"><h4>'+T('c_out')+'</h4><div class="hm-row"><span>'+T('now')+'</span><b>'+(isFinite(R.out.now)?rocHcEsc(rocHcFmt(lang,R.out.now,1))+' °C':'—')+'</b></div>'
+    +'<div class="hm-row"><span>'+T('mean')+' · '+wl+'</span><b>'+(isFinite(R.out.mean)?rocHcEsc(rocHcFmt(lang,R.out.mean,1))+' °C':'—')+'</b></div></div>';
   const L=R.last;
-  h+='<div class="ad-card"><h4>'+T('c_last')+'</h4>'+(L?'<div class="ad-row"><span>'+rocHcEsc(new Date(L.t).toLocaleDateString(lang,{weekday:'short',day:'numeric',month:'numeric'}))+'</span><b>'+rocHcEsc(rocStSummary(lang,C,L))+'</b></div>'
-      +(R.kind==='settle'?'<div class="ad-row"><span></span><b class="warn">'+T('settle_n',{d:Math.min(Math.ceil(C.settle),Math.floor((R.now-L.t)/86400000)+1),n:Math.ceil(C.settle)})+'</b></div>':''):'<div class="ad-row"><span>'+T('none_yet')+'</span></div>')+'</div>'+rocStAutoHtml(card,C)+'</div>';
+  h+='<div class="hm-card"><h4>'+T('c_last')+'</h4>'+(L?'<div class="hm-row"><span>'+rocHcEsc(new Date(L.t).toLocaleDateString(lang,{weekday:'short',day:'numeric',month:'numeric'}))+'</span><b>'+rocHcEsc(rocStSummary(lang,C,L))+'</b></div>'
+      +(R.kind==='settle'?'<div class="hm-row"><span></span><b class="warn">'+T('settle_n',{d:Math.min(Math.ceil(C.settle),Math.floor((R.now-L.t)/86400000)+1),n:Math.ceil(C.settle)})+'</b></div>':''):'<div class="hm-row"><span>'+T('none_yet')+'</span></div>')+'</div>'+rocStAutoHtml(card,C)+'</div>';
   return h;
 }
 const ROC_ST_CSS='.st-v{display:flex;gap:16px;flex-wrap:wrap;border:1px solid rgba(255,255,255,.12);border-radius:14px;padding:14px 16px;background:rgba(255,255,255,.03)}'
@@ -4926,7 +4927,7 @@ const ROC_ST_CSS='.st-v{display:flex;gap:16px;flex-wrap:wrap;border:1px solid rg
   +'.st-chg,.st-ed button{min-height:40px;border-radius:10px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.05);color:inherit;font:inherit;font-size:13px;padding:0 12px;cursor:pointer}'
   +'.st-au .st-chg{width:auto;margin:4px 0 6px}.st-au p.ok{color:#8fd9a6}.st-au p.warn{color:#ffb877}' // 8.0.0-beta.7
   +'.st-fl .st-chg{width:100%}.st-ed small{align-self:center;font-size:12px}.st-ed select{width:100%;min-height:40px;border-radius:10px;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.25);color:inherit;font:inherit;font-size:14px;padding:0 8px}.st-ed input[type=text]{width:100%}'
-  +'.st-ed{display:flex;gap:6px;flex-wrap:wrap}.st-ed input{width:80px;min-height:40px;box-sizing:border-box;border-radius:10px;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.25);color:inherit;font:inherit;font-size:16px;padding:0 8px}.st-ed button[data-ad="st-save"]{background:#6aa8ff;border-color:#6aa8ff;color:#0b1220;font-weight:600}'
+  +'.st-ed{display:flex;gap:6px;flex-wrap:wrap}.st-ed input{width:80px;min-height:40px;box-sizing:border-box;border-radius:10px;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.25);color:inherit;font:inherit;font-size:16px;padding:0 8px}.st-ed button[data-hm="st-save"]{background:#6aa8ff;border-color:#6aa8ff;color:#0b1220;font-weight:600}'
   +'.st-rooms{grid-column:1/-1}.st-sub{font-size:12px;color:var(--secondary-text-color,#9aa3ad)}.st-r{padding:8px 0;border-top:1px solid rgba(255,255,255,.06)}.st-rh{display:flex;justify-content:space-between;gap:10px;font-size:14px}.st-rh em{font-style:normal;font-size:11px;color:var(--secondary-text-color,#9aa3ad);border:1px solid rgba(255,255,255,.15);border-radius:8px;padding:0 6px;margin-left:4px}'
   +'.st-rh b{font-variant-numeric:tabular-nums}.st-rh b.alert{color:#ff7a6c}.st-rh b.warn{color:#ffb877}.st-rh b.ok{color:#8fd9a6}.st-rh b.low{color:#6aa8ff}.st-rh b.mute{color:var(--secondary-text-color,#9aa3ad)}'
   +'.st-bar{position:relative;height:8px;border-radius:4px;background:rgba(255,255,255,.08);margin:6px 0 4px}.st-bar i{display:block;height:8px;border-radius:4px;background:#8fd9a6}.st-bar i.alert{background:#ff7a6c}.st-bar i.warn{background:#ffb877}.st-bar i.low{background:#6aa8ff}.st-bar i.mute{background:rgba(255,255,255,.25)}'
@@ -5214,7 +5215,7 @@ function rocAnUseHtml(lang,D){
   const marks=(D.journal||[]).filter(function(j){return j.type==='heater'||j.type==='manifold'||j.type==='room'||(j.type==='experiment'&&j.state==='start');}).map(function(j){
     const i=idx[rocAnDay(j.t)];return i==null?null:{i:i,title:rocAnDayLbl(lang,rocAnDay(j.t))+' · '+(j.summary||j.type)};}).filter(Boolean);
   const kp=function(l,v){return'<div><span>'+T(l)+'</span><b>'+rocHcEsc(v)+'</b></div>';};
-  let h='<div class="ad-card an-use"><h4>'+T('use')+'</h4><div class="st-sub">'+T('use_x',{n:rocHcEsc(rocStPl(lang,'day',P.length))})+'</div>'
+  let h='<div class="hm-card an-use"><h4>'+T('use')+'</h4><div class="st-sub">'+T('use_x',{n:rocHcEsc(rocStPl(lang,'day',P.length))})+'</div>'
     +'<div class="hl-kpi">'+kp('u_y',kwh(U.y,1))+kp('u_7',kwh(U.w7,0))+kp('u_30',kwh(U.m30,0))+kp('u_dd',kwh(U.dd7,2))+'</div>';
   h+='<div class="an-cap">'+T('u_a')+'</div>'+rocAnDaySvg(lang,lb,{bars:P.map(function(d){return d.kwh;}),barC:P.map(function(d){return isFinite(d.dd)?'#6aa8ff':'#5b636d';}),marks:marks,
     tip:function(i){return rocAnT(lang,'u_tip',{d:rocAnDayLbl(lang,P[i].day),e:kwh(P[i].kwh,1),o:deg(P[i].out)});}});
@@ -5247,15 +5248,15 @@ function rocAnSvg(lang,sig){
 function rocAnHtml(card){
   const A=card._ad,lang=A.lang,T=function(k,v){return rocHcEsc(rocAnT(lang,k,v));};
   const an=A.an||{};
-  if(an.none||!rocStCfg(card._hass,card._config))return'<div class="ad-msg">'+rocHcEsc(rocStT(lang,'setup'))+'</div>';
-  if(an.err)return'<div class="ad-msg">'+T('err',{e:an.err})+'</div><button class="hl-back" data-ad="an-reload">'+rocHcEsc(rocStT(lang,'reload'))+'</button>';
-  if(!an.data)return'<div class="ad-msg">'+T('loading')+'</div>';
+  if(an.none||!rocStCfg(card._hass,card._config))return'<div class="hm-msg">'+rocHcEsc(rocStT(lang,'setup'))+'</div>';
+  if(an.err)return'<div class="hm-msg">'+T('err',{e:an.err})+'</div><button class="hl-back" data-hm="an-reload">'+rocHcEsc(rocStT(lang,'reload'))+'</button>';
+  if(!an.data)return'<div class="hm-msg">'+T('loading')+'</div>';
   const D=an.data,S=D.sig,C=D.C,kwh=function(v){return rocHcFmt(lang,v,1)+' kWh';},deg=function(v){return rocHcFmt(lang,v,1)+' °C';};
   let h='';
-  if(D.need)h+='<div class="ad-msg">'+T('need')+'</div>';
+  if(D.need)h+='<div class="hm-msg">'+T('need')+'</div>';
   else{
     h+=rocAnUseHtml(lang,D); // 8.0.0-beta.6
-    h+='<div class="ad-card an-sig"><h4>'+T('sig')+'</h4><div class="st-sub">'+T('sig_x',{n:rocHcEsc(rocStPl(lang,'day',ROC_AN_DAYS))})+'</div>'+rocAnSvg(lang,S);
+    h+='<div class="hm-card an-sig"><h4>'+T('sig')+'</h4><div class="st-sub">'+T('sig_x',{n:rocHcEsc(rocStPl(lang,'day',ROC_AN_DAYS))})+'</div>'+rocAnSvg(lang,S);
     if(isFinite(S.k)&&!S.sat)h+='<p>'+T('sig_k',{k:rocHcFmt(lang,-S.k,1),t:rocHcFmt(lang,S.T0,0)})+'</p>';
     if(S.sat&&isFinite(S.k)){const c0=Math.max(0,S.k*ROC_AN_DD_BASE+S.b);h+='<p>'+(S.k>-0.2?T('base0',{c:rocHcFmt(lang,S.b,0)}):T('base',{k:rocHcFmt(lang,-S.k,1),c:rocHcFmt(lang,c0,0)}))+'</p>';} // 8.3.0
     if(S.off)h+='<p class="st-sub">'+T('sig_off',{n:rocHcEsc(rocStPl(lang,'day',S.off))})+'</p>';
@@ -5263,19 +5264,19 @@ function rocAnHtml(card){
     h+='</div>';
     // the days that stand out: newest first; the ones without a note or a "leave out" ask what changed
     const odd=(S.win||S.pts).filter(function(p){return p.flag||p.excl;}).sort(function(a,b){return a.day<b.day?1:-1;});
-    h+='<div class="ad-card an-odd"><h4>'+T('odd')+'</h4>'+(odd.length?rocAnRuns(odd).map(function(p){
+    h+='<div class="hm-card an-odd"><h4>'+T('odd')+'</h4>'+(odd.length?rocAnRuns(odd).map(function(p){
       const pc=isFinite(p.dev)?(p.dev>0?'+':'−')+Math.abs(Math.round(p.dev*100))+' %':'';
       let x='<div class="an-d'+(p.excl?' ex':'')+'"><div><b>'+(p.run?T('run_x',{d:rocHcEsc(rocAnSpanLbl(lang,p.days)),n:rocHcEsc(rocStPl(lang,'day',p.days.length)),p:pc}):T('odd_x',{d:rocHcEsc(rocAnDayLbl(lang,p.day)),e:kwh(p.kwh),o:deg(p.out),p:pc}))+'</b>'+(p.run?'':isFinite(p.exp)?' <span>'+T('expected',{e:kwh(p.exp)})+'</span>':'')+'</div>';
       if(p.excl)x+='<div class="st-sub">'+T('left')+(p.note?' · '+rocHcEsc(p.note):'')+'</div>';
       else if(p.note)x+='<div class="st-sub">'+rocHcEsc(p.note)+'</div>';
-      else if(A.anNote===p.day)x+='<div class="st-ed"><input type="text" data-an-text maxlength="200" value="'+rocHcEsc(A.anText||'')+'" placeholder="'+T('note_ph')+'"><button data-ad="an-save">'+T('save')+'</button><button data-ad="an-cancel">'+T('cancel')+'</button></div>';
-      else x+='<div class="an-q"><span>'+T(p.run?'run_q':'what')+'</span><button class="st-chg" data-ad="an-note" data-v="'+rocHcEsc(p.day)+'">'+T('add_note')+'</button><button class="st-chg" data-ad="an-excl" data-v="'+rocHcEsc(p.day)+'">'+T('leave')+'</button></div>';
+      else if(A.anNote===p.day)x+='<div class="st-ed"><input type="text" data-an-text maxlength="200" value="'+rocHcEsc(A.anText||'')+'" placeholder="'+T('note_ph')+'"><button data-hm="an-save">'+T('save')+'</button><button data-hm="an-cancel">'+T('cancel')+'</button></div>';
+      else x+='<div class="an-q"><span>'+T(p.run?'run_q':'what')+'</span><button class="st-chg" data-hm="an-note" data-v="'+rocHcEsc(p.day)+'">'+T('add_note')+'</button><button class="st-chg" data-hm="an-excl" data-v="'+rocHcEsc(p.day)+'">'+T('leave')+'</button></div>';
       return x+'</div>';
     }).join(''):'<div class="st-sub">'+T('odd_none')+'</div>')+'</div>';
   }
   // your heating curve
   const K=D.curve;
-  h+='<div class="ad-card an-cv"><h4>'+T('curve')+'</h4>';
+  h+='<div class="hm-card an-cv"><h4>'+T('curve')+'</h4>';
   if(K.ok){const o1=-10,o2=5;h+='<p>'+T('curve_ok',{o:deg(o1),f:rocHcFmt(lang,Math.round(K.at(o1)*2)/2,1),o2:deg(o2),f2:rocHcFmt(lang,Math.round(K.at(o2)*2)/2,1)})+'</p>';}
   else if(K.n>=3)h+='<p>'+T('curve_span',{s:deg(K.span)})+'</p>';
   else h+='<p>'+T('curve_n',{n:K.n})+'</p>';
@@ -5287,7 +5288,7 @@ const ROC_AN_CSS='.an-use,.an-sig,.an-odd,.an-cv{grid-column:1/-1}.an-use .hl-kp
   +'.an-lg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:11px;color:var(--secondary-text-color,#9aa3ad)}.an-lg i{display:inline-block;width:14px;height:0;margin-right:5px;vertical-align:middle;border-top:2px solid #6aa8ff}.an-lg i.m{border-top:2px dotted #ffb35c}.an-lg i.o{border-top:2px dashed #8fd9a6}.an-lg i.j{border-top:2px dashed #c39bff}'
   +'.an-ch{position:relative}.an-ch .an-svg{touch-action:pan-y}.an-tip{position:absolute;top:-4px;z-index:2;pointer-events:none;background:var(--card-background-color,#1c1f24);border:1px solid rgba(255,255,255,.18);border-radius:8px;padding:5px 9px;font-size:12px;line-height:1.4;white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,.4)}.an-tip b{display:block;font-weight:600}.an-tip span{display:block;color:var(--secondary-text-color,#9aa3ad)}.an-tip[hidden]{display:none}'
   +'.an-svg{width:100%;height:auto;display:block;margin:6px 0}.an-svg text{font-size:11px;fill:var(--secondary-text-color,#9aa3ad)}'
-  +'.ad-card p{margin:6px 0;font-size:13px;line-height:1.5}.an-sat{color:#ffb877}.an-d{padding:8px 0;border-top:1px solid rgba(255,255,255,.06);display:flex;flex-direction:column;gap:6px}.an-d b{font-weight:500;font-size:13px}.an-d span{font-size:12px;color:var(--secondary-text-color,#9aa3ad)}.an-d.ex b{opacity:.6}'
+  +'.hm-card p{margin:6px 0;font-size:13px;line-height:1.5}.an-sat{color:#ffb877}.an-d{padding:8px 0;border-top:1px solid rgba(255,255,255,.06);display:flex;flex-direction:column;gap:6px}.an-d b{font-weight:500;font-size:13px}.an-d span{font-size:12px;color:var(--secondary-text-color,#9aa3ad)}.an-d.ex b{opacity:.6}'
   +'.an-q{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.an-q span{flex:1 1 100%;color:#ffb877!important}.an-q .st-chg{width:auto}'
   +'.an-pts{display:flex;gap:6px;flex-wrap:wrap}.an-pts span{border:1px solid rgba(255,255,255,.14);border-radius:12px;padding:3px 10px;font-size:12px;font-variant-numeric:tabular-nums}.an-pts span.old{opacity:.5;text-decoration:line-through}'
   +'.st-out{grid-column:1/-1}.st-out.cold{border-color:rgba(106,168,255,.5);background:rgba(106,168,255,.06)}.st-out b{color:#6aa8ff}';
@@ -5470,7 +5471,7 @@ function rocExHtml(card,D){
   const A=card._ad,lang=A.lang,T=function(k,v){return rocHcEsc(rocExT(lang,k,v));},C=D.C,now=D.at,Dm=86400000;
   const L=rocExList(D.journal),x=rocExOpen(L);
   const dl=function(t){return rocHcEsc(new Date(t).toLocaleDateString(lang,{weekday:'short',day:'numeric',month:'numeric'}));};
-  let h='<div class="ad-card ex-c"><h4>'+T('ex')+'</h4>';
+  let h='<div class="hm-card ex-c"><h4>'+T('ex')+'</h4>';
   const table=function(V){
     const pc=function(v){return isFinite(v)?Math.round(v*100)+' %':'—';},g=function(v){return!isFinite(v)?'—':(v<=C.tol+1e-9?T('holds'):rocHcEsc(rocHcFmt(lang,v,1))+' °C');};
     return'<table class="ex-t"><tr><th>'+T('th_room')+'</th><th>'+T('th_share')+'</th><th>'+T('th_temp')+'</th></tr>'+V.rooms.filter(function(r){return r.role!=='excluded';}).map(function(r){
@@ -5484,17 +5485,17 @@ function rocExHtml(card,D){
     if(cut.over)h+='<p class="st-sub">'+rocHcEsc(rocAnT(lang,'loading'))+'</p>';
     else if(D.exLive&&now-x.t>=Dm){h+='<p class="st-sub">'+T('ex_sofar',{n:rocHcEsc(rocStPl(lang,'day',x.days))})+'</p>'+verdict(rocExVerdict(x,D.exLive,now,C,D.need?null:D.sig),'sofar');}
     else h+='<p class="st-sub">'+T('ex_soon')+'</p>';
-    h+='<div class="an-q"><button class="st-chg" data-ad="ex-stop">'+T('ex_stop')+'</button></div>';
+    h+='<div class="an-q"><button class="st-chg" data-hm="ex-stop">'+T('ex_stop')+'</button></div>';
   }else if(x&&x.done){
     const dn=x.done;
     h+='<div class="ex-h"><b>'+T('ex_done',{c:x.change})+'</b><span>'+dl(x.t)+' – '+dl(rocHcNum(dn.cut)||dn.t)+'</span></div>';
     const w=T(dn.by==='manifold'?'ex_w_manifold':'ex_w_heater');
-    if(dn.spoilt)h+='<p class="an-sat">'+T('ex_spoilt',{w:w,d:dl(rocHcNum(dn.cut)||dn.t)})+'</p><div class="an-q"><button class="st-chg" data-ad="ex-stop">'+T('ex_stop')+'</button></div>';
-    else if(dn.nohist||!dn.after)h+='<p class="an-sat">'+T('ex_nohist')+'</p><div class="an-q"><button class="st-chg" data-ad="ex-stop">'+T('ex_stop')+'</button></div>';
+    if(dn.spoilt)h+='<p class="an-sat">'+T('ex_spoilt',{w:w,d:dl(rocHcNum(dn.cut)||dn.t)})+'</p><div class="an-q"><button class="st-chg" data-hm="ex-stop">'+T('ex_stop')+'</button></div>';
+    else if(dn.nohist||!dn.after)h+='<p class="an-sat">'+T('ex_nohist')+'</p><div class="an-q"><button class="st-chg" data-hm="ex-stop">'+T('ex_stop')+'</button></div>';
     else{
       const V=rocExVerdict(x,dn.after,rocHcNum(dn.cut)||dn.t,C,D.need?null:D.sig),X=rocExText(lang,V,C);
       if(dn.by)h+='<p class="st-sub">'+T('ex_cut',{d:dl(rocHcNum(dn.cut)),w:w,n:rocHcEsc(rocStPl(lang,'day',Math.round((rocHcNum(dn.cut)-x.t)/Dm*2)/2))})+'</p>';
-      h+=verdict(V)+'<p class="st-a">'+rocHcEsc(X.advice)+'</p><div class="an-q"><button class="st-chg" data-ad="ex-keep">'+T('ex_keep')+'</button><button class="st-chg" data-ad="ex-revert">'+T('ex_revert')+'</button></div><div class="st-sub">'+T('ex_rev_x')+'</div>';
+      h+=verdict(V)+'<p class="st-a">'+rocHcEsc(X.advice)+'</p><div class="an-q"><button class="st-chg" data-hm="ex-keep">'+T('ex_keep')+'</button><button class="st-chg" data-hm="ex-revert">'+T('ex_revert')+'</button></div><div class="st-sub">'+T('ex_rev_x')+'</div>';
     }
   }else if(A.exForm){
     const rs=C.rooms.filter(function(r){return r.role!=='excluded';});
@@ -5502,12 +5503,12 @@ function rocExHtml(card,D){
       +'<label>'+T('ex_room')+'<select data-ex-room><option value="">'+T('ex_none')+'</option>'+rs.map(function(r){return'<option value="'+rocHcEsc(r.entity)+'"'+(A.exRoom===r.entity?' selected':'')+'>'+rocHcEsc(r.name)+'</option>';}).join('')+'</select></label>'
       +'<label>'+T('ex_days')+'<input type="number" data-ex-days min="1" max="'+ROC_EX_MAX_DAYS+'" step="1" value="'+rocHcEsc(A.exDays||ROC_EX_DEF_DAYS)+'"></label></div>'
       +'<div class="st-sub">'+T('ex_self')+'</div>'+(A.exMsg?'<p class="an-sat">'+rocHcEsc(A.exMsg)+'</p>':'')
-      +'<div class="an-q"><button class="st-chg" data-ad="ex-go"'+(A.exBusy?' disabled':'')+'>'+T('ex_go')+'</button><button class="st-chg" data-ad="ex-cancel">'+rocHcEsc(rocAnT(lang,'cancel'))+'</button></div>';
-  }else h+='<p>'+T('ex_x')+'</p><div class="an-q"><button class="st-chg" data-ad="ex-new">'+T('ex_start')+'</button></div>';
+      +'<div class="an-q"><button class="st-chg" data-hm="ex-go"'+(A.exBusy?' disabled':'')+'>'+T('ex_go')+'</button><button class="st-chg" data-hm="ex-cancel">'+rocHcEsc(rocAnT(lang,'cancel'))+'</button></div>';
+  }else h+='<p>'+T('ex_x')+'</p><div class="an-q"><button class="st-chg" data-hm="ex-new">'+T('ex_start')+'</button></div>';
   const past=L.filter(function(e){return e.decision;}).slice(-5).reverse();
-  if(past.length)h+='<div class="ad-lbl">'+T('past')+'</div>'+past.map(function(e){
+  if(past.length)h+='<div class="hm-lbl">'+T('past')+'</div>'+past.map(function(e){
     const V=e.done&&e.done.after?rocExVerdict(e,e.done.after,rocHcNum(e.done.cut)||e.done.t,C,null):null;
-    return'<div class="ad-row"><span>'+dl(e.t)+' · '+rocHcEsc(e.change)+'</span><b>'+T('st_'+e.decision.state)+(V?' · '+T('v_'+V.kind):'')+'</b></div>';}).join('');
+    return'<div class="hm-row"><span>'+dl(e.t)+' · '+rocHcEsc(e.change)+'</span><b>'+T('st_'+e.decision.state)+(V?' · '+T('v_'+V.kind):'')+'</b></div>';}).join('');
   return h+'</div>';
 }
 // the Strategy tab's line about an experiment

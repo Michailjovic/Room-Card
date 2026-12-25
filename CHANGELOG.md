@@ -1,5 +1,14 @@
 # Changelog
 
+## [8.8.3] - 2026-12-25
+
+Release notes: [`RELEASE_NOTES_v8.8.3.md`](docs/releases/RELEASE_NOTES_v8.8.3.md).
+
+### Fixed
+- **The heating administration was almost empty in a browser with an ad blocker:** its tabs, cards, rows and messages had
+  class names that begin with `ad-`, and EasyList hides `.ad-tabs`, `.ad-card`, `.ad-row` and `.ad-msg` on every page, also
+  inside a card. They have other names now, and a test keeps such names out of the card, the Studio and the floor plan.
+
 ## [8.8.2] - 2026-12-25
 
 Release notes: [`RELEASE_NOTES_v8.8.2.md`](docs/releases/RELEASE_NOTES_v8.8.2.md).

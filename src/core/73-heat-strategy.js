@@ -437,8 +437,8 @@ function rocStAutoHtml(card,C){
   if(!C.journal||!card._hass.states[C.journal])return'';
   const msg=a.state==='busy'?T('au_busy'):(a.state==='err'?T('au_err',{e:a.e||''}):T('au_'+a.state));
   const btn=a.state==='none'||a.state==='err'?T('au_make'):(a.state==='stale'?T('au_upd'):'');
-  return'<div class="ad-card st-au"><h4>'+T('au_h')+'</h4><p class="'+(a.state==='ok'?'ok':(a.state==='busy'?'':'warn'))+'">'+msg+'</p>'
-    +(btn?'<button class="st-chg" data-ad="st-auto">'+btn+'</button>':'')+'<div class="st-sub">'+T('au_x')+'</div></div>';
+  return'<div class="hm-card st-au"><h4>'+T('au_h')+'</h4><p class="'+(a.state==='ok'?'ok':(a.state==='busy'?'':'warn'))+'">'+msg+'</p>'
+    +(btn?'<button class="st-chg" data-hm="st-auto">'+btn+'</button>':'')+'<div class="st-sub">'+T('au_x')+'</div></div>';
 }
 // the open form of the sheet → rocStWrite
 function rocStSubmit(card){
@@ -451,7 +451,7 @@ function rocStSubmit(card){
 // the flow box's buttons, or the open form: heater (°C) · manifold (a loop's flowmeter, l/min) · note
 function rocStForm(card,C,fl){
   const A=card._ad,lang=A.lang,T=function(k,v){return rocHcEsc(rocStT(lang,k,v));},E=A.stEdit;
-  const sv='<button data-ad="st-save">'+T('save')+'</button><button data-ad="st-cancel">'+T('cancel')+'</button>';
+  const sv='<button data-hm="st-save">'+T('save')+'</button><button data-hm="st-cancel">'+T('cancel')+'</button>';
   if(E==='heater')return'<div class="st-ed"><input type="number" step="0.5" min="10" max="90" inputmode="decimal" data-st-in value="'+rocHcEsc(A.stVal!=null?A.stVal:(isFinite(fl.v)?fl.v:''))+'" aria-label="'+T('c_flow')+'">'+sv+'</div>';
   if(E==='manifold'){
     const rs=C.rooms.filter(function(r){return r.role!=='excluded';}),S=(card._hass&&card._hass.states)||{};
@@ -461,29 +461,29 @@ function rocStForm(card,C,fl){
       +'<input type="number" step="0.1" min="0" max="20" inputmode="decimal" data-st-in value="'+rocHcEsc(A.stVal!=null?A.stVal:(isFinite(cv)?cv:''))+'" aria-label="'+T('lmin')+'"><small>l/min</small>'+sv+'</div>';
   }
   if(E==='note')return'<div class="st-ed"><input type="text" data-st-note maxlength="200" value="'+rocHcEsc(A.stNote||'')+'" placeholder="'+T('note_ph')+'" aria-label="'+T('note')+'">'+sv+'</div>';
-  return(fl.writable?'<button class="st-chg" data-ad="st-edit" data-v="heater">'+T('changed')+'</button>':(fl.entity?'<small>'+T('flow_from',{e:rocHcEsc(fl.entity)})+'</small>':''))
-    +'<button class="st-chg" data-ad="st-edit" data-v="manifold">'+T('manifold')+'</button><button class="st-chg" data-ad="st-edit" data-v="note">'+T('note')+'</button>';
+  return(fl.writable?'<button class="st-chg" data-hm="st-edit" data-v="heater">'+T('changed')+'</button>':(fl.entity?'<small>'+T('flow_from',{e:rocHcEsc(fl.entity)})+'</small>':''))
+    +'<button class="st-chg" data-hm="st-edit" data-v="manifold">'+T('manifold')+'</button><button class="st-chg" data-hm="st-edit" data-v="note">'+T('note')+'</button>';
 }
 function rocStHtml(card){
   const A=card._ad,lang=A.lang,hass=card._hass,T=function(k,v){return rocHcEsc(rocStT(lang,k,v));};
   const C=rocStCfg(hass,card._config);
-  if(!C)return'<div class="ad-msg">'+T('setup')+'</div>';
+  if(!C)return'<div class="hm-msg">'+T('setup')+'</div>';
   const st=A.st||{};
-  if(st.err)return'<div class="ad-msg">'+T('err',{e:st.err})+'</div><button class="hl-back" data-ad="st-reload">'+T('reload')+'</button>';
-  if(!st.data)return'<div class="ad-msg">'+T('loading')+'</div>';
+  if(st.err)return'<div class="hm-msg">'+T('err',{e:st.err})+'</div><button class="hl-back" data-hm="st-reload">'+T('reload')+'</button>';
+  if(!st.data)return'<div class="hm-msg">'+T('loading')+'</div>';
   const R=st.data,x=rocStText(lang,R,C),fl=rocStFlow(hass,C);
   const pct=function(d){return isFinite(d)?Math.round(d*100)+' %':'—';};
   let h='<div class="st-v '+x.cls+'"><div class="st-vt"><b>'+rocHcEsc(x.title)+'</b><p>'+rocHcEsc(x.text)+'</p>'+(x.action?'<p class="st-a">'+rocHcEsc(x.action)+'</p>':'')+(x.extra?'<p class="st-x">'+rocHcEsc(x.extra)+'</p>':'')+'</div>'
     +'<div class="st-fl"><span>'+T('c_flow')+'</span><b>'+(isFinite(fl.v)?rocHcEsc(rocHcFmt(lang,fl.v,fl.v%1?1:0))+' °C':T('flow_unknown'))+'</b>'
     +rocStForm(card,C,fl)+'</div></div>';
-  if(st.noJournal)h+='<div class="ad-msg">'+T('no_journal',{e:C.journal})+'</div>';
-  const exb=rocExBanner(lang,st.journal,R.now);if(exb)h+='<div class="ad-msg ex-b">'+rocHcEsc(exb)+'</div>'; // 8.0.0-beta.5
-  if(R.outages&&R.outages.length)h+='<div class="ad-msg st-lost">'+rocHcEsc(rocHgT(lang,'s_out',{l:rocHgSpanText(lang,R.outages)}))+'</div>'; // 8.3.0
+  if(st.noJournal)h+='<div class="hm-msg">'+T('no_journal',{e:C.journal})+'</div>';
+  const exb=rocExBanner(lang,st.journal,R.now);if(exb)h+='<div class="hm-msg ex-b">'+rocHcEsc(exb)+'</div>'; // 8.0.0-beta.5
+  if(R.outages&&R.outages.length)h+='<div class="hm-msg st-lost">'+rocHcEsc(rocHgT(lang,'s_out',{l:rocHgSpanText(lang,R.outages)}))+'</div>'; // 8.3.0
   // 8.0.0-beta.4: the frost outlook (74-heat-analysis.js)
   if(C.forecast){const o=st.curve?rocAnOutlook(lang,st.fc,C,R,st.curve,R.now):null;
-    h+='<div class="ad-card st-out'+(o?' '+o.cls:'')+'"><h4>'+rocHcEsc(rocAnT(lang,'out_h'))+'</h4><p>'+rocHcEsc(o?o.text:rocAnT(lang,'o_none'))+'</p>'+(o&&o.act?'<p><b>'+rocHcEsc(o.act)+'</b></p>':'')+'</div>';}
+    h+='<div class="hm-card st-out'+(o?' '+o.cls:'')+'"><h4>'+rocHcEsc(rocAnT(lang,'out_h'))+'</h4><p>'+rocHcEsc(o?o.text:rocAnT(lang,'o_none'))+'</p>'+(o&&o.act?'<p><b>'+rocHcEsc(o.act)+'</b></p>':'')+'</div>';}
   const wl=R.kind==='settle'?T('w_since',{d:new Date(R.ws).toLocaleDateString(lang,{day:'numeric',month:'numeric'})}):T('w_last',{n:rocHcEsc(rocStPl(lang,'day',Math.round((R.now-R.ws)/86400000*2)/2))});
-  h+='<div class="ad-cards"><div class="ad-card st-rooms"><h4>'+T('c_rooms')+'</h4><div class="st-sub">'+T('c_rooms_x',{w:wl})+'</div>'
+  h+='<div class="hm-cards"><div class="hm-card st-rooms"><h4>'+T('c_rooms')+'</h4><div class="st-sub">'+T('c_rooms_x',{w:wl})+'</div>'
     +R.rooms.map(function(r){
       const isB=r.entity===R.bott,ev=r.role==='evaluated'&&!r.off;
       const cls=!ev?'mute':(r.duty>=C.raise-1e-9&&!r.holding?'alert':(r.duty<C.lower?'low':(r.duty>C.ideal?'warn':'ok')));
@@ -493,11 +493,11 @@ function rocStHtml(card){
         +'<div class="st-bar"><i class="'+cls+'" style="width:'+w+'%"></i><u style="left:'+C.lowerP+'%"></u><u style="left:'+C.idealP+'%"></u></div>'
         +'<div class="st-sub">'+T('temp_v',{c:rocHcFmt(lang,r.cur,1),t:rocHcFmt(lang,r.target,1)})+'</div></div>';
     }).join('')+'<div class="st-sub st-lg">'+T('legend',{l:C.lowerP,i:C.idealP,r:C.raiseP})+'</div></div>';
-  h+='<div class="ad-card"><h4>'+T('c_out')+'</h4><div class="ad-row"><span>'+T('now')+'</span><b>'+(isFinite(R.out.now)?rocHcEsc(rocHcFmt(lang,R.out.now,1))+' °C':'—')+'</b></div>'
-    +'<div class="ad-row"><span>'+T('mean')+' · '+wl+'</span><b>'+(isFinite(R.out.mean)?rocHcEsc(rocHcFmt(lang,R.out.mean,1))+' °C':'—')+'</b></div></div>';
+  h+='<div class="hm-card"><h4>'+T('c_out')+'</h4><div class="hm-row"><span>'+T('now')+'</span><b>'+(isFinite(R.out.now)?rocHcEsc(rocHcFmt(lang,R.out.now,1))+' °C':'—')+'</b></div>'
+    +'<div class="hm-row"><span>'+T('mean')+' · '+wl+'</span><b>'+(isFinite(R.out.mean)?rocHcEsc(rocHcFmt(lang,R.out.mean,1))+' °C':'—')+'</b></div></div>';
   const L=R.last;
-  h+='<div class="ad-card"><h4>'+T('c_last')+'</h4>'+(L?'<div class="ad-row"><span>'+rocHcEsc(new Date(L.t).toLocaleDateString(lang,{weekday:'short',day:'numeric',month:'numeric'}))+'</span><b>'+rocHcEsc(rocStSummary(lang,C,L))+'</b></div>'
-      +(R.kind==='settle'?'<div class="ad-row"><span></span><b class="warn">'+T('settle_n',{d:Math.min(Math.ceil(C.settle),Math.floor((R.now-L.t)/86400000)+1),n:Math.ceil(C.settle)})+'</b></div>':''):'<div class="ad-row"><span>'+T('none_yet')+'</span></div>')+'</div>'+rocStAutoHtml(card,C)+'</div>';
+  h+='<div class="hm-card"><h4>'+T('c_last')+'</h4>'+(L?'<div class="hm-row"><span>'+rocHcEsc(new Date(L.t).toLocaleDateString(lang,{weekday:'short',day:'numeric',month:'numeric'}))+'</span><b>'+rocHcEsc(rocStSummary(lang,C,L))+'</b></div>'
+      +(R.kind==='settle'?'<div class="hm-row"><span></span><b class="warn">'+T('settle_n',{d:Math.min(Math.ceil(C.settle),Math.floor((R.now-L.t)/86400000)+1),n:Math.ceil(C.settle)})+'</b></div>':''):'<div class="hm-row"><span>'+T('none_yet')+'</span></div>')+'</div>'+rocStAutoHtml(card,C)+'</div>';
   return h;
 }
 const ROC_ST_CSS='.st-v{display:flex;gap:16px;flex-wrap:wrap;border:1px solid rgba(255,255,255,.12);border-radius:14px;padding:14px 16px;background:rgba(255,255,255,.03)}'
@@ -507,7 +507,7 @@ const ROC_ST_CSS='.st-v{display:flex;gap:16px;flex-wrap:wrap;border:1px solid rg
   +'.st-chg,.st-ed button{min-height:40px;border-radius:10px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.05);color:inherit;font:inherit;font-size:13px;padding:0 12px;cursor:pointer}'
   +'.st-au .st-chg{width:auto;margin:4px 0 6px}.st-au p.ok{color:#8fd9a6}.st-au p.warn{color:#ffb877}' // 8.0.0-beta.7
   +'.st-fl .st-chg{width:100%}.st-ed small{align-self:center;font-size:12px}.st-ed select{width:100%;min-height:40px;border-radius:10px;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.25);color:inherit;font:inherit;font-size:14px;padding:0 8px}.st-ed input[type=text]{width:100%}'
-  +'.st-ed{display:flex;gap:6px;flex-wrap:wrap}.st-ed input{width:80px;min-height:40px;box-sizing:border-box;border-radius:10px;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.25);color:inherit;font:inherit;font-size:16px;padding:0 8px}.st-ed button[data-ad="st-save"]{background:#6aa8ff;border-color:#6aa8ff;color:#0b1220;font-weight:600}'
+  +'.st-ed{display:flex;gap:6px;flex-wrap:wrap}.st-ed input{width:80px;min-height:40px;box-sizing:border-box;border-radius:10px;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.25);color:inherit;font:inherit;font-size:16px;padding:0 8px}.st-ed button[data-hm="st-save"]{background:#6aa8ff;border-color:#6aa8ff;color:#0b1220;font-weight:600}'
   +'.st-rooms{grid-column:1/-1}.st-sub{font-size:12px;color:var(--secondary-text-color,#9aa3ad)}.st-r{padding:8px 0;border-top:1px solid rgba(255,255,255,.06)}.st-rh{display:flex;justify-content:space-between;gap:10px;font-size:14px}.st-rh em{font-style:normal;font-size:11px;color:var(--secondary-text-color,#9aa3ad);border:1px solid rgba(255,255,255,.15);border-radius:8px;padding:0 6px;margin-left:4px}'
   +'.st-rh b{font-variant-numeric:tabular-nums}.st-rh b.alert{color:#ff7a6c}.st-rh b.warn{color:#ffb877}.st-rh b.ok{color:#8fd9a6}.st-rh b.low{color:#6aa8ff}.st-rh b.mute{color:var(--secondary-text-color,#9aa3ad)}'
   +'.st-bar{position:relative;height:8px;border-radius:4px;background:rgba(255,255,255,.08);margin:6px 0 4px}.st-bar i{display:block;height:8px;border-radius:4px;background:#8fd9a6}.st-bar i.alert{background:#ff7a6c}.st-bar i.warn{background:#ffb877}.st-bar i.low{background:#6aa8ff}.st-bar i.mute{background:rgba(255,255,255,.25)}'

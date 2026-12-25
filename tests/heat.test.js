@@ -240,41 +240,41 @@ const CFG={type:'custom:room-overlay-card',base_image:'/x.png',heating:{quick:[2
       callWS(m){ws.push(m);if(m.type==='logbook/get_events')return Promise.resolve(LB);if(m.type==='history/history_during_period')return Promise.resolve({'sensor.l1':[{s:'3.1'},{s:'5'}],'sensor.l2':[{s:'6'}],'sensor.l3':[{s:'18.2'},{s:'12'}]});return Promise.resolve({});}};
     const e2=w.document.createElement('room-overlay-card');e2.setConfig(JSON.parse(JSON.stringify(C2)));e2.hass=hA;w.document.body.appendChild(e2);await sleep(30);
     e2._execAct({action:'heating',view:'check'});await sleep(20);
-    const AD=()=>e2.shadowRoot.querySelector('.roc-ad');
+    const AD=()=>e2.shadowRoot.querySelector('.roc-hm');
     t('view: check opens the administration on the settings check; its tab counts the warnings',!!AD()&&AD().querySelector('[data-v="check"]').classList.contains('on')&&/Kontrola nastavení<b>4<\/b>/.test(AD().querySelector('[data-v="check"]').innerHTML)
-      &&AD().querySelectorAll('.ad-card').length===4&&AD().querySelectorAll('.ad-ck.warn').length===4);
+      &&AD().querySelectorAll('.hm-card').length===4&&AD().querySelectorAll('.hm-ck.warn').length===4);
     AD().querySelector('[data-v="log"]').click();await sleep(30);
     t('the log tab reads the logbook once, of 7 days, for the house entities',ws.filter(m=>m.type==='logbook/get_events').length===1&&ws[0].entity_ids.includes('binary_sensor.cook')
       &&Math.round((Date.parse(ws[0].end_time)-Date.parse(ws[0].start_time))/86400000)===7);
-    t('the log: KPIs, filters by what happened, a list by day',AD().querySelectorAll('.hl-kpi div').length===3&&[...AD().querySelectorAll('[data-ad="filter"]')].map(b=>b.getAttribute('data-v')).join()==='all,cooking,tariff,sensor'
+    t('the log: KPIs, filters by what happened, a list by day',AD().querySelectorAll('.hl-kpi div').length===3&&[...AD().querySelectorAll('[data-hm="filter"]')].map(b=>b.getAttribute('data-v')).join()==='all,cooking,tariff,sensor'
       &&AD().querySelectorAll('.hl-ev').length===3&&!!AD().querySelector('.hl-day'));
     {const mt=AD().querySelector('.hl-mt'),cs=mt?mt.querySelectorAll('.mt-c'):[];
       t('7.5.1: the meters on top — the main supply with the boiler\'s share and the breaker, the boiler beside it',cs.length===2&&/Hlavní přívod/.test(cs[0].textContent)&&/nejvíc 23,0 A z 25 A/.test(cs[0].textContent)
         &&cs[0].querySelectorAll('.mt-b').length===3&&!!cs[0].querySelector('.mt-o.hot')&&cs[0].querySelectorAll('.mt-br').length===3&&/Kotel/.test(cs[1].textContent)&&/12,6 A na třech fázích/.test(cs[1].textContent));}
-    AD().querySelector('[data-ad="filter"][data-v="cooking"]').click();await sleep(5);
+    AD().querySelector('[data-hm="filter"][data-v="cooking"]').click();await sleep(5);
     t('a filter keeps its events',AD().querySelectorAll('.hl-ev').length===1);
     AD().querySelector('.hl-ev').click();await sleep(30);
     const dt=AD().querySelector('.hl-dt');
     t('the detail: the message, the steps, the phase maxima from the history with the boiler and the breaker',!!dt&&/začalo vaření/.test(dt.textContent)&&dt.querySelectorAll('.hl-st time').length>=3
       &&ws.some(m=>m.type==='history/history_during_period'&&m.entity_ids.length===3)&&/18,2 A/.test(dt.innerHTML)&&/nejvyšší fáze ~31,0 A/.test(dt.textContent)&&/jistič 25 A/.test(dt.innerHTML));
-    AD().querySelector('[data-ad="close"]').click();
+    AD().querySelector('[data-hm="close"]').click();
     t('a non-admin gets nothing',(e2.hass=Object.assign({},hA,{user:{is_admin:false}}),e2._execAct({action:'heating',view:'log'}),!AD()));
     e2.hass=hA;
     // the house panel has the admin buttons
     pure('rocHpOpen')(e2);await sleep(5);
     const HP=e2.shadowRoot.querySelector('.roc-hp');
-    t('the house panel: one button to the administration for admins, with the count of the settings check',HP.querySelectorAll('[data-hp="admin"]').length===1&&/Podrobnosti<b>4<\/b>/.test(HP.querySelector('[data-hp-ad]').innerHTML));
+    t('the house panel: one button to the administration for admins, with the count of the settings check',HP.querySelectorAll('[data-hp="admin"]').length===1&&/Podrobnosti<b>4<\/b>/.test(HP.querySelector('[data-hp-hm]').innerHTML));
     {
       const orig=w.rocAdCheck;let n=0;w.rocAdCheck=function(){n++;return orig.apply(this,arguments);};
-      const room0=HP.querySelector('[data-hp-rooms] button'),ck0=HP.querySelector('[data-hp-ad] b');
+      const room0=HP.querySelector('[data-hp-rooms] button'),ck0=HP.querySelector('[data-hp-hm] b');
       pure('rocHpUpdate')(e2);pure('rocHpUpdate')(e2);
       w.rocAdCheck=orig;
-      t('8.0.3: the house panel re-runs the settings check for its badge at most every 15 s ('+n+')',n===0&&/<b>4<\/b>/.test(HP.querySelector('[data-hp-ad]').innerHTML));
-      t('8.0.3: …and an unchanged fragment is not rewritten (the same nodes stay)',!!room0&&HP.querySelector('[data-hp-rooms] button')===room0&&HP.querySelector('[data-hp-ad] b')===ck0);
+      t('8.0.3: the house panel re-runs the settings check for its badge at most every 15 s ('+n+')',n===0&&/<b>4<\/b>/.test(HP.querySelector('[data-hp-hm]').innerHTML));
+      t('8.0.3: …and an unchanged fragment is not rewritten (the same nodes stay)',!!room0&&HP.querySelector('[data-hp-rooms] button')===room0&&HP.querySelector('[data-hp-hm] b')===ck0);
     }
     HP.querySelector('[data-hp="admin"]').click();await sleep(20);
     t('…which opens the administration (on the settings check without a strategy)',!e2.shadowRoot.querySelector('.roc-hp')&&AD().querySelector('[data-v="check"]').classList.contains('on'));
-    AD().querySelector('[data-ad="close"]').click();
+    AD().querySelector('[data-hm="close"]').click();
     // 7.5.1: in the controller, admins find the log under the footer's second button; Keep is not lit during a timed target
     e2.hass=Object.assign({},hA,{states:Object.assign({},st,{'climate.bed':vtx({timed_preset_manager:{is_active:true,end_time:iso(now+3600000)}})})});
     e2._execAct({action:'heating',entity:'climate.bed',view:'controller'});await sleep(10);
@@ -284,7 +284,7 @@ const CFG={type:'custom:room-overlay-card',base_image:'/x.png',heating:{quick:[2
     t('…a picked duration is lit',HC().querySelector('[data-hc="d"].on').getAttribute('data-v')==='2h');
     HC().querySelector('[data-hc="more"]').click();await sleep(20);
     t('…which opens the event log for an admin',!HC()&&!!AD()&&AD().querySelector('[data-v="log"]').classList.contains('on'));
-    AD().querySelector('[data-ad="close"]').click();e2.hass=hA;
+    AD().querySelector('[data-hm="close"]').click();e2.hass=hA;
     {const got=[];e2.addEventListener('hass-more-info',x=>got.push(x.detail.entityId));e2.hass=Object.assign({},hA,{user:{is_admin:false}});
       e2._execAct({action:'heating',entity:'climate.bed',view:'controller'});await sleep(10);
       t('…and for everyone else Podrobnosti is Home Assistant\'s more-info',HC().querySelector('[data-hc="more"]').textContent==='Podrobnosti'&&(HC().querySelector('[data-hc="more"]').click(),got[0]==='climate.bed')&&!AD());
@@ -458,29 +458,29 @@ const CFG={type:'custom:room-overlay-card',base_image:'/x.png',heating:{quick:[2
     const SCFG={type:'custom:room-overlay-card',base_image:'/x.png',heating:{rooms:[{climate:'climate.bed',name:'Ložnice'},{climate:'climate.liv',name:'Obývák'}],strategy:{flow:'input_number.flow',journal:'calendar.j',blocked:'select.central_mode'}}};
     const e3=w.document.createElement('room-overlay-card');e3.setConfig(JSON.parse(JSON.stringify(SCFG)));e3.hass=hs;w.document.body.appendChild(e3);await sleep(30);
     e3._execAct({action:'heating',view:'strategy'});await sleep(40);
-    const AD=()=>e3.shadowRoot.querySelector('.roc-ad');
+    const AD=()=>e3.shadowRoot.querySelector('.roc-hm');
     t('view: strategy opens the administration on the Strategy tab',!!AD()&&AD().querySelector('[data-v="strategy"]').classList.contains('on'));
     t('the tab reads the power-percent and EMA sensors of the same device and the journal calendar',calls2.some(c=>c[1]==='history/history_during_period'&&c[2].entity_ids.indexOf('sensor.bed_power_percent')>=0&&c[2].entity_ids.indexOf('select.central_mode')>=0)
       &&calls2.some(c=>c[1]==='call_service'&&c[2].domain==='calendar'&&c[2].service==='get_events'&&c[2].return_response===true));
     const V=AD().querySelector('.st-v');
     t('the verdict: raise, with the bedroom as the bottleneck and the flow 35 °C',!!V&&V.classList.contains('raise')&&/Zvyš ji o 2,0 °C — z 35 na 37 °C/.test(V.textContent)&&/35 °C/.test(AD().querySelector('.st-fl b').textContent)
       &&AD().querySelectorAll('.st-r').length===2&&/úzké hrdlo/.test(AD().querySelector('.st-r').textContent));
-    AD().querySelector('[data-ad="st-edit"]').click();await sleep(5);
+    AD().querySelector('[data-hm="st-edit"]').click();await sleep(5);
     const inp=AD().querySelector('[data-st-in]');
     t('"I changed the heater" asks for the new flow temperature',!!inp&&inp.value==='35');
     inp.value='37';inp.dispatchEvent(new w.Event('input',{bubbles:true}));calls2.length=0;
-    AD().querySelector('[data-ad="st-save"]').click();await sleep(10);
+    AD().querySelector('[data-hm="st-save"]').click();await sleep(10);
     const sv=calls2.find(c=>c[0]==='input_number'),ce=calls2.find(c=>c[0]==='calendar');
     t('…saving sets the helper and writes one journal event',!!sv&&sv[1]==='set_value'&&sv[2].value===37&&sv[2].entity_id==='input_number.flow'
       &&!!ce&&ce[1]==='create_event'&&ce[2].entity_id==='calendar.j'&&ce[2].summary==='Kotel · výstup 37 °C'&&ce[2].description==='roc-heating:{"v":1,"type":"heater","flow":37}');
     const e4=w.document.createElement('room-overlay-card');e4.setConfig({type:'custom:room-overlay-card',base_image:'/x.png',heating:{rooms:[{climate:'climate.bed'}]}});e4.hass=hs;w.document.body.appendChild(e4);await sleep(20);
     e4._execAct({action:'heating',view:'strategy'});await sleep(10);
-    t('without heating.strategy the tab says where to set it up',/Použít strategii topení/.test(e4.shadowRoot.querySelector('.roc-ad .ad-bd').textContent));    // 8.0.0-beta.7: room changes into the journal by an automation the card makes
+    t('without heating.strategy the tab says where to set it up',/Použít strategii topení/.test(e4.shadowRoot.querySelector('.roc-hm .hm-bd').textContent));    // 8.0.0-beta.7: room changes into the journal by an automation the card makes
     const api=[];hs.callApi=(m,p,b)=>{api.push([m,p,b]);return Promise.resolve(m==='GET'?{description:'Made by the card. roc:old'}:{});};
     e3._execAct({action:'heating',view:'strategy'});await sleep(40);
     const au=()=>AD().querySelector('.st-au');
-    t('room changes: not set up yet — a button sets it up',!!au()&&/Zatím není nastaveno/.test(au().textContent)&&!!au().querySelector('[data-ad="st-auto"]'));
-    au().querySelector('[data-ad="st-auto"]').click();await sleep(10);
+    t('room changes: not set up yet — a button sets it up',!!au()&&/Zatím není nastaveno/.test(au().textContent)&&!!au().querySelector('[data-hm="st-auto"]'));
+    au().querySelector('[data-hm="st-auto"]').click();await sleep(10);
     const po=api.find(a=>a[0]==='POST');
     t('…it saves the automation by the config API: the rooms\' requested_state → a calendar event in the journal',!!po&&po[1]==='config/automation/config/roc_heating_journal_rooms'
       &&po[2].triggers[0].attribute==='requested_state'&&po[2].triggers[0].entity_id.join()==='climate.bed,climate.liv'&&po[2].actions[2].action==='calendar.create_event'
@@ -491,7 +491,7 @@ const CFG={type:'custom:room-overlay-card',base_image:'/x.png',heating:{quick:[2
     t('…an automation with another signature (rooms changed) is out of date — "Aktualizovat"',api.some(a=>a[0]==='GET')&&/zastaralá/.test(au().textContent)&&/Aktualizovat/.test(au().textContent));
     const SC=pure('rocStCfg')(hs,SCFG),want=pure('rocStAutoCfg')(SC,'cs').description;hs.callApi=(m)=>Promise.resolve(m==='GET'?{description:want}:{});
     e3._execAct({action:'heating',view:'strategy'});await sleep(40);
-    t('…the same signature: on, no button',/Zapnuto/.test(au().textContent)&&!au().querySelector('[data-ad="st-auto"]'));
+    t('…the same signature: on, no button',/Zapnuto/.test(au().textContent)&&!au().querySelector('[data-hm="st-auto"]'));
     const SCx=Object.assign({},SC,{rooms:SC.rooms.slice(0,1)});
     t('…the signature follows the rooms',pure('rocStAutoCfg')(SCx,'cs').description!==want);
     t('the journal line of a room change',pure('rocStSummary')('cs',SC,{type:'room',room:'climate.bed',from:22.5,to:23,by:'system'})==='Ložnice: 22,5 → 23,0 °C (automatizace)'
@@ -525,33 +525,33 @@ const CFG={type:'custom:room-overlay-card',base_image:'/x.png',heating:{quick:[2
       strategy:{flow:'input_number.flow',journal:'calendar.j',blocked:'select.central_mode',rooms:[{climate:'climate.bed',flowmeter:'input_number.fm_bed'}]}}};
     const e5=w.document.createElement('room-overlay-card');e5.setConfig(JSON.parse(JSON.stringify(CF)));e5.hass=hs;w.document.body.appendChild(e5);await sleep(30);
     e5._execAct({action:'heating',view:'strategy'});await sleep(40);
-    const AD=()=>e5.shadowRoot.querySelector('.roc-ad');
+    const AD=()=>e5.shadowRoot.querySelector('.roc-hm');
     const auto=cl.find(c=>c[0]==='calendar'&&c[1]==='create_event');
     t('journal: the heater changed outside the card (35 → 36 °C yesterday) is written into the journal once, marked',!!auto&&auto[2].description==='roc-heating:{"v":1,"type":"heater","flow":36,"auto":true}'
       &&auto[2].summary==='Kotel · výstup 36 °C (změněno mimo kartu)'&&cl.filter(c=>c[1]==='create_event').length===1);
     t('…and the verdict waits (a change a day ago)',AD().querySelector('.st-v').classList.contains('settle'));
-    t('the flow box offers the heater, the manifold and a note',['heater','manifold','note'].every(v=>!!AD().querySelector('[data-ad="st-edit"][data-v="'+v+'"]')));
-    AD().querySelector('[data-ad="st-edit"][data-v="manifold"]').click();await sleep(5);
+    t('the flow box offers the heater, the manifold and a note',['heater','manifold','note'].every(v=>!!AD().querySelector('[data-hm="st-edit"][data-v="'+v+'"]')));
+    AD().querySelector('[data-hm="st-edit"][data-v="manifold"]').click();await sleep(5);
     const sel=AD().querySelector('[data-st-room]'),fin=AD().querySelector('[data-st-in]');
     t('…the manifold form: the loops with what their flowmeter shows',!!sel&&/Ložnice · 1,6 l\/min/.test(sel.textContent)&&fin.value==='1.6');
     fin.value='1.9';fin.dispatchEvent(new w.Event('input',{bubbles:true}));cl.length=0;
-    AD().querySelector('[data-ad="st-save"]').click();await sleep(10);
+    AD().querySelector('[data-hm="st-save"]').click();await sleep(10);
     const fs=cl.find(c=>c[0]==='input_number'),fe=cl.find(c=>c[0]==='calendar');
     t('…saving sets the loop\'s flowmeter helper and writes a manifold entry',!!fs&&fs[2].entity_id==='input_number.fm_bed'&&fs[2].value===1.9
       &&!!fe&&fe[2].description==='roc-heating:{"v":1,"type":"manifold","room":"climate.bed","flow_lmin":1.9}'&&fe[2].summary==='Rozdělovač · Ložnice 1,9 l/min');
     await sleep(900);
-    AD().querySelector('[data-ad="st-edit"][data-v="note"]').click();await sleep(5);
+    AD().querySelector('[data-hm="st-edit"][data-v="note"]').click();await sleep(5);
     const ni=AD().querySelector('[data-st-note]');ni.value='Koberec v ložnici';ni.dispatchEvent(new w.Event('input',{bubbles:true}));cl.length=0;
     ni.dispatchEvent(new w.KeyboardEvent('keydown',{key:'Enter',bubbles:true}));await sleep(10);
     const ne=cl.find(c=>c[0]==='calendar');
     t('…a note (Enter) writes a note entry, no helper',!!ne&&ne[2].description==='roc-heating:{"v":1,"type":"note","text":"Koberec v ložnici"}'&&!cl.some(c=>c[0]==='input_number'));
     // the Journal tab: the log with the strategy's changes
-    AD().querySelector('[data-ad="tab"][data-v="log"]').click();await sleep(30);
-    t('the Event log is the Journal (Deník) and reads the journal calendar too',AD().querySelector('[data-ad="tab"][data-v="log"]').textContent==='Deník'
+    AD().querySelector('[data-hm="tab"][data-v="log"]').click();await sleep(30);
+    t('the Event log is the Journal (Deník) and reads the journal calendar too',AD().querySelector('[data-hm="tab"][data-v="log"]').textContent==='Deník'
       &&cl.some(c=>c[1]==='logbook/get_events')&&cl.some(c=>c[1]==='call_service'&&c[2].service==='get_events'));
-    t('…the journal entries are in the list with a Changes filter',!!AD().querySelector('[data-ad="filter"][data-v="change"]')&&/Kotel/.test(AD().querySelector('.hl-ev').textContent));
+    t('…the journal entries are in the list with a Changes filter',!!AD().querySelector('[data-hm="filter"][data-v="change"]')&&/Kotel/.test(AD().querySelector('.hl-ev').textContent));
     e5._execAct({action:'heating',view:'house'});await sleep(40);
-    const sb=e5.shadowRoot.querySelector('.roc-hp [data-hp-ad]');
+    const sb=e5.shadowRoot.querySelector('.roc-hp [data-hp-hm]');
     t('the house panel\'s Details button shows the verdict in a few words',!!sb&&sb.getAttribute('data-v')==='strategy'&&!!sb.querySelector('small'));
   }
   // ---- 8.0.0-beta.4: the analysis — the energy signature, the curve points, the frost outlook
@@ -617,26 +617,26 @@ const CFG={type:'custom:room-overlay-card',base_image:'/x.png',heating:{quick:[2
       strategy:{flow:'input_number.flow',journal:'calendar.j',blocked:'select.central_mode',outdoor:'sensor.owm',energy:'sensor.kotel',forecast:'weather.home'}}};
     const e6=w.document.createElement('room-overlay-card');e6.setConfig(JSON.parse(JSON.stringify(CF)));e6.hass=mk(100,21.4);w.document.body.appendChild(e6);await sleep(30);
     e6._execAct({action:'heating',view:'analysis'});await sleep(40);
-    const AD=()=>e6.shadowRoot.querySelector('.roc-ad');
+    const AD=()=>e6.shadowRoot.querySelector('.roc-hm');
     const sq=cl.find(c=>c[1]==='recorder/statistics_during_period');
-    t('Analysis tab (Analýza): daily statistics of the energy and the outdoor temperature',AD().querySelector('[data-ad="tab"][data-v="analysis"]').textContent==='Analýza'
+    t('Analysis tab (Analýza): daily statistics of the energy and the outdoor temperature',AD().querySelector('[data-hm="tab"][data-v="analysis"]').textContent==='Analýza'
       &&!!sq&&sq[2].period==='day'&&sq[2].statistic_ids.join()==='sensor.kotel,sensor.owm');
     t('…the signature chart with the ten days; the part that does not follow the frost is named, no "at its ceiling" from the slope alone (8.3.0)',AD().querySelectorAll('.an-sig .an-svg circle').length===10&&!AD().querySelector('.an-sig .an-sat')&&/na mrazu nezávisí/.test(AD().querySelector('.an-sig').textContent));
     t('…and above it the consumption card (8.0.0-beta.6): KPIs and two day charts',!!AD().querySelector('.an-use .hl-kpi')&&AD().querySelectorAll('.an-use .an-svg').length===2&&AD().querySelector('.an-use').compareDocumentPosition(AD().querySelector('.an-sig'))===4);
     t('…the two days that stand out ask what changed',AD().querySelectorAll('.an-odd .an-q').length===2&&/čekalo se/.test(AD().querySelector('.an-odd').textContent));
     cl.length=0;
     const day22=w.eval('rocAnDay')(E[3].start),day28=w.eval('rocAnDay')(E[9].start);
-    AD().querySelector('[data-ad="an-excl"][data-v="'+day22+'"]').click();await sleep(10);
+    AD().querySelector('[data-hm="an-excl"][data-v="'+day22+'"]').click();await sleep(10);
     const xe=cl.find(c=>c[0]==='calendar');
     t('…"Leave it out" writes an exclude entry for the day',!!xe&&xe[2].description==='roc-heating:{"v":1,"type":"exclude","day":"'+day22+'"}'&&/^Vynecháno z podpisu/.test(xe[2].summary));
     await sleep(900);
-    AD().querySelector('[data-ad="an-note"][data-v="'+day28+'"]').click();await sleep(5);
+    AD().querySelector('[data-hm="an-note"][data-v="'+day28+'"]').click();await sleep(5);
     const ai=AD().querySelector('[data-an-text]');ai.value='Sušení prádla';ai.dispatchEvent(new w.Event('input',{bubbles:true}));cl.length=0;
-    AD().querySelector('[data-ad="an-save"]').click();await sleep(10);
+    AD().querySelector('[data-hm="an-save"]').click();await sleep(10);
     const ne=cl.find(c=>c[0]==='calendar');
     t('…"Add a note" writes a note with the day',!!ne&&ne[2].description==='roc-heating:{"v":1,"type":"note","day":"'+day28+'","text":"Sušení prádla"}');
     await sleep(900);
-    AD().querySelector('[data-ad="tab"][data-v="strategy"]').click();await sleep(40);
+    AD().querySelector('[data-hm="tab"][data-v="strategy"]').click();await sleep(40);
     const so=AD().querySelector('.st-out');
     t('Strategy tab: the frost outlook (-7.5 °C, 8 °C colder) and what to do',!!so&&so.classList.contains('cold')&&/-7,5 °C/.test(so.textContent)&&/zvyš ještě předtím/.test(so.textContent));
     t('…no curve point for a raise verdict',!cl.some(c=>c[0]==='calendar'&&/"type":"point"/.test(c[2].description)));
@@ -687,37 +687,37 @@ const CFG={type:'custom:room-overlay-card',base_image:'/x.png',heating:{quick:[2
     const CF={type:'custom:room-overlay-card',base_image:'/x.png',heating:{rooms:[{climate:'climate.bed',name:'Ložnice'}],strategy:{flow:'input_number.flow',journal:'calendar.j',blocked:'select.central_mode'}}};
     const e7=w.document.createElement('room-overlay-card');e7.setConfig(JSON.parse(JSON.stringify(CF)));e7.hass=hs;w.document.body.appendChild(e7);await sleep(30);
     e7._execAct({action:'heating',view:'analysis'});await sleep(40);
-    const AD=()=>e7.shadowRoot.querySelector('.roc-ad');
-    t('Analysis › Experiments: explained, with a Start button',/Pokusy/.test(AD().querySelector('.ex-c h4').textContent)&&!!AD().querySelector('[data-ad="ex-new"]'));
-    AD().querySelector('[data-ad="ex-new"]').click();await sleep(5);
+    const AD=()=>e7.shadowRoot.querySelector('.roc-hm');
+    t('Analysis › Experiments: explained, with a Start button',/Pokusy/.test(AD().querySelector('.ex-c h4').textContent)&&!!AD().querySelector('[data-hm="ex-new"]'));
+    AD().querySelector('[data-hm="ex-new"]').click();await sleep(5);
     const ci=AD().querySelector('[data-ex-change]');ci.value='Kuchyň na 21 °C';ci.dispatchEvent(new w.Event('input',{bubbles:true}));
     const di=AD().querySelector('[data-ex-days]');di.value='5';di.dispatchEvent(new w.Event('input',{bubbles:true}));
-    cl.length=0;AD().querySelector('[data-ad="ex-go"]').click();await sleep(30);
+    cl.length=0;AD().querySelector('[data-hm="ex-go"]').click();await sleep(30);
     const hq=cl.find(c=>c[1]==='history/history_during_period'),se=cl.find(c=>c[0]==='calendar');
     const sd=se&&JSON.parse(se[2].description.slice('roc-heating:'.length));
     t('…starting reads the 5 days before and writes the start with their snapshot, spanning the 5 days',!!hq&&Math.abs(Date.parse(hq[2].end_time)-Date.parse(hq[2].start_time)-5*D)<1000
       &&!!sd&&sd.type==='experiment'&&sd.state==='start'&&sd.days===5&&sd.change==='Kuchyň na 21 °C'&&Math.abs(sd.before.rooms['climate.bed'][0]-1)<1e-9&&se[2].summary==='Pokus · Kuchyň na 21 °C (5 dní)'
       &&Date.parse(se[2].end_date_time.replace(' ','T'))-Date.parse(se[2].start_date_time.replace(' ','T'))===5*D);
     await sleep(900);
-    t('…then it is running: day 1 of 5, the comparison after the first day',/Běží: Kuchyň na 21 °C/.test(AD().querySelector('.ex-c').textContent)&&/Den 1 z 5/.test(AD().querySelector('.ex-c').textContent)&&!!AD().querySelector('[data-ad="ex-stop"]'));
-    AD().querySelector('[data-ad="tab"][data-v="strategy"]').click();await sleep(40);
+    t('…then it is running: day 1 of 5, the comparison after the first day',/Běží: Kuchyň na 21 °C/.test(AD().querySelector('.ex-c').textContent)&&/Den 1 z 5/.test(AD().querySelector('.ex-c').textContent)&&!!AD().querySelector('[data-hm="ex-stop"]'));
+    AD().querySelector('[data-hm="tab"][data-v="strategy"]').click();await sleep(40);
     t('…the Strategy tab says an experiment runs, and no curve point is saved',/Běží pokus: Kuchyň na 21 °C · den 1 z 5/.test(AD().querySelector('.ex-b').textContent)&&!cl.some(c=>c[0]==='calendar'&&/"point"/.test(c[2].description)));
     // the same experiment, begun 6 days ago: over → the card writes its result
     const old=JSON.parse(evs[0].description.slice('roc-heating:'.length));
     const t6=Date.now()-6*D;pw=75;
     evs.length=0;evs.push({start:new w.Date(t6).toISOString(),summary:'Pokus',description:'roc-heating:'+JSON.stringify(Object.assign(old,{id:'x'+t6}))});
-    cl.length=0;AD().querySelector('[data-ad="tab"][data-v="analysis"]').click();await sleep(5);w.eval('rocAnLoad')(e7);await sleep(60);
+    cl.length=0;AD().querySelector('[data-hm="tab"][data-v="analysis"]').click();await sleep(5);w.eval('rocAnLoad')(e7);await sleep(60);
     const de=cl.find(c=>c[0]==='calendar'&&/"state":"done"/.test(c[2].description)),dd=de&&JSON.parse(de[2].description.slice('roc-heating:'.length));
     t('…once its days are over the card writes the result (the after snapshot) once',!!dd&&dd.id==='x'+t6&&!!dd.after&&Math.abs(dd.after.rooms['climate.bed'][0]-0.75)<1e-9&&cl.filter(c=>c[0]==='calendar').length===1);
     await sleep(20);w.eval('rocAnLoad')(e7);await sleep(60);
     const ec=AD().querySelector('.ex-c');
     t('…the verdict: Ložnice 100 % → 75 %, it helped, Keep / Revert',/Skončil: Kuchyň na 21 °C/.test(ec.textContent)&&/Pomohlo to/.test(ec.textContent)&&/100 % → 75 %/.test(ec.textContent)
-      &&!!ec.querySelector('[data-ad="ex-keep"]')&&!!ec.querySelector('[data-ad="ex-revert"]')&&!!ec.querySelector('table.ex-t'));
-    cl.length=0;ec.querySelector('[data-ad="ex-keep"]').click();await sleep(10);
+      &&!!ec.querySelector('[data-hm="ex-keep"]')&&!!ec.querySelector('[data-hm="ex-revert"]')&&!!ec.querySelector('table.ex-t'));
+    cl.length=0;ec.querySelector('[data-hm="ex-keep"]').click();await sleep(10);
     const ke=cl.find(c=>c[0]==='calendar');
     t('…Keep writes the decision',!!ke&&JSON.parse(ke[2].description.slice('roc-heating:'.length)).state==='keep'&&ke[2].summary==='Pokus ponechán · Kuchyň na 21 °C');
     await sleep(900);
-    t('…and it moves to the past experiments',/Předchozí pokusy/.test(AD().querySelector('.ex-c').textContent)&&/ponecháno · Pomohlo to/.test(AD().querySelector('.ex-c').textContent)&&!!AD().querySelector('[data-ad="ex-new"]'));
+    t('…and it moves to the past experiments',/Předchozí pokusy/.test(AD().querySelector('.ex-c').textContent)&&/ponecháno · Pomohlo to/.test(AD().querySelector('.ex-c').textContent)&&!!AD().querySelector('[data-hm="ex-new"]'));
   }
   // ---- 8.4.0: the house panel's last 24 hours
   {

@@ -263,7 +263,7 @@ function rocHpOpen(card){
     +'<div class="hp-g"><div class="hd-c" data-hd><div class="hd-hd"><b>'+rocHcEsc(rocHdT(lang,'day'))+'</b><span class="hd-lg" data-hd-lg></span></div><div class="hd-p" data-hd-pic></div></div>'
     +'<div class="hp-side"><div class="hp-rooms" data-hp-rooms></div><div class="hp-facts" data-hp-facts></div>'
     +'<div class="hp-bt"><button data-hp="modes" aria-expanded="false" data-hp-mb>'+T('mode')+'</button>'
-    +(rocAdAllowed(card._hass,card._config)?'<button data-hp="admin" data-v="'+(rocStCfg(card._hass,card._config)?'strategy':'check')+'" data-hp-ad>'+rocHcEsc(rocHdT(lang,'details'))+'</button>':'')+'</div>' // 7.5.0: admins only
+    +(rocAdAllowed(card._hass,card._config)?'<button data-hp="admin" data-v="'+(rocStCfg(card._hass,card._config)?'strategy':'check')+'" data-hp-hm>'+rocHcEsc(rocHdT(lang,'details'))+'</button>':'')+'</div>' // 7.5.0: admins only
     +'<div class="hp-modew" data-hp-modew hidden><div class="hp-modes" data-hp-modes></div></div></div></div>';
   el.addEventListener('click',function(e){
     if(e.target.closest&&e.target.closest('[data-hg]')){rocHgClick(card,e);return;} // 8.3.0
@@ -342,7 +342,7 @@ function rocHpUpdate(card){
   rocHtml(q('[data-hp-rooms]'),rh);
   rocHdLoad(card);rocHdPaint(card);
   // the administration: how many findings the settings check has, and the strategy's verdict in a few words
-  const adb=q('[data-hp-ad]');
+  const adb=q('[data-hp-hm]');
   if(adb){
     // 8.0.3: the full settings check is a badge count here, not a live view — run it at most every 15 s
     const now=Date.now();

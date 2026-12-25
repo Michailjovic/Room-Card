@@ -462,24 +462,24 @@ function rocHlMeters(lang,hass,L,house){
   return h+'</div>';
 }
 // ---- the sheet ----
-const ROC_AD_CSS='.roc-ad-bd{position:absolute;inset:0;z-index:412;background:rgba(0,0,0,.4);}'
-  +'.roc-ad{position:absolute;z-index:413;left:0;right:0;bottom:0;max-height:92%;height:92%;box-sizing:border-box;background:var(--card-background-color,#1c1f24);color:var(--primary-text-color,#f2f3f5);border-radius:14px 14px 0 0;box-shadow:0 -8px 30px rgba(0,0,0,.45);display:flex;flex-direction:column;font:14px/1.4 var(--paper-font-body1_-_font-family,system-ui,sans-serif);}'
-  +'.ad-hd{display:flex;align-items:center;gap:8px 8px;padding:10px 14px 0 18px;flex-wrap:wrap}.ad-hd h3{margin:0 8px 0 0;font-size:16px;font-weight:600;flex:1 1 auto}.ad-tabs{display:flex;gap:6px;order:3;flex:1 1 100%;min-width:0;overflow-x:auto}'
-  +'.ad-tabs button,.ad-chip{min-height:36px;border-radius:18px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.04);color:inherit;font:inherit;font-size:13px;padding:0 14px;cursor:pointer;white-space:nowrap}'
-  +'.ad-tabs button.on,.ad-chip.on{background:rgba(106,168,255,.16);border-color:#6aa8ff}.ad-tabs b{display:inline-block;min-width:18px;margin-left:6px;border-radius:9px;background:#f5b041;color:#1c1f24;font-size:11px;line-height:18px}'
-  +'.ad-x{background:none;border:0;color:inherit;width:40px;height:40px;border-radius:50%;cursor:pointer;font-size:22px;line-height:1}'
-  +'.ad-bd{flex:1;min-height:0;overflow-y:auto;padding:12px 18px 18px;display:flex;flex-direction:column;gap:14px}'
-  +'.ad-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}.ad-card{border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:10px 12px;background:rgba(255,255,255,.03)}'
-  +'.ad-card h4{margin:0 0 6px;font-size:12px;font-weight:600;color:var(--secondary-text-color,#9aa3ad);text-transform:uppercase;letter-spacing:.04em}'
-  +'.ad-row{display:flex;justify-content:space-between;gap:10px;font-size:13px;padding:3px 0}.ad-row span{color:var(--secondary-text-color,#9aa3ad)}.ad-row b{font-weight:500;text-align:right;font-variant-numeric:tabular-nums}'
-  +'.ad-row b.ok{color:#8fd9a6}.ad-row b.warn{color:#ffb877}.ad-row b.alert{color:#ff7a6c}'
-  +'.ad-lbl{font-size:11px;color:var(--secondary-text-color,#9aa3ad);text-transform:uppercase;letter-spacing:.04em;margin-bottom:-6px}'
-  +'.ad-ck{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px solid rgba(255,255,255,.06)}.ad-ck i{flex:none;width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-style:normal;font-weight:700;font-size:13px}'
-  +'.ad-ck.alert i{background:rgba(255,107,92,.2);color:#ff7a6c}.ad-ck.warn i{background:rgba(255,162,76,.18);color:#ffb877}.ad-ck.ok i{background:rgba(90,200,120,.18);color:#8fd9a6}.ad-ck.info i{background:rgba(255,255,255,.08);color:#9aa3ad}'
-  +'.ad-ck b{display:block;font-weight:600}.ad-ck span{font-size:13px;color:var(--secondary-text-color,#9aa3ad)}'
-  +'.ad-lk{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px;font-size:12px;color:var(--secondary-text-color,#9aa3ad)}.ad-lk button{min-height:28px;border-radius:14px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.04);color:inherit;font:inherit;font-size:12px;padding:0 10px;cursor:pointer}'
+const ROC_AD_CSS='.roc-hm-bd{position:absolute;inset:0;z-index:412;background:rgba(0,0,0,.4);}'
+  +'.roc-hm{position:absolute;z-index:413;left:0;right:0;bottom:0;max-height:92%;height:92%;box-sizing:border-box;background:var(--card-background-color,#1c1f24);color:var(--primary-text-color,#f2f3f5);border-radius:14px 14px 0 0;box-shadow:0 -8px 30px rgba(0,0,0,.45);display:flex;flex-direction:column;font:14px/1.4 var(--paper-font-body1_-_font-family,system-ui,sans-serif);}'
+  +'.hm-hd{display:flex;align-items:center;gap:8px 8px;padding:10px 14px 0 18px;flex-wrap:wrap}.hm-hd h3{margin:0 8px 0 0;font-size:16px;font-weight:600;flex:1 1 auto}.hm-tabs{display:flex;gap:6px;order:3;flex:1 1 100%;min-width:0;overflow-x:auto}'
+  +'.hm-tabs button,.hm-chip{min-height:36px;border-radius:18px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.04);color:inherit;font:inherit;font-size:13px;padding:0 14px;cursor:pointer;white-space:nowrap}'
+  +'.hm-tabs button.on,.hm-chip.on{background:rgba(106,168,255,.16);border-color:#6aa8ff}.hm-tabs b{display:inline-block;min-width:18px;margin-left:6px;border-radius:9px;background:#f5b041;color:#1c1f24;font-size:11px;line-height:18px}'
+  +'.hm-x{background:none;border:0;color:inherit;width:40px;height:40px;border-radius:50%;cursor:pointer;font-size:22px;line-height:1}'
+  +'.hm-bd{flex:1;min-height:0;overflow-y:auto;padding:12px 18px 18px;display:flex;flex-direction:column;gap:14px}'
+  +'.hm-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}.hm-card{border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:10px 12px;background:rgba(255,255,255,.03)}'
+  +'.hm-card h4{margin:0 0 6px;font-size:12px;font-weight:600;color:var(--secondary-text-color,#9aa3ad);text-transform:uppercase;letter-spacing:.04em}'
+  +'.hm-row{display:flex;justify-content:space-between;gap:10px;font-size:13px;padding:3px 0}.hm-row span{color:var(--secondary-text-color,#9aa3ad)}.hm-row b{font-weight:500;text-align:right;font-variant-numeric:tabular-nums}'
+  +'.hm-row b.ok{color:#8fd9a6}.hm-row b.warn{color:#ffb877}.hm-row b.alert{color:#ff7a6c}'
+  +'.hm-lbl{font-size:11px;color:var(--secondary-text-color,#9aa3ad);text-transform:uppercase;letter-spacing:.04em;margin-bottom:-6px}'
+  +'.hm-ck{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px solid rgba(255,255,255,.06)}.hm-ck i{flex:none;width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-style:normal;font-weight:700;font-size:13px}'
+  +'.hm-ck.alert i{background:rgba(255,107,92,.2);color:#ff7a6c}.hm-ck.warn i{background:rgba(255,162,76,.18);color:#ffb877}.hm-ck.ok i{background:rgba(90,200,120,.18);color:#8fd9a6}.hm-ck.info i{background:rgba(255,255,255,.08);color:#9aa3ad}'
+  +'.hm-ck b{display:block;font-weight:600}.hm-ck span{font-size:13px;color:var(--secondary-text-color,#9aa3ad)}'
+  +'.hm-lk{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px;font-size:12px;color:var(--secondary-text-color,#9aa3ad)}.hm-lk button{min-height:28px;border-radius:14px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.04);color:inherit;font:inherit;font-size:12px;padding:0 10px;cursor:pointer}'
   +'.hl-kpi{display:flex;gap:10px;flex-wrap:wrap}.hl-kpi div{flex:1 1 90px;border-radius:12px;background:rgba(255,255,255,.04);padding:8px 12px}.hl-kpi span{display:block;font-size:11px;color:var(--secondary-text-color,#9aa3ad)}.hl-kpi b{font-size:20px;font-weight:600;font-variant-numeric:tabular-nums}'
-  +'.hl-f{display:flex;gap:6px;flex-wrap:wrap}.ad-chip{min-height:32px;padding:0 12px}.ad-chip small{opacity:.7;margin-left:4px}'
+  +'.hl-f{display:flex;gap:6px;flex-wrap:wrap}.hm-chip{min-height:32px;padding:0 12px}.hm-chip small{opacity:.7;margin-left:4px}'
   +'.hl-main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:14px;align-items:start}.hl-main.one{grid-template-columns:minmax(0,1fr)}'
   +'.hl-day{font-size:11px;color:var(--secondary-text-color,#9aa3ad);text-transform:uppercase;letter-spacing:.04em;padding:10px 0 4px}'
   +'.hl-ev{display:flex;gap:10px;width:100%;text-align:left;border:0;border-radius:10px;background:none;color:inherit;font:inherit;padding:8px;cursor:pointer;align-items:flex-start}.hl-ev.on{background:rgba(255,255,255,.06)}'
@@ -488,14 +488,15 @@ const ROC_AD_CSS='.roc-ad-bd{position:absolute;inset:0;z-index:412;background:rg
   +'.hl-st{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;font-size:13px}.hl-st time{font-variant-numeric:tabular-nums;color:var(--secondary-text-color,#9aa3ad)}.hl-st small{display:block;font-size:11px;color:var(--secondary-text-color,#9aa3ad);font-family:ui-monospace,monospace;word-break:break-all}'
   +'.hl-ph svg{display:block;width:100%;max-width:440px;height:auto}.hl-tx{font-size:11px;fill:var(--primary-text-color,#f2f3f5)}.hl-tx.in{fill:#0b1a33;font-weight:600}.hl-tx.r{fill:#ff7a6c}'
   +'.hl-back{align-self:flex-start;background:none;border:1px solid rgba(255,255,255,.2);border-radius:8px;color:inherit;font:inherit;padding:5px 10px;cursor:pointer;min-height:32px}'
-  +'.ad-msg{color:var(--secondary-text-color,#9aa3ad);padding:16px 0}'
+  +'.hm-msg{color:var(--secondary-text-color,#9aa3ad);padding:16px 0}'
   +'.hl-mt{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px}.mt-c{border-radius:12px;background:rgba(255,255,255,.04);padding:10px 12px;display:flex;flex-direction:column;gap:6px}'
   +'.mt-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.mt-h b{font-weight:600}.mt-h span{font-size:12px;color:var(--secondary-text-color,#9aa3ad);font-variant-numeric:tabular-nums}.mt-h span.on{color:#ffb35c}'
   +'.mt-r{display:grid;grid-template-columns:22px 1fr 54px;align-items:center;gap:8px;font-size:12px}.mt-r span{color:var(--secondary-text-color,#9aa3ad)}.mt-r em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums}'
   +'.mt-t{position:relative;height:12px;border-radius:6px;background:rgba(255,255,255,.07);overflow:hidden}.mt-t i{position:absolute;top:0;bottom:0;left:0;transition:width .6s ease,left .6s ease}'
   +'.mt-b{background:#ffa24c}.mt-o{background:#6aa8ff}.mt-o.hot{background:#ff6b5c}.mt-br{width:0;border-left:2px dashed #ff6b5c;z-index:1}'
   +'.mt-lg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:11px;color:var(--secondary-text-color,#9aa3ad)}.mt-lg i{display:inline-block;width:10px;height:8px;border-radius:2px;margin-right:4px;vertical-align:middle}.mt-lg i.b{background:#ffa24c}.mt-lg i.o{background:#6aa8ff}.mt-lg i.r{width:0;height:10px;border-left:2px dashed #ff6b5c;border-radius:0}'
-  +'.roc-ad button:focus-visible{outline:2px solid var(--primary-color,#03a9f4);outline-offset:2px}';
+  +'.roc-hm button:focus-visible{outline:2px solid var(--primary-color,#03a9f4);outline-offset:2px}';
+// 8.8.3: hm- (heating management), never ad-: ad blockers hide .ad-card, .ad-row, .ad-tabs … in shadow roots too
 const ROC_HL_C={change:'#8fd9a6',cooking:'#ffc97a',overload:'#ff9b7a',tariff:'#6aa8ff',sensor:'#ffb877',manual:'#a3afbf',other:'#7d8590'};
 function rocAdOpen(card,tab){
   if(!card||!card._hass)return;
@@ -503,13 +504,13 @@ function rocAdOpen(card,tab){
   rocAdClose(card);if(card._hp)rocHpClose(card);if(card._heat)rocHcClose(card);if(card._hs)rocHsClose(card);if(card._lc)rocLcClose(card);if(card._xp)rocXpClose(card);
   const sr=card.shadowRoot,wrap=sr&&sr.querySelector('.wrap');if(!wrap)return;
   const lang=rocHcLang(card._hass),T=function(k,v){return rocHcEsc(rocAdT(lang,k,v));};
-  const bd=document.createElement('div');bd.className='roc-ad-bd';bd.addEventListener('click',function(){rocAdClose(card);});
-  const el=document.createElement('div');el.className='roc-ad';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label',rocAdT(lang,'title'));
-  el.innerHTML='<style>'+ROC_AD_CSS+ROC_ST_CSS+ROC_AN_CSS+ROC_EX_CSS+'</style><div class="ad-hd"><h3>'+T('title')+'</h3><div class="ad-tabs" role="tablist"><button data-ad="tab" data-v="strategy" role="tab">'+rocHcEsc(rocStT(lang,'t_strat'))+'</button><button data-ad="tab" data-v="analysis" role="tab">'+rocHcEsc(rocAnT(lang,'t_an'))+'</button><button data-ad="tab" data-v="check" role="tab"></button><button data-ad="tab" data-v="log" role="tab">'+T('t_log')+'</button></div>'
-    +'<button class="ad-x" data-ad="close" aria-label="'+T('close')+'">×</button></div><div class="ad-bd" data-ad-bd></div>';
+  const bd=document.createElement('div');bd.className='roc-hm-bd';bd.addEventListener('click',function(){rocAdClose(card);});
+  const el=document.createElement('div');el.className='roc-hm';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label',rocAdT(lang,'title'));
+  el.innerHTML='<style>'+ROC_AD_CSS+ROC_ST_CSS+ROC_AN_CSS+ROC_EX_CSS+'</style><div class="hm-hd"><h3>'+T('title')+'</h3><div class="hm-tabs" role="tablist"><button data-hm="tab" data-v="strategy" role="tab">'+rocHcEsc(rocStT(lang,'t_strat'))+'</button><button data-hm="tab" data-v="analysis" role="tab">'+rocHcEsc(rocAnT(lang,'t_an'))+'</button><button data-hm="tab" data-v="check" role="tab"></button><button data-hm="tab" data-v="log" role="tab">'+T('t_log')+'</button></div>'
+    +'<button class="hm-x" data-hm="close" aria-label="'+T('close')+'">×</button></div><div class="hm-bd" data-hm-bd></div>';
   el.addEventListener('click',function(e){
-    const b=e.target.closest&&e.target.closest('[data-ad]');if(!b)return;
-    const k=b.getAttribute('data-ad'),A=card._ad;if(!A)return;
+    const b=e.target.closest&&e.target.closest('[data-hm]');if(!b)return;
+    const k=b.getAttribute('data-hm'),A=card._ad;if(!A)return;
     if(k==='close')rocAdClose(card);
     else if(k==='tab'){A.tab=b.getAttribute('data-v');A.sig='';if(A.tab==='log'&&!A.log)rocHlLoad(card);if(A.tab==='strategy'&&(!A.st||Date.now()-(A.st.at||0)>600000))rocStLoad(card);if(A.tab==='analysis'&&(!A.an||Date.now()-(A.an.at||0)>600000))rocAnLoad(card);rocAdUpdate(card);}
     // 8.0.0-beta.2: the heating strategy (73-heat-strategy.js)
@@ -550,7 +551,7 @@ function rocAdOpen(card,tab){
   if(card._ad.tab==='strategy')rocStLoad(card);
   if(card._ad.tab==='analysis')rocAnLoad(card);
   rocAdUpdate(card);
-  const x=el.querySelector('[data-ad="close"]');if(x)try{x.focus();}catch(_){}
+  const x=el.querySelector('[data-hm="close"]');if(x)try{x.focus();}catch(_){}
 }
 function rocAdClose(card){
   const A=card&&card._ad;if(!A)return;
@@ -605,31 +606,31 @@ function rocAdUpdate(card){
   const nw=ck.checks.filter(function(c){return c.lvl==='warn'||c.lvl==='alert';}).length;
   const tb=A.el.querySelector('[data-v="check"]');
   const th=T('t_check')+(nw?'<b>'+nw+'</b>':'');rocHtml(tb,th);
-  [].forEach.call(A.el.querySelectorAll('[data-ad="tab"]'),function(b){const on=b.getAttribute('data-v')===A.tab;b.classList.toggle('on',on);b.setAttribute('aria-selected',on?'true':'false');});
+  [].forEach.call(A.el.querySelectorAll('[data-hm="tab"]'),function(b){const on=b.getAttribute('data-v')===A.tab;b.classList.toggle('on',on);b.setAttribute('aria-selected',on?'true':'false');});
   let h='';
   if(A.tab==='strategy')h=rocStHtml(card);
   else if(A.tab==='analysis')h=rocAnHtml(card);
   else if(A.tab==='check'){
-    h='<div class="ad-cards">'+ck.cards.map(function(c){return'<div class="ad-card"><h4>'+rocHcEsc(c.title)+'</h4>'+c.rows.map(function(r){return'<div class="ad-row"><span>'+rocHcEsc(r.k)+'</span><b class="'+r.c+'">'+rocHcEsc(r.v)+'</b></div>';}).join('')+'</div>';}).join('')+'</div>'
-      +'<div class="ad-lbl">'+T('findings')+'</div><div>'+ck.checks.map(function(c){return'<div class="ad-ck '+c.lvl+'"><i>'+c.icon+'</i><div><b>'+rocHcEsc(c.title)+'</b>'+(c.text?'<span>'+rocHcEsc(c.text)+'</span>':'')+(c.links&&c.links.length&&c.lvl!=='ok'?'<div class="ad-lk">'+T('open_ha')+c.links.map(function(l){return'<button data-ad="dev" data-v="'+rocHcEsc(l.dev)+'">'+rocHcEsc(l.name)+' ↗</button>';}).join('')+'</div>':'')+'</div></div>';}).join('')+'</div>';
+    h='<div class="hm-cards">'+ck.cards.map(function(c){return'<div class="hm-card"><h4>'+rocHcEsc(c.title)+'</h4>'+c.rows.map(function(r){return'<div class="hm-row"><span>'+rocHcEsc(r.k)+'</span><b class="'+r.c+'">'+rocHcEsc(r.v)+'</b></div>';}).join('')+'</div>';}).join('')+'</div>'
+      +'<div class="hm-lbl">'+T('findings')+'</div><div>'+ck.checks.map(function(c){return'<div class="hm-ck '+c.lvl+'"><i>'+c.icon+'</i><div><b>'+rocHcEsc(c.title)+'</b>'+(c.text?'<span>'+rocHcEsc(c.text)+'</span>':'')+(c.links&&c.links.length&&c.lvl!=='ok'?'<div class="hm-lk">'+T('open_ha')+c.links.map(function(l){return'<button data-hm="dev" data-v="'+rocHcEsc(l.dev)+'">'+rocHcEsc(l.name)+' ↗</button>';}).join('')+'</div>':'')+'</div></div>';}).join('')+'</div>';
   }else h=rocHlHtml(card);
-  if(h!==A.sig){A.sig=h;A.el.querySelector('[data-ad-bd]').innerHTML=h;}
+  if(h!==A.sig){A.sig=h;A.el.querySelector('[data-hm-bd]').innerHTML=h;}
   if(A.tab==='log')rocHlPhases(card);
 }
 function rocHlHtml(card){
   const A=card._ad,lang=A.lang,hass=card._hass,T=function(k,v){return rocHcEsc(rocAdT(lang,k,v));};
   const L=rocAdLog(card._config);
   const mt=rocHlMeters(lang,hass,L,rocHpHouse(hass,card._config)); // 7.5.1: live meters on top
-  if(A.err)return mt+'<div class="ad-msg">'+T('err',{e:A.err})+'</div><button class="hl-back" data-ad="reload">'+T('reload')+'</button>';
-  if(!A.log)return mt+'<div class="ad-msg">'+T('loading')+'</div>';
+  if(A.err)return mt+'<div class="hm-msg">'+T('err',{e:A.err})+'</div><button class="hl-back" data-hm="reload">'+T('reload')+'</button>';
+  if(!A.log)return mt+'<div class="hm-msg">'+T('loading')+'</div>';
   const now=Date.now(),k=rocHlKpi(A.log,now);
   let h=mt+'<div class="hl-kpi"><div><span>'+T('k_n')+'</span><b>'+k.n+'</b></div><div><span>'+T('k_sum')+'</span><b>'+rocHcEsc(rocAdDur(lang,k.sum))+'</b></div><div><span>'+T('k_max')+'</span><b>'+rocHcEsc(rocAdDur(lang,k.max))+'</b></div></div>';
   const cnt={};A.log.forEach(function(e){cnt[e.type]=(cnt[e.type]||0)+1;});
   h+='<div class="hl-f">'+['all','change','cooking','overload','tariff','sensor','manual','other'].filter(function(f){return f==='all'||cnt[f];}).map(function(f){
-    return'<button class="ad-chip'+(A.filter===f?' on':'')+'" data-ad="filter" data-v="'+f+'" aria-pressed="'+(A.filter===f)+'">'+T('f_'+f)+'<small>'+(f==='all'?A.log.length:cnt[f])+'</small></button>';}).join('')
-    +'<button class="ad-chip" data-ad="reload" aria-label="'+T('reload')+'">↻</button></div>';
+    return'<button class="hm-chip'+(A.filter===f?' on':'')+'" data-hm="filter" data-v="'+f+'" aria-pressed="'+(A.filter===f)+'">'+T('f_'+f)+'<small>'+(f==='all'?A.log.length:cnt[f])+'</small></button>';}).join('')
+    +'<button class="hm-chip" data-hm="reload" aria-label="'+T('reload')+'">↻</button></div>';
   const vis=A.log.filter(function(e){return A.filter==='all'||e.type===A.filter;});
-  if(!vis.length)return h+'<div class="ad-msg">'+T('empty',{n:L.days})+'</div>';
+  if(!vis.length)return h+'<div class="hm-msg">'+T('empty',{n:L.days})+'</div>';
   if(!vis.some(function(e){return e.id===A.sel;}))A.sel=vis[0].id;
   const wide=(A.el.clientWidth||0)>=700;
   const today=new Date(now).toDateString();
@@ -638,28 +639,28 @@ function rocHlHtml(card){
     const d=new Date(e.t),ds=d.toDateString();
     if(ds!==day){day=ds;const lbl=d.toLocaleDateString(lang,{weekday:'short',day:'numeric',month:'numeric'});list+='<div class="hl-day">'+rocHcEsc(ds===today?rocAdT(lang,'today')+' · '+lbl:lbl)+'</div>';}
     const sub=rocHlSub(lang,e,now);
-    list+='<button class="hl-ev'+(e.id===A.sel?' on':'')+'" data-ad="ev" data-v="'+e.id+'"><i style="background:'+ROC_HL_C[e.type]+'"></i><time>'+rocHcEsc(d.toLocaleTimeString(lang,rocTO({hour:'2-digit',minute:'2-digit'})))+'</time><div><b>'+rocHcEsc(rocHlTitle(lang,e))+'</b>'+(sub?'<span>'+rocHcEsc(sub)+'</span>':'')+'</div></button>';
+    list+='<button class="hl-ev'+(e.id===A.sel?' on':'')+'" data-hm="ev" data-v="'+e.id+'"><i style="background:'+ROC_HL_C[e.type]+'"></i><time>'+rocHcEsc(d.toLocaleTimeString(lang,rocTO({hour:'2-digit',minute:'2-digit'})))+'</time><div><b>'+rocHcEsc(rocHlTitle(lang,e))+'</b>'+(sub?'<span>'+rocHcEsc(sub)+'</span>':'')+'</div></button>';
   });
   const ev=vis.find(function(e){return e.id===A.sel;});
   const dt=rocHlDetail(card,ev,L,now);
   if(wide)return h+'<div class="hl-main"><div>'+list+'</div>'+dt+'</div>';
-  return h+(A.detail?'<button class="hl-back" data-ad="back">← '+T('back')+'</button>'+dt:'<div class="hl-main one"><div>'+list+'</div></div>');
+  return h+(A.detail?'<button class="hl-back" data-hm="back">← '+T('back')+'</button>'+dt:'<div class="hl-main one"><div>'+list+'</div></div>');
 }
 function rocHlDetail(card,ev,L,now){
   const A=card._ad,lang=A.lang,hass=card._hass,T=function(k,v){return rocHcEsc(rocAdT(lang,k,v));};
-  if(!ev)return'<div class="hl-dt"><div class="ad-msg">'+T('pick')+'</div></div>';
+  if(!ev)return'<div class="hl-dt"><div class="hm-msg">'+T('pick')+'</div></div>';
   const ctx=rocHlCtx(hass,card._config),f=function(t){return new Date(t).toLocaleTimeString(lang,rocTO({hour:'2-digit',minute:'2-digit'}));};
   const d=new Date(ev.t),when=d.toLocaleDateString(lang,{weekday:'short',day:'numeric',month:'numeric'})+' '+f(ev.t)+(isFinite(ev.end)?' – '+f(ev.end):'');
   let h='<div class="hl-dt"><div class="w">'+rocHcEsc(when)+'</div><h4>'+rocHcEsc(rocHlTitle(lang,ev))+'</h4>';
   const sub=rocHlSub(lang,ev,now);if(sub)h+='<div class="w">'+rocHcEsc(sub)+'</div>';
   if(ev.msg&&ev.kind==='pause')h+='<p>'+rocHcEsc(ev.msg)+'</p>';
   if(ev.kind==='change')h+='<p>'+T(ev.j.type==='experiment'?'c_exp_x':ev.j.type==='point'?'c_point_x':(ev.j.type==='exclude'?'c_excl_x':(ev.j.auto?'c_auto_x':(ev.j.type==='note'?(ev.j.day?'c_day_x':'c_note_x'):'c_wait_x'))))+'</p>';
-  if(ev.steps.length)h+='<div class="ad-lbl">'+T('steps')+'</div><div class="hl-st">'+ev.steps.map(function(s){const x=rocHlStep(lang,s,ctx,hass);return'<time>'+rocHcEsc(x.t)+'</time><div>'+rocHcEsc(x.what)+'<small>'+rocHcEsc(x.src)+'</small></div>';}).join('')+'</div>';
+  if(ev.steps.length)h+='<div class="hm-lbl">'+T('steps')+'</div><div class="hl-st">'+ev.steps.map(function(s){const x=rocHlStep(lang,s,ctx,hass);return'<time>'+rocHcEsc(x.t)+'</time><div>'+rocHcEsc(x.what)+'<small>'+rocHcEsc(x.src)+'</small></div>';}).join('')+'</div>';
   if(ev.kind==='pause'){
     const P=A.ph[ev.id];
     let ph=null,lbl='phases';
     if(P&&P.v)ph=P.v;else if(!(P&&P.loading)&&ev.ph){ph=ev.ph;lbl='ph_msg';}
-    if(ph)h+='<div class="ad-lbl">'+T(lbl)+'</div><div class="hl-ph">'+rocHlPhaseSvg(lang,ph,L)+'</div>'
+    if(ph)h+='<div class="hm-lbl">'+T(lbl)+'</div><div class="hl-ph">'+rocHlPhaseSvg(lang,ph,L)+'</div>'
       +(isFinite(L.boilerA)?'<div class="w">'+T('with_b',{v:rocHcFmt(lang,Math.max.apply(null,ph.map(function(x){return isFinite(x)?x:0;}))+L.boilerA)})+'</div>':'');
     else if(P&&P.loading)h+='<div class="w">'+T('ph_load')+'</div>';
   }

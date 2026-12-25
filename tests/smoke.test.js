@@ -650,6 +650,20 @@ t('tfResolve of a missing block is null',g.tfResolve(null,{state:'on'})===null&&
   t('rocOvMediaIds dedupes',JSON.stringify(g.rocOvMediaIds({a:'media_player.x',b:['media_player.x',{c:'media_player.y'}],d:'light.z'}))==='["media_player.x","media_player.y"]');
 })();
 
+// ---- names an ad blocker hides (8.8.3) ------------------------------------
+// EasyList hides .ad-card, .ad-row, .ad-tabs, .ad-msg … on every page, and a blocker's style sheet reaches
+// into shadow roots: half of the heating administration was gone. No class, id or data attribute may
+// begin with ad / ads / advert / sponsor / promo.
+(function(){
+  const re=/(?:["'`\s.#[]|class=|id=)(?:data-)?(?:ads?|adverts?|sponsor(?:ed)?|promo)(?:[-_][a-z][\w-]*|(?==["'\\]))/g;
+  t('the ad-name check finds one','<div class="x ad-card">'.match(re)&&"'<button data-ad=\"tab\"'".match(re)&&!'load-more head-x pad-2 roc-hm'.match(re));
+  ['room-overlay-card.js','room-overlay-card-studio.js','room-overlay-card-floorplan.js'].forEach(function(n){
+    const p=path.join(path.dirname(file),n);if(!fs.existsSync(p))return;
+    const src=fs.readFileSync(p,'utf8').replace(/^\s*\/\/.*$/gm,'').replace(/\s\/\/ .*$/gm,''),m=src.match(re)||[];
+    t(n+': no name an ad blocker hides'+(m.length?' — '+m.slice(0,8).join(' '):''),!m.length);
+  });
+})();
+
 // ---- version single-source check (v5.0 C5) --------------------------------
 // ROC_VERSION in the card source must match package.json — the two used to be
 // bumped by hand independently and could drift.
