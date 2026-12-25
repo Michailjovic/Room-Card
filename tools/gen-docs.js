@@ -90,6 +90,7 @@ const CHAPTERS=[
     ['cleanPanel','Cleaning (`sections[].cleaning`)',CFG+'#cleaning-cleaning'],
     ['cleanVacuum','A vacuum of `cleaning.vacuums`',CFG+'#cleaning-cleaning'],
     ['cleanPart','A part of a vacuum',CFG+'#cleaning-cleaning'],
+    ['weatherPanel','Weather (`sections[].weather`)',CFG+'#weather-weather'],
     ['tileOverlay','An image tile overlay',CFG+'#image-tiles'],
   ]],
   ['Overview page',[

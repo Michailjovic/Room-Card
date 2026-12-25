@@ -154,6 +154,7 @@ const NEED={'filterCond.daylight':{night:DL.night,day:DL.day},'filterCond.night'
   'glow.width':{shape:'ellipse'},'glow.height':{shape:'ellipse'},'glow.angle':{shape:'wash'},'glow.fallback_color':{entity:'light.w'},
   'glow.animation_speed':{animation:'pulse'},
   'transform.map':{from:undefined,to:undefined},'companion.type':{card:undefined,entity:'light.a'},
+  'section.wide':{card:{type:'custom:zz-wide-card'}},
   'section.badge':{tiles:[{entity:'switch.s',name:'T',active_state:'on'}]},
   'tile.progress_always':{progress:'sensor.t2',active_state:'off'},'tile.image_ratio':{image:IMG3},'tile.overlays':{image:IMG3},
   'lightControls.height':{style:'native'},'lightControls.lux_sensor':{style:'native'},'lightControls.bg_off':{style:'native'},

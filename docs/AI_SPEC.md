@@ -905,6 +905,8 @@ section {
   water: waterPanel @8.11.0;
   appliances: applPanel @8.12.0;
   cleaning: cleanPanel @8.13.0;
+  weather: weatherPanel @8.14.0;
+  wide: bool = false @8.14.0;
 }
 tile {
   id: str;
@@ -1057,6 +1059,14 @@ cleanPart {
   name: str;
   life: num;
   reset: entity;
+}
+weatherPanel {
+  entity: entity;
+  days: num = 8;
+  text: tmpl;
+  warning: tmpl;
+  info: waterInfo[];
+  more: action;
 }
 tileOverlay {
   id: str;

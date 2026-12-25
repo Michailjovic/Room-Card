@@ -245,7 +245,7 @@ overview:
 ```
 
 - **weather** — the sky of the [weather window](CONFIGURATION.md#weather-window-v810), the temperature, the wind, the humidity and the
-  daily forecast. `humidity:` takes a sensor of your own, or `false` *(8.8.0)*. `sky: false` leaves a plain panel. A tap opens the entity.
+  daily forecast. `humidity:` takes a sensor of your own, or `false` *(8.8.0)*. `sky: false` leaves a plain panel. A tap opens the entity, or with `tap_action` a [weather panel](CONFIGURATION.md#weather-weather) *(8.14.0)*.
 - **A row** has a title, a second line and an icon that is coloured while the row is *active* (it heats, it
   runs, the tariff is high). `name`, `text`, `icon` and `color` replace the built-in ones; `name` and `text`
   take templates, and an empty title hides the row.

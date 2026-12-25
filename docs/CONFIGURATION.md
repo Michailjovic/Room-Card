@@ -1548,6 +1548,43 @@ your own instead:
 
 In the dock the item runs while a vacuum cleans, and gets a dot when one has an error or a part is due.
 
+### Weather (`weather:`)
+
+*(8.14.0)* A section with `weather:` opens a wide panel with the sky and the values now, the next 24 hours as a line with the rain under it,
+and the coming days. The forecasts come from the weather entity and are read only while the panel is open.
+
+```yaml
+sections:
+  - id: weather
+    title: Weather
+    weather:
+      entity: weather.home
+      days: 8
+      text: "{{ states('sensor.written_forecast') }}"
+      warning: "{{ states('sensor.weather_warning') if is_state('binary_sensor.weather_warning', 'on') }}"
+      more: { action: navigate, navigation_path: /lovelace/weather }
+```
+
+`warning` stands on top while the template returns something. `info` adds rows under the values, as in the
+[water panel](#hot-water-and-the-boiler-water). A day shows its rain from 0.2 mm and its gusts from 60 km/h.
+
+To open it from the overview's weather, give that `tap_action: { action: open-section, section: weather }`.
+
+### Any card in the wide panel (`wide:`)
+
+*(8.14.0)* `wide: true` shows the `card` of a section across the whole width instead of in the narrow side panel:
+
+```yaml
+sections:
+  - id: electricity
+    title: Electricity
+    wide: true
+    card:
+      type: custom:electricity-panel-card
+```
+
+The card is created when the panel opens and is gone when it closes.
+
 ### Per-element `section:` and `tile:`
 
 Add these two keys to any `zones`, `icons`, `elements` or `blinds` entry (badges cannot be tagged).

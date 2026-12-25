@@ -1,5 +1,14 @@
 # Changelog
 
+## [8.14.0] - 2026-12-25
+
+Release notes: [`RELEASE_NOTES_v8.14.0.md`](docs/releases/RELEASE_NOTES_v8.14.0.md).
+
+### Added
+- **`sections[].weather`** — a wide panel for the weather: the sky and the values now, the next 24 hours with the rain and the night, the
+  coming days, a `warning` and a `text` from templates. The forecasts are read only while it is open.
+- **`sections[].wide`** — the `card` of a section in the wide panel.
+
 ## [8.13.0] - 2026-12-25
 
 Release notes: [`RELEASE_NOTES_v8.13.0.md`](docs/releases/RELEASE_NOTES_v8.13.0.md).

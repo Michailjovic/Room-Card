@@ -49,7 +49,7 @@
  */
 (function(){
 'use strict';
-const ROC_STUDIO_VERSION='8.13.0';
+const ROC_STUDIO_VERSION='8.14.0';
 // The schema registry (src/schema/roc-schema.js) is bundled here for the validation status. Its
 // UMD footer exports to `module.exports` when `module` exists — this wrapper provides one, so the
 // registry stays private to the studio instead of becoming window globals.
@@ -258,7 +258,7 @@ const S={
   // ---------------------------------------------------------------- cockpit sections (v6.8.0)
   section:{keys:{id:{t:'str',req:true},title:{t:'str'},icon:{t:'str'},subtitle:{t:'str'},placement:{t:'enum:sheet-right|sheet-bottom|full|dialog'},
     placement_portrait:{t:'enum:screen|inline'},size:{t:'len'},columns:{t:'num'},badge:{t:'enum:auto|none'},backdrop:{t:'bool'},
-    visible_template:{t:'tmpl'},source:{t:'enum:auto'},domain:{t:'str'},card:{t:'card'},tiles:{t:'list:tile'},air:{t:'obj:airPanel',since:'8.10.0'},water:{t:'obj:waterPanel',since:'8.11.0'},appliances:{t:'obj:applPanel',since:'8.12.0'},cleaning:{t:'obj:cleanPanel',since:'8.13.0'}}},
+    visible_template:{t:'tmpl'},source:{t:'enum:auto'},domain:{t:'str'},card:{t:'card'},tiles:{t:'list:tile'},air:{t:'obj:airPanel',since:'8.10.0'},water:{t:'obj:waterPanel',since:'8.11.0'},appliances:{t:'obj:applPanel',since:'8.12.0'},cleaning:{t:'obj:cleanPanel',since:'8.13.0'},weather:{t:'obj:weatherPanel',since:'8.14.0'},wide:{t:'bool',d:false,since:'8.14.0'}}},
   // 8.10.0: a wide panel for the dehumidifiers instead of tiles
   airPanel:{keys:{rooms:{t:'list:airRoom',req:true},start_above:{t:'num',d:60},stop_below:{t:'num',d:49},window:{t:'entity|list:str'},quiet_from:{t:'entity'},quiet_to:{t:'entity'},hours:{t:'list:num'}}},
   airRoom:{keys:{entity:{t:'entity',req:true},name:{t:'str'},humidity:{t:'entity'},image:{t:'url'},image_active:{t:'url'},timer:{t:'entity'},quiet:{t:'entity'},
@@ -271,6 +271,8 @@ const S={
   appliance:{keys:{id:{t:'str'},name:{t:'str'},icon:{t:'str'},state:{t:'entity',req:true},active_state:{t:'str|list:str'},power:{t:'entity'},door:{t:'entity'},remote:{t:'entity'},image:{t:'url'},image_active:{t:'url'},image_open:{t:'url'},
     text:{t:'tmpl'},remaining:{t:'entity'},progress:{t:'entity'},duration:{t:'entity'},finish:{t:'entity'},program:{t:'entity'},programs:{t:'list:applProgram'},modes:{t:'list:str'},mode:{t:'entity'},
     start:{t:'entity'},cancel:{t:'entity'},waiting:{t:'entity'},planned:{t:'entity'},autostart:{t:'bool',d:false},info:{t:'list:waterInfo'},controls:{t:'list:devControl'},more:{t:'action'}}},
+  // 8.14.0: a wide panel for the weather
+  weatherPanel:{keys:{entity:{t:'entity'},days:{t:'num',d:8},text:{t:'tmpl'},warning:{t:'tmpl'},info:{t:'list:waterInfo'},more:{t:'action'}}},
   // 8.13.0: a wide panel for cleaning: the rooms, the plan on a time line, the vacuums
   cleanPanel:{keys:{vacuums:{t:'list:cleanVacuum'},more:{t:'action'}}},
   cleanVacuum:{keys:{entity:{t:'entity',req:true},id:{t:'str'},name:{t:'str'},image:{t:'url'},image_active:{t:'url'},parts:{t:'list:cleanPart'},info:{t:'list:waterInfo'},controls:{t:'list:devControl'},more:{t:'action'}},scalar:'entity'},
@@ -1050,6 +1052,9 @@ en:{
   'waterHeater.entity':'Water heater|water_heater','waterHeater.heating':'It heats|A binary sensor','waterHeater.ready':'Ready at|A sensor with the time','waterHeater.energy_today':'Energy today|kWh','waterHeater.errors':'Errors|Their number, or a binary sensor','waterHeater.image':'Picture','waterHeater.image_active':'Picture while it heats',
   'waterHeater.boost':'Heat now to (°)|Empty = no such button','waterHeater.rest':'Target when it stops (°)|Empty = the lowest one','waterHeater.until':'How long a target of yours lasts|tariff: an automation sets it again when the tariff changes; the panel says so','waterHeater.info':'More rows|A name and a value each, templates work','waterHeater.more':'Button for more|What it opens, for example another page',
   'waterInfo.name':'Name','waterInfo.value':'Value|A template; empty = the row is not shown','waterBoiler.active':'It heats|Empty = the heating\'s own boiler sensor','waterBoiler.power':'Power now','waterBoiler.energy_today':'Energy today|kWh','waterBoiler.energy':'Energy meter|A counter with long-term statistics: the picture of the hours','waterBoiler.image':'Picture','waterBoiler.image_active':'Picture while it heats',
+  // 8.14.0
+  'section.weather':'Weather|A wide panel with the forecast instead of tiles','section.wide':'Wide panel|The card of this section across the whole width',
+  'weatherPanel.entity':'Weather|Empty = the first one there is','weatherPanel.days':'Days|How many of the coming ones','weatherPanel.text':'A text of yours|A template, for example a written forecast','weatherPanel.warning':'Warning|A template; shown on top while it returns something','weatherPanel.info':'More rows|A name and a value each, templates work','weatherPanel.more':'Button for more|What it opens',
   // 8.13.0
   'section.cleaning':'Cleaning|A wide panel with the rooms, the plan and the vacuums instead of tiles','cleanPanel.vacuums':'Vacuums|Empty = the vacuums of the floor plan','cleanPanel.more':'Button for the map|Empty = the vacuums\' dashboard of the floor plan',
   'cleanVacuum.entity':'Vacuum|An AnyVac map sensor or a vacuum','cleanVacuum.id':'Id|open-section can open it by this','cleanVacuum.name':'Name','cleanVacuum.image':'Picture','cleanVacuum.image_active':'Picture while it cleans','cleanVacuum.parts':'Parts that wear|Empty = found on the vacuum\'s device','cleanVacuum.info':'Rows beside the picture','cleanVacuum.controls':'More options|Volume, do not disturb…','cleanVacuum.more':'Button for more|What it opens',
@@ -1167,6 +1172,9 @@ cs:{
   'waterHeater.entity':'Bojler|water_heater','waterHeater.heating':'Ohřívá|Binární senzor','waterHeater.ready':'Hotovo v|Senzor s časem','waterHeater.energy_today':'Spotřeba dnes|kWh','waterHeater.errors':'Chyby|Jejich počet nebo binární senzor','waterHeater.image':'Obrázek','waterHeater.image_active':'Obrázek při ohřevu',
   'waterHeater.boost':'Ohřát teď na (°)|Prázdné = bez tlačítka','waterHeater.rest':'Cíl po zastavení (°)|Prázdné = nejnižší možný','waterHeater.until':'Jak dlouho platí ruční cíl|tariff: při změně proudu ho zase nastaví automatizace; panel to řekne','waterHeater.info':'Další řádky|Vždy název a hodnota, fungují šablony','waterHeater.more':'Tlačítko pro víc|Co otevře, třeba jinou stránku',
   'waterInfo.name':'Název','waterInfo.value':'Hodnota|Šablona; prázdná = řádek se neukáže','waterBoiler.active':'Topí|Prázdné = senzor kotle z topení','waterBoiler.power':'Příkon teď','waterBoiler.energy_today':'Spotřeba dnes|kWh','waterBoiler.energy':'Elektroměr|Počítadlo s dlouhodobou statistikou: graf po hodinách','waterBoiler.image':'Obrázek','waterBoiler.image_active':'Obrázek při topení',
+  // 8.14.0
+  'section.weather':'Počasí|Široký panel s předpovědí místo dlaždic','section.wide':'Široký panel|Karta téhle sekce přes celou šířku',
+  'weatherPanel.entity':'Počasí|Prázdné = první, které najde','weatherPanel.days':'Dny|Kolik dalších dní ukázat','weatherPanel.text':'Vlastní text|Šablona, třeba slovní předpověď','weatherPanel.warning':'Výstraha|Šablona; ukáže se nahoře, dokud něco vrací','weatherPanel.info':'Další řádky|Vždy název a hodnota, fungují šablony','weatherPanel.more':'Tlačítko pro víc|Co otevře',
   // 8.13.0
   'section.cleaning':'Úklid|Široký panel s místnostmi, plánem a vysavači místo dlaždic','cleanPanel.vacuums':'Vysavače|Prázdné = vysavače z půdorysu','cleanPanel.more':'Tlačítko pro mapu|Prázdné = stránka vysavačů z půdorysu',
   'cleanVacuum.entity':'Vysavač|Senzor mapy AnyVac nebo vacuum','cleanVacuum.id':'Id|Podle něj ho otevře open-section','cleanVacuum.name':'Název','cleanVacuum.image':'Obrázek','cleanVacuum.image_active':'Obrázek při úklidu','cleanVacuum.parts':'Díly, které se opotřebují|Prázdné = najdou se na zařízení vysavače','cleanVacuum.info':'Řádky vedle obrázku','cleanVacuum.controls':'Další volby|Hlasitost, noční klid…','cleanVacuum.more':'Tlačítko pro víc|Co otevře',

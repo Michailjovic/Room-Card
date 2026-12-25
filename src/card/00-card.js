@@ -902,7 +902,7 @@ class RoomOverlayCard extends HTMLElement{
     const secs=this._getSections(this._config);
     if(id===ROC_NS?!this._navStV:!secs.some(function(sx){return sx.def.id===id;}))return;
     if(this._secVisMap&&this._secVisMap[id]===false)return; // visible_template says hidden
-    {const _ws=id!==ROC_NS&&secs.find(function(sx){return sx.def.id===id;});if(_ws&&_ws.def.air){rocApOpen(this,id);return;}if(_ws&&_ws.def.water){rocWpOpen(this,id);return;}if(_ws&&_ws.def.appliances){rocAaOpen(this,id,item);return;}if(_ws&&_ws.def.cleaning){rocCvOpen(this,id,item);return;}} // 8.10.0: the wide panels: dehumidifiers, 8.11.0: water
+    {const _ws=id!==ROC_NS&&secs.find(function(sx){return sx.def.id===id;});if(_ws&&_ws.def.air){rocApOpen(this,id);return;}if(_ws&&_ws.def.water){rocWpOpen(this,id);return;}if(_ws&&_ws.def.appliances){rocAaOpen(this,id,item);return;}if(_ws&&_ws.def.cleaning){rocCvOpen(this,id,item);return;}if(_ws&&_ws.def.weather){rocWeOpen(this,id);return;}if(_ws&&_ws.def.wide&&_ws.def.card){rocCwOpen(this,id);return;}} // 8.10.0: the wide panels: dehumidifiers, 8.11.0: water
     // remember what opened it (a launcher icon / tile) to hand focus back on close
     if(!this._sectionOpen){try{this._secReturnFocus=this.shadowRoot&&this.shadowRoot.activeElement||null;}catch(_){this._secReturnFocus=null;}}
     this._sectionOpen=id;
@@ -1056,7 +1056,7 @@ class RoomOverlayCard extends HTMLElement{
     const self=this;
     for(const sx of secList){
       const d=sx.def;
-      if(!d.card)continue;
+      if(!d.card||d.wide)continue; // 8.14.0: a wide one is made when its panel opens
       const host=this.shadowRoot.querySelector('[data-section-card="'+escSel(d.id)+'"]');
       if(!host)continue;
       const type=d.card.type;
