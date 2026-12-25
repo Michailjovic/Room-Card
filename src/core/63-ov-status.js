@@ -120,6 +120,12 @@ function rocOvDockFit(card){
     if(d.scrollWidth<=d.clientWidth+1)return;
   }
 }
+// The page is laid out when its size or the grid's changes. While the page keeps its size, only a few times a second: a layout
+// that answers its own change must end, whatever the reason (8.8.4). → (size, now) → may it be laid out
+function rocOvCalm(){
+  let k='',t=0,n=0;
+  return function(key,now){if(key!==k||now-t>1000){k=key;t=now;n=0;}return++n<=8;};
+}
 // Lays the page out: the tiles' sizes, and in landscape the width of the column beside them.
 const ROC_OV_SIDE_MIN=286,ROC_OV_SIDE_MAX=700;
 function rocOvLayout(card){
@@ -136,7 +142,9 @@ function rocOvLayout(card){
   const ars=tiles.map(function(t){return rocOvAspect(cAll,+t.getAttribute('data-ovt'),prof,again);});
   const under=grid.classList.contains('roc-ov-under'),anyChip=!!grid.querySelector('.roc-ovc');
   const cols=parseInt(rocOvPV(ov.grid.columns,prof,land?0:2),10)||0;
-  const bd=Math.max(0,tiles[0].offsetWidth-tiles[0].clientWidth); // a tile's border: outside the photo
+  // a tile's border: outside the photo. Not offsetWidth - clientWidth: both are rounded, so at a scale of 125 % the border was
+  // 1 or 2 px by where the tile happened to end, and the page moved to and fro for ever (8.8.4)
+  const ts=getComputedStyle(tiles[0]),bd=px(ts.borderLeftWidth)+px(ts.borderRightWidth);
   const calc=function(bar){return rocOvJustify(ars,W-bd,H-bd,gap+bd,bar,cols,land&&H>60);};
   // one line of label under a wide photo, two under a narrow one
   let two=false,bar=under?52:0;
@@ -428,7 +436,7 @@ function rocOvWire2(card,meta){
     const lay=function(){rocOvDockFit(card);rocOvLayout(card);rocOvDockFit(card);rocScRoom(card);if(card._ovSt&&card._hass&&card._ovSt.some(function(v){return v.fk;}))rocOvStatusPaint(card);}; // before: a phone's dock takes from the rooms; after: the column's width is known
     lay();
     const root=sr.querySelector('[data-ov-root]');
-    if(root&&window.ResizeObserver){let q=0;card._ovRootRo=new ResizeObserver(function(){cancelAnimationFrame(q);q=requestAnimationFrame(lay);});card._ovRootRo.observe(root);const g=root.querySelector('[data-ov-grid]');if(g)card._ovRootRo.observe(g);}
+    if(root&&window.ResizeObserver){let q=0;const ok=rocOvCalm();card._ovRootRo=new ResizeObserver(function(){if(!ok(root.clientWidth+'x'+root.clientHeight,Date.now()))return;cancelAnimationFrame(q);q=requestAnimationFrame(lay);});card._ovRootRo.observe(root);const g=root.querySelector('[data-ov-grid]');if(g)card._ovRootRo.observe(g);}
   }
 }
 // how the photo of a tile sits in it: the tile's own focus, or — whole photos — exactly on the photo

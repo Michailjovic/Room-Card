@@ -1,5 +1,15 @@
 # Changelog
 
+## [8.8.4] - 2026-12-25
+
+Release notes: [`RELEASE_NOTES_v8.8.4.md`](docs/releases/RELEASE_NOTES_v8.8.4.md).
+
+### Fixed
+- **The overview trembled** on a computer with Windows at 125 %, for some rooms as the big picture: the border of a tile was
+  measured from two rounded numbers and came out as 1 or 2 px in turn, so the left column and every tile moved by a pixel in
+  every frame. The border is now read as it is.
+- A layout that answers its own change can no longer go on for ever, whatever the reason.
+
 ## [8.8.3] - 2026-12-25
 
 Release notes: [`RELEASE_NOTES_v8.8.3.md`](docs/releases/RELEASE_NOTES_v8.8.3.md).

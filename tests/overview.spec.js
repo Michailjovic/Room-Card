@@ -6,15 +6,15 @@ const path=require('path');
 const fs=require('fs');
 const CARD=process.env.ROC_CARD||path.join(__dirname,'..','room-overlay-card.js');
 const AR={a:[1824,862],b:[1720,914],c:[1720,914],d:[1824,862],e:[1928,816],f:[1280,720]};
-async function open(page,w,h,ov){
+async function open(page,w,h,ov,top){
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
-  await page.setViewportSize({width:w,height:h});
+  if(w)await page.setViewportSize({width:w,height:h});
   await page.route('http://roc.test/**',r=>{const u=r.request().url(),m=/\/([a-f])\.svg$/.exec(u);
     if(m)return r.fulfill({contentType:'image/svg+xml',body:'<svg xmlns="http://www.w3.org/2000/svg" width="'+AR[m[1]][0]+'" height="'+AR[m[1]][1]+'"><rect width="100%" height="100%" fill="#456"/></svg>'});
     return u.endsWith('/card.js')?r.fulfill({contentType:'text/javascript',body:fs.readFileSync(CARD,'utf8')}):r.fulfill({contentType:'text/html',body:'<!doctype html><meta name="viewport" content="width=device-width"><body style="margin:0"><div id="d"></div>'});});
   await page.goto('http://roc.test/');
   await page.addScriptTag({url:'http://roc.test/card.js',type:'module'});
-  await page.evaluate(async ov=>{
+  await page.evaluate(async([ov,top])=>{
     await customElements.whenDefined('room-overlay-card');
     window.sleep=ms=>new Promise(r=>setTimeout(r,ms));
     const st=(e,s,a)=>[e,{entity_id:e,state:s,attributes:a||{},last_changed:new Date(Date.now()-36e5).toISOString()}];
@@ -23,15 +23,15 @@ async function open(page,w,h,ov){
       st('binary_sensor.boiler','on',{central_boiler_manager:{service_activate:{service_domain:'switch',service_name:'turn_on',entity_id:'switch.kotel',data:{}}}})]);
     window.H=()=>({language:'cs',user:{name:'t'},callService(){return Promise.resolve();},callWS(){return Promise.resolve({});},connection:{subscribeMessage(){return Promise.resolve(()=>{});}},states:Object.assign({},S)});
     const c=window.C=document.createElement('room-overlay-card');
-    c.setConfig({type:'custom:room-overlay-card',aspect_ratio:'1720/914',image_fit:'contain',layout:{height:'fill'},
+    c.setConfig(Object.assign({type:'custom:room-overlay-card',aspect_ratio:'1720/914',image_fit:'contain',layout:{height:'fill'},
       heating:{boiler:'binary_sensor.boiler',rooms:[{climate:'climate.a',name:'A'}],tariff:{entity:'switch.hdo',high_state:'off'}},
       rooms:[{id:'ov',overview:Object.assign({transition:'zoom',transition_duration:200,weather:{entity:'weather.home'},status:{rows:['heating','hot_water','tariff',{type:'appliances',entities:[{entity:'sensor.wm',name:'Pračka'}]},'vacuums']},grid:{photo:'whole',live:'off'}},ov||{})}]
-        .concat('abcdef'.split('').map(x=>({id:x,name:'Room '+x,base_image:'http://roc.test/'+x+'.svg',overview_tile:{chips:[{entity:'switch.hdo',icon:'mdi:lightbulb'}]}})))});
+        .concat('abcdef'.split('').map(x=>({id:x,name:'Room '+x,base_image:'http://roc.test/'+x+'.svg',overview_tile:{chips:[{entity:'switch.hdo',icon:'mdi:lightbulb'}]}})))},top));
     c.hass=H();document.getElementById('d').appendChild(c);await sleep(700);
     window.geo=()=>{const q=x=>{const e=C.shadowRoot.querySelector(x);return e&&e.getBoundingClientRect();},g=q('[data-ov-grid]');
       return{tiles:[...C.shadowRoot.querySelectorAll('.roc-ovt')].map(t=>{const p=t.querySelector('.roc-ovt-ph').getBoundingClientRect(),r=t.getBoundingClientRect();return{x:r.left,y:r.top,r:r.right,b:r.bottom,ar:p.width/p.height};}),
         gb:g.bottom,gr:g.right,gl:g.left,over:C.shadowRoot.querySelector('[data-ov-grid]').scrollHeight-Math.ceil(g.height),rows:[...C.shadowRoot.querySelectorAll('.roc-ovs-r')].filter(r=>!r.hidden).length,al:!!q('[data-hg-ov]'),sideR:q('.roc-ov-left').right};};
-  },ov);
+  },[ov,top]);
   return errors;
 }
 const same=(g)=>'abcdef'.split('').forEach((k,i)=>{const w=AR[k][0]/AR[k][1];expect(Math.abs(g.tiles[i].ar-w)/w).toBeLessThan(0.012);});
@@ -43,6 +43,25 @@ for(const [name,w,h] of [['tablet',1280,744],['laptop',1366,640],['desktop',1920
     expect(g.tiles[0].y).toBeCloseTo(g.tiles[1].y,0);expect(new Set(g.tiles.map(t=>Math.round(t.y))).size).toBe(name==='laptop'?2:3); // a low screen: three a row show them bigger
     expect(err).toEqual([]);
   });
+// 8.8.4: with Windows at 125 % the browser rounds a border of 0.8 px to 1 or 2 — the column and every tile moved to and fro.
+// Only a real scale does that; Playwright's deviceScaleFactor leaves the border at 1 px.
+test('the page stands still with Windows at 125 %, whichever room is the big picture',async({playwright})=>{
+  test.setTimeout(90000);
+  const b=await playwright.chromium.launch({args:['--force-device-scale-factor=1.25','--window-size=1536,900']}),page=await(await b.newContext({viewport:null})).newPage();
+  const rooms=[{id:'ov',overview:{weather:{entity:'weather.home'},grid:{photo:'whole',live:'full',labels:'under'},dock:{sections:[],place:'side'}}}].concat('abcde'.split('').map(x=>({id:x,name:'Room '+x,base_image:'http://roc.test/'+x+'.svg',overview_tile:{chips:[{entity:'switch.hdo',icon:'mdi:lightbulb'}]}})));
+  await open(page,0,0,{},{layout:{height:'769px'},follow_mode:'overview',room_entity:'sensor.area',rooms});
+  const r=await page.evaluate(async()=>{
+    const d=document.getElementById('d'),out=[],lead=[],fr=()=>new Promise(r=>requestAnimationFrame(r));
+    const pos=()=>[...C.shadowRoot.querySelectorAll('.roc-ovt,.roc-ov-left')].map(e=>{const q=e.getBoundingClientRect();return q.x.toFixed(2)+'/'+q.width.toFixed(2);}).join();
+    for(const k of 'abcde'){
+      S['sensor.area']={entity_id:'sensor.area',state:k,attributes:{}};C._hereT0=Date.now();C.hass=H();await sleep(600);lead.push(C._config.rooms[C._here].id);
+      for(const w of [1480,1431,1377]){d.style.width=w+'px';for(let i=0;i<14;i++)await fr();const a=pos();let n=0;for(let i=0;i<5;i++){await fr();if(pos()!==a)n++;}if(n)out.push(k+w);}
+    }
+    return{out,lead:lead.join(''),b:parseFloat(getComputedStyle(C.shadowRoot.querySelector('.roc-ovt')).borderLeftWidth)};
+  });
+  await b.close();
+  expect(r.b).toBeLessThan(1);expect(r.lead).toBe('abcde');expect(r.out).toEqual([]);
+});
 test('a phone: all six rooms without scrolling, resting rows give way; labels over the photo leave them their place',async({page})=>{
   await open(page,412,840);let g=await page.evaluate(()=>geo());
   same(g);expect(g.over).toBeLessThanOrEqual(1);expect(g.rows).toBeGreaterThanOrEqual(2);expect(g.rows).toBeLessThan(5);

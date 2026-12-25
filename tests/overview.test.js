@@ -416,6 +416,8 @@ const sr=el=>el.shadowRoot;
         b.hass=h4('Area '+ids[1]);await sleep(60);t('…until it is known',ld(b)&&O(b)===exp(1),O(b));b.remove();
         const q2=clone(L);q2.room_entity=ids[1];const d=mkL(q2,'unknown');await sleep(50);t('…a device that never moves names its room instead of a sensor',ld(d)&&O(d)===exp(1),O(d));d.remove();
         const q3=clone(L);q3.rooms[0].overview.grid.columns=3;const e=mkL(q3,'Area '+ids[1]);await sleep(50);t('…a set number of columns keeps the grid as it was',!ld(e)&&O(e)===full.join());e.remove();
+        const cm=g('rocOvCalm')();let ok=0;for(let i=0;i<60;i++)if(cm('1480x769',1000+i*16))ok++;
+        t('8.8.4: a layout that answers itself ends; another size, or a change a second later, is laid out',ok===8&&cm('1479x769',1960)&&cm('1480x769',1970)&&cm('1480x769',4000),ok);
         const F=g('rocOvFill'),bar=()=>52,sz=x=>x.rows.map(r=>r.tiles.length).join();
         const f5=F([1.9,2.1,1.9,2.1,2.4],1157,742,12,bar),f6=F([1.9,1.9,1.9,1.9,1.9,1.9],1157,742,12,bar),fl=F([1.9,2.1,1.9,2.1,2.4],958,720,12,x=>x<300?76:52,true);
         t('rocOvFill: five rooms are two big ones and three, every row as wide as the page',sz(f5)==='2,3'&&f5.rows.every(r=>Math.abs(r.tiles.reduce((s,q)=>s+q.w,0)+12*(r.tiles.length-1)-1157)<.5)&&f5.h<=742.5,sz(f5));
