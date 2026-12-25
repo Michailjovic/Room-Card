@@ -145,7 +145,7 @@ const S={
   action:{keys:{action:{t:'enum:none|navigate|url|more-info|toggle|call-service|perform-action|browser-mod-popup|toggle-group|show-group|hide-group|switch-room|next-room|prev-room|follow-room|open-section|close-section|fire-dom-event|heating|lights|cleaning|shared'},id:{t:'str',since:'8.5.0'},
     entity:{t:'entity'},entity_id:{t:'entity'},navigation_path:{t:'str'},navigation_replace:{t:'bool',since:'7.0.0'},path:{t:'str'},url:{t:'str'},url_path:{t:'str'},new_tab:{t:'bool'},
     service:{t:'str'},perform_action:{t:'str'},data:{t:'map'},service_data:{t:'map'},target:{t:'map'},
-    title:{t:'str'},size:{t:'str'},content:{t:'card'},room:{t:'str|num'},entities:{t:'list:str',since:'7.4.0'},name:{t:'str',since:'7.4.0'},view:{t:'enum:controller|simple|check|log|house|strategy|analysis',since:'7.5.0'},section:{t:'str'},group:{t:'str'},
+    title:{t:'str'},size:{t:'str'},content:{t:'card'},room:{t:'str|num'},entities:{t:'list:str',since:'7.4.0'},name:{t:'str',since:'7.4.0'},view:{t:'enum:controller|simple|check|log|house|strategy|analysis',since:'7.5.0'},section:{t:'str'},item:{t:'str',since:'8.12.0'},group:{t:'str'},
     confirmation:{t:'bool|map'},haptic:{t:'str'},condition:{t:'cond'},then:{t:'action'},else:{t:'action'}},open:'fire-dom-event'},
   transform:{keys:{entity:{t:'entity'},attribute:{t:'str'},origin:{t:'str'},transition:{t:'str'},perspective:{t:'len'},map:{t:'map'},from:{t:'map'},to:{t:'map'},spin:{t:'obj:spin'}}},
   spin:{keys:{min_duration:{t:'num|str'},max_duration:{t:'num|str'},axis:{t:'enum:x|y|z'},reverse:{t:'bool'},min_value:{t:'num'},max_value:{t:'num'}}},
@@ -202,7 +202,7 @@ const S={
   // ---------------------------------------------------------------- cockpit sections (v6.8.0)
   section:{keys:{id:{t:'str',req:true},title:{t:'str'},icon:{t:'str'},subtitle:{t:'str'},placement:{t:'enum:sheet-right|sheet-bottom|full|dialog'},
     placement_portrait:{t:'enum:screen|inline'},size:{t:'len'},columns:{t:'num'},badge:{t:'enum:auto|none'},backdrop:{t:'bool'},
-    visible_template:{t:'tmpl'},source:{t:'enum:auto'},domain:{t:'str'},card:{t:'card'},tiles:{t:'list:tile'},air:{t:'obj:airPanel',since:'8.10.0'},water:{t:'obj:waterPanel',since:'8.11.0'}}},
+    visible_template:{t:'tmpl'},source:{t:'enum:auto'},domain:{t:'str'},card:{t:'card'},tiles:{t:'list:tile'},air:{t:'obj:airPanel',since:'8.10.0'},water:{t:'obj:waterPanel',since:'8.11.0'},appliances:{t:'obj:applPanel',since:'8.12.0'}}},
   // 8.10.0: a wide panel for the dehumidifiers instead of tiles
   airPanel:{keys:{rooms:{t:'list:airRoom',req:true},start_above:{t:'num',d:60},stop_below:{t:'num',d:49},window:{t:'entity|list:str'},quiet_from:{t:'entity'},quiet_to:{t:'entity'},hours:{t:'list:num'}}},
   airRoom:{keys:{entity:{t:'entity',req:true},name:{t:'str'},humidity:{t:'entity'},image:{t:'url'},image_active:{t:'url'},timer:{t:'entity'},quiet:{t:'entity'},
@@ -210,6 +210,12 @@ const S={
     dry_mode:{t:'str',since:'8.11.0'},controls:{t:'list:devControl',since:'8.11.0'}},scalar:'entity'},
   // 8.11.0: an entity as a big control in a wide panel
   devControl:{keys:{entity:{t:'entity',req:true},name:{t:'str'}},scalar:'entity'},
+  // 8.12.0: a wide panel for the appliances: programmes, a time line over the tariff, when to start
+  applPanel:{keys:{items:{t:'list:appliance',req:true}}},
+  appliance:{keys:{id:{t:'str'},name:{t:'str'},icon:{t:'str'},state:{t:'entity',req:true},active_state:{t:'str|list:str'},power:{t:'entity'},door:{t:'entity'},remote:{t:'entity'},image:{t:'url'},image_active:{t:'url'},image_open:{t:'url'},
+    text:{t:'tmpl'},remaining:{t:'entity'},progress:{t:'entity'},duration:{t:'entity'},finish:{t:'entity'},program:{t:'entity'},programs:{t:'list:applProgram'},modes:{t:'list:str'},mode:{t:'entity'},
+    start:{t:'entity'},cancel:{t:'entity'},waiting:{t:'entity'},planned:{t:'entity'},autostart:{t:'bool',d:false},info:{t:'list:waterInfo'},controls:{t:'list:devControl'},more:{t:'action'}}},
+  applProgram:{keys:{name:{t:'str',req:true},option:{t:'str'},length:{t:'num'},heat:{t:'num'},note:{t:'str'},action:{t:'action'},active:{t:'cond|list:cond'}}},
   // 8.11.0: a wide panel for the water heater and the boiler of the floor heating
   waterPanel:{keys:{heater:{t:'obj:waterHeater'},boiler:{t:'obj:waterBoiler'}}},
   waterHeater:{keys:{entity:{t:'entity',req:true},name:{t:'str'},heating:{t:'entity'},ready:{t:'entity'},energy_today:{t:'entity'},errors:{t:'entity'},image:{t:'url'},image_active:{t:'url'},

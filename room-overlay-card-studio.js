@@ -49,7 +49,7 @@
  */
 (function(){
 'use strict';
-const ROC_STUDIO_VERSION='8.11.0';
+const ROC_STUDIO_VERSION='8.12.0';
 // The schema registry (src/schema/roc-schema.js) is bundled here for the validation status. Its
 // UMD footer exports to `module.exports` when `module` exists — this wrapper provides one, so the
 // registry stays private to the studio instead of becoming window globals.
@@ -201,7 +201,7 @@ const S={
   action:{keys:{action:{t:'enum:none|navigate|url|more-info|toggle|call-service|perform-action|browser-mod-popup|toggle-group|show-group|hide-group|switch-room|next-room|prev-room|follow-room|open-section|close-section|fire-dom-event|heating|lights|cleaning|shared'},id:{t:'str',since:'8.5.0'},
     entity:{t:'entity'},entity_id:{t:'entity'},navigation_path:{t:'str'},navigation_replace:{t:'bool',since:'7.0.0'},path:{t:'str'},url:{t:'str'},url_path:{t:'str'},new_tab:{t:'bool'},
     service:{t:'str'},perform_action:{t:'str'},data:{t:'map'},service_data:{t:'map'},target:{t:'map'},
-    title:{t:'str'},size:{t:'str'},content:{t:'card'},room:{t:'str|num'},entities:{t:'list:str',since:'7.4.0'},name:{t:'str',since:'7.4.0'},view:{t:'enum:controller|simple|check|log|house|strategy|analysis',since:'7.5.0'},section:{t:'str'},group:{t:'str'},
+    title:{t:'str'},size:{t:'str'},content:{t:'card'},room:{t:'str|num'},entities:{t:'list:str',since:'7.4.0'},name:{t:'str',since:'7.4.0'},view:{t:'enum:controller|simple|check|log|house|strategy|analysis',since:'7.5.0'},section:{t:'str'},item:{t:'str',since:'8.12.0'},group:{t:'str'},
     confirmation:{t:'bool|map'},haptic:{t:'str'},condition:{t:'cond'},then:{t:'action'},else:{t:'action'}},open:'fire-dom-event'},
   transform:{keys:{entity:{t:'entity'},attribute:{t:'str'},origin:{t:'str'},transition:{t:'str'},perspective:{t:'len'},map:{t:'map'},from:{t:'map'},to:{t:'map'},spin:{t:'obj:spin'}}},
   spin:{keys:{min_duration:{t:'num|str'},max_duration:{t:'num|str'},axis:{t:'enum:x|y|z'},reverse:{t:'bool'},min_value:{t:'num'},max_value:{t:'num'}}},
@@ -258,7 +258,7 @@ const S={
   // ---------------------------------------------------------------- cockpit sections (v6.8.0)
   section:{keys:{id:{t:'str',req:true},title:{t:'str'},icon:{t:'str'},subtitle:{t:'str'},placement:{t:'enum:sheet-right|sheet-bottom|full|dialog'},
     placement_portrait:{t:'enum:screen|inline'},size:{t:'len'},columns:{t:'num'},badge:{t:'enum:auto|none'},backdrop:{t:'bool'},
-    visible_template:{t:'tmpl'},source:{t:'enum:auto'},domain:{t:'str'},card:{t:'card'},tiles:{t:'list:tile'},air:{t:'obj:airPanel',since:'8.10.0'},water:{t:'obj:waterPanel',since:'8.11.0'}}},
+    visible_template:{t:'tmpl'},source:{t:'enum:auto'},domain:{t:'str'},card:{t:'card'},tiles:{t:'list:tile'},air:{t:'obj:airPanel',since:'8.10.0'},water:{t:'obj:waterPanel',since:'8.11.0'},appliances:{t:'obj:applPanel',since:'8.12.0'}}},
   // 8.10.0: a wide panel for the dehumidifiers instead of tiles
   airPanel:{keys:{rooms:{t:'list:airRoom',req:true},start_above:{t:'num',d:60},stop_below:{t:'num',d:49},window:{t:'entity|list:str'},quiet_from:{t:'entity'},quiet_to:{t:'entity'},hours:{t:'list:num'}}},
   airRoom:{keys:{entity:{t:'entity',req:true},name:{t:'str'},humidity:{t:'entity'},image:{t:'url'},image_active:{t:'url'},timer:{t:'entity'},quiet:{t:'entity'},
@@ -266,6 +266,12 @@ const S={
     dry_mode:{t:'str',since:'8.11.0'},controls:{t:'list:devControl',since:'8.11.0'}},scalar:'entity'},
   // 8.11.0: an entity as a big control in a wide panel
   devControl:{keys:{entity:{t:'entity',req:true},name:{t:'str'}},scalar:'entity'},
+  // 8.12.0: a wide panel for the appliances: programmes, a time line over the tariff, when to start
+  applPanel:{keys:{items:{t:'list:appliance',req:true}}},
+  appliance:{keys:{id:{t:'str'},name:{t:'str'},icon:{t:'str'},state:{t:'entity',req:true},active_state:{t:'str|list:str'},power:{t:'entity'},door:{t:'entity'},remote:{t:'entity'},image:{t:'url'},image_active:{t:'url'},image_open:{t:'url'},
+    text:{t:'tmpl'},remaining:{t:'entity'},progress:{t:'entity'},duration:{t:'entity'},finish:{t:'entity'},program:{t:'entity'},programs:{t:'list:applProgram'},modes:{t:'list:str'},mode:{t:'entity'},
+    start:{t:'entity'},cancel:{t:'entity'},waiting:{t:'entity'},planned:{t:'entity'},autostart:{t:'bool',d:false},info:{t:'list:waterInfo'},controls:{t:'list:devControl'},more:{t:'action'}}},
+  applProgram:{keys:{name:{t:'str',req:true},option:{t:'str'},length:{t:'num'},heat:{t:'num'},note:{t:'str'},action:{t:'action'},active:{t:'cond|list:cond'}}},
   // 8.11.0: a wide panel for the water heater and the boiler of the floor heating
   waterPanel:{keys:{heater:{t:'obj:waterHeater'},boiler:{t:'obj:waterBoiler'}}},
   waterHeater:{keys:{entity:{t:'entity',req:true},name:{t:'str'},heating:{t:'entity'},ready:{t:'entity'},energy_today:{t:'entity'},errors:{t:'entity'},image:{t:'url'},image_active:{t:'url'},
@@ -1040,6 +1046,12 @@ en:{
   'waterHeater.entity':'Water heater|water_heater','waterHeater.heating':'It heats|A binary sensor','waterHeater.ready':'Ready at|A sensor with the time','waterHeater.energy_today':'Energy today|kWh','waterHeater.errors':'Errors|Their number, or a binary sensor','waterHeater.image':'Picture','waterHeater.image_active':'Picture while it heats',
   'waterHeater.boost':'Heat now to (°)|Empty = no such button','waterHeater.rest':'Target when it stops (°)|Empty = the lowest one','waterHeater.until':'How long a target of yours lasts|tariff: an automation sets it again when the tariff changes; the panel says so','waterHeater.info':'More rows|A name and a value each, templates work','waterHeater.more':'Button for more|What it opens, for example another page',
   'waterInfo.name':'Name','waterInfo.value':'Value|A template; empty = the row is not shown','waterBoiler.active':'It heats|Empty = the heating\'s own boiler sensor','waterBoiler.power':'Power now','waterBoiler.energy_today':'Energy today|kWh','waterBoiler.energy':'Energy meter|A counter with long-term statistics: the picture of the hours','waterBoiler.image':'Picture','waterBoiler.image_active':'Picture while it heats',
+  // 8.12.0
+  'section.appliances':'Appliances|A wide panel with programs and a time line instead of tiles','applPanel.items':'Appliances','appliance.state':'State|The sensor with run, ready, finished…','appliance.active_state':'Running when|Empty = run, cooking, on…','appliance.power':'Power switch','appliance.door':'Door','appliance.remote':'Remote start allowed',
+  'appliance.image':'Picture','appliance.image_active':'Picture while it runs','appliance.image_open':'Picture with the door open','appliance.text':'A sentence more|Templates work','appliance.remaining':'Time left','appliance.progress':'Progress (%)','appliance.duration':'Length of the chosen program|Empty = the time left before the start','appliance.finish':'Finishes in|Used while a delayed start waits',
+  'appliance.program':'Chosen program|A select','appliance.programs':'Programs','appliance.modes':'When to start|now, cheap, all, time','appliance.mode':'Remembered choice|An input_select with Now, Good value, All cheap','appliance.start':'Script that starts it|It gets minutes, at and mode','appliance.cancel':'Script that cancels the start','appliance.waiting':'Waits for its time|Empty = the state says delayedstart','appliance.planned':'Planned start|input_datetime',
+  'appliance.autostart':'Closing the door starts it|An automation of yours does it by the chosen mode','appliance.info':'Rows beside the picture','appliance.controls':'More options|Temperature, spin speed…','appliance.more':'Button for more|What it opens',
+  'applProgram.name':'Name','applProgram.option':'Option of the select','applProgram.length':'Length (min)|Empty = what the appliance says','applProgram.heat':'Heating done after (min)|From the start: this much has to be in the low tariff. Empty = the whole program','applProgram.note':'Where the length comes from','applProgram.action':'Choose it with|Instead of the select, for example a script with a temperature','applProgram.active':'Chosen when|When the option alone does not tell',
   // 7.8.0: cleaning
   'fpRoom.area':'Home Assistant area|Cleans this room without AnyVac (vacuum.clean_area); empty = the area of the same name',
   'fpRoom.anyvac_room':'AnyVac room|Set by the import from AnyVac',clean_mode:'Cleaning mode|What a hold on a room starts: vacuum, mop or both',
@@ -1147,6 +1159,12 @@ cs:{
   'waterHeater.entity':'Bojler|water_heater','waterHeater.heating':'Ohřívá|Binární senzor','waterHeater.ready':'Hotovo v|Senzor s časem','waterHeater.energy_today':'Spotřeba dnes|kWh','waterHeater.errors':'Chyby|Jejich počet nebo binární senzor','waterHeater.image':'Obrázek','waterHeater.image_active':'Obrázek při ohřevu',
   'waterHeater.boost':'Ohřát teď na (°)|Prázdné = bez tlačítka','waterHeater.rest':'Cíl po zastavení (°)|Prázdné = nejnižší možný','waterHeater.until':'Jak dlouho platí ruční cíl|tariff: při změně proudu ho zase nastaví automatizace; panel to řekne','waterHeater.info':'Další řádky|Vždy název a hodnota, fungují šablony','waterHeater.more':'Tlačítko pro víc|Co otevře, třeba jinou stránku',
   'waterInfo.name':'Název','waterInfo.value':'Hodnota|Šablona; prázdná = řádek se neukáže','waterBoiler.active':'Topí|Prázdné = senzor kotle z topení','waterBoiler.power':'Příkon teď','waterBoiler.energy_today':'Spotřeba dnes|kWh','waterBoiler.energy':'Elektroměr|Počítadlo s dlouhodobou statistikou: graf po hodinách','waterBoiler.image':'Obrázek','waterBoiler.image_active':'Obrázek při topení',
+  // 8.12.0
+  'section.appliances':'Spotřebiče|Široký panel s programy a časovou osou místo dlaždic','applPanel.items':'Spotřebiče','appliance.state':'Stav|Senzor s hodnotami run, ready, finished…','appliance.active_state':'Běží, když|Prázdné = run, cooking, on…','appliance.power':'Vypínač','appliance.door':'Dvířka','appliance.remote':'Povolený Remote Start',
+  'appliance.image':'Obrázek','appliance.image_active':'Obrázek za běhu','appliance.image_open':'Obrázek s otevřenými dvířky','appliance.text':'Věta navíc|Fungují šablony','appliance.remaining':'Zbývající čas','appliance.progress':'Průběh (%)','appliance.duration':'Délka zvoleného programu|Prázdné = zbývající čas před startem','appliance.finish':'Skončí za|Použije se, když čeká odložený start',
+  'appliance.program':'Zvolený program|Entita select','appliance.programs':'Programy','appliance.modes':'Kdy začít|now, cheap, all, time','appliance.mode':'Zapamatovaná volba|input_select s Hned, Výhodně, Celé levně','appliance.start':'Skript, který ho spustí|Dostane minutes, at a mode','appliance.cancel':'Skript, který start zruší','appliance.waiting':'Čeká na svůj čas|Prázdné = pozná se ze stavu delayedstart','appliance.planned':'Plánovaný start|input_datetime',
+  'appliance.autostart':'Spustí se zavřením dvířek|Dělá to tvoje automatizace podle zvoleného režimu','appliance.info':'Řádky vedle obrázku','appliance.controls':'Další volby|Teplota, odstředění…','appliance.more':'Tlačítko pro víc|Co otevře',
+  'applProgram.name':'Název','applProgram.option':'Volba v selectu','applProgram.length':'Délka (min)|Prázdné = co říká spotřebič','applProgram.heat':'Ohřev hotový za (min)|Od startu: tolik musí být v levném proudu. Prázdné = celý program','applProgram.note':'Odkud délka je','applProgram.action':'Zvolit pomocí|Místo selectu, třeba skript s teplotou','applProgram.active':'Zvolený, když|Když to samotná volba nepozná',
   // light pills
   'lightControls.entities':'Světla','lightControls.style':'Styl','lightControls.lux_sensor':'Luxmetr|Barva pilulek sleduje světlo v místnosti',
   'lightControls.lux_max':'Luxů pro plné světlo','lightControls.color_low':'Barva ve tmě','lightControls.color_high':'Barva v plném světle','lightControls.bg_off':'Pozadí, když nesvítí',

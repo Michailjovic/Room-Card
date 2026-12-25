@@ -84,6 +84,9 @@ const CHAPTERS=[
     ['waterHeater','`water.heater`',CFG+'#hot-water-and-the-boiler-water'],
     ['waterInfo','A row of `water.heater.info`',CFG+'#hot-water-and-the-boiler-water'],
     ['waterBoiler','`water.boiler`',CFG+'#hot-water-and-the-boiler-water'],
+    ['applPanel','Appliances (`sections[].appliances`)',CFG+'#appliances-appliances'],
+    ['appliance','An appliance of `appliances.items`',CFG+'#appliances-appliances'],
+    ['applProgram','A program of an appliance',CFG+'#appliances-appliances'],
     ['tileOverlay','An image tile overlay',CFG+'#image-tiles'],
   ]],
   ['Overview page',[

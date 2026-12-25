@@ -412,6 +412,7 @@ action {
   name: str @7.4.0;
   view: "controller"|"simple"|"check"|"log"|"house"|"strategy"|"analysis" @7.5.0;
   section: str;
+  item: str @8.12.0;
   group: str;
   confirmation: bool | map;
   haptic: str;
@@ -902,6 +903,7 @@ section {
   tiles: tile[];
   air: airPanel @8.10.0;
   water: waterPanel @8.11.0;
+  appliances: applPanel @8.12.0;
 }
 tile {
   id: str;
@@ -991,6 +993,48 @@ waterBoiler {
   energy: entity;
   image: url;
   image_active: url;
+}
+applPanel {
+  items!: appliance[];
+}
+appliance {
+  id: str;
+  name: str;
+  icon: str;
+  state!: entity;
+  active_state: str | str[];
+  power: entity;
+  door: entity;
+  remote: entity;
+  image: url;
+  image_active: url;
+  image_open: url;
+  text: tmpl;
+  remaining: entity;
+  progress: entity;
+  duration: entity;
+  finish: entity;
+  program: entity;
+  programs: applProgram[];
+  modes: str[];
+  mode: entity;
+  start: entity;
+  cancel: entity;
+  waiting: entity;
+  planned: entity;
+  autostart: bool = false;
+  info: waterInfo[];
+  controls: devControl[];
+  more: action;
+}
+applProgram {
+  name!: str;
+  option: str;
+  length: num;
+  heat: num;
+  note: str;
+  action: action;
+  active: cond | cond[];
 }
 tileOverlay {
   id: str;

@@ -1,5 +1,19 @@
 # Changelog
 
+## [8.12.0] - 2026-12-25
+
+Release notes: [`RELEASE_NOTES_v8.12.0.md`](docs/releases/RELEASE_NOTES_v8.12.0.md).
+
+### Added
+- **`sections[].appliances`** — a wide panel for appliances: a card per appliance, and in *Details* its programs, the time line of the chosen
+  one over the low and high tariff, and when to start it: now, when the heating fits into the low tariff, when the whole program does, or at a
+  chosen time. A script (`start`) gets the minutes, the time and the mode. While it runs, the line shows how far it is.
+- **`open-section` takes `item`** — the `id` of an appliance whose details open at once.
+- The overview's `appliances` row says what waits for its time when nothing runs.
+
+### Changed
+- Spin speeds and temperatures of Home Connect appliances are shown as "1200 rpm" and "40 °C" in the panels' controls.
+
 ## [8.11.0] - 2026-12-25
 
 Release notes: [`RELEASE_NOTES_v8.11.0.md`](docs/releases/RELEASE_NOTES_v8.11.0.md).

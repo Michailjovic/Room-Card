@@ -140,7 +140,7 @@ const ROC_AP_CSS=ROC_CT_CSS+'.roc-ap .ap-g{display:grid;gap:12px;}.ap-task{backg
   +'@container (min-width:820px){.roc-ap .ap-g.q{grid-template-columns:minmax(0,1fr) minmax(300px,350px);gap:14px;}.ap-rs{grid-template-columns:repeat(auto-fit,minmax(230px,1fr));}.ap-r{grid-template-columns:minmax(0,1fr) minmax(0,46%);grid-template-rows:auto 1fr auto auto auto;padding:18px;gap:0 8px;align-items:start;}.ap-r .pic{grid-column:2;grid-row:1/3;width:100%;height:min(232px,var(--ap-h,232px));align-items:flex-end;justify-content:flex-end;}.ap-r .n{grid-column:1;grid-row:1;}.ap-r .h{grid-column:1;grid-row:2;align-self:end;font-size:60px;}.ap-r .h small{font-size:24px;}.ap-r>.sc{margin-top:16px;}.ap-r>p{margin:14px 0;min-height:42px;}}';
 // The frame of a wide section panel: the head, the body, closing, focus. `kind` says whose it is
 // (air, water), so that one slot, one key handler and one timer serve them all (8.11.0).
-function rocWsOpen(card,sec,kind,ttl,css,body){
+function rocWsOpen(card,sec,kind,ttl,css,body,fn){
   rocApClose(card);[['_hp',rocHpClose],['_heat',rocHcClose],['_lc',rocLcClose],['_xp',rocXpClose],['_hs',rocHsClose],['_ad',rocAdClose]].forEach(function(x){if(card[x[0]])x[1](card);});
   if(card._sectionOpen)card._closeSection();
   const wrap=card.shadowRoot&&card.shadowRoot.querySelector('.wrap');if(!wrap)return null;
@@ -156,7 +156,7 @@ function rocWsOpen(card,sec,kind,ttl,css,body){
   el.addEventListener('change',function(e){const c=e.target;if(c&&c.getAttribute&&c.getAttribute('data-ct')==='select')rocApCtl(card,'select',c.getAttribute('data-ce'),c.value);});
   let rf=null;try{rf=card.shadowRoot.activeElement;}catch(_){}
   rocPanelAttach(card,wrap,bd,el);
-  card._ap={el:el,bd:bd,id:sec.id,kind:kind,pick:null,how:false,view:null,pend:{},rf:rf};
+  card._ap={el:el,bd:bd,id:sec.id,kind:kind,fn:fn||null,tpl:{},un:[],pick:null,how:false,view:null,pend:{},rf:rf};
   el.style.setProperty('--ap-h',Math.max(130,Math.round((wrap.clientHeight||700)*0.94-400))+'px');
   el.style.setProperty('--ap-ph',Math.max(110,Math.min(230,Math.round((wrap.clientHeight||700)*0.94-330)))+'px');
   if(!card._apKey){card._apKey=function(e){if(e.key!=='Escape'||!card._ap)return;if(card._ap.view!=null)rocApClick(card,'back');else rocApClose(card);};document.addEventListener('keydown',card._apKey);}
@@ -164,6 +164,13 @@ function rocWsOpen(card,sec,kind,ttl,css,body){
   card._apT=setInterval(function(){rocApUpdate(card);},30000); // the times in the sentences
   const x=el.querySelector('[data-ap="close"]');if(x)try{x.focus();}catch(_){}
   return card._ap;
+}
+// the templates a panel shows live only while it is open: P.tpl[template] = its last result
+function rocWsTpl(card,P,l){
+  l.forEach(function(t){
+    if(!rocTmpl(t)||P.tpl[t]!==undefined||!card._hass.connection)return;P.tpl[t]='';
+    try{P.un.push(card._hass.connection.subscribeMessage(function(m){P.tpl[t]=m&&m.result!=null?String(m.result).trim():'';if(card._ap===P)rocApUpdate(card);},{type:'render_template',template:t}).catch(function(e){console.warn('[room-overlay-card] template failed:',t,e);return null;}));}catch(_){}
+  });
 }
 function rocApOpen(card,id){
   const sec=rocApSec(card&&card._config,id);if(!sec||!card._hass)return;
@@ -182,7 +189,7 @@ function rocApCtl(card,k,id,v){
 }
 // a view that opens gets the focus on its way back; the one before it on the button that led there
 function rocApFocus(P,v0){
-  if(P.view===v0)return;const b=P.view!=null?P.el.querySelector('[data-ap="back"]'):P.el.querySelector(P.pick!=null?'[data-ap="run"]':P.kind==='water'?'[data-ap="details"]':'[data-ap="set"][data-v="'+v0+'"]');if(b)try{b.focus({preventScroll:true});}catch(_){}
+  if(P.view===v0)return;const b=P.view!=null?P.el.querySelector('[data-ap="back"]'):P.el.querySelector(P.pick!=null?'[data-ap="run"]':P.kind==='appl'?'[data-ap="details"][data-v="'+v0+'"]':P.kind==='water'?'[data-ap="details"]':'[data-ap="set"][data-v="'+v0+'"]');if(b)try{b.focus({preventScroll:true});}catch(_){}
 }
 // writes a fragment and gives the focus back to the button that had it
 function rocApHtml(el,h){
@@ -193,14 +200,14 @@ function rocApHtml(el,h){
 }
 function rocApClose(card){
   const P=card&&card._ap;if(!P)return;
-  if(P.kind==='water')rocWpClosed(P);
+  P.un.forEach(function(p){Promise.resolve(p).then(function(u){if(typeof u==='function')u();}).catch(function(){});});P.un=[];
   P.el.remove();P.bd.remove();card._ap=null;clearInterval(card._apT);card._apT=null;
   if(card._apKey){document.removeEventListener('keydown',card._apKey);card._apKey=null;}
   if(P.rf&&P.rf.isConnected&&P.rf.focus)try{P.rf.focus();}catch(_){}
 }
 function rocApClick(card,k,v,h){
   const P=card._ap;if(!P)return;
-  if(P.kind==='water'&&k!=='close'){rocWpClick(card,k,v);return;}
+  if(P.fn&&k!=='close'){P.fn.click(card,k,v);return;}
   const sec=rocApSec(card._config,P.id),r=sec&&rocApRooms(sec.air)[+v],hass=card._hass,S=hass.states;
   const call=function(d,s,data){const p=hass.callService(d,s,data);if(p&&p.catch)p.catch(function(e){console.warn('[room-overlay-card] '+d+'.'+s+' failed:',(e&&e.message)||e);});return p;};
   if(k==='close'){rocApClose(card);return;}
@@ -242,7 +249,7 @@ function rocApDetail(card,lang,o,M,P){
 function rocApUpdate(card){
   const P=card._ap;if(!P)return;
   if(!P.el.isConnected){rocApClose(card);return;}
-  if(P.kind==='water'){rocWpUpdate(card);return;}
+  if(P.fn){P.fn.update(card);return;}
   const sec=rocApSec(card._config,P.id);if(!sec){rocApClose(card);return;}
   const a=sec.air,lang=rocHcLang(card._hass),T=function(k,v){return rocHcEsc(rocApT(lang,k,v));},E=rocHcEsc,M=rocApNow(card,sec),q=function(s){return P.el.querySelector(s);};
   const D=P.view!=null?M.rooms[P.view]:null;if(P.view!=null&&!D)P.view=null;
@@ -304,7 +311,8 @@ function rocCondIds(c,add){const l=[c];while(l.length){const x=l.pop();if(Array.
 function rocDkIds(cAll,dk,add){
   rocDkItems(cAll,dk).forEach(function(o){
     ['visible','active','attention'].forEach(function(k){if(o.x[k]&&typeof o.x[k]==='object')rocCondIds(o.x[k],add);});
-    if(o.sec&&o.sec.water)rocWpIds(o.sec.water).forEach(function(id){add(id);}); // 8.11.0
+    if(o.sec&&o.sec.appliances)rocAaIds(rocAaItems(o.sec)).forEach(function(id){add(id);}); // 8.12.0
+    else if(o.sec&&o.sec.water)rocWpIds(o.sec.water).forEach(function(id){add(id);}); // 8.11.0
     else if(o.sec&&!o.sec.air&&!o.x.active)(o.sec.tiles||[]).forEach(function(t){if(t&&t.entity&&t.active_state!==undefined)add(t.entity);});
     if(o.lens==='heating')rocHpRooms(cAll,rocFpCfgAny(cAll,-1)).forEach(function(r){add(r.entity,'hvac_action');});
   });
@@ -320,10 +328,11 @@ function rocDkPaint(card){
     let run=false,att=false;
     if(o.x.active)run=evalCond(o.x.active,S);
     else if(o.sec&&o.sec.air)run=rocApRooms(o.sec.air).some(function(r){return S[r.entity]&&S[r.entity].state==='on';});
+    else if(o.sec&&o.sec.appliances)run=rocAaRuns(rocAaItems(o.sec),S,Date.now());
     else if(o.sec&&o.sec.water)run=rocWpHeats(o.sec.water,S);
     else if(o.sec)run=(o.sec.tiles||[]).some(function(t){return t&&rocTileActive(t,S[t.entity]);});
     else if(o.lens==='heating')run=rocHpRooms(cAll,rocFpCfgAny(cAll,-1)).some(function(r){const s=S[r.entity];return s&&s.state!=='off'&&s.attributes&&s.attributes.hvac_action==='heating';});
-    if(o.x.attention)att=evalCond(o.x.attention,S);else if(o.sec&&o.sec.air)att=rocApNow(card,o.sec).tasks.length>0;else if(o.sec&&o.sec.water)att=rocWpBad(o.sec.water,S);
+    if(o.x.attention)att=evalCond(o.x.attention,S);else if(o.sec&&o.sec.air)att=rocApNow(card,o.sec).tasks.length>0;else if(o.sec&&o.sec.water)att=rocWpBad(o.sec.water,S);else if(o.sec&&o.sec.appliances)att=rocAaWants(rocAaItems(o.sec),S,Date.now());
     el.classList.toggle('run',run);const dot=el.querySelector('.dot');if(dot)dot.hidden=!att;
     const a=el.querySelector('img[data-a]'),b=el.querySelector('img[data-b]');
     if(b){if(run&&!b.getAttribute('src'))b.src=b.getAttribute('data-src');b.hidden=!run;if(a)a.hidden=run;} // the animation is fetched when it is first needed

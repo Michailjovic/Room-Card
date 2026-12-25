@@ -145,18 +145,13 @@ const ROC_WP_CSS='.wp-g{display:grid;gap:12px;}.wp-g .ap-b{gap:12px;}.wp-top{dis
   +'@container (min-width:820px){.wp-g{grid-template-columns:repeat(auto-fit,minmax(0,1fr));grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);}.wp-top{height:var(--wp-ph,220px);}.wp-top .v{font-size:60px;}}';
 function rocWpOpen(card,id){
   const sec=rocWpSec(card&&card._config,id);if(!sec||!card._hass)return;
-  const lang=rocHcLang(card._hass),w=sec.water,h=w.heater||{},P=rocWsOpen(card,sec,'water',sec.title||rocWpT(lang,'title'),ROC_AP_CSS+ROC_WP_CSS,'<div class="wp-g" data-wp-main></div><div class="ap-d" data-wp-det hidden></div>');
+  const lang=rocHcLang(card._hass),w=sec.water,h=w.heater||{},P=rocWsOpen(card,sec,'water',sec.title||rocWpT(lang,'title'),ROC_AP_CSS+ROC_WP_CSS,'<div class="wp-g" data-wp-main></div><div class="ap-d" data-wp-det hidden></div>',{update:rocWpUpdate,click:rocWpClick});
   if(!P)return;
   P.el.style.setProperty('--wp-ph',Math.max(120,Math.min(230,Math.round((P.el.parentNode.clientHeight||700)*0.94-440)))+'px');
   ['pointermove','pointerdown','pointerleave'].forEach(function(n){P.el.addEventListener(n,function(e){rocWpPoint(card,e);});});
-  P.tpl={};P.un=[]; // the rows of his own: templates live while the panel is open
-  (Array.isArray(h.info)?h.info:[]).forEach(function(q){['name','value'].forEach(function(k){
-    const t=q&&q[k];if(!rocTmpl(t)||P.tpl[t]!==undefined||!card._hass.connection)return;P.tpl[t]='';
-    try{P.un.push(card._hass.connection.subscribeMessage(function(m){P.tpl[t]=m&&m.result!=null?String(m.result).trim():'';if(card._ap===P)rocApUpdate(card);},{type:'render_template',template:t}).catch(function(e){console.warn('[room-overlay-card] template failed:',t,e);return null;}));}catch(_){}
-  });});
+  rocWsTpl(card,P,(Array.isArray(h.info)?h.info:[]).reduce(function(l,q){return l.concat(q?[q.name,q.value]:[]);},[])); // the rows of his own
   rocWpLoad(card,w);rocApUpdate(card);
 }
-function rocWpClosed(P){(P.un||[]).forEach(function(p){Promise.resolve(p).then(function(u){if(typeof u==='function')u();}).catch(function(){});});P.un=[];}
 function rocWpSet(card,h,v,wait){
   const P=card._ap,id=h.entity;P.pend['w'+id]={v:v,at:Date.now()};clearTimeout(P.pend['#w'+id]);
   const go=function(){delete P.pend['#w'+id];const p=card._hass.callService('water_heater','set_temperature',{entity_id:id,temperature:v});if(p&&p.catch)p.catch(function(e){delete P.pend['w'+id];console.warn('[room-overlay-card] water_heater.set_temperature failed:',(e&&e.message)||e);});};

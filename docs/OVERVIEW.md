@@ -251,6 +251,8 @@ overview:
   take templates, and an empty title hides the row.
 - **When it shows:** `show: active` only while it is active; `visible` while a condition holds. `battery` and
   `updates` show only when there is something to report.
+- **appliances** — when nothing runs, but an appliance of a [section with `appliances`](CONFIGURATION.md#appliances-appliances) waits for
+  its time, the row says when it starts *(8.12.0)*.
 - **remaining** — a number with its unit (h, min, s), `h:mm:ss`, or a finish time.
 - **On a phone** the rows are in two columns. When the rooms would not fit, the rows at rest give way first;
   at least two stay.

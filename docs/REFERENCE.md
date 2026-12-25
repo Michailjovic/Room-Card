@@ -21,7 +21,7 @@ every room. Every element type also accepts its own keys under `portrait:` / `la
 - **Shared values:** [`cond`](#t-cond) · [`condVal`](#t-condval) · [`action`](#t-action) · [`transform`](#t-transform) · [`spin`](#t-spin) · [`gradStop`](#t-gradstop) · [`baseImageCond`](#t-baseimagecond) · [`filterCond`](#t-filtercond) · [`weather`](#t-weather) · [`brightnessModel`](#t-brightnessmodel) · [`bmSource`](#t-bmsource) · [`bmStop`](#t-bmstop) · [`companion`](#t-companion)
 - **Elements on the image:** [`overlay`](#t-overlay) · [`stateImage`](#t-stateimage) · [`overlayConds`](#t-overlayconds) · [`zone`](#t-zone) · [`slider`](#t-slider) · [`badge`](#t-badge) · [`icon`](#t-icon) · [`label`](#t-label) · [`gauge`](#t-gauge) · [`blind`](#t-blind) · [`coverControl`](#t-covercontrol) · [`coverPreset`](#t-coverpreset) · [`element`](#t-element) · [`glow`](#t-glow) · [`sharedAction`](#t-sharedaction) · [`group`](#t-group) · [`vacuumWidget`](#t-vacuumwidget) · [`vacuumRef`](#t-vacuumref) · [`lightControls`](#t-lightcontrols) · [`lightEntity`](#t-lightentity)
 - **Navigation:** [`nav`](#t-nav) · [`navMini`](#t-navmini) · [`navStatus`](#t-navstatus) · [`navChip`](#t-navchip)
-- **Sections (cockpit tiles):** [`section`](#t-section) · [`tile`](#t-tile) · [`quick`](#t-quick) · [`airPanel`](#t-airpanel) · [`airRoom`](#t-airroom) · [`devControl`](#t-devcontrol) · [`waterPanel`](#t-waterpanel) · [`waterHeater`](#t-waterheater) · [`waterInfo`](#t-waterinfo) · [`waterBoiler`](#t-waterboiler) · [`tileOverlay`](#t-tileoverlay)
+- **Sections (cockpit tiles):** [`section`](#t-section) · [`tile`](#t-tile) · [`quick`](#t-quick) · [`airPanel`](#t-airpanel) · [`airRoom`](#t-airroom) · [`devControl`](#t-devcontrol) · [`waterPanel`](#t-waterpanel) · [`waterHeater`](#t-waterheater) · [`waterInfo`](#t-waterinfo) · [`waterBoiler`](#t-waterboiler) · [`applPanel`](#t-applpanel) · [`appliance`](#t-appliance) · [`applProgram`](#t-applprogram) · [`tileOverlay`](#t-tileoverlay)
 - **Overview page:** [`overview`](#t-overview) · [`ovSignals`](#t-ovsignals) · [`ovHeader`](#t-ovheader) · [`ovHeaderItem`](#t-ovheaderitem) · [`ovPill`](#t-ovpill) · [`ovSide`](#t-ovside) · [`ovSideCard`](#t-ovsidecard) · [`ovGrid`](#t-ovgrid) · [`ovWeather`](#t-ovweather) · [`ovStatus`](#t-ovstatus) · [`ovRow`](#t-ovrow) · [`ovAppl`](#t-ovappl) · [`ovPageDock`](#t-ovpagedock) · [`ovDockItem`](#t-ovdockitem) · [`ovDock`](#t-ovdock) · [`overviewTile`](#t-overviewtile) · [`ovChip`](#t-ovchip)
 - **Heating controller:** [`heating`](#t-heating) · [`hcRoom`](#t-hcroom) · [`hcTariff`](#t-hctariff) · [`hcSupply`](#t-hcsupply) · [`hcLog`](#t-hclog) · [`hcEnt`](#t-hcent) · [`hcStrategy`](#t-hcstrategy) · [`hcBlocked`](#t-hcblocked) · [`hcStratRoom`](#t-hcstratroom)
 - **Floor plan page:** [`floorplan`](#t-floorplan) · [`fpRoom`](#t-fproom) · [`fpLight`](#t-fplight) · [`fpOpening`](#t-fpopening) · [`fpItem`](#t-fpitem) · [`fpVacuum`](#t-fpvacuum) · [`fpTransform`](#t-fptransform) · [`fpHeating`](#t-fpheating) · [`fpPass`](#t-fppass) · [`fpLayers`](#t-fplayers) · [`fpEntity`](#t-fpentity) · [`fpBackground`](#t-fpbackground) · [`fpThemeBy`](#t-fpthemeby) · [`fpWall`](#t-fpwall) · [`fpSource`](#t-fpsource) · [`fpTrace`](#t-fptrace)
@@ -272,6 +272,7 @@ With `action: fire-dom-event` the other keys are passed through unchecked. Guide
 | `name` | string |  | since 7.4.0 |
 | `view` | `controller` · `simple` · `check` · `log` · `house` · `strategy` · `analysis` |  | since 7.5.0 |
 | `section` | string |  |  |
+| `item` | string |  | since 8.12.0 |
 | `group` | string |  |  |
 | `confirmation` | boolean **or** object |  |  |
 | `haptic` | string |  |  |
@@ -1031,6 +1032,7 @@ Guide: [CONFIGURATION.md](CONFIGURATION.md#sections--panels-cockpit-tiles).
 | `tiles` | list of [`tile`](#t-tile) |  |  |
 | `air` | [`airPanel`](#t-airpanel) |  | since 8.10.0 |
 | `water` | [`waterPanel`](#t-waterpanel) |  | since 8.11.0 |
+| `appliances` | [`applPanel`](#t-applpanel) |  | since 8.12.0 |
 
 <a id="t-tile"></a>
 
@@ -1183,6 +1185,69 @@ Guide: [CONFIGURATION.md](CONFIGURATION.md#hot-water-and-the-boiler-water).
 | `energy` | entity id |  |  |
 | `image` | image URL |  |  |
 | `image_active` | image URL |  |  |
+
+<a id="t-applpanel"></a>
+
+### Appliances (`sections[].appliances`) — `applPanel`
+
+Guide: [CONFIGURATION.md](CONFIGURATION.md#appliances-appliances).
+
+| Key | Type | Default | Notes |
+|---|---|---|---|
+| `items` | list of [`appliance`](#t-appliance) |  | required |
+
+<a id="t-appliance"></a>
+
+### An appliance of `appliances.items` — `appliance`
+
+Guide: [CONFIGURATION.md](CONFIGURATION.md#appliances-appliances).
+
+| Key | Type | Default | Notes |
+|---|---|---|---|
+| `id` | string |  |  |
+| `name` | string |  |  |
+| `icon` | string |  |  |
+| `state` | entity id |  | required |
+| `active_state` | string **or** list of string |  |  |
+| `power` | entity id |  |  |
+| `door` | entity id |  |  |
+| `remote` | entity id |  |  |
+| `image` | image URL |  |  |
+| `image_active` | image URL |  |  |
+| `image_open` | image URL |  |  |
+| `text` | template |  |  |
+| `remaining` | entity id |  |  |
+| `progress` | entity id |  |  |
+| `duration` | entity id |  |  |
+| `finish` | entity id |  |  |
+| `program` | entity id |  |  |
+| `programs` | list of [`applProgram`](#t-applprogram) |  |  |
+| `modes` | list of string |  |  |
+| `mode` | entity id |  |  |
+| `start` | entity id |  |  |
+| `cancel` | entity id |  |  |
+| `waiting` | entity id |  |  |
+| `planned` | entity id |  |  |
+| `autostart` | boolean | `false` |  |
+| `info` | list of [`waterInfo`](#t-waterinfo) |  |  |
+| `controls` | list of [`devControl`](#t-devcontrol) |  |  |
+| `more` | [action](#t-action) |  |  |
+
+<a id="t-applprogram"></a>
+
+### A program of an appliance — `applProgram`
+
+Guide: [CONFIGURATION.md](CONFIGURATION.md#appliances-appliances).
+
+| Key | Type | Default | Notes |
+|---|---|---|---|
+| `name` | string |  | required |
+| `option` | string |  |  |
+| `length` | number |  |  |
+| `heat` | number |  |  |
+| `note` | string |  |  |
+| `action` | [action](#t-action) |  |  |
+| `active` | [condition](#t-cond) **or** list of [`cond`](#t-cond) |  |  |
 
 <a id="t-tileoverlay"></a>
 

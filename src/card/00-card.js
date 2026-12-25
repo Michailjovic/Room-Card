@@ -898,11 +898,11 @@ class RoomOverlayCard extends HTMLElement{
   // ----- Cockpit sections: open/close + live tile state (v6.8.0) -----------
   // One panel open at a time (COCKPIT_PLAN.md D7); closing the view (room
   // switch) closes it too — see _switchRoom.
-  _openSection(id){
+  _openSection(id,item){
     const secs=this._getSections(this._config);
     if(id===ROC_NS?!this._navStV:!secs.some(function(sx){return sx.def.id===id;}))return;
     if(this._secVisMap&&this._secVisMap[id]===false)return; // visible_template says hidden
-    {const _ws=id!==ROC_NS&&secs.find(function(sx){return sx.def.id===id;});if(_ws&&_ws.def.air){rocApOpen(this,id);return;}if(_ws&&_ws.def.water){rocWpOpen(this,id);return;}} // 8.10.0: the wide panels: dehumidifiers, 8.11.0: water
+    {const _ws=id!==ROC_NS&&secs.find(function(sx){return sx.def.id===id;});if(_ws&&_ws.def.air){rocApOpen(this,id);return;}if(_ws&&_ws.def.water){rocWpOpen(this,id);return;}if(_ws&&_ws.def.appliances){rocAaOpen(this,id,item);return;}} // 8.10.0: the wide panels: dehumidifiers, 8.11.0: water
     // remember what opened it (a launcher icon / tile) to hand focus back on close
     if(!this._sectionOpen){try{this._secReturnFocus=this.shadowRoot&&this.shadowRoot.activeElement||null;}catch(_){this._secReturnFocus=null;}}
     this._sectionOpen=id;
@@ -5114,7 +5114,7 @@ navSelf._navChipInto(chipCont,chCfg,r);
           this._switchRoom(rocStep(this._config,this._roomIdx,-1,this._profile),-1,true);
         break;
       case'follow-room':this._followNow();break;
-      case'open-section':if(a.section===ROC_NS&&this._sectionOpen===ROC_NS)this._closeSection();else if(a.section)this._openSection(a.section);break; // 8.6.1: the tile in the strip closes its panel again
+      case'open-section':if(a.section===ROC_NS&&this._sectionOpen===ROC_NS)this._closeSection();else if(a.section)this._openSection(a.section,a.item);break; // 8.6.1: the tile in the strip closes its panel again
       case'heating':rocHeatOpen(this,a.entity||a.entity_id,a.view);break; // 7.2.0: the heating controller; 7.5.0: view simple | controller | check | log
       case'fp-lens':rocFpLensTap(this,a.lens);break; // 7.3.0: a lens button in the floor plan's dock
       case'lights':if(a.view==='house')rocXpOpen(this,'lights');else rocLcOpen(this,a);break; // 7.4.0: the light controller; 7.9.0: view house → every room's lights

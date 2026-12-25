@@ -296,6 +296,7 @@ function rocOvRow(r,X){
     const l=rocOvAppls(r);if(!l.length)return null;
     const nm=function(e){return e.name||nameOf(e.entity);};
     const run=rocOvRunning(r,S);
+    if(!run.length){const w=rocAaRow(X);if(w)return w;} // 8.12.0: one waits for its time
     if(!run.length)return{title:T('ap_0'),text:names(l.map(nm)),color:'',active:false,tap:{action:'more-info',entity:l[0].entity}};
     const left=function(e){const m=rocO2Left(S[e.remaining],X.now);return isFinite(m)?rocO2Dur(L,m):'';};
     return{title:run.length===1?T('ap_1',{a:nm(run[0])}):T('ap_n',{n:run.length}),

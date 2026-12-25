@@ -18,6 +18,7 @@ function rocCtT(lang,k,v){const t=ROC_CT_STR[lang]||ROC_CT_STR.en;let s=t[k]!=nu
 function rocCtWord(lang,hass,st,attr,v){
   const raw=String(v),k=raw.toLowerCase().replace(/[\s-]+/g,'_'),o=(ROC_CT_STR[lang]||ROC_CT_STR.en).o;
   if(o[k])return o[k];
+  const rp=/^rpm(\d+)$/.exec(k),gc=/^gc(\d+)$/.exec(k);if(rp)return rp[1]+(lang==='cs'?' ot.':' rpm');if(gc)return gc[1]+'\u00a0°C'; // Home Connect
   try{const h=attr?hass.formatEntityAttributeValue&&hass.formatEntityAttributeValue(st,attr,raw):hass.formatEntityState&&hass.formatEntityState(st,raw);if(h&&String(h).toLowerCase().replace(/[\s_-]/g,'')!==raw.toLowerCase().replace(/[\s_-]/g,''))return String(h);}catch(_){}
   const s=raw.replace(/_/g,' ').trim();return s.charAt(0).toUpperCase()+s.slice(1);
 }

@@ -614,7 +614,7 @@ zones:
 | `browser-mod-popup` | `title`, `size`, `content` | Open a browser-mod popup |
 | `toggle-group` / `show-group` / `hide-group` | `group` | Control element groups |
 | `switch-room` / `next-room` / `prev-room` / `follow-room` | — / `room` | Multi-room navigation |
-| `open-section` / `close-section` | `section` / — | Open/close a [cockpit panel](#sections--panels-cockpit-tiles) |
+| `open-section` / `close-section` | `section`, `item` *(8.12.0)* / — | Open/close a [cockpit panel](#sections--panels-cockpit-tiles); `item` is the `id` of an [appliance](#appliances-appliances) whose details open at once |
 | `fire-dom-event` | anything | Dispatches the action as a Lovelace `ll-custom` event (v6.16.0) — browser_mod 2 popups and other custom actions |
 | `shared` | `id` | One of the card's [shared actions](#shared-actions) (v8.5.0) |
 | `none` | — | Do nothing |
@@ -1437,6 +1437,74 @@ whose template returns nothing is not shown. The boiler takes its state from [`h
 sensor, and says what the rooms are doing. `until: tariff` only changes what the panel says; the automation is yours.
 
 In the dock the item runs while the water is heating and gets a dot when the heater reports an error.
+
+### Appliances (`appliances:`)
+
+*(8.12.0)* A section with `appliances:` opens a wide panel instead of tiles: a card per appliance with its state, and a time line while
+one runs or waits. *Details* has its programs, the time line of the chosen one over the low and high tariff, and when to start it.
+
+```yaml
+sections:
+  - id: appliances
+    title: Appliances
+    icon: mdi:washing-machine
+    appliances:
+      items:
+        - id: washer                               # open-section can open it by this id
+          name: Washer
+          state: sensor.washer_operation_state     # the only key that is required
+          power: switch.washer_power
+          door: sensor.washer_door
+          remote: binary_sensor.washer_remote_start
+          image: /local/washer.webp
+          image_active: /local/washer-on.webp
+          image_open: /local/washer-open.webp      # while the door is open
+          remaining: sensor.washer_time_left       # hours, minutes or a finish time
+          progress: sensor.washer_progress         # %
+          program: select.washer_program
+          programs:
+            - { name: Cotton 40°, option: cotton40, length: 181, heat: 60 }
+            - name: Quick
+              option: quick
+              length: 30
+              action: { action: perform-action, perform_action: script.washer_quick }
+          modes: [now, cheap, all, time]
+          start: script.washer_start
+          cancel: script.washer_cancel
+          planned: input_datetime.washer_planned_start
+          info:
+            - { name: Washes since cleaning, value: "{{ states('sensor.washer_cycles') }}" }
+          controls:
+            - { entity: select.washer_spin_speed, name: Spin }
+          more: { action: navigate, navigation_path: /lovelace/washer }
+        - { name: Oven, state: sensor.oven_state, remaining: sensor.oven_time_left }
+```
+
+**The programs.** `length` is how long a program takes and `heat` how many minutes from its start it still heats, both in minutes. Many
+appliances tell neither before the start, so measure one wash. `option` is the value of `program`; a tap selects it, or runs `action`.
+A program that differs only by another setting (a temperature, soaking) needs `active`, a condition for when it is the chosen one.
+`note` replaces the word *measured*. While the appliance is off the programs can be looked at; the chosen one is set once it is on.
+
+**When to start:**
+
+- **now** — at once.
+- **cheap** — as soon as the heating fits into the low tariff; the rest of the program may run in the high one.
+- **all** — as soon as the whole program fits; not offered for a program longer than any low tariff.
+- **time** — at a time you choose, by quarters of an hour.
+
+The tariff comes from the overview's `tariff` row (`schedule`) and `heating.tariff`. Only today's schedule is known, so the panel says
+when it takes tomorrow's from it.
+
+**The card works out the time, your script starts the appliance.** `start` is a script and gets `minutes` (0 = at once),
+`at` (`2026-12-25 15:20:00`) and `mode`. It can set the appliance's own delayed start, or switch it off and let an automation start it
+at that time. `cancel` undoes it. For the panel to show what waits, `state` says `delayedstart` or `waiting` is a helper that is on,
+and `planned` holds the time.
+
+**An appliance that starts when its door closes:** set `autostart: true` and give `mode` an `input_select` with the modes (*Now*,
+*Good value*, *All cheap*, or your own language). The panel writes the choice there, your automation reads it, and instead of a button the panel
+says when it starts after you close the door.
+
+In the dock the item runs while an appliance does, and gets a dot when one has finished or needs you.
 
 ### Per-element `section:` and `tile:`
 
