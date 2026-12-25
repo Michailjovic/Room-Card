@@ -77,6 +77,8 @@ const CHAPTERS=[
     ['section','A section (`sections:` item)',CFG+'#sections--panels-cockpit-tiles'],
     ['tile','A tile (`tiles:` item, or an element\'s `tile:`)',CFG+'#declared-tiles-tiles'],
     ['quick','A quick action of a tile',CFG+'#declared-tiles-tiles'],
+    ['airPanel','Dehumidifiers (`sections[].air`)',CFG+'#dehumidifiers-air'],
+    ['airRoom','A room of `air.rooms`',CFG+'#dehumidifiers-air'],
     ['tileOverlay','An image tile overlay',CFG+'#image-tiles'],
   ]],
   ['Overview page',[
@@ -93,6 +95,7 @@ const CHAPTERS=[
     ['ovRow','A status row (`overview.status.rows` item)',OV+'#weather-and-status'],
     ['ovAppl','An appliance of a status row (`entities:` item)',OV+'#weather-and-status'],
     ['ovPageDock','`overview.dock`',OV],
+    ['ovDockItem','An item of the dock (`overview.dock.items`)',OV+'#dock-items'],
     ['ovDock','`floorplan.dock`',FP],
     ['overviewTile','`overview_tile:` of a room',OV+'#room-tiles'],
     ['ovChip','An overview tile chip',OV+'#room-tiles'],

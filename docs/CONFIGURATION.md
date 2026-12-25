@@ -1341,6 +1341,46 @@ something happened to be tagged elsewhere.
 — add, reorder, duplicate and remove tiles, each with its fields, image, [aspect ratio](#image-tiles)
 and overlays.
 
+### Dehumidifiers (`air:`)
+
+*(8.10.0)* A section with `air:` opens a wide panel instead of tiles: a card per room with its picture, the humidity, one sentence that
+says what the dehumidifier does and why, and one button. Beside them is the quiet time.
+
+```yaml
+sections:
+  - id: air
+    title: Air
+    icon: mdi:air-humidifier
+    air:
+      start_above: 60                 # what your automation uses — the card only shows it
+      stop_below: 49
+      window: binary_sensor.window_open
+      quiet_from: input_datetime.quiet_from
+      quiet_to: input_datetime.quiet_to
+      hours: [1, 2, 4]
+      rooms:
+        - entity: humidifier.bedroom
+          name: Bedroom
+          humidity: sensor.bedroom_humidity
+          image: /local/dehumidifier.webp
+          image_active: /local/dehumidifier-on.webp
+          timer: timer.dry_bedroom
+          quiet: switch.bedroom_quiet
+          tank: binary_sensor.bedroom_tank_full
+          filter: binary_sensor.bedroom_clean_filter
+          filter_note: Hold Swing for 15 seconds, the light goes out.
+          defrost: binary_sensor.bedroom_defrost
+          fault: binary_sensor.bedroom_problem
+```
+
+Only `entity` is required. The low tariff comes from the overview's `tariff` row and `heating.tariff`.
+
+**The card does not decide when to dry.** That is your automation's job; the panel explains it. *Dry now* starts the room's `timer`
+for the chosen time and switches the dehumidifier on. For it to run in the high tariff, the automation has to leave a dehumidifier
+alone while its timer is `active`, and switch it off when the timer ends. Without `timer`, *Dry now* only switches it on.
+
+**On the overview:** the row type [`dehumidifiers`](OVERVIEW.md#weather-and-status) and a [dock item](OVERVIEW.md#dock-items).
+
 ### Per-element `section:` and `tile:`
 
 Add these two keys to any `zones`, `icons`, `elements` or `blinds` entry (badges cannot be tagged).

@@ -1,6 +1,6 @@
 # Room Overlay Card — Roadmap
 
-Current release: **8.9.0** (2026-12-25). Verified against Home Assistant 2026.11.3, installed from
+Current release: **8.10.0** (2026-12-25). Verified against Home Assistant 2026.11.3, installed from
 its Marketplace.
 
 The full record of every release is [`CHANGELOG.md`](CHANGELOG.md). Finished plans live in
@@ -64,8 +64,12 @@ author through the betas; 8.0.0 adds the embedded cards' own editors.
 - ✅ **8.7.0** — the overview on a phone: your room first, the heating with its picture, pages a phone does not need.
   8.7.1: the same in landscape, and rows that fill the width. 8.7.2: the position goes with the user.
 - ✅ **8.8.0** — charts in the status rows, the heating's picture in landscape and in the panel.
+- ✅ **8.9.0** — all the buttons of the room you are in, a sooner follow.
+- ✅ **8.10.0** — the dock with pictures, the dehumidifiers' panel, rows with something to do.
 
 ## 🎯 Next — 8.x
+- **The devices in panels of one kind**: the boiler and the heater; the washer, the dishwasher, the oven — with a timeline of the
+  programme over the low and high tariff, and a start moved into the low one.
 - **A walk through the studio together** — is everything where one looks for it; the map in the
   README follows what comes out of it.
 - **Faster first switches** — the neighbouring rooms' pictures decoded while the card rests.

@@ -258,9 +258,40 @@ overview:
   in the panel with all rows, and on a phone's page. There the row takes the whole width, and one small tile beside the weather stands for the other rows: what needs
   somebody first, then what is going on, and how many more there are. A tap opens all of them.
 - **A chart beside a row** *(8.8.0)* — see [below](#charts-in-the-rows).
+- **Something to do** *(8.10.0)* — `task: true` gives a row a card of its own above the others in the left column. Together with
+  `visible` it is a reminder that is there only while it matters.
+- **`dehumidifiers`** *(8.10.0)* — what dries, or where it is humid and what the dehumidifier waits for; with `task: true` what it
+  needs from you: the filter, the tank, a fault. It reads the [dehumidifiers' panel](CONFIGURATION.md#dehumidifiers-air) and a tap opens it.
 - **Language** — the words follow Home Assistant; `language: cs` at the top of the card changes them for the
   card.
 - **A heater fault** takes the weather's place and the weather shrinks; the rooms do not move.
+
+## Dock items
+
+*(8.10.0)* `dock.items` is the dock as a list, in your order, with a picture for each item. It replaces `lenses` and `sections`.
+
+```yaml
+overview:
+  dock:
+    place: side
+    items:
+      - lens: heating
+        image: /local/heater.webp
+        image_active: /local/heater-on.webp      # may be animated; loaded when it is first needed
+        visible: { entity: sensor.outside_temperature, operator: '<', value: 13 }
+      - section: water
+        image: /local/boiler.webp
+        image_active: /local/boiler-on.webp
+        active: { entity: binary_sensor.water_is_heating, state: 'on' }
+      - section: air
+        image: /local/dehumidifier.webp
+```
+
+- **section** or **lens** — what a tap opens: a section's panel, or `heating`, `cleaning`, `lights`.
+- **active** — when it runs: the item is coloured and shows `image_active`. Without it the card looks itself: a dehumidifier or a
+  tile of the section is on, a room is heating.
+- **attention** — when it gets a dot. Without it, a section with dehumidifiers has one while a task waits.
+- **visible** — the item is there only while the condition holds; the others take its place.
 
 ## Charts in the rows
 

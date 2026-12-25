@@ -900,6 +900,7 @@ section {
   domain: str;
   card: card;
   tiles: tile[];
+  air: airPanel @8.10.0;
 }
 tile {
   id: str;
@@ -928,6 +929,29 @@ quick {
   service: str;
   data: map;
   target: map;
+}
+airPanel {
+  rooms!: airRoom[];
+  start_above: num = 60;
+  stop_below: num = 49;
+  window: entity | str[];
+  quiet_from: entity;
+  quiet_to: entity;
+  hours: num[];
+}
+airRoom (or a bare entity string) {
+  entity!: entity;
+  name: str;
+  humidity: entity;
+  image: url;
+  image_active: url;
+  timer: entity;
+  quiet: entity;
+  tank: entity;
+  filter: entity;
+  filter_note: str;
+  defrost: entity;
+  fault: entity;
 }
 tileOverlay {
   id: str;
@@ -1025,7 +1049,7 @@ ovStatus {
   rows: ovRow[];
 }
 ovRow (or a bare type string) {
-  type: "entity"|"heating"|"hot_water"|"tariff"|"appliances"|"vacuums"|"battery"|"updates" = "entity";
+  type: "entity"|"heating"|"hot_water"|"tariff"|"appliances"|"vacuums"|"dehumidifiers"|"battery"|"updates" = "entity";
   entity: entity;
   name: tmpl;
   text: tmpl;
@@ -1046,6 +1070,8 @@ ovRow (or a bare type string) {
   high_state: str;
   below: num = 20;
   exclude: str[];
+  task: bool = false @8.10.0;
+  section: str @8.10.0;
   tap_action: action;
   hold_action: action;
   double_tap_action: action;
@@ -1064,6 +1090,18 @@ ovPageDock {
   size: len;
   place: "bottom"|"side" = "bottom" @8.4.0;
   labels: bool = false @8.4.0;
+  items: ovDockItem[] @8.10.0;
+}
+ovDockItem {
+  section: str;
+  lens: "heating"|"cleaning"|"lights";
+  name: str;
+  image: url;
+  image_active: url;
+  icon: str;
+  visible: cond | cond[];
+  active: cond | cond[];
+  attention: cond | cond[];
 }
 ovDock {
   lenses: str[] @7.9.0;

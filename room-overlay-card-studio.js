@@ -49,7 +49,7 @@
  */
 (function(){
 'use strict';
-const ROC_STUDIO_VERSION='8.9.0';
+const ROC_STUDIO_VERSION='8.10.0';
 // The schema registry (src/schema/roc-schema.js) is bundled here for the validation status. Its
 // UMD footer exports to `module.exports` when `module` exists — this wrapper provides one, so the
 // registry stays private to the studio instead of becoming window globals.
@@ -258,7 +258,11 @@ const S={
   // ---------------------------------------------------------------- cockpit sections (v6.8.0)
   section:{keys:{id:{t:'str',req:true},title:{t:'str'},icon:{t:'str'},subtitle:{t:'str'},placement:{t:'enum:sheet-right|sheet-bottom|full|dialog'},
     placement_portrait:{t:'enum:screen|inline'},size:{t:'len'},columns:{t:'num'},badge:{t:'enum:auto|none'},backdrop:{t:'bool'},
-    visible_template:{t:'tmpl'},source:{t:'enum:auto'},domain:{t:'str'},card:{t:'card'},tiles:{t:'list:tile'}}},
+    visible_template:{t:'tmpl'},source:{t:'enum:auto'},domain:{t:'str'},card:{t:'card'},tiles:{t:'list:tile'},air:{t:'obj:airPanel',since:'8.10.0'}}},
+  // 8.10.0: a wide panel for the dehumidifiers instead of tiles
+  airPanel:{keys:{rooms:{t:'list:airRoom',req:true},start_above:{t:'num',d:60},stop_below:{t:'num',d:49},window:{t:'entity|list:str'},quiet_from:{t:'entity'},quiet_to:{t:'entity'},hours:{t:'list:num'}}},
+  airRoom:{keys:{entity:{t:'entity',req:true},name:{t:'str'},humidity:{t:'entity'},image:{t:'url'},image_active:{t:'url'},timer:{t:'entity'},quiet:{t:'entity'},
+    tank:{t:'entity'},filter:{t:'entity'},filter_note:{t:'str'},defrost:{t:'entity'},fault:{t:'entity'}},scalar:'entity'},
   tile:{keys:{id:{t:'str'},name:{t:'str'},entity:{t:'entity'},icon:{t:'str'},icon_animation:{t:'enum:none|spin|pulse|blink'},state:{t:'tmpl'},
     state_class:{t:'enum:auto|run|done|'},active_state:{t:'any'},value:{t:'tmpl'},progress:{t:'entity'},progress_always:{t:'bool'},quick:{t:'list:quick'},
     tap_action:{t:'action'},hold_action:{t:'action'},double_tap_action:{t:'action'},hold_delay:{t:'num'},
@@ -273,9 +277,9 @@ const S={
     weather:{t:'bool|obj:ovWeather',since:'8.4.0'},status:{t:'obj:ovStatus',since:'8.4.0'}}},
   ovWeather:{keys:{entity:{t:'entity'},forecast:{t:'num',d:4},sky:{t:'bool',d:true},humidity:{t:'bool|entity',d:true,since:'8.8.0'},tap_action:{t:'action'},hold_action:{t:'action'}}},
   ovStatus:{keys:{rows:{t:'list:ovRow'}}},
-  ovRow:{keys:{type:{t:'enum:entity|heating|hot_water|tariff|appliances|vacuums|battery|updates',d:'entity'},entity:{t:'entity'},name:{t:'tmpl'},text:{t:'tmpl'},icon:{t:'str'},color:{t:'color'},picture:{t:'str',since:'8.7.0'},chart:{t:'bool',d:false,since:'8.8.0'},schedule:{t:'entity',since:'8.8.0'},overdue_days:{t:'num',d:7,since:'8.8.0'},
+  ovRow:{keys:{type:{t:'enum:entity|heating|hot_water|tariff|appliances|vacuums|dehumidifiers|battery|updates',d:'entity'},entity:{t:'entity'},name:{t:'tmpl'},text:{t:'tmpl'},icon:{t:'str'},color:{t:'color'},picture:{t:'str',since:'8.7.0'},chart:{t:'bool',d:false,since:'8.8.0'},schedule:{t:'entity',since:'8.8.0'},overdue_days:{t:'num',d:7,since:'8.8.0'},
     active_state:{t:'any'},show:{t:'enum:always|active',d:'always'},visible:{t:'cond|list:cond'},entities:{t:'list:ovAppl'},ready:{t:'entity'},active_entity:{t:'entity'},low_ends:{t:'entity'},high_ends:{t:'entity'},high_state:{t:'str'},
-    below:{t:'num',d:20},exclude:{t:'list:str'},tap_action:{t:'action'},hold_action:{t:'action'},double_tap_action:{t:'action'}},scalar:'type'},
+    below:{t:'num',d:20},exclude:{t:'list:str'},task:{t:'bool',d:false,since:'8.10.0'},section:{t:'str',since:'8.10.0'},tap_action:{t:'action'},hold_action:{t:'action'},double_tap_action:{t:'action'}},scalar:'type'},
   ovAppl:{keys:{entity:{t:'entity'},name:{t:'str'},active_state:{t:'any'},remaining:{t:'entity'},progress:{t:'entity',since:'8.8.0'},tap_action:{t:'action'}},scalar:'entity'},
   ovSignals:{keys:{presence:{t:'bool|entity|list:fpEntity'},attention:{t:'bool',d:true},vacuum:{t:'bool',d:true}}},
   ovHeader:{keys:{height:{t:'len'},items:{t:'list:ovHeaderItem'}}},
@@ -287,7 +291,9 @@ const S={
   ovGrid:{keys:{rooms:{t:'list:str'},photo:{t:'enum:crop|whole',d:'crop',since:'8.4.0'},labels:{t:'prof:enum:under|over',d:'under',since:'8.4.0'},columns:{t:'prof:num'},style:{t:'prof:enum:card|row'},live:{t:'enum:inherit|full|custom|composite|off'},
     width_ref:{t:'num|enum:auto'},chips_max:{t:'prof:num'},info:{t:'bool'},names:{t:'bool',since:'6.31.0'},gap:{t:'len'},fill:{t:'bool'},
     min_height:{t:'len'},aspect_ratio:{t:'str'}}},
-  ovPageDock:{keys:{lenses:{t:'list:str',since:'7.9.0'},sections:{t:'list:str'},size:{t:'len'},place:{t:'enum:bottom|side',d:'bottom',since:'8.4.0'},labels:{t:'bool',d:false,since:'8.4.0'}}},
+  ovPageDock:{keys:{lenses:{t:'list:str',since:'7.9.0'},sections:{t:'list:str'},size:{t:'len'},place:{t:'enum:bottom|side',d:'bottom',since:'8.4.0'},labels:{t:'bool',d:false,since:'8.4.0'},items:{t:'list:ovDockItem',since:'8.10.0'}}},
+  ovDockItem:{keys:{section:{t:'str'},lens:{t:'enum:heating|cleaning|lights'},name:{t:'str'},image:{t:'url'},image_active:{t:'url'},icon:{t:'str'},
+    visible:{t:'cond|list:cond'},active:{t:'cond|list:cond'},attention:{t:'cond|list:cond'}}},
   ovDock:{keys:{lenses:{t:'list:str',since:'7.9.0'},sections:{t:'list:str'},size:{t:'len'}}},
   overviewTile:{keys:{name:{t:'str'},hidden:{t:'bool'},focus:{t:'str'},chips:{t:'enum:auto|none|list:ovChip'},show_name:{t:'bool',since:'6.31.0'},
     tap_action:{t:'action'},hold_action:{t:'action'},double_tap_action:{t:'action'},hold_delay:{t:'num'}}},
@@ -685,7 +691,7 @@ valid_none:'The schema found nothing to report.',
   all_rooms_s:'All rooms',ol_onpage:'{r} · on the page',ol_onpage_s:'On the page',
   g_ov_grid:'Room tiles',g_ov_status:'Weather and the home',d_ov_status:'The weather drawn by the card and rows that say how the home is doing. On a wide screen in the left column, on a phone at the top.',
   ovn_intro:'The new overview shows every room whole, with its name and temperature under the photo, the weather and the state of the home beside them. The weather card, the strip\'s cards and the weather pill leave this page; everything else stays. Undo brings the old page back.',ovn_use:'Use the new overview',
-  ovr_heating:'Heating',ovr_hot_water:'Hot water',ovr_tariff:'Tariff',ovr_appliances:'Appliances',ovr_vacuums:'Vacuums',ovr_battery:'Low batteries',ovr_updates:'Updates',
+  ovr_heating:'Heating',ovr_hot_water:'Hot water',ovr_tariff:'Tariff',ovr_appliances:'Appliances',ovr_vacuums:'Vacuums',ovr_dehumidifiers:'Dehumidifiers',ovr_battery:'Low batteries',ovr_updates:'Updates',
 g_ov_header:'Header',g_ov_sides:'Side cards',g_ov_dock:'Dock and signals',g_ov_look:'Look',
   d_ovpage:'The overview page: the room tiles, the header, the side cards and the dock.',d_ov_grid:'Which rooms have a tile, how many columns and what a tile shows.',
   d_ov_header:'The row at the top: pills (weather, the heater…) and cards.',d_ov_sides:'Cards beside the tiles, left and right.',
@@ -923,7 +929,7 @@ ROC_STUDIO_STR.cs={
   g_lc_lights:'Světla',g_lc_lux:'Podle světla v místnosti',
   g_ov_grid:'Dlaždice místností',g_ov_status:'Počasí a stav domu',d_ov_status:'Počasí, které kreslí sama karta, a řádky o tom, jak se domu daří. Na široké obrazovce v levém sloupci, na telefonu nahoře.',
   ovn_intro:'Nový přehled ukáže každou místnost celou, jméno a teplotu pod fotkou a vedle počasí a stav domu. Karta počasí, karty z pruhu místností a pilulka počasí z téhle stránky odejdou, ostatní zůstane. Zpět vrátí původní podobu.',ovn_use:'Použít nový přehled',
-  ovr_heating:'Topení',ovr_hot_water:'Teplá voda',ovr_tariff:'Tarif',ovr_appliances:'Spotřebiče',ovr_vacuums:'Vysavače',ovr_battery:'Slabé baterie',ovr_updates:'Aktualizace',
+  ovr_heating:'Topení',ovr_hot_water:'Teplá voda',ovr_tariff:'Tarif',ovr_appliances:'Spotřebiče',ovr_vacuums:'Vysavače',ovr_dehumidifiers:'Vysoušeče',ovr_battery:'Slabé baterie',ovr_updates:'Aktualizace',
 g_ov_header:'Hlavička',g_ov_sides:'Boční karty',g_ov_dock:'Dok a signály',g_ov_look:'Vzhled',
   st_intro:'Je výstupní teplota kotle správně? Karta sleduje, kolik která místnost topí, a řekne, kdy ji snížit a kdy zvýšit. Co k tomu potřebuje, založí jedno tlačítko.',
   st_use:'Použít strategii topení',st_repair:'Opravit nastavení',st_broken:'Něco, co strategie potřebuje, chybí (kalendář deníku nebo výstupní teplota). Tlačítko to znovu najde nebo založí.',
@@ -1005,6 +1011,13 @@ en:{
   'ovRow.active_state':'Active state|The state that counts as active','ovRow.active_entity':'Heats now|A sensor that is on while the water heats','ovRow.ready':'Ready at|A sensor with the time the water is ready',
   'ovRow.low_ends':'Low tariff ends|A sensor with the time','ovRow.high_ends':'High tariff ends|A sensor with the time','ovRow.high_state':'State of the high tariff',
   'ovRow.below':'Report below (%)','ovRow.exclude':'Leave out|Entity ids','ovRow.entities':'Entities|Empty = found by the card','ovAppl.remaining':'Time left|A sensor with the time left or the finish time',
+  // 8.10.0
+  'ovRow.task':'A task|A card of its own above the other rows: something to do','ovRow.section':'Panel|The section with the dehumidifiers; empty = the first one',
+  'ovPageDock.items':'Items|The dock as a list in this order, with a picture and a condition each. Replaces the lists of panels and sections','ovDockItem.section':'Opens a section','ovDockItem.lens':'Or a panel of the floor plan','ovDockItem.image':'Picture','ovDockItem.image_active':'Picture while it runs|May be animated; it is loaded when it is first needed',
+  'ovDockItem.visible':'Show when|Empty = always','ovDockItem.active':'Runs when|Empty = found by the card: a dehumidifier or a tile is on, a room is heating','ovDockItem.attention':'Dot when|Empty = a dehumidifier has a task',
+  'section.air':'Dehumidifiers|A wide panel with a card per room instead of tiles','airPanel.rooms':'Rooms','airPanel.start_above':'Starts above (%)|What your automation uses; the card only shows it','airPanel.stop_below':'Stops below (%)|What your automation uses','airPanel.window':'Window|While it is open nothing dries',
+  'airPanel.quiet_from':'Quiet from|input_datetime','airPanel.quiet_to':'Quiet to|input_datetime','airPanel.hours':'Hours to choose from|For Dry now','airRoom.entity':'Dehumidifier','airRoom.humidity':'Humidity|A sensor in the room; empty = the dehumidifier\'s own','airRoom.image':'Picture','airRoom.image_active':'Picture while it dries',
+  'airRoom.timer':'Timer of Dry now|A timer helper; the automation must leave the dehumidifier running while it runs. Empty = Dry now only switches it on','airRoom.quiet':'Quiet time|A switch: the quiet time applies to this room','airRoom.tank':'Tank full','airRoom.filter':'Clean the filter','airRoom.filter_note':'How to reset the filter light|The last step of the instructions','airRoom.defrost':'Defrosting','airRoom.fault':'Fault|A sensor; its attribute description says which',
   'ovPageDock.place':'Place|bottom: under the page · side: in the left column on a wide screen','ovPageDock.labels':'Names under the icons',language:'Language|The card\'s own words: cs or en; empty = Home Assistant\'s',
   'overviewTile.focus':'Focus|Which part of the photo the tile shows','overviewTile.hidden':'Hide the tile',
   'nav.position':'Position|Where the strip sits — the Studio moves it in the layout (Whole card → Layout)',
@@ -1104,6 +1117,13 @@ cs:{
   'ovRow.active_state':'Aktivní stav|Stav, který se počítá jako aktivní','ovRow.active_entity':'Právě ohřívá|Senzor, který je zapnutý, když se voda ohřívá','ovRow.ready':'Hotovo v|Senzor s časem, kdy bude voda ohřátá',
   'ovRow.low_ends':'Konec nízkého tarifu|Senzor s časem','ovRow.high_ends':'Konec vysokého tarifu|Senzor s časem','ovRow.high_state':'Stav vysokého tarifu',
   'ovRow.below':'Hlásit pod (%)','ovRow.exclude':'Vynechat|Id entit','ovRow.entities':'Entity|Prázdné = karta je najde sama','ovAppl.remaining':'Zbývající čas|Senzor se zbývajícím časem nebo s časem dokončení',
+  // 8.10.0
+  'ovRow.task':'Úkol|Vlastní karta nad ostatními řádky: něco je potřeba udělat','ovRow.section':'Panel|Sekce s vysoušeči; prázdné = první taková',
+  'ovPageDock.items':'Položky|Dok jako seznam v tomhle pořadí, každá s obrázkem a podmínkou. Nahrazuje seznamy panelů a sekcí','ovDockItem.section':'Otevře sekci','ovDockItem.lens':'Nebo panel z půdorysu','ovDockItem.image':'Obrázek','ovDockItem.image_active':'Obrázek za běhu|Může být animovaný; načte se, až bude poprvé potřeba',
+  'ovDockItem.visible':'Ukázat, když|Prázdné = vždy','ovDockItem.active':'Běží, když|Prázdné = karta to pozná: vysoušeč nebo dlaždice běží, místnost topí','ovDockItem.attention':'Tečka, když|Prázdné = vysoušeč má úkol',
+  'section.air':'Vysoušeče|Široký panel s kartou pro každou místnost místo dlaždic','airPanel.rooms':'Místnosti','airPanel.start_above':'Zapíná nad (%)|Podle tvé automatizace, karta to jen ukazuje','airPanel.stop_below':'Vypíná pod (%)|Podle tvé automatizace','airPanel.window':'Okno|Dokud je otevřené, nic nesuší',
+  'airPanel.quiet_from':'Klid od|input_datetime','airPanel.quiet_to':'Klid do|input_datetime','airPanel.hours':'Hodiny na výběr|Pro Sušit teď','airRoom.entity':'Vysoušeč','airRoom.humidity':'Vlhkost|Čidlo v místnosti; prázdné = čidlo vysoušeče','airRoom.image':'Obrázek','airRoom.image_active':'Obrázek při sušení',
+  'airRoom.timer':'Časovač pro Sušit teď|Pomocník typu časovač; dokud běží, automatizace musí nechat vysoušeč zapnutý. Prázdné = Sušit teď ho jen zapne','airRoom.quiet':'Doba klidu|Vypínač: doba klidu platí pro tuhle místnost','airRoom.tank':'Plná nádržka','airRoom.filter':'Vyčistit filtr','airRoom.filter_note':'Jak zhasnout kontrolku filtru|Poslední krok návodu','airRoom.defrost':'Rozmrazování','airRoom.fault':'Porucha|Čidlo; atribut description řekne jaká',
   'ovPageDock.place':'Místo|bottom: pod stránkou · side: na široké obrazovce v levém sloupci','ovPageDock.labels':'Popisky pod ikonami',language:'Jazyk|Vlastní texty karty: cs nebo en; prázdné = podle Home Assistantu',
   'overviewTile.hidden':'Skrýt dlaždici','overviewTile.chips':'Tlačítka|Záleží na pořadí: první jsou na dlaždici vždy, ostatní jen když v místnosti jsi (sledování: overview)',
   // light pills
@@ -2551,8 +2571,8 @@ async function rsStCreate(ctx,item,opt){
   ctx.set('strategy',S);
 }
 // ---- the new overview (8.4.0) -------------------------------------------------------------------
-const RS_OVROW_ALL=['type','name','text','icon','color','show','visible','tap_action','hold_action','double_tap_action','picture'];
-const RS_OVROW_KEYS={entity:['entity','active_state','chart'],heating:[],hot_water:['chart','entity','active_entity','ready'],tariff:['chart','entity','high_state','low_ends','high_ends','schedule'],appliances:['chart','entities'],vacuums:['chart','overdue_days','entities'],battery:['below','entities','exclude'],updates:['exclude']};
+const RS_OVROW_ALL=['type','name','text','icon','color','show','visible','tap_action','hold_action','double_tap_action','picture','task'];
+const RS_OVROW_KEYS={entity:['entity','active_state','chart'],heating:[],hot_water:['chart','entity','active_entity','ready'],tariff:['chart','entity','high_state','low_ends','high_ends','schedule'],appliances:['chart','entities'],vacuums:['chart','overdue_days','entities'],dehumidifiers:['section'],battery:['below','entities','exclude'],updates:['exclude']};
 // a card or a pill that only shows the weather — the page's own weather takes its place
 function rsOvIsWx(x){const c=x&&(x.card||x),p=x&&x.pill;return!!((p&&/^weather\./.test(String(p.entity||'')))||(c&&typeof c.type==='string'&&/weather/.test(c.type)));}
 // today's overview → the new one (pure): whole photos with the labels under them, the weather, the

@@ -13,7 +13,7 @@ const ROC_OV2_STR={
     ba_1:'Low battery {p}',ba_n:'Low batteries: {n}',up_1:'An update is ready',up_n:'Updates ready: {n}',s_w:'{a} → {b}°',s_wat:'Water {t}',s_at:'at {t}',s_heat:'heating',s_low:'Low',s_high:'High',s_run:'{n} running',s_cl:'Cleaning',s_err:'Needs help',s_bat:'Battery',s_batn:'{n} low',s_up:'Updates',more:'+{n}',ns:'The home now'},
   cs:{feels:'pocitově {t}',wind:'vítr {w}',hum:'vlhkost {h}',today:'Dnes',to:'{a} až {b}°',
     target:'cíl {t}',heat_1:'Topí {r}',heat_n:'Topí {n} místnosti',heat_n5:'Topí {n} místností',heat_0:'Topení odpočívá',heat_ok:'Všude je dost teplo',heat_p:'Topení má pauzu',heat_s0:'Netopí',heat_sn:'Topí {n}',heat_sp:'Pauza',since:'od {t}',
-    wat_h:'Voda {t}, ohřívá se',wat_t:'Na {g}',wat:'Teplá voda {t}',wat_g:'Cíl {t}',ready:'hotovo v {t}',low:'Nízký tarif',high:'Vysoký tarif',until:'Do {t}',
+    wat_h:'Voda {t}, ohřívá se',wat_t:'Na {g}',wat:'Teplá voda {t}',wat_g:'Cíl {t}',ready:'hotovo v {t}',low:'Levný proud',high:'Drahý proud',until:'Do {t}',
     ap_0:'Spotřebiče stojí',ap_1:'{a} běží',ap_n:'Běží {n} spotřebiče',ap_n5:'Běží {n} spotřebičů',left:'Zbývá {t}',min:'{m} min',hm:'{h} h {m} min',hh:'{h} h',
     va_0:'Vysavače v doku',va_1:'{v} uklízí',va_n:'Uklízí {n} vysavače',va_n5:'Uklízí {n} vysavačů',va_e:'Vysavač potřebuje pomoc',va_tap:'Vybrat místnosti',
     ba_1:'Slabá baterie {p}',ba_n:'Slabé baterie: {n}',up_1:'Je tu aktualizace',up_n:'Aktualizace: {n}',s_w:'{a} → {b}°',s_wat:'Voda {t}',s_at:'v {t}',s_heat:'ohřívá se',s_low:'NT',s_high:'VT',s_run:'{n} běží',s_cl:'Uklízí',s_err:'Pomoc',s_bat:'Baterie',s_batn:'{n} slabé',s_up:'Aktualizace',more:'+{n}',ns:'Stav domácnosti'}
@@ -112,8 +112,9 @@ function rocOvAspect(cAll,ri,prof,done){
 // The launchers with their names: one row while every name fits (a longer name takes more of it), else as few
 // even rows as it takes — never one launcher alone on a line of its own.
 function rocOvDockFit(card){
-  const d=card.shadowRoot&&card.shadowRoot.querySelector('.roc-ov-dock.lab'),n=d?d.querySelectorAll('.ico').length:0;
+  const d=card.shadowRoot&&card.shadowRoot.querySelector('.roc-ov-dock.lab'),n=d?d.querySelectorAll('.ico:not([hidden])').length:0;
   if(!n||!(d.clientWidth>0))return;
+  if(d.classList.contains('pics')){d.classList.toggle('sm',d.clientWidth<n*80);if(d.style.getPropertyValue('--roc-dk')!==String(n))d.style.setProperty('--roc-dk',String(n));return;} // 8.10.0: pictures stay on one line
   for(let r=1,last=0;r<=n;r++){
     const c=Math.ceil(n/r);if(c===last)continue;last=c;
     if(d.style.getPropertyValue('--roc-dk')!==String(c))d.style.setProperty('--roc-dk',String(c));
@@ -188,8 +189,8 @@ function rocOvWxCfg(ov,hass){
   const d=parseInt(o.forecast,10);
   return{entity:String(e),days:isNaN(d)?4:Math.max(0,Math.min(6,d)),sky:o.sky!==false,hum:o.humidity===false?null:(typeof o.humidity==='string'&&o.humidity?o.humidity:''),tap:o.tap_action!==undefined?o.tap_action:{action:'more-info',entity:String(e)},hold:o.hold_action};
 }
-const ROC_ST_TYPES=['entity','heating','hot_water','tariff','appliances','vacuums','battery','updates'];
-const ROC_ST_ICON={heating:'mdi:fire',hot_water:'mdi:water',tariff:'mdi:flash',appliances:'mdi:washing-machine',vacuums:'roc:vacuum',battery:'mdi:battery-alert-variant-outline',updates:'mdi:package-up',entity:'mdi:information-outline'};
+const ROC_ST_TYPES=['entity','heating','hot_water','tariff','appliances','vacuums','dehumidifiers','battery','updates'];
+const ROC_ST_ICON={heating:'mdi:fire',hot_water:'mdi:water',tariff:'mdi:flash',appliances:'mdi:washing-machine',vacuums:'roc:vacuum',dehumidifiers:'mdi:air-humidifier',battery:'mdi:battery-alert-variant-outline',updates:'mdi:package-up',entity:'mdi:information-outline'};
 function rocOvRows(ov){
   const s=ov&&ov.status,l=s&&Array.isArray(s.rows)?s.rows:[];
   return l.filter(function(r){return r&&(typeof r==='string'||typeof r==='object');}).map(function(r){
@@ -210,10 +211,12 @@ function rocOvPairHtml(wx,tile){return wx||tile?'<div class="roc-ovpair'+(wx&&ti
 // column in landscape and the panel — every row, with its chart
 function rocOvStatusHtml(rows,pics,side){
   const only=!side&&pics&&pics.length?pics:null,P=pics||[];
-  return rows.length?'<div class="roc-ovs" data-ov-st>'+rows.map(function(r,i){
-    if(only&&only.indexOf(i)<0)return'';
+  // 8.10.0: in the column the rows with `task: true` stand above the others, a card each
+  const box=function(cls,want){const h=rows.map(function(r,i){
+    if((only&&only.indexOf(i)<0)||(side&&!!r.task!==want))return'';
     return'<button type="button" class="roc-ovs-r'+(P.indexOf(i)>=0?' wp':(side&&rocScOn(r)?' wc':''))+'" data-ovs="'+i+'" hidden>'+(P.indexOf(i)>=0?'<span class="pic" data-ovs-pic="'+i+'"></span>':'')+rocLensIconHtml('ovs'+i,r.icon||ROC_ST_ICON[r.type],'26px')+'<span class="s"><b></b><span></span></span>'+(side&&rocScOn(r)&&P.indexOf(i)<0?'<span class="ch" hidden></span>':'')+'</button>';
-  }).join('')+'</div>':'';
+  }).join('');return h||cls?h&&'<div class="roc-ovs'+cls+'"'+(cls?'':' data-ov-st')+'>'+h+'</div>':'';};
+  return rows.length?(side?box(' tasks',true):'')+box('',false):'';
 }
 function rocOvWxHtml(w){
   return w?'<div class="roc-ovx" data-ov-wx role="button" tabindex="0">'+(w.sky?'<room-weather-window data-ov-sky></room-weather-window>':'')
@@ -310,6 +313,7 @@ function rocOvRow(r,X){
     if(run.length)return{title:run.length===1?T('va_1',{v:run[0].n}):T('va_n',{n:run.length}),text:run.map(function(q){return q.r;}).filter(Boolean).join(', '),color:WARM,active:true,tap:tap,short:{title:T('s_cl'),text:run.map(function(q){return q.r||q.n;}).join(', ')}};
     return{title:T('va_0'),text:X.def?T('va_tap'):'',color:'',active:false,tap:tap};
   }
+  if(r.type==='dehumidifiers')return rocApRow(r,X); // 8.10.0
   if(r.type==='battery'){
     const lim=rocHcNum(r.below);const mx=isFinite(lim)?lim:20,ex=(Array.isArray(r.exclude)?r.exclude:[]).map(String);
     const l=(Array.isArray(r.entities)&&r.entities.length?r.entities.map(function(e){return typeof e==='string'?e:e.entity;}):rocOvBatteries(S)).filter(function(id){return ex.indexOf(id)<0&&S[id];})
@@ -346,6 +350,7 @@ function rocOvStatusIds(card,ov){
     else if(r.type==='tariff')add(house.tariff&&house.tariff.entity);
     else if(r.type==='vacuums'){if(!r.entities){rocAvSensors(card,def).forEach(add);rocOvVacs(S,def).forEach(add);}}
     else if(r.type==='battery'){if(!r.entities)rocOvBatteries(S).forEach(add);}
+    else if(r.type==='dehumidifiers'){rocApIds(cAll).forEach(add);add(house.tariff&&house.tariff.entity);}
     else if(r.type==='updates')Object.keys(S).forEach(function(id){if(id.indexOf('update.')===0)add(id);});
   });
   return out;

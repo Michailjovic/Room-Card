@@ -175,7 +175,7 @@ ROC_STUDIO_STR.cs={
   g_lc_lights:'Světla',g_lc_lux:'Podle světla v místnosti',
   g_ov_grid:'Dlaždice místností',g_ov_status:'Počasí a stav domu',d_ov_status:'Počasí, které kreslí sama karta, a řádky o tom, jak se domu daří. Na široké obrazovce v levém sloupci, na telefonu nahoře.',
   ovn_intro:'Nový přehled ukáže každou místnost celou, jméno a teplotu pod fotkou a vedle počasí a stav domu. Karta počasí, karty z pruhu místností a pilulka počasí z téhle stránky odejdou, ostatní zůstane. Zpět vrátí původní podobu.',ovn_use:'Použít nový přehled',
-  ovr_heating:'Topení',ovr_hot_water:'Teplá voda',ovr_tariff:'Tarif',ovr_appliances:'Spotřebiče',ovr_vacuums:'Vysavače',ovr_battery:'Slabé baterie',ovr_updates:'Aktualizace',
+  ovr_heating:'Topení',ovr_hot_water:'Teplá voda',ovr_tariff:'Tarif',ovr_appliances:'Spotřebiče',ovr_vacuums:'Vysavače',ovr_dehumidifiers:'Vysoušeče',ovr_battery:'Slabé baterie',ovr_updates:'Aktualizace',
 g_ov_header:'Hlavička',g_ov_sides:'Boční karty',g_ov_dock:'Dok a signály',g_ov_look:'Vzhled',
   st_intro:'Je výstupní teplota kotle správně? Karta sleduje, kolik která místnost topí, a řekne, kdy ji snížit a kdy zvýšit. Co k tomu potřebuje, založí jedno tlačítko.',
   st_use:'Použít strategii topení',st_repair:'Opravit nastavení',st_broken:'Něco, co strategie potřebuje, chybí (kalendář deníku nebo výstupní teplota). Tlačítko to znovu najde nebo založí.',

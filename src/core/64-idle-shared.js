@@ -76,7 +76,7 @@ function rocIdleGo(card){
   if(i!==card._roomIdx){card._switchRoom(i,i>card._roomIdx?1:-1,false);return;} // closes the panels too
   if(card._sectionOpen)card._closeSection();
   if(card._heat)rocHcClose(card);
-  if(card._hp)rocHpClose(card);
+  if(card._hp)rocHpClose(card);if(card._ap)rocApClose(card);
   if(card._lc)rocLcClose(card);if(card._xp)rocXpClose(card);
   if(card._hs)rocHsClose(card);if(card._ad)rocAdClose(card);
 }

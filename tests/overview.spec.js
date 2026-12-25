@@ -132,7 +132,7 @@ test('the state of the home in the strip: more of it where there is room, the fr
     const e=C.shadowRoot.querySelector('[data-nav-status]'),r=e.getBoundingClientRect(),n=C.shadowRoot.querySelector('.roc-nav').getBoundingClientRect(),th=[...C.shadowRoot.querySelectorAll('.roc-thumb')].map(t=>t.getBoundingClientRect());
     return{items:[...e.querySelectorAll('.it')].filter(x=>!x.hidden).length,n:e.querySelector('.n').textContent,title:e.querySelector('b').textContent,in:r.left>=n.left&&r.right<=n.right+1,free:!th.some(t=>t.left<r.right-1&&t.right>r.left+1&&t.top<r.bottom-1&&t.bottom>r.top+1),row:Math.round(r.top)===Math.round(th[th.length-1].top),sky:!!C.shadowRoot.querySelector('[data-nav-sky]')};
   },rows);
-  let r=await go();expect(r).toMatchObject({items:3,n:'',title:'Nízký tarif',in:true,free:true,row:true,sky:true}); // the tariff, the heating, the washer
+  let r=await go();expect(r).toMatchObject({items:3,n:'',title:'Levný proud',in:true,free:true,row:true,sky:true}); // the tariff, the heating, the washer
   await page.setViewportSize({width:1500,height:800});await page.waitForTimeout(500);
   r=await go();expect(r).toMatchObject({in:true,free:true,row:true});expect(r.items).toBeLessThan(3);expect(r.n).toBe('+'+(3-r.items));
   await page.setViewportSize({width:412,height:840});await page.waitForTimeout(500);
@@ -209,3 +209,14 @@ test('8.7.1: five rooms on a laptop fill the width — two big, three below; on 
   await page.setViewportSize({width:1280,height:800});
   const b=await run('d');expect(rows(b).map(r=>r.map(t=>t.n).join(''))).toEqual(['d','abce']);check(b);
 });
+// 8.10.0: the dock with pictures — the names used to be cut at the bottom edge while the tests without a layout passed
+for(const [name,w,h] of [['laptop',1366,640],['phone',390,844]])
+  test('the dock with pictures on a '+name+': one line, every name whole, a hidden item leaves no hole',async({page})=>{
+    const err=await open(page,w,h,{dock:{place:'side',items:[{lens:'heating',image:'http://roc.test/a.svg'},{section:'x',image:'http://roc.test/a.svg',visible:{entity:'switch.hdo',state:'on'}},{section:'y',image:'http://roc.test/a.svg'}]}},
+      {sections:[{id:'x',title:'Spotřebiče',tiles:[]},{id:'y',title:'Vzduch',air:{rooms:['humidifier.a']}}]});
+    const look=()=>page.evaluate(()=>{const d=C.shadowRoot.querySelector('.roc-ov-dock.pics'),r=d.getBoundingClientRect();
+      return[...d.querySelectorAll('.ico:not([hidden])')].map(e=>{const i=e.getBoundingClientRect(),l=e.querySelector('.lb').getBoundingClientRect(),m=e.querySelector('img').getBoundingClientRect();return{y:Math.round(i.top),w:Math.round(i.width),in:l.bottom<=i.bottom&&m.bottom<=l.top+1&&m.top>=i.top,right:Math.round(r.right-i.right)};});});
+    let g=await look();expect(g).toHaveLength(3);expect(new Set(g.map(x=>x.y)).size).toBe(1);expect(g.every(x=>x.in)).toBe(true);
+    await page.evaluate(async()=>{S['switch.hdo']={...S['switch.hdo'],state:'off'};C.hass=H();await sleep(200);});
+    g=await look();expect(g).toHaveLength(2);expect(g[1].right).toBeLessThan(12);expect(err).toEqual([]);
+  });

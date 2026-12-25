@@ -1,5 +1,19 @@
 # Changelog
 
+## [8.10.0] - 2026-12-25
+
+Release notes: [`RELEASE_NOTES_v8.10.0.md`](docs/releases/RELEASE_NOTES_v8.10.0.md).
+
+### Added
+- **`overview.dock.items`** — the dock as a list, with a picture per item (`image`), another one while it runs (`image_active`,
+  may be animated), and conditions for when it shows (`visible`), runs (`active`) and wants something (`attention`).
+- **`sections[].air`** — a wide panel for dehumidifiers: a card per room that says what it does and why, *Dry now* for a chosen
+  time, the quiet time, and what to do about the filter, the tank or a fault.
+- **Status rows:** the type `dehumidifiers`, and `task: true` for any row — a card of its own above the others.
+
+### Changed
+- In Czech the tariff row says "Levný proud" and "Drahý proud".
+
 ## [8.9.0] - 2026-12-25
 
 Release notes: [`RELEASE_NOTES_v8.9.0.md`](docs/releases/RELEASE_NOTES_v8.9.0.md).
