@@ -31,7 +31,7 @@ if(SRC){
   m=M({'binary_sensor.ta':st('on'),'binary_sensor.fa':st('on')});t('a full tank and the filter are tasks, the tank first',m.tasks.map(x=>x.k).join()==='tank,filter'&&r(m).status==='Plná nádržka',m.tasks.map(x=>x.k));
   m=M({'binary_sensor.ea':st('on',{description:'E2',fault_code:2})});t('a fault says which one',r(m).cls==='bad'&&/E2/.test(r(m).msg)&&/E2/.test(m.tasks[0].text),r(m).msg);
   t('…with the code alone when there is no description',/hlásí: 4/.test(r(M({'binary_sensor.ea':st('on',{fault_code:4})})).msg));
-  t('no answer for a minute is no task, for two hours it is',M({'humidifier.a':st('unavailable')}).tasks.length===0&&M({'humidifier.a':st('unavailable',{},at(9))}).tasks[0].k==='na');
+  t('no answer for a minute is no task, for two hours it is',M({'humidifier.a':st('unavailable',{},at(11,59))}).tasks.length===0&&M({'humidifier.a':st('unavailable',{},at(9))}).tasks[0].k==='na');
   t('works without a tariff, a quiet time and in another language',/^The air is dry/.test(P('rocApModel')('de',{rooms:['humidifier.a']},{'humidifier.a':st('off',{current_humidity:40})},at(12),null).rooms[0].msg));
 }
 const flush=()=>new Promise(r=>setTimeout(r,40));

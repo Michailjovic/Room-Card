@@ -1,5 +1,14 @@
 # Changelog
 
+## [8.16.1] - 2026-12-26
+
+Release notes: [`RELEASE_NOTES_v8.16.1.md`](docs/releases/RELEASE_NOTES_v8.16.1.md).
+
+### Fixed
+- **The overview's dock with pictures took too much height on a phone.** The picture is now beside its name, in one line 54 px high instead of 94 px;
+  the room you are in gets the rest. Where the names do not fit beside the pictures, they stay under smaller ones.
+- **A phone on its side**: the dock lay over the status rows. The column scrolls now.
+
 ## [8.16.0] - 2026-12-25
 
 Release notes: [`RELEASE_NOTES_v8.16.0.md`](docs/releases/RELEASE_NOTES_v8.16.0.md).

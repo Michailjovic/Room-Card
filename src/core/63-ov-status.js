@@ -114,7 +114,11 @@ function rocOvAspect(cAll,ri,prof,done){
 function rocOvDockFit(card){
   const d=card.shadowRoot&&card.shadowRoot.querySelector('.roc-ov-dock.lab'),n=d?d.querySelectorAll('.ico:not([hidden])').length:0;
   if(!n||!(d.clientWidth>0))return;
-  if(d.classList.contains('pics')){d.classList.toggle('sm',d.clientWidth<n*80);if(d.style.getPropertyValue('--roc-dk')!==String(n))d.style.setProperty('--roc-dk',String(n));return;} // 8.10.0: pictures stay on one line
+  if(d.classList.contains('pics')){
+    const rt=d.closest('[data-ov-root]'),pm=!!rt&&(rt.classList.contains('roc-ov-pm')||rt.clientHeight<440);d.classList.remove('low');d.classList.toggle('line',pm);const over=pm&&d.scrollWidth>d.clientWidth+1; // 8.16.1: a low page's height belongs to the rooms
+    if(over)d.classList.remove('line');d.classList.toggle('low',over);
+    d.classList.toggle('sm',d.clientWidth<n*80);if(d.style.getPropertyValue('--roc-dk')!==String(n))d.style.setProperty('--roc-dk',String(n));return; // 8.10.0: pictures stay on one line
+  }
   for(let r=1,last=0;r<=n;r++){
     const c=Math.ceil(n/r);if(c===last)continue;last=c;
     if(d.style.getPropertyValue('--roc-dk')!==String(c))d.style.setProperty('--roc-dk',String(c));

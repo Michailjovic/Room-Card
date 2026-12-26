@@ -215,7 +215,7 @@ for(const [name,w,h] of [['laptop',1366,640],['phone',390,844]])
     const err=await open(page,w,h,{dock:{place:'side',items:[{lens:'heating',image:'http://roc.test/a.svg'},{section:'x',image:'http://roc.test/a.svg',visible:{entity:'switch.hdo',state:'on'}},{section:'y',image:'http://roc.test/a.svg'}]}},
       {sections:[{id:'x',title:'Spotřebiče',tiles:[]},{id:'y',title:'Vzduch',air:{rooms:['humidifier.a']}}]});
     const look=()=>page.evaluate(()=>{const d=C.shadowRoot.querySelector('.roc-ov-dock.pics'),r=d.getBoundingClientRect();
-      return[...d.querySelectorAll('.ico:not([hidden])')].map(e=>{const i=e.getBoundingClientRect(),l=e.querySelector('.lb').getBoundingClientRect(),m=e.querySelector('img').getBoundingClientRect();return{y:Math.round(i.top),w:Math.round(i.width),in:l.bottom<=i.bottom&&m.bottom<=l.top+1&&m.top>=i.top,right:Math.round(r.right-i.right)};});});
+      return[...d.querySelectorAll('.ico:not([hidden])')].map(e=>{const i=e.getBoundingClientRect(),l=e.querySelector('.lb').getBoundingClientRect(),m=e.querySelector('img').getBoundingClientRect();return{y:Math.round(i.top),w:Math.round(i.width),in:l.bottom<=i.bottom&&m.top>=i.top&&l.right<=i.right+.5&&(m.bottom<=l.top+1||m.right<=l.left+1),right:Math.round(r.right-i.right)};});});
     let g=await look();expect(g).toHaveLength(3);expect(new Set(g.map(x=>x.y)).size).toBe(1);expect(g.every(x=>x.in)).toBe(true);
     await page.evaluate(async()=>{S['switch.hdo']={...S['switch.hdo'],state:'off'};C.hass=H();await sleep(200);});
     g=await look();expect(g).toHaveLength(2);expect(g[1].right).toBeLessThan(12);expect(err).toEqual([]);
@@ -228,3 +228,14 @@ test('a card that takes its width from the space around it fills the wide panel'
     C._openSection('el');await sleep(600);const e=C.shadowRoot.querySelector('.roc-ws-card cq-card');return e?e.getBoundingClientRect().width:-1;});
   expect(w).toBeGreaterThan(1000);expect(err).toEqual([]);
 });
+
+// 8.16.1: a low page — the dock leaves the height to the rooms and lies over nothing
+for(const [name,w,h,max] of [['a phone',360,696,56],['a narrow phone',300,640,72],['a phone on its side',792,304,72]])
+  test('the dock with pictures on '+name+' is low, its names whole, nothing under it',async({page})=>{
+    const pic='http://roc.test/a.svg',ids=['Topení','Voda','Vzduch','Spotřebiče'];
+    const err=await open(page,w,h,{dock:{place:'side',items:ids.map(n=>({section:n,image:pic}))}},{sections:ids.map(n=>({id:n,title:n,tiles:[]}))});
+    const g=await page.evaluate(()=>{const q=s=>C.shadowRoot.querySelector(s),d=q('.roc-ov-dock.pics'),r=d.getBoundingClientRect(),I=[...d.querySelectorAll('.ico')].map(e=>e.getBoundingClientRect());
+      return{h:r.height,line:new Set(I.map(x=>Math.round(x.top))).size,in:I.every(x=>x.right<=r.right+.5&&x.height>=44),cut:[...d.querySelectorAll('.lb')].some(e=>e.scrollWidth>e.clientWidth+1),
+        over:[...C.shadowRoot.querySelectorAll('.roc-ovs-r,.roc-ovx')].filter(e=>e.offsetHeight&&!d.contains(e)).some(e=>{const b=e.getBoundingClientRect();return b.left<r.right&&b.right>r.left&&b.bottom>r.top+1&&b.top<r.bottom-1;})};});
+    expect(g.h).toBeLessThanOrEqual(max);expect(g.line).toBe(1);expect(g.in).toBe(true);expect(g.cut).toBe(false);expect(g.over).toBe(false);expect(err).toEqual([]);
+  });
