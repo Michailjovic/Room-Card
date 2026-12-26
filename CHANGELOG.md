@@ -1,5 +1,18 @@
 # Changelog
 
+## [8.19.0] - 2026-12-26
+
+Release notes: [`RELEASE_NOTES_v8.19.0.md`](docs/releases/RELEASE_NOTES_v8.19.0.md).
+
+### Added
+- **The picture of what plays on the projection screen**: `film.player` takes a media player, and its picture (a still of the film, the
+  video's thumbnail) is on the screen while it plays or is paused. The room is lit in its colours. A cover or a poster is shown whole.
+  When the player has no picture, the drawn film runs as before.
+
+### Fixed
+- **The film did not start** when the card was loaded with the screen already down and the projector already on: the screen stayed black.
+  It also stopped for good when the dashboard was left and opened again.
+
 ## [8.18.0] - 2026-12-26
 
 Release notes: [`RELEASE_NOTES_v8.18.0.md`](docs/releases/RELEASE_NOTES_v8.18.0.md).

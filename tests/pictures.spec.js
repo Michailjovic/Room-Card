@@ -158,3 +158,30 @@ test('a film runs on the screen when it is down, and leaves nothing behind',asyn
   expect(Number(r.shown)).toBeGreaterThan(.9);expect(r.clip).toContain('polygon');expect(r.moves).toBe(true);expect(r.ids).toBe(true);
   expect(r.idle).toBe('0/0/0');expect(r.again).toMatch(/^1\/1\/[1-9]$/);expect(r.rolled).toBe('0/0/0');expect(r.own).toBe('/local/big.png?own 0');
 });
+
+// 8.19.0: the picture of what the player plays is on the screen; without one the drawn film, and a gap between two videos does not flash
+test('the screen shows the picture of what the player plays',async({page})=>{
+  await page.goto(base+'/');await page.waitForFunction(()=>window.__h&&window.__h.card._rendered===true);
+  const r=await page.evaluate(async()=>{
+    const wait=ms=>new Promise(r=>setTimeout(r,ms)),c=document.createElement('room-overlay-card');c.style.cssText='display:block;width:900px;height:600px';
+    const pic=(w,h,col)=>{const k=document.createElement('canvas');k.width=w;k.height=h;const x=k.getContext('2d');x.fillStyle=col;x.fillRect(0,0,w,h);return k.toDataURL('image/png');};
+    const wide=pic(320,180,'#a33'),tall=pic(120,180,'#3a3'),st=(id,s,a)=>({entity_id:id,state:s,last_changed:new Date(Date.now()-9e5).toISOString(),attributes:a||{}});
+    const set=(pr,a,tv)=>{c.hass=Object.assign({},window.__h.hass,{states:Object.assign({},window.__h.hass.states,{'cover.s':st('cover.s','closed',{supported_features:3,current_position:0}),'media_player.tv':st('media_player.tv',tv||'on'),'media_player.c':st('media_player.c',pr,a)})});};
+    c.setConfig({type:'custom:room-overlay-card',card_id:'art',aspect_ratio:'3/2',base_image:'/local/big.png?f',blinds:[{id:'s',entity:'cover.s',top:'10%',left:'20%',width:'50%',height:'60%',blind_type:'screen',film:{when:{entity:'media_player.tv',state:'on'},player:'media_player.c'}}]});
+    set('off');document.body.appendChild(c);await wait(500);
+    const S=c.shadowRoot,n=()=>S.querySelectorAll('.roc-film-p>svg').length>0?'drawn':[...S.querySelectorAll('.roc-film-i')].map(e=>e.className+' '+(e.lastChild.src===wide?'wide':e.lastChild.src===tall?'tall':'?')).join('|')||'none';
+    const o={first:n()};
+    set('playing',{entity_picture:wide});await wait(1300);o.wide=n();o.light=S.querySelector('.roc-film-s').className;o.fit=getComputedStyle(S.querySelector('.roc-film-i>img')).objectFit;
+    const e0=S.querySelector('.roc-film-i');set('paused',{entity_picture:wide});await wait(100);o.same=S.querySelector('.roc-film-i')===e0;
+    set('off');await wait(1500);o.gap=n();set('playing',{entity_picture:wide});await wait(200);o.back=S.querySelector('.roc-film-i')===e0;
+    set('playing',{entity_picture:tall});await wait(1300);o.tall=n();o.tfit=getComputedStyle(S.querySelector('.roc-film-i').lastChild).objectFit;
+    set('idle',{entity_picture:tall});await wait(6500);o.after=n();o.dark=S.querySelector('.roc-film-s').className;
+    set('playing',{entity_picture:'/local/does-not-exist.png?404'});await wait(700);o.bad=n();
+    set('playing',{entity_picture:wide},'off');await wait(1200);o.off=S.querySelectorAll('.roc-film,.roc-film-s').length;
+    set('off');await wait(300);const pic0=S.querySelector('.roc-film-p');c.remove();await wait(9300);const old=pic0.firstElementChild;document.body.appendChild(c);await wait(300);
+    o.returned=n();o.runs=S.querySelector('.roc-film-p').firstElementChild!==old;return o;
+  });
+  expect(r.first).toBe('drawn');expect(r.wide).toBe('roc-film-i on wide');expect(r.light).toContain('art');expect(r.fit).toBe('cover');expect(r.same).toBe(true);
+  expect(r.gap).toBe('roc-film-i on wide');expect(r.back).toBe(true);expect(r.tall).toBe('roc-film-i tall on tall');expect(r.tfit).toBe('contain');
+  expect(r.after).toBe('drawn');expect(r.dark).not.toContain('art');expect(r.bad).toBe('drawn');expect(r.off).toBe(0);expect(r.returned).toBe('drawn');expect(r.runs).toBe(true); // …and it goes on when the card comes back to the page
+});

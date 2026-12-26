@@ -5,7 +5,7 @@
  * GENERATED FILE — assembled from src/ by `npm run assemble` (tools/assemble.js).
  * Edit the parts under src/ and re-assemble; CI fails when this file is out of date.
  */
-const ROC_VERSION='8.18.0';
+const ROC_VERSION='8.19.0';
 // 8.0.0: the user's time format from Home Assistant's profile (12 / 24 hours, else the language's);
 // set from every card's hass, read by the panels' clock times (rocTO)
 let ROC_TIME_FMT='';
@@ -8164,8 +8164,8 @@ function blindToGaugeConfig(b){
 }
 // ---- A film on the projection screen (v8.18.0) -------------------------------------------------
 // `film:` on a blind (blind_type: screen). While its condition holds and the screen is down, the card shows a film on it:
-// short shots drawn here (no file, nothing of anybody's), or the picture in `image`. A projector rarely says what it plays,
-// so this is a sign that something is on, not the film itself. One shot is in the page at a time; within it only
+// short shots drawn here (no file, nothing of anybody's), or the picture in `image`. With `player` (8.19.0) it is the picture
+// of what that media player plays, as long as it has one. One shot is in the page at a time; within it only
 // transforms move, and a timer changes the shots only while the screen is on show.
 function rocFmRnd(s){let a=s*7919+17;return function(){a=(a*16807)%2147483647;return a/2147483647;};}
 // a ridge from left to right, wider than the picture so that it can move (pure)
@@ -8238,34 +8238,82 @@ function rocFmShot(f,i,still){
   const L=sh.l();[].slice.call(f.pic.children).forEach(function(e,k){e.style.transition='transform '+(sh.s+.6)+'s linear';e.style.transform=rocFmT(L[k][2]);});
 }
 function rocFmRun(f){
-  clearTimeout(f.t);if(!f.box.isConnected)return;
+  clearTimeout(f.t);f.halt=!f.box.isConnected;if(f.halt)return; // off the page: rocFilmWake goes on
   if(!f.o||!f.o.length)f.o=rocFmOrder(f.last,Math.random);
   const i=f.last=f.o.shift();if(!document.hidden)rocFmShot(f,i,false);
   f.t=setTimeout(function(){rocFmRun(f);},ROC_FM[i].s*1000);
 }
+// 8.19.0: the picture of what `film.player` plays, '' when it plays nothing or has none (pure)
+function rocFmArt(film,S){
+  const p=film.player&&S[film.player];
+  return p&&/^(playing|paused|buffering)$/.test(p.state)&&(p.attributes||{}).entity_picture||'';
+}
+// what is on the screen: the picture of what plays, or `image`, or the drawn shots. The next picture loads first and then
+// fades in over what is there; one that does not load is left out.
+function rocFmFill(f,film,art,still){
+  f.want=art;clearTimeout(f.lt);
+  if(!art){
+    f.art='';f.spill.classList.remove('art');
+    if(film.image){clearTimeout(f.t);const im=new Image();im.alt='';im.draggable=false;im.src=film.image;f.pic.textContent='';f.pic.appendChild(im);f.spill.style.setProperty('--fm','rgba(170,195,255,.28)');}
+    else if(still)rocFmShot(f,0,true);else rocFmRun(f);
+    return;
+  }
+  const im=new Image();im.alt='';im.draggable=false;
+  im.onload=function(){
+    if(f.want!==art||!f.on)return;
+    clearTimeout(f.t);f.art=art;
+    const w=document.createElement('div'),old=[].slice.call(f.pic.children),tall=im.naturalWidth<im.naturalHeight*1.4; // a cover, a poster: whole, over itself out of focus
+    w.className='roc-film-i'+(tall?' tall':'')+(still?' still':'');
+    if(tall){const bg=im.cloneNode();bg.className='bg';w.appendChild(bg);}
+    w.appendChild(im);f.pic.appendChild(w);
+    f.spill.style.setProperty('--fma','url("'+art.replace(/["\\\n]/g,encodeURIComponent)+'")');f.spill.classList.add('art');
+    void w.offsetWidth;w.classList.add('on');
+    setTimeout(function(){old.forEach(function(e){e.remove();});},900);
+  };
+  im.onerror=function(){if(f.want===art&&f.on){f.bad=art;rocFmFill(f,film,'',still);}};
+  im.src=art;
+}
 // The film of one screen, on every state update of the room. `down`: the cloth is where it ends.
 function rocFilm(card,g,el){
+  if(!el.isConnected)return; // 8.19.0: drawn before it is on the page: rocFilmWake calls again
   const S=card._hass.states,ent=S[g.entity];let f=el._rocFilm;
   let left=0,on=!!ent&&(ent.state==='closed'||Number((ent.attributes||{}).current_position)===0)&&evalCond(g.film.when,S);
   if(on&&g.travel){const r=rocTravel(true,Date.parse(ent.last_changed||''),Date.now(),g.travel);left=r.left;if(left>.05)on=false;}
   clearTimeout(el._rocFilmT);
   if(!on&&left>.05)el._rocFilmT=setTimeout(function(){if(el.isConnected&&card._hass)rocFilm(card,g,el);},left*1000+300); // when it is down
+  const art=on?rocFmArt(g.film,S):'';
+  if(on&&f&&f.on){ // it runs: has what plays changed?
+    if(art){f.gone=0;if(art!==f.want&&art!==f.bad)rocFmFill(f,g.film,art,f.still);return;}
+    if(!f.want){if(f.halt)rocFmRun(f);return;}
+    // a player loses its picture for a moment between two videos: the film comes back only after 6 s without one
+    const at=Date.now();if(!f.gone)f.gone=at;clearTimeout(f.lt);
+    if(at-f.gone<6000)f.lt=setTimeout(function(){if(el.isConnected&&card._hass&&f.on)rocFilm(card,g,el);},6050-(at-f.gone));
+    else{f.gone=0;f.bad='';rocFmFill(f,g.film,'',f.still);}
+    return;
+  }
   if(on===!!(f&&f.on))return;
-  if(!on){f.on=false;f.box.classList.remove('on');f.spill.classList.remove('on');clearTimeout(f.t);f.t=setTimeout(function(){f.box.remove();f.spill.remove();if(el._rocFilm===f)el._rocFilm=null;},900);return;}
-  if(f){f.box.remove();f.spill.remove();clearTimeout(f.t);}
+  if(!on){f.on=false;f.box.classList.remove('on');f.spill.classList.remove('on');clearTimeout(f.t);clearTimeout(f.lt);f.t=setTimeout(function(){f.box.remove();f.spill.remove();if(el._rocFilm===f)el._rocFilm=null;},900);return;}
+  if(f){f.box.remove();f.spill.remove();clearTimeout(f.t);clearTimeout(f.lt);}
   const mini=!!(card._config&&(card._config._roc_mini||card._config._roc_ghost)),still=rocReducedMotion()||(mini&&el.getBoundingClientRect().width<110); // a stamp in the strip stands still, a tile of the overview does not
-  f=el._rocFilm={on:true,box:document.createElement('div'),pic:document.createElement('div'),spill:document.createElement('div')};
+  f=el._rocFilm={on:true,still:still,box:document.createElement('div'),pic:document.createElement('div'),spill:document.createElement('div')};
   f.box.className='roc-film';f.pic.className='roc-film-p';f.spill.className='roc-film-s'+(still?' still':'');f.box.appendChild(f.pic);el.appendChild(f.box);
   // the light it throws: around the screen, under everything that lies on the photo later than the screen
   f.spill.style.cssText='top:'+el.style.top+';left:'+el.style.left+';width:'+el.style.width+';height:'+el.style.height+';z-index:'+el.style.zIndex+';';
   el.parentNode.insertBefore(f.spill,el);
-  if(g.film.image){const im=new Image();im.alt='';im.draggable=false;im.src=g.film.image;f.pic.appendChild(im);f.spill.style.setProperty('--fm','rgba(170,195,255,.28)');}
-  else if(still)rocFmShot(f,0,true);else rocFmRun(f);
+  rocFmFill(f,g.film,art,still);
   void f.box.offsetWidth;f.box.classList.add('on');f.spill.classList.add('on');
+}
+// the card came (back) to the page
+function rocFilmWake(card){
+  if(card._hass)(card._blindGaugeCfgs||[]).forEach(function(g){const el=g.film&&(card._gaugeEls||{})[g.id];if(el)rocFilm(card,g,el);});
 }
 const ROC_FILM_CSS='.roc-film{position:absolute;inset:0 4px 5px;background:#0a0b0e;overflow:hidden;opacity:0;transition:opacity .8s ease;pointer-events:none;}.roc-film.on{opacity:1;}'
   +'.roc-film-p{position:absolute;left:0;width:100%;top:4%;aspect-ratio:2.4;max-height:96%;overflow:hidden;}.roc-film-p>svg,.roc-film-p>img{position:absolute;inset:0;width:100%;height:100%;display:block;overflow:visible;will-change:transform;}.roc-film-p>img{object-fit:cover;will-change:auto;}'
   +'.roc-film-s{position:absolute;pointer-events:none;opacity:0;transition:opacity 1.2s ease;}.roc-film-s::before{content:"";position:absolute;inset:-38% -32% -60%;background:radial-gradient(closest-side,var(--fm,rgba(170,195,255,.28)),transparent);animation:roc-film-f 2.3s steps(6) infinite alternate;}.roc-film-s.on{opacity:1;}.roc-film-s.still::before{animation:none;}'
+  +'.roc-film-i{position:absolute;inset:0;opacity:0;transition:opacity .8s ease;overflow:hidden;background:#0a0b0e;}.roc-film-i.on{opacity:1;}.roc-film-i>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;animation:roc-film-z 40s ease-in-out infinite alternate;}'
+  +'.roc-film-i.tall>img{object-fit:contain;animation:none;}.roc-film-i.tall>img.bg{object-fit:cover;filter:blur(18px) brightness(.45);transform:scale(1.15);}.roc-film-i.still>img{animation:none;}'
+  +'.roc-film-s.art::before{background:var(--fma) center/cover;filter:blur(36px) saturate(1.3);opacity:.34;animation:none;-webkit-mask-image:radial-gradient(closest-side,#000,transparent);mask-image:radial-gradient(closest-side,#000,transparent);}'
+  +'@keyframes roc-film-z{from{transform:scale(1)}to{transform:scale(1.09) translate(1.2%,-1%)}}'
   +'@keyframes roc-film-f{0%{opacity:.82}18%{opacity:1}37%{opacity:.74}55%{opacity:.95}78%{opacity:.8}100%{opacity:1}}';
 // ---- Cover control (roleta) ------------------------------------------------
 const CC_COLORS={red:'#f44336',pink:'#e91e63',purple:'#926bc7','deep-purple':'#674fa1',indigo:'#4e5cb5',blue:'#2196f3','light-blue':'#03a9f4',cyan:'#00bcd4',teal:'#009688',green:'#4caf50','light-green':'#8bc34a',lime:'#cddc39',yellow:'#ffeb3b',amber:'#ffc107',orange:'#ff9800','deep-orange':'#ff5722',brown:'#795548',grey:'#9e9e9e',gray:'#9e9e9e','blue-grey':'#607d8b','blue-gray':'#607d8b',black:'#000000',white:'#ffffff'};
@@ -8627,7 +8675,7 @@ class RoomOverlayCard extends HTMLElement{
     (cfg.icons||[]).forEach(function(ico){add(ico.entity);});
     // a cover's position moves without its state changing (many covers never report opening /
     // closing): the blind and its cover control follow current_position itself (7.0.0-beta.4)
-    (cfg.blinds||[]).forEach(function(bl){add(bl.entity,bl.attribute);if(/^cover\./.test(String(bl.entity||''))&&bl.attribute!=='current_position')add(bl.entity,'current_position');});
+    (cfg.blinds||[]).forEach(function(bl){add(bl.entity,bl.attribute);if(/^cover\./.test(String(bl.entity||''))&&bl.attribute!=='current_position')add(bl.entity,'current_position');if(bl.film)add(bl.film.player,'entity_picture');});
     // Glow strength/colour come from brightness + colour attributes, not the
     // on/off state alone — without these, dimming or re-colouring an already-on
     // light never re-triggers _update() (only a state flip, or a forced
@@ -11614,6 +11662,7 @@ navSelf._navChipInto(chipCont,chCfg,r);
     const _ex=this._extractEntities(c);
     if(c.light_controls&&c.light_controls.lux_sensor)_ex.ids.add(c.light_controls.lux_sensor);
     for(const _b of(c.blinds||[]))if(_b&&_b.entity&&_b.control)_ex.ids.add(_b.entity);
+    for(const _b of(c.blinds||[]))if(_b&&_b.film&&typeof _b.film.player==='string')_ex.ids.add(_b.film.player); // 8.19.0: the picture of what plays
     // Cockpit sections are deliberately cross-room (COCKPIT_PLAN.md kap.4): a
     // tile's entity may live in another room, be `source: auto` (no config
     // entity at all), or use `progress:` (a key _extractEntities doesn't
@@ -13671,6 +13720,7 @@ navSelf._navChipInto(chipCont,chCfg,r);
         if(self._haEdit)self._syncStudioChip();
         self._requestPin('reconnect-settle');
         self._watchEditBar();
+        rocFilmWake(self); // 8.19.0
       },0);
     }
   }

@@ -735,6 +735,7 @@ coverControl {
 }
 blindFilm {
   when!: cond | cond[];
+  player: entity @8.19.0;
   image: url;
 }
 coverPreset {

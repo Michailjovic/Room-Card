@@ -756,6 +756,7 @@ Guide: [CONFIGURATION.md](CONFIGURATION.md#a-film-on-the-screen).
 | Key | Type | Default | Notes |
 |---|---|---|---|
 | `when` | [condition](#t-cond) **or** list of [`cond`](#t-cond) |  | required |
+| `player` | entity id |  | since 8.19.0 |
 | `image` | image URL |  |  |
 
 <a id="t-coverpreset"></a>

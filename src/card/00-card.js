@@ -226,7 +226,7 @@ class RoomOverlayCard extends HTMLElement{
     (cfg.icons||[]).forEach(function(ico){add(ico.entity);});
     // a cover's position moves without its state changing (many covers never report opening /
     // closing): the blind and its cover control follow current_position itself (7.0.0-beta.4)
-    (cfg.blinds||[]).forEach(function(bl){add(bl.entity,bl.attribute);if(/^cover\./.test(String(bl.entity||''))&&bl.attribute!=='current_position')add(bl.entity,'current_position');});
+    (cfg.blinds||[]).forEach(function(bl){add(bl.entity,bl.attribute);if(/^cover\./.test(String(bl.entity||''))&&bl.attribute!=='current_position')add(bl.entity,'current_position');if(bl.film)add(bl.film.player,'entity_picture');});
     // Glow strength/colour come from brightness + colour attributes, not the
     // on/off state alone — without these, dimming or re-colouring an already-on
     // light never re-triggers _update() (only a state flip, or a forced
@@ -3213,6 +3213,7 @@ navSelf._navChipInto(chipCont,chCfg,r);
     const _ex=this._extractEntities(c);
     if(c.light_controls&&c.light_controls.lux_sensor)_ex.ids.add(c.light_controls.lux_sensor);
     for(const _b of(c.blinds||[]))if(_b&&_b.entity&&_b.control)_ex.ids.add(_b.entity);
+    for(const _b of(c.blinds||[]))if(_b&&_b.film&&typeof _b.film.player==='string')_ex.ids.add(_b.film.player); // 8.19.0: the picture of what plays
     // Cockpit sections are deliberately cross-room (COCKPIT_PLAN.md kap.4): a
     // tile's entity may live in another room, be `source: auto` (no config
     // entity at all), or use `progress:` (a key _extractEntities doesn't
@@ -5270,6 +5271,7 @@ navSelf._navChipInto(chipCont,chCfg,r);
         if(self._haEdit)self._syncStudioChip();
         self._requestPin('reconnect-settle');
         self._watchEditBar();
+        rocFilmWake(self); // 8.19.0
       },0);
     }
   }

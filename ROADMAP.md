@@ -1,6 +1,6 @@
 # Room Overlay Card — Roadmap
 
-Current release: **8.18.0** (2026-12-26). Verified against Home Assistant 2026.11.3, installed from
+Current release: **8.19.0** (2026-12-26). Verified against Home Assistant 2026.11.3, installed from
 its Marketplace.
 
 The full record of every release is [`CHANGELOG.md`](CHANGELOG.md). Finished plans live in
@@ -74,6 +74,7 @@ author through the betas; 8.0.0 adds the embedded cards' own editors.
 - ✅ **8.16.0** — the panel for a computer.
 - ✅ **8.17.0** — a sooner first switch, pictures made smaller on upload, the dock by screen, a projection screen.
 - ✅ **8.18.0** — a film on the projection screen.
+- ✅ **8.19.0** — the picture of what plays on the projection screen.
 
 ## 🎯 Next — 8.x
 - **A walk through the studio together** — is everything where one looks for it; the map in the

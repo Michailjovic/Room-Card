@@ -554,10 +554,14 @@ blinds:
 ```yaml
     film:
       when: { entity: media_player.projector, state: playing }
+      player: media_player.projector   # optional (8.19.0): the picture of what plays, while it plays
       image: /local/my-film.webp      # optional: your own picture instead, may be animated
 ```
 
 - **`when`** — a [condition](#conditions), or a list where all must hold. With `travel` the film waits until the screen is all the way down.
+- **`player`** *(8.19.0)* — a media player. While it plays or is paused and has a picture, that picture is on the screen and lights the room;
+  a cover or a poster is shown whole. Without a picture the drawn film runs, or `image`. It may be another player than the one in `when`: on
+  Android TV the *Android TV Remote* integration knows best whether the projector is on, *Google Cast* knows what plays.
 - **A projector that says only on and off** can still give itself away by its network traffic: a film loads all the time, a menu does not. A
   template binary sensor over the router's data rate for the projector (above 300 kB/s, on after 20 s, off after 5 min) works well; the
   long *off* delay bridges the gaps between two loads.

@@ -28,7 +28,7 @@ en:{
   fade:'Fade in / out',slide:'Slide in / out',group:'Group|Shows and hides with its group',
   'blind.attribute':'Attribute|current_position by default',
   'blind.control':'Control|Buttons, slider and presets beside the image',
-  film:'Film on the screen|A film runs on it while the condition holds and the screen is down','blindFilm.when':'Runs when|For example the projector is on','blindFilm.image':'Picture instead of the drawn film|May be animated',clip_path:'Visible part|CSS clip-path in % of the screen, e.g. polygon(…): what stands in front of it on the photo stays in front',
+  film:'Film on the screen|A film runs on it while the condition holds and the screen is down','blindFilm.when':'Runs when|For example the projector is on','blindFilm.player':'Picture of what plays|A media player: its picture is on the screen while it plays','blindFilm.image':'Picture instead of the drawn film|May be animated',clip_path:'Visible part|CSS clip-path in % of the screen, e.g. polygon(…): what stands in front of it on the photo stays in front',
   travel:'Travel time (s)|For a cover that reports no position: how long it takes from one end to the other. The picture then moves as long',
   top_offset:'Top offset',shift_turns:'Slat turns',shift_start:'Shift start',shift_snap:'Shift snap',shift_legacy:'Legacy shift (before 6.1)',
   'gauge.target':'Target|A value or an entity drawn as a mark',
@@ -146,7 +146,7 @@ cs:{
   slider:'Posuvník|Zóna funguje jako posuvník (jas, poloha…)',direction:'Směr',live:'Naživo',invert:'Obrátit',
   // blind
   blind_type:'Druh rolety',slat_color:'Barva lamel',slat_count:'Počet lamel',slat_gap:'Mezera lamel',slat_width:'Šířka lamel',gap_color:'Barva mezer',
-  film:'Film na plátně|Běží na něm film, dokud platí podmínka a plátno je dole','blindFilm.when':'Běží, když|Třeba když je projektor zapnutý','blindFilm.image':'Obrázek místo kresleného filmu|Může být animovaný',clip_path:'Viditelná část|CSS clip-path v % plátna, např. polygon(…): co na fotce stojí před plátnem, zůstane před ním',
+  film:'Film na plátně|Běží na něm film, dokud platí podmínka a plátno je dole','blindFilm.when':'Běží, když|Třeba když je projektor zapnutý','blindFilm.player':'Obrázek toho, co hraje|Přehrávač médií: dokud hraje, je na plátně jeho obrázek','blindFilm.image':'Obrázek místo kresleného filmu|Může být animovaný',clip_path:'Viditelná část|CSS clip-path v % plátna, např. polygon(…): co na fotce stojí před plátnem, zůstane před ním',
   travel:'Doba jízdy (s)|Pro roletu nebo plátno bez hlášené polohy: jak dlouho jede z kraje na kraj. Obrázek pak jede stejně dlouho',
   top_offset:'Odsazení shora',shift_turns:'Otáčky natočení lamel',shift_start:'Začátek natočení',shift_snap:'Přichycení natočení',shift_legacy:'Staré natočení (před 6.1)',
   control:'Ovladač|Tlačítka, posuvník a předvolby vedle obrázku',placement:'Umístění',presets:'Předvolby',buttons:'Tlačítka',
