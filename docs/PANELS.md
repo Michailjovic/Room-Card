@@ -102,7 +102,8 @@ Either half can be left out. All keys: [Hot water and the boiler](CONFIGURATION.
 
 ![Three dehumidifiers and their quiet time](../screenshots/air.webp)
 
-A card per room: the humidity, one sentence that says what the dehumidifier does and why, and one button. A full tank,
+A card per room: the humidity, one sentence that says what the dehumidifier does and why, and two ways to start it: *Turn on*,
+and it stops by itself like when the automation starts it, or *For a time*, in the high tariff too. A full tank,
 a filter to clean or a fault stand above the rooms. Beside them is the quiet time, when none of them runs.
 
 ```yaml
@@ -117,7 +118,7 @@ a filter to clean or a fault stand above the rooms. Beside them is the quiet tim
           tank: binary_sensor.bedroom_tank_full
 ```
 
-The button beside *Dry now* opens everything the device can do. All keys: [Dehumidifiers](CONFIGURATION.md#dehumidifiers-air).
+The button beside them opens everything the device can do. All keys: [Dehumidifiers](CONFIGURATION.md#dehumidifiers-air).
 
 ## Cleaning
 
@@ -196,7 +197,7 @@ while someone looks at it:
 | Panel | Yours |
 |---|---|
 | Appliances | the script that starts the appliance at the time the panel worked out |
-| Dehumidifiers | when to dry, the quiet time, switching off when the timer of *Dry now* ends |
+| Dehumidifiers | when to dry, the quiet time, switching off when the timer of *For a time* ends |
 | Hot water | the usual target, for example by the tariff |
 | Cleaning | regular cleaning (or AnyVac's own schedule) |
 

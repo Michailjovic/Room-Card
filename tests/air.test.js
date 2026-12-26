@@ -21,6 +21,9 @@ if(SRC){
   const P=n=>w.eval(n),M=(o,now,tar,lang)=>P('rocApModel')(lang||'cs',AIR,Object.assign(base(),o||{}),now||at(12),tar===undefined?{high:false,until:at(14,40)}:tar),r=(m,i)=>m.rooms[i||0];
   let m=M();t('dry air, fine air: nothing runs and it says when it would',m.head==='Teď nic nesuší'&&/^Vzduch je suchý.*nad 60/.test(r(m).msg)&&/^Vzduch je v pořádku/.test(r(m,1).msg)&&m.tasks.length===0,m);
   t('…the tariff in the line under it',m.sub==='Levný proud do 14:40.',m.sub);
+  {const s=(o,now,tar,i)=>r(M(o,now,tar),i),hi={high:true,until:at(12,40)};
+    t('8.16.4: turning on without a timer only where the automation leaves it on',s({'sensor.a':st(52)}).std&&!s({'sensor.a':st(46)}).std&&!s({'sensor.a':st(52)},at(12),hi).std&&!s({'sensor.a':st(52),'switch.qa':st('on')},at(23)).std&&s({'sensor.a':st(52)}).time);
+    t('…and why not, unless the air is dry',/V drahém proudu ho pustíš jen na čas/.test(s({'sensor.a':st(52)},at(12),hi).msg)&&/V době klidu ho pustíš/.test(s({'sensor.a':st(52),'switch.qa':st('on')},at(23)).msg)&&!/jen na čas/.test(s({'sensor.a':st(46)},at(12),hi).msg)&&!/jen na čas/.test(s({'sensor.a':st(52)}).msg));}
   m=M({'humidifier.a':st('on'),'sensor.a':st(52)});t('it dries: what stops it first is the high tariff',r(m).on&&/pod 49\u00a0%\. Ve 14:40 ho zastaví drahý proud/.test(r(m).msg)&&m.head==='Suší se obývák',r(m).msg);
   m=M({'humidifier.a':st('on'),'switch.qa':st('on')},at(21,30),{high:false,until:at(23)});t('…or the quiet time, when that comes sooner',/Ve 22:00 ho zastaví doba klidu/.test(r(m).msg),r(m).msg);
   m=M({'humidifier.a':st('on'),'timer.a':st('active',{finishes_at:new Date(at(13,30)).toISOString()})});t('dry now: until when, and that the tariff does not stop it',r(m).manual&&/Poběží do 13:30, i v drahém proudu/.test(r(m).msg),r(m).msg);
@@ -59,7 +62,8 @@ const flush=()=>new Promise(r=>setTimeout(r,40));
   t('the panel opens instead of tiles',!!q('.roc-ap')&&!c._sectionOpen&&q('.roc-ap').querySelectorAll('.ap-r').length===2);
   const click=x=>q('.roc-ap '+x).click();
   click('[data-ap="how"]');t('how to clean the filter, with the note of this dehumidifier',/Hold Swing/.test(q('.roc-ap ol').textContent));
-  click('[data-ap="on"][data-v="0"]');t('dry now asks for how long',q('.roc-ap').querySelectorAll('[data-ap="run"]').length===2&&calls.length===0);
+  S['sensor.a']=st(52);await upd();click('[data-ap="on"][data-v="0"]');await flush();t('turned on at once, without a timer',JSON.stringify(calls)===JSON.stringify([['humidifier','turn_on',{entity_id:'humidifier.a'}]]),calls);calls.length=0;
+  click('[data-ap="time"][data-v="0"]');t('for a time asks for how long',q('.roc-ap').querySelectorAll('[data-ap="run"]').length===2&&calls.length===0);
   click('[data-ap="run"][data-h="2"]');await flush();t('…the timer first, then the dehumidifier',JSON.stringify(calls)===JSON.stringify([['timer','start',{entity_id:'timer.a',duration:'02:00:00'}],['humidifier','turn_on',{entity_id:'humidifier.a'}]]),calls);
   S['humidifier.a']=st('on');S['timer.a']=st('active',{finishes_at:new Date(Date.now()+72e5).toISOString()});await upd();calls.length=0;click('[data-ap="off"][data-v="0"]');
   t('off cancels the timer too',calls.map(x=>x[0]+'.'+x[1]).join()==='timer.cancel,humidifier.turn_off',calls);calls.length=0;

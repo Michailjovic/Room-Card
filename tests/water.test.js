@@ -81,7 +81,7 @@ const flush=n=>new Promise(r=>setTimeout(r,n||40));
   t('…the speed only while it runs',q('[data-ct="speed"]').disabled);S['humidifier.a']=st('on',S['humidifier.a'].attributes);S['fan.a']=st('on',{percentage:50,percentage_step:50});await upd();
   calls.length=0;click('[data-ct="speed"][data-cv="2"]');t('…then in percent',calls[0]&&calls[0][0]==='fan.set_percentage'&&calls[0][1].percentage===100,calls);
   calls.length=0;click('[data-ct="htgt"]:last-of-type');await flush(800);t('…the target humidity by the step of the device',calls[0]&&calls[0][0]==='humidifier.set_humidity'&&calls[0][1].humidity===60,calls);
-  S['humidifier.a']=st('off',S['humidifier.a'].attributes);await upd();click('[data-ap="on"][data-v="0"]');calls.length=0;click('[data-ap="run"][data-h="1"]');await flush();
+  S['humidifier.a']=st('off',S['humidifier.a'].attributes);await upd();click('[data-ap="time"][data-v="0"]');calls.length=0;click('[data-ap="run"][data-h="1"]');await flush();
   t('dry now also chooses the program that dries',calls.map(x=>x[0]).join()==='timer.start,humidifier.turn_on,humidifier.set_mode'&&calls[2][1].mode==='continuous',calls);
   c.remove();t('leaving the page ends it',!c._ap&&!c._apT);
   console.log(bad?bad+' WATER TEST(S) FAILED':'all water tests passed');process.exit(bad?1:0);

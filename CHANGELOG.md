@@ -1,5 +1,14 @@
 # Changelog
 
+## [8.16.4] - 2026-12-26
+
+Release notes: [`RELEASE_NOTES_v8.16.4.md`](docs/releases/RELEASE_NOTES_v8.16.4.md).
+
+### Added
+- **Dehumidifiers: *Turn on*** beside *For a time* (until now one button, *Dry now*, that always asked for the hours). It only switches the
+  dehumidifier on, so the automation stops it when the air is dry or the high tariff or the quiet time comes. It is grey while the automation
+  would switch it off again at once. When the chosen program only cleans the air, `dry_mode` is chosen with it.
+
 ## [8.16.3] - 2026-12-26
 
 Release notes: [`RELEASE_NOTES_v8.16.3.md`](docs/releases/RELEASE_NOTES_v8.16.3.md).

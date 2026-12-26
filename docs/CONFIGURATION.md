@@ -1395,18 +1395,23 @@ sections:
 
 Only `entity` is required. The low tariff comes from the overview's `tariff` row and `heating.tariff`.
 
-**The card does not decide when to dry.** That is your automation's job; the panel explains it. *Dry now* starts the room's `timer`
-for the chosen time and switches the dehumidifier on. For it to run in the high tariff, the automation has to leave a dehumidifier
-alone while its timer is `active`, and switch it off when the timer ends. Without `timer`, *Dry now* only switches it on.
+**The card does not decide when to dry.** That is your automation's job; the panel explains it. There are two ways to start by hand:
+
+- **Turn on** *(8.16.4)* — only switches the dehumidifier on. Your automation stops it when the air is dry, or when the high tariff or the
+  quiet time comes. While the air is dry already, or in the high tariff or the quiet time, the automation would switch it off again at once,
+  so the button is grey.
+- **For a time** — starts the room's `timer` for the chosen hours and switches the dehumidifier on. For it to run in the high tariff, the
+  automation has to leave a dehumidifier alone while its timer is `active`, and switch it off when the timer ends. Without `timer` there is
+  only *Turn on*, always available.
 
 **On the overview:** the row type [`dehumidifiers`](OVERVIEW.md#weather-and-status) and a [dock item](OVERVIEW.md#dock-items).
 
-**Settings of a dehumidifier** *(8.11.0)*. The button beside *Dry now* opens everything the device can do: its programs and the target
+**Settings of a dehumidifier** *(8.11.0)*. The button beside them opens everything the device can do: its programs and the target
 humidity come from the `humidifier` entity, the rest from `controls`:
 
 ```yaml
         - entity: humidifier.living_room
-          dry_mode: continuous            # Dry now also chooses this program
+          dry_mode: continuous            # chosen for a time, or when the current program only cleans the air
           controls:
             - { entity: fan.living_room_dehumidifier, name: Speed }
             - { entity: switch.living_room_dehumidifier_sleep, name: Sleep }
