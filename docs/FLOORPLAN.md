@@ -10,7 +10,9 @@ entity as a marker. It works like the overview page:
 
 - it takes the card under the room strip *(8.6.1; before, and with `floorplan: { strip: false }`, the whole card)*: the
   strip stays where the other rooms have it, so every room is one tap away. The other regions are hidden;
-- in the strip it shows as an icon, or as a picture when its room has a `base_image` *(8.6.0)*;
+- in the strip it shows as an icon, or as a picture when its room has a `base_image` *(8.6.0)*; the same picture, with its
+  overlays, can stand beside the heating on the [overview](OVERVIEW.md#weather-and-status) (`picture: floorplan`);
+- it can stay away from a phone or a tablet with `hide: portrait` *(8.7.0)*;
 - **tap** a room on the plan → that room opens, growing out of its place on the plan (and
   shrinking back into it when you return to the plan);
 - **hold** a room → its lights toggle.
@@ -28,6 +30,8 @@ entity as a marker. It works like the overview page:
 The renderer is a separate file, `room-overlay-card-floorplan.js`. The card loads it from its own
 URL the first time a floor plan page is shown. HACS installs it with every release; for a manual
 install copy it next to `room-overlay-card.js`. A dashboard without a floor plan never downloads it.
+
+![The floor plan page: rooms with their lights and floor heating, the vacuums and what plays](../screenshots/floorplan.webp)
 
 ## Getting the plan
 
@@ -193,12 +197,12 @@ floorplan:
   lenses: [overview, lights, heating, cleaning]   # which, in this order (default: those the plan has something for)
   lens: overview                 # the one the page opens in
   dock:                          # section launchers next to the lenses (like overview.dock)
-    sections: [appliances, climate]
+    sections: [appliances, water]
   pause_banner: true
 ```
 
-*(7.9.0)* The lens panels also open from the overview page's dock (`overview.dock.lenses: [heating,
-cleaning, lights]`, see [Overview](OVERVIEW.md)) and from any tap action — `{action: heating,
+*(7.9.0)* The lens panels also open from the overview page's dock (`overview.dock.items`, see
+[Dock items](OVERVIEW.md#dock-items)) and from any tap action — `{action: heating,
 view: house}`, `{action: cleaning}`, `{action: lights, view: house}` — working with the card's first
 floor plan page.
 
@@ -286,7 +290,10 @@ The overview page can show the same signals on its tiles — opt-in with `overvi
 
 ### Cleaning through AnyVac
 
-![The cleaning panel: the vacuums, the mode, the queued rooms and AnyVac's plan](../screenshots/cleaning.webp)
+![The cleaning panel: the rooms, what each vacuum does on one time line, and the vacuums](../screenshots/cleaning.webp)
+
+*(8.13.0)* The picture is the [cleaning panel](PANELS.md#cleaning): give a section `cleaning: {}` and the lens, the overview and the action
+`cleaning` open it. Without such a section they open a plain list with the same functions.
 
 *Since 7.8.0.* Room Card only says **what** to clean — the rooms and the mode — and AnyVac decides
 **who** and **in what order**. Room Card never sends vacuums, settings or segments of its own:
@@ -436,7 +443,7 @@ rooms:
       quality: auto                # auto | high | low
       wall: {height: 0.42}         # metres (projected views)
       temperature_range: [21, 24]  # thermal theme
-      presence: [sensor.michael_area, sensor.eva_area]   # default: the card's room_entity
+      presence: [sensor.alice_area, sensor.bob_area]   # default: the card's room_entity
       layers: {vacuum: true, attention: true, cleaning: false}   # all on by default, but cleaning
       vacuums: [sensor.kitchen_s8_maxv_ultra_anyvac_map]       # default: every vacuum in the plan's frame
       attention_sections: [appliances]                         # default: every section
@@ -446,7 +453,7 @@ rooms:
       transition_duration: 450
       rooms:
         - room: living_room        # a room of this card (tap opens it); omit for a plan-only room
-          name: Obývák             # label (default: the room's overview tile name / name)
+          name: Living room        # label (default: the room's overview tile name / name)
           polygon: [[0,0.4],[5.35,0.4],[5.35,1.7],[5.95,1.7],[5.95,3.45],[5.35,3.45],[5.35,4.55],[0,4.55]]
           floor: vinyl             # wood | vinyl | tile | carpet | concrete | none
           floor_color: '#7a5a43'   # this room's own floor colour (optional)

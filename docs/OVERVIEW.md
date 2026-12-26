@@ -1,56 +1,111 @@
 # Overview page
 
-[← Back to README](../README.md) · [Configuration](CONFIGURATION.md) · [Reference](REFERENCE.md#t-overview) · [Floor plan](FLOORPLAN.md) · [Room Card Studio](STUDIO.md)
+[← Back to README](../README.md) · [Panels](PANELS.md) · [Configuration](CONFIGURATION.md) · [Reference](REFERENCE.md#t-overview) · [Floor plan](FLOORPLAN.md) · [Room Card Studio](STUDIO.md)
 
-Since v6.30.0. Every key of `overview:`, `overview_tile:` and their parts is listed in the
-[generated reference](REFERENCE.md#t-overview).
+One room in `rooms:` can be an **overview page**: every other room as a live tile, with the weather and the state of
+the home beside them. Tap a tile and that room opens in its normal view.
 
-![An overview page: every room as a live tile; the heating and cleaning panels and the section launchers in the dock](../screenshots/overview.webp)
+![The overview on a wall tablet: weather, a task, the rows of the home and the launchers on the left, the rooms on the right](../screenshots/overview.webp)
 
-One room in `rooms:` can be an **overview page**: every other room as a tile, plus the house-level
-things around them. Tap a tile and that room opens in its normal view, growing out of its tile.
+| | |
+|---|---|
+| ![The overview on a tablet held upright](../screenshots/overview-tablet.webp) | ![The overview on a phone](../screenshots/phone.webp) |
 
 ```
-landscape                              portrait (phone)
-┌──────────────── header ───────────────┐  ┌────── header ──────┐
-│  left  │        room grid      │ right │  │ left (compact)     │
-│ (cards)│  ┌─────┐┌─────┐┌─────┐│(cards)│  │ ┌──────┐┌──────┐   │
-│        │  │tile ││tile ││tile ││       │  │ │ tile ││ tile │   │ ← only the grid
-│        │  └─────┘└─────┘└─────┘│       │  │ └──────┘└──────┘   │   scrolls
-├──────────────── dock ─────────────────┤  ├────── dock ────────┤
+landscape                                    portrait
+┌ weather ────┐ ┌──────────────────────────┐  ┌ weather ───┐┌ state +2 ┐
+├ a task ─────┤ │ the room you are in      │  ├ heating, with a picture ┤
+├ rows of     │ │                          │  │ the room you are in     │
+│ the home    │ └──────────────────────────┘  ├───────────┬┴────────────┤
+│             │ ┌───────┐┌───────┐┌────────┐  │ room      │ room        │
+├ launchers ──┤ │ room  ││ room  ││ room   │  ├───────────┴─────────────┤
+└─────────────┘ └───────┘└───────┘└────────┘  └ launchers ──────────────┘
 ```
 
-- It is **a page, not a mode**: an ordinary entry in `rooms:` with an `overview:` block. Put it
-  first if you want the card to open on it. Swipe, wheel, `next-room`/`prev-room`, `url_sync`
-  (`#room=overview`) and the editor's room picker treat it like any room.
-- **Presence follow never targets it** (it has no `area_match`) and works exactly as before.
-- **Every region except the grid is optional.** Leave one out and it collapses — the grid takes
-  its space. No left column → the grid is full width; no header and no dock → full height.
-- The page shows **no nav strip** (the grid *is* the navigation). Every other room shows the
-  overview page in its strip as an icon thumbnail (`icon:` of the overview room); hide it with
-  `nav_hidden: true` if you reach the page some other way.
-- *(8.4.0)* The [new look](#whole-photos) shows every room whole, with the weather and the state of the
-  home beside the photos. The Studio's *Use the new overview* turns an existing page into it.
-- Nothing here changes a config without an overview room — its rendering stays byte-identical.
+- It is **a page, not a mode**: an ordinary entry in `rooms:` with an `overview:` block. Put it first if you want the
+  card to open on it. Swipe, wheel, `next-room` / `prev-room`, `url_sync` (`#room=overview`) and the editor's room picker
+  treat it like any room.
+- **Every part is optional.** Leave one out and the others take its place.
+- The page shows **no room strip**; the tiles are the navigation. The other rooms show it in their strip, unless it has
+  `nav_hidden: true`. With [`idle_return`](CONFIGURATION.md#back-to-the-overview-after-a-while-v850) the card goes back to it by itself.
+- **An overview from before 8.4.0** (cards in the side columns, a header, cropped photos) works as it did. *Use the new
+  overview* in the studio turns it into the page in the picture; its cards stay where they are until you remove them.
+- A card without an overview is not affected by any of this.
+
+Every key of `overview:`, `overview_tile:` and their parts is in the [generated reference](REFERENCE.md#t-overview).
+
+- [The page in the picture](#the-page-in-the-picture) · [Room tiles](#room-tiles) · [Whole photos](#whole-photos) · [Weather and status](#weather-and-status) · [Dock items](#dock-items) · [Charts](#charts-in-the-rows)
+- [Your room first](#your-room-first-and-pages-a-phone-does-not-need) · [Cross-room signals](#cross-room-signals-v6480) · [Phones](#phones) · [The zoom](#the-zoom)
+- [A header, side cards and every key](#everything)
 
 ## Minimal
 
 ```yaml
 rooms:
   - id: overview
-    name: Přehled
+    name: Overview
     icon: mdi:view-dashboard
     overview: true          # just the room grid
   - id: bedroom
     …
 ```
 
-## Everything
+## The page in the picture
 
 ```yaml
 rooms:
   - id: overview
-    name: Přehled
+    name: Overview
+    icon: mdi:view-dashboard
+    overview:
+      transition: fade
+      weather:
+        entity: weather.home
+        forecast: 4
+        tap_action: { action: open-section, section: weather }
+      status:
+        rows:
+          - { type: dehumidifiers, task: true }          # what needs you, in a card of its own
+          - type: tariff
+            low_ends: sensor.high_tariff_starts
+            high_ends: sensor.low_tariff_starts
+            schedule: binary_sensor.low_tariff
+            chart: true
+          - type: appliances
+            show: active
+            chart: true
+            entities:
+              - entity: sensor.dishwasher_state
+                name: Dishwasher
+                active_state: run
+                remaining: sensor.dishwasher_time_left
+                progress: sensor.dishwasher_progress
+          - { type: heating, picture: floorplan }
+          - { type: hot_water, entity: water_heater.boiler, active_entity: binary_sensor.water_is_heating, chart: true }
+          - { type: vacuums, chart: true }
+      grid: { live: full, photo: whole, labels: under }
+      dock:
+        place: side
+        items:
+          - { lens: heating, image: /local/heater.webp, image_active: /local/heater-on.webp }
+          - { section: water, image: /local/boiler.webp, image_active: /local/boiler-on.webp }
+          - { section: air, image: /local/dehumidifier.webp, image_active: /local/dehumidifier-on.webp }
+          - { section: appliances, image: /local/washer.webp, image_active: /local/washer-on.webp }
+follow_mode: overview                                    # the room you are in is the large one
+room_entity: sensor.phone_area
+```
+
+The panels it opens are [sections](PANELS.md#how-a-panel-is-made). The complete card behind the picture is the demo's
+[`config.json`](../demo/config.json).
+
+## Everything
+
+The other parts a page can have: a header, columns of your own cards, a plain dock. They can stand beside the parts above.
+
+```yaml
+rooms:
+  - id: overview
+    name: Overview
     icon: mdi:view-dashboard          # its thumbnail in the other rooms' strip
     # nav_hidden: true                # keep it out of that strip
     overview:
@@ -68,7 +123,7 @@ rooms:
               icon: mdi:water-boiler
               prefix: "DHW "
           - pill:
-              template: "{{ states('sensor.svatek') }}"
+              template: "{{ states('sensor.name_day') }}"
               icon: mdi:cake-variant
           - nav_cards: true           # the same cards as nav.cards (e.g. your alert ticker)
             width: 45%
@@ -165,7 +220,7 @@ Each other room becomes a tile: its picture, its name, its info chips and up to 
 rooms:
   - id: bedroom
     overview_tile:
-      name: Ložnice                # default: the room's name
+      name: Bedroom                # default: the room's name
       show_name: false             # v6.31.0: hide (or with true: show) the name on this tile, whatever grid.names says
       hidden: false                # leave the room out of the grid
       focus: 50% 40%               # which part of the photo the tile shows (like object-position)
@@ -176,7 +231,7 @@ rooms:
       #     icon: mdi:television
       #   - entity: climate.bedroom
       #     active_state: [heat, cool]       # when the chip lights up
-      #     tap_action: { action: navigate, navigation_path: /dum/topeni }
+      #     tap_action: { action: navigate, navigation_path: /lovelace/heating }
       # hold_action: …             # long-press on the tile body (optional)
 ```
 
@@ -294,6 +349,8 @@ overview:
   tile of the section is on, a room is heating.
 - **attention** — when it gets a dot. Without it, a section with dehumidifiers has one while a task waits.
 - **visible** — the item is there only while the condition holds; the others take its place.
+- **Its size** follows the screen: a picture with the name under it on a tablet, bigger on a tablet held upright, and on a phone one low
+  line with the picture beside the name *(8.16.1, 8.16.2)*.
 
 ## Charts in the rows
 
@@ -390,7 +447,7 @@ Opt-in: `signals: true` in the `overview:` block shows what happens across the h
 overview:
   signals: true                    # or pick:
   # signals:
-  #   presence: [sensor.michael_area, sensor.eva_area]   # default: the card's room_entity
+  #   presence: [sensor.alice_area, sensor.bob_area]   # default: the card's room_entity
   #   attention: true
   #   vacuum: false
 ```
@@ -409,12 +466,18 @@ Without `signals` the overview is exactly as before. The floor plan page shows t
 
 ## Phones
 
-On the portrait profile the page fills the screen height (like `layout.height: fill`; a
-`container` or fixed `layout.height` is respected):
-the header and dock stay put and **only the grid scrolls**. Side columns move above or below the
-grid (`portrait:`), and a card's `media: portrait` lets you give phones a compact weather card
-and tablets the full one. Choose photo tiles or list rows with `grid.style.portrait`. Section
-launchers in the dock open their panels as full-screen sheets, as everywhere on phones.
+On the portrait profile the page fills the screen height (like `layout.height: fill`; a `container` or fixed
+`layout.height` is respected). From top to bottom:
+
+1. the **weather**, with one tile beside it that stands for all the rows: what needs you first, then what goes on, and how
+   many more there are. A tap opens all of them;
+2. a row with a **picture** (`picture:`), across the whole width;
+3. the **room you are in**, then the others in two columns ([your room first](#your-room-first-and-pages-a-phone-does-not-need));
+4. the **launchers**, in one low line at the bottom. On a tablet held upright there is room for big pictures.
+
+The weather and the launchers stay put and only the rooms scroll. Side columns of your own cards move above or below the rooms
+(`left.portrait`), a card's `media: portrait` gives the phone a smaller card than the tablet, and `grid.style.portrait: row` makes a list
+of the rooms. Panels open over the whole screen.
 
 ## The zoom
 

@@ -127,181 +127,766 @@
      }
     ]
    }
-  ]
+  ],
+  "status": true,
+  "follow_button": false
  },
+ "actions": [
+  {
+   "id": "bedroom_tv",
+   "name": "Bedroom TV remote",
+   "do": {
+    "action": "browser-mod-popup",
+    "title": "LG — bedroom",
+    "size": "normal",
+    "content": {
+     "type": "vertical-stack",
+     "cards": [
+      {
+       "type": "custom:universal-remote-card",
+       "platform": "LG webOS",
+       "media_player_id": "media_player.lg_webos_tv_oled83g58lw_beuyljp",
+       "haptics": true,
+       "rows": [
+        [
+         "back",
+         "home",
+         "keyboard",
+         "menu",
+         "power"
+        ],
+        [
+         "dpad",
+         [
+          "volume_up",
+          "mute",
+          "volume_down"
+         ]
+        ],
+        [
+         "rewind",
+         "play_pause",
+         "fast_forward"
+        ],
+        [
+         "nuvio",
+         "youtube_adfree",
+         "stremio",
+         "kodi"
+        ]
+       ],
+       "custom_actions": [
+        {
+         "name": "power",
+         "type": "button",
+         "icon": "mdi:power",
+         "tap_action": {
+          "action": "perform-action",
+          "perform_action": "script.tv_power_toggle_s_wol"
+         }
+        },
+        {
+         "name": "volume_up",
+         "type": "button",
+         "icon": "mdi:volume-high",
+         "tap_action": {
+          "action": "perform-action",
+          "perform_action": "media_player.volume_up",
+          "target": {
+           "entity_id": "media_player.lg_webos_tv_oled83g58lw_beuyljp"
+          }
+         },
+         "hold_action": {
+          "action": "repeat"
+         }
+        },
+        {
+         "name": "volume_down",
+         "type": "button",
+         "icon": "mdi:volume-medium",
+         "tap_action": {
+          "action": "perform-action",
+          "perform_action": "media_player.volume_down",
+          "target": {
+           "entity_id": "media_player.lg_webos_tv_oled83g58lw_beuyljp"
+          }
+         },
+         "hold_action": {
+          "action": "repeat"
+         }
+        },
+        {
+         "name": "mute",
+         "type": "button",
+         "icon": "mdi:volume-mute",
+         "tap_action": {
+          "action": "perform-action",
+          "perform_action": "media_player.volume_mute",
+          "target": {
+           "entity_id": "media_player.lg_webos_tv_oled83g58lw_beuyljp"
+          },
+          "data": {
+           "is_volume_muted": "{{ not state_attr('media_player.lg_webos_tv_oled83g58lw_beuyljp', 'is_volume_muted') }}"
+          }
+         }
+        },
+        {
+         "name": "nuvio",
+         "type": "button",
+         "icon": "mdi:play-box-multiple",
+         "label": "Nuvio",
+         "styles": ":host {\n  --icon-color: #9c27b0;\n}",
+         "tap_action": {
+          "action": "perform-action",
+          "perform_action": "media_player.select_source",
+          "target": {
+           "entity_id": "media_player.lg_webos_tv_oled83g58lw_beuyljp"
+          },
+          "data": {
+           "source": "Nuvio TV"
+          }
+         }
+        },
+        {
+         "name": "youtube_adfree",
+         "type": "button",
+         "icon": "mdi:youtube",
+         "label": "YouTube",
+         "styles": ":host {\n  --icon-color: #ff0000;\n}",
+         "tap_action": {
+          "action": "perform-action",
+          "perform_action": "media_player.select_source",
+          "target": {
+           "entity_id": "media_player.lg_webos_tv_oled83g58lw_beuyljp"
+          },
+          "data": {
+           "source": "YouTube AdFree"
+          }
+         }
+        },
+        {
+         "name": "stremio",
+         "type": "button",
+         "icon": "mdi:play-circle",
+         "label": "Stremio",
+         "styles": ":host {\n  --icon-color: #304CC9;\n}",
+         "tap_action": {
+          "action": "perform-action",
+          "perform_action": "media_player.select_source",
+          "target": {
+           "entity_id": "media_player.lg_webos_tv_oled83g58lw_beuyljp"
+          },
+          "data": {
+           "source": "Stremio"
+          }
+         }
+        },
+        {
+         "name": "kodi",
+         "type": "button",
+         "icon": "mdi:kodi",
+         "label": "Kodi",
+         "styles": ":host {\n  --icon-color: #17a2b8;\n}",
+         "tap_action": {
+          "action": "perform-action",
+          "perform_action": "media_player.select_source",
+          "target": {
+           "entity_id": "media_player.lg_webos_tv_oled83g58lw_beuyljp"
+          },
+          "data": {
+           "source": "Kodi"
+          }
+         }
+        }
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "living_room_tv",
+   "name": "Living room TV remote",
+   "do": {
+    "action": "browser-mod-popup",
+    "title": "Samsung — living room",
+    "size": "normal",
+    "content": {
+     "type": "vertical-stack",
+     "cards": [
+      {
+       "type": "custom:universal-remote-card",
+       "platform": "Samsung TV",
+       "media_player_id": "media_player.monitor_living_room",
+       "remote_id": "remote.monitor_living_room",
+       "haptics": true,
+       "rows": [
+        [
+         "back",
+         "home",
+         "keyboard",
+         "menu",
+         "power"
+        ],
+        [
+         "dpad",
+         [
+          "volume_up",
+          "mute",
+          "volume_down"
+         ]
+        ],
+        [
+         "rewind",
+         "play_pause",
+         "fast_forward"
+        ],
+        [
+         "nuvio",
+         "stremio",
+         "tizentube"
+        ]
+       ],
+       "custom_actions": [
+        {
+         "name": "power",
+         "type": "button",
+         "icon": "mdi:power",
+         "tap_action": {
+          "action": "perform-action",
+          "perform_action": "media_player.toggle",
+          "target": {
+           "entity_id": "media_player.monitor_living_room"
+          }
+         }
+        },
+        {
+         "name": "volume_up",
+         "type": "button",
+         "icon": "mdi:volume-high",
+         "tap_action": {
+          "action": "perform-action",
+          "perform_action": "media_player.volume_up",
+          "target": {
+           "entity_id": "media_player.monitor_living_room"
+          }
+         },
+         "hold_action": {
+          "action": "repeat"
+         }
+        },
+        {
+         "name": "volume_down",
+         "type": "button",
+         "icon": "mdi:volume-medium",
+         "tap_action": {
+          "action": "perform-action",
+          "perform_action": "media_player.volume_down",
+          "target": {
+           "entity_id": "media_player.monitor_living_room"
+          }
+         },
+         "hold_action": {
+          "action": "repeat"
+         }
+        },
+        {
+         "name": "mute",
+         "type": "button",
+         "icon": "mdi:volume-mute",
+         "tap_action": {
+          "action": "perform-action",
+          "perform_action": "media_player.volume_mute",
+          "target": {
+           "entity_id": "media_player.monitor_living_room"
+          },
+          "data": {
+           "is_volume_muted": "{{ not state_attr('media_player.monitor_living_room', 'is_volume_muted') }}"
+          }
+         }
+        },
+        {
+         "name": "nuvio",
+         "type": "button",
+         "icon": "mdi:play-box-multiple",
+         "label": "Nuvio",
+         "styles": ":host {\n  --icon-color: #9c27b0;\n}",
+         "tap_action": {
+          "action": "perform-action",
+          "perform_action": "media_player.select_source",
+          "target": {
+           "entity_id": "media_player.monitor_living_room"
+          },
+          "data": {
+           "source": "Nuvio"
+          }
+         }
+        },
+        {
+         "name": "stremio",
+         "type": "button",
+         "icon": "mdi:play-circle",
+         "label": "Stremio",
+         "styles": ":host {\n  --icon-color: #304CC9;\n}",
+         "tap_action": {
+          "action": "perform-action",
+          "perform_action": "media_player.select_source",
+          "target": {
+           "entity_id": "media_player.monitor_living_room"
+          },
+          "data": {
+           "source": "Stremio"
+          }
+         }
+        },
+        {
+         "name": "tizentube",
+         "type": "button",
+         "icon": "mdi:youtube",
+         "label": "TizenTube",
+         "styles": ":host {\n  --icon-color: #ff0000;\n}",
+         "tap_action": {
+          "action": "perform-action",
+          "perform_action": "media_player.select_source",
+          "target": {
+           "entity_id": "media_player.monitor_living_room"
+          },
+          "data": {
+           "source": "TizenTube"
+          }
+         }
+        }
+       ]
+      }
+     ]
+    }
+   }
+  }
+ ],
  "sections": [
   {
    "id": "appliances",
    "title": "Appliances",
    "icon": "mdi:washing-machine",
-   "tiles": [
-    {
-     "id": "AirFryer",
-     "name": "Air Fryer",
-     "entity": "switch.dual_blaze_6_8qt_6_4_litre_smart_air_fryer",
-     "icon": "mdi:french-fries",
-     "icon_animation": "pulse",
-     "active_state": "on",
-     "value": "",
-     "image": "img/Cockpit/Appliances/airfryer-off.webp",
-     "overlays": [
-      {
-       "id": "airfryer_state",
-       "transition": "2s ease",
-       "conditions": {
-        "opacity": [
-         {
-          "value": 1
-         }
-        ]
+   "appliances": {
+    "items": [
+     {
+      "id": "washer",
+      "name": "Washer",
+      "icon": "mdi:washing-machine",
+      "state": "sensor.bosch_washerdryer_operation_state",
+      "power": "switch.washer_power",
+      "door": "binary_sensor.bosch_washerdryer_door",
+      "remote": "binary_sensor.washer_remote_start",
+      "image": "img/Cockpit/Appliances/washer-closed.webp",
+      "image_active": "img/Cockpit/Appliances/washer-spinning.webp",
+      "image_open": "img/Cockpit/Appliances/washer-half-open.webp",
+      "remaining": "sensor.washer_time_left",
+      "progress": "sensor.bosch_washerdryer_program_progress",
+      "program": "select.washer_program",
+      "programs": [
+       {
+        "name": "Cotton 40°",
+        "option": "cotton40",
+        "length": 181,
+        "heat": 60
        },
-       "state_images": [
-        {
-         "entity": "sensor.dual_blaze_6_8qt_6_4_litre_smart_air_fryer_cooking_status",
-         "state": "standby",
-         "image": "img/Cockpit/Appliances/airfryer-off.webp"
-        },
-        {
-         "entity": "sensor.dual_blaze_6_8qt_6_4_litre_smart_air_fryer_cooking_status",
-         "state": "ready",
-         "image": "img/Cockpit/Appliances/airfryer-off.webp"
-        },
-        {
-         "image": "img/Cockpit/Appliances/airfryer-cooking.webp"
-        }
-       ]
+       {
+        "name": "Cotton 60°",
+        "option": "cotton60",
+        "length": 206,
+        "heat": 80
+       },
+       {
+        "name": "Synthetics",
+        "option": "synthetics",
+        "length": 170,
+        "heat": 60
+       },
+       {
+        "name": "Mix",
+        "option": "mix",
+        "length": 70,
+        "heat": 30
+       },
+       {
+        "name": "Delicate",
+        "option": "delicate",
+        "length": 49,
+        "heat": 30
+       },
+       {
+        "name": "Drum cleaning",
+        "option": "drum",
+        "length": 89,
+        "heat": 89,
+        "note": "by the washer"
+       }
+      ],
+      "modes": [
+       "now",
+       "cheap",
+       "all",
+       "time"
+      ],
+      "start": "script.washer_start",
+      "cancel": "script.washer_cancel",
+      "planned": "input_datetime.washer_planned_start",
+      "info": [
+       {
+        "name": "Since the drum cleaning",
+        "value": "{{ states('sensor.washer_cycles') }} of 20 washes"
+       },
+       {
+        "name": "Detergent",
+        "value": "doses itself"
+       }
+      ],
+      "controls": [
+       {
+        "entity": "select.washer_spin",
+        "name": "Spin"
+       },
+       {
+        "entity": "switch.washer_dosing",
+        "name": "Dose the detergent"
+       }
+      ]
+     },
+     {
+      "id": "dishwasher",
+      "name": "Dishwasher",
+      "icon": "mdi:dishwasher",
+      "state": "sensor.bosch_mycka_operation_state",
+      "power": "switch.bosch_mycka_power",
+      "door": "binary_sensor.bosch_mycka_door",
+      "image": "img/Cockpit/Appliances/dishwasher-closed.webp",
+      "image_active": "img/Cockpit/Appliances/dishwasher-wash.webp",
+      "image_open": "img/Cockpit/Appliances/dishwasher-open.webp",
+      "remaining": "sensor.dishwasher_time_left",
+      "progress": "sensor.bosch_mycka_program_progress",
+      "program": "select.dishwasher_program",
+      "programs": [
+       {
+        "name": "Auto",
+        "option": "auto",
+        "length": 150,
+        "heat": 95
+       },
+       {
+        "name": "Eco 50°",
+        "option": "eco",
+        "length": 275,
+        "heat": 173
+       },
+       {
+        "name": "Express 65°",
+        "option": "express",
+        "length": 60
+       },
+       {
+        "name": "Intensive 70°",
+        "option": "intensive",
+        "length": 135
+       }
+      ],
+      "modes": [
+       "now",
+       "cheap",
+       "all"
+      ],
+      "mode": "input_select.dishwasher_mode",
+      "autostart": true,
+      "waiting": "input_boolean.dishwasher_waits",
+      "planned": "input_datetime.dishwasher_planned_start",
+      "start": "script.dishwasher_start",
+      "cancel": "script.dishwasher_cancel",
+      "controls": [
+       {
+        "entity": "switch.dishwasher_half_load",
+        "name": "Half load"
+       },
+       {
+        "entity": "switch.dishwasher_extra_dry",
+        "name": "Extra dry"
+       }
+      ]
+     },
+     {
+      "id": "oven",
+      "name": "Oven",
+      "icon": "mdi:stove",
+      "state": "sensor.bosch_oven_operation_state",
+      "image": "img/Cockpit/Appliances/oven-off.webp",
+      "image_active": "img/Cockpit/Appliances/oven-on.webp",
+      "progress": "sensor.bosch_oven_program_progress"
+     },
+     {
+      "id": "airfryer",
+      "name": "Air fryer",
+      "icon": "mdi:french-fries",
+      "state": "sensor.dual_blaze_6_8qt_6_4_litre_smart_air_fryer_cooking_status",
+      "image": "img/Cockpit/Appliances/airfryer-off.webp",
+      "image_active": "img/Cockpit/Appliances/airfryer-cooking.webp"
+     }
+    ]
+   }
+  },
+  {
+   "id": "water",
+   "title": "Water",
+   "icon": "mdi:water-boiler",
+   "water": {
+    "heater": {
+     "entity": "water_heater.bojler",
+     "name": "Water heater",
+     "heating": "binary_sensor.ariston_is_heating",
+     "ready": "sensor.water_ready_at",
+     "energy_today": "sensor.water_energy_today",
+     "image": "img/Cockpit/Appliances/boiler-off.webp",
+     "image_active": "img/Cockpit/Appliances/boiler-hot.webp",
+     "boost": 53,
+     "rest": 40,
+     "until": "tariff",
+     "info": [
+      {
+       "name": "Heating by 1°",
+       "value": "27 minutes"
       }
-     ],
-     "image_ratio": "1/1"
+     ]
     },
-    {
-     "id": "trouba",
-     "name": "Oven",
-     "entity": "sensor.bosch_oven_operation_state",
-     "icon": "mdi:stove",
-     "icon_animation": "pulse",
-     "active_state": "run",
-     "value": "",
-     "image": "img/Cockpit/Appliances/oven-off.webp",
-     "overlays": [
-      {
-       "id": "oven_state",
-       "transition": "2s ease",
-       "conditions": {
-        "opacity": [
-         {
-          "value": 1
-         }
-        ]
-       },
-       "state_images": [
-        {
-         "entity": "sensor.bosch_oven_operation_state",
-         "state": "run",
-         "image": "img/Cockpit/Appliances/oven-on.webp"
-        },
-        {
-         "image": "img/Cockpit/Appliances/oven-off.webp"
-        }
-       ]
-      }
-     ],
-     "progress": "sensor.bosch_oven_program_progress"
-    },
-    {
-     "id": "mycka",
-     "name": "Dishwasher",
-     "entity": "sensor.bosch_mycka_operation_state",
-     "icon": "mdi:dishwasher",
-     "icon_animation": "spin",
-     "active_state": "run",
-     "value": "Main wash · 52 min",
-     "image": "img/Cockpit/Appliances/dishwasher-closed.webp",
-     "image_ratio": "2/3",
-     "overlays": [
-      {
-       "id": "overlay_1",
-       "transition": "2s ease",
-       "conditions": {
-        "opacity": [
-         {
-          "value": 1
-         }
-        ]
-       },
-       "state_images": [
-        {
-         "entity": "binary_sensor.bosch_mycka_door",
-         "state": "on",
-         "image": "img/Cockpit/Appliances/dishwasher-open.webp"
-        },
-        {
-         "entity": "sensor.bosch_mycka_program_phase",
-         "state": "drying",
-         "image": "img/Cockpit/Appliances/dishwasher-dry.webp"
-        },
-        {
-         "entity": "sensor.bosch_mycka_program_phase",
-         "state": "prerinse",
-         "image": "img/Cockpit/Appliances/dishwasher-wash.webp"
-        },
-        {
-         "entity": "sensor.bosch_mycka_program_phase",
-         "state": "mainwash",
-         "image": "img/Cockpit/Appliances/dishwasher-wash.webp"
-        },
-        {
-         "entity": "sensor.bosch_mycka_program_phase",
-         "state": "finalrinse",
-         "image": "img/Cockpit/Appliances/dishwasher-wash.webp"
-        },
-        {
-         "image": "img/Cockpit/Appliances/dishwasher-closed.webp"
-        }
-       ]
-      }
-     ],
-     "progress": "sensor.bosch_mycka_program_progress"
-    },
-    {
-     "id": "pracka",
-     "name": "Washer-dryer",
-     "entity": "sensor.bosch_washerdryer_operation_state",
-     "active_state": "run",
-     "value": "38 min left",
-     "image": "img/Cockpit/Appliances/washer-closed.webp",
-     "image_ratio": "2/3",
-     "overlays": [
-      {
-       "id": "washer_state",
-       "conditions": {
-        "opacity": [
-         {
-          "value": 1
-         }
-        ]
-       },
-       "state_images": [
-        {
-         "entity": "sensor.bosch_washerdryer_operation_state",
-         "state": "run",
-         "image": "img/Cockpit/Appliances/washer-spinning.webp"
-        },
-        {
-         "entity": "binary_sensor.bosch_washerdryer_door",
-         "state": "on",
-         "image": "img/Cockpit/Appliances/washer-half-open.webp"
-        },
-        {
-         "image": "img/Cockpit/Appliances/washer-closed.webp"
-        }
-       ],
-       "transition": "2s ease"
-      }
-     ],
-     "progress": "sensor.bosch_washerdryer_program_progress"
+    "boiler": {
+     "name": "Heating boiler",
+     "power": "sensor.meter_kotel_total_power",
+     "energy_today": "sensor.heater_energy_today",
+     "energy": "sensor.heater_energy_total",
+     "image": "img/Cockpit/Appliances/Kotel-off.webp",
+     "image_active": "img/Cockpit/Appliances/Kotel-heating.webp"
     }
-   ]
+   }
+  },
+  {
+   "id": "air",
+   "title": "Air",
+   "icon": "mdi:air-humidifier",
+   "air": {
+    "start_above": 60,
+    "stop_below": 49,
+    "window": "binary_sensor.window_open",
+    "quiet_from": "input_datetime.quiet_from",
+    "quiet_to": "input_datetime.quiet_to",
+    "hours": [
+     1,
+     2,
+     4
+    ],
+    "rooms": [
+     {
+      "entity": "humidifier.dehumidifier_pasapair",
+      "name": "Living room",
+      "humidity": "sensor.living_room_shelly_h_t_gen_3_living_room_humidity",
+      "image": "img/Dehumidifier/pasapair-vypnuty.webp",
+      "image_active": "img/Dehumidifier/pasapair-vysouseni.webp",
+      "timer": "timer.dry_living_room",
+      "quiet": "switch.quiet_living_room",
+      "tank": "binary_sensor.dry_living_room_tank",
+      "defrost": "binary_sensor.dry_living_room_defrost",
+      "fault": "binary_sensor.dry_living_room_problem",
+      "dry_mode": "laundry",
+      "controls": [
+       {
+        "entity": "fan.dry_living_room",
+        "name": "Speed"
+       },
+       {
+        "entity": "switch.dry_living_room_sleep",
+        "name": "Sleep"
+       },
+       {
+        "entity": "switch.dry_living_room_ionizer",
+        "name": "Ionizer"
+       },
+       {
+        "entity": "lock.dry_living_room_child_lock",
+        "name": "Child lock"
+       }
+      ]
+     },
+     {
+      "entity": "humidifier.nwt_dehumidifier",
+      "name": "Bathroom",
+      "humidity": "sensor.bathroom_shelly_h_t_gen_3_bathroom_humidity",
+      "image": "img/Dehumidifier/wdh-310ekw-vypnuty.webp",
+      "image_active": "img/Dehumidifier/wdh-310ekw-vysouseni.webp",
+      "timer": "timer.dry_bathroom",
+      "quiet": "switch.quiet_bathroom",
+      "tank": "binary_sensor.dry_bathroom_tank",
+      "defrost": "binary_sensor.dry_bathroom_defrost",
+      "fault": "binary_sensor.dry_bathroom_problem"
+     },
+     {
+      "entity": "humidifier.wdh_214us",
+      "name": "Bedroom",
+      "humidity": "sensor.bedroom_shelly_h_t_gen_3_bedroom_humidity",
+      "image": "img/Dehumidifier/wdh-214us-vypnuty.webp",
+      "image_active": "img/Dehumidifier/wdh-214us-vysouseni.webp",
+      "timer": "timer.dry_bedroom",
+      "quiet": "switch.quiet_bedroom",
+      "tank": "binary_sensor.dry_bedroom_tank",
+      "defrost": "binary_sensor.dry_bedroom_defrost",
+      "fault": "binary_sensor.dry_bedroom_problem",
+      "filter": "binary_sensor.dry_bedroom_filter",
+      "filter_note": "Hold Swing for 15 seconds, the light goes out.",
+      "controls": [
+       {
+        "entity": "select.dry_bedroom_speed",
+        "name": "Speed"
+       },
+       {
+        "entity": "switch.dry_bedroom_swing",
+        "name": "Swing"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "cleaning",
+   "title": "Cleaning",
+   "icon": "mdi:robot-vacuum",
+   "cleaning": {
+    "vacuums": [
+     {
+      "id": "s6",
+      "entity": "sensor.kitchen_s6_kitchen_anyvac_map",
+      "name": "S6",
+      "image": "img/Vacuum/S6.webp",
+      "controls": [
+       {
+        "entity": "number.s6_kitchen_volume",
+        "name": "Volume"
+       },
+       {
+        "entity": "switch.s6_kitchen_do_not_disturb",
+        "name": "Do not disturb"
+       }
+      ],
+      "more": {
+       "action": "more-info",
+       "entity": "vacuum.s6_kitchen"
+      }
+     },
+     {
+      "id": "s7",
+      "entity": "sensor.s7_maxv_anyvac_map",
+      "name": "S7",
+      "image": "img/Vacuum/S7.webp",
+      "controls": [
+       {
+        "entity": "number.s7_maxv_volume",
+        "name": "Volume"
+       },
+       {
+        "entity": "switch.s7_maxv_do_not_disturb",
+        "name": "Do not disturb"
+       }
+      ],
+      "more": {
+       "action": "more-info",
+       "entity": "vacuum.s7_maxv"
+      }
+     },
+     {
+      "id": "s8",
+      "entity": "sensor.kitchen_s8_maxv_ultra_anyvac_map",
+      "name": "S8",
+      "image": "img/Vacuum/S8.webp",
+      "controls": [
+       {
+        "entity": "number.s8_maxv_ultra_volume",
+        "name": "Volume"
+       },
+       {
+        "entity": "switch.s8_maxv_ultra_do_not_disturb",
+        "name": "Do not disturb"
+       }
+      ],
+      "more": {
+       "action": "more-info",
+       "entity": "vacuum.s8_maxv_ultra"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "weather",
+   "title": "Weather",
+   "icon": "mdi:weather-partly-cloudy",
+   "weather": {
+    "entity": "weather.weather_google",
+    "days": 8,
+    "text": "Overcast with a little rain later. Much colder in four days, with snow."
+   }
+  },
+  {
+   "id": "pc",
+   "title": "Computer",
+   "icon": "mdi:desktop-tower-monitor",
+   "computer": {
+    "power": "sensor.pc_power",
+    "on_above": 50,
+    "energy": "sensor.pc_energy",
+    "turn_on": "button.pc_wake",
+    "turn_off": "button.pc_shutdown",
+    "since": "sensor.pc_started",
+    "load": [
+     {
+      "entity": "sensor.pc_cpu",
+      "name": "CPU"
+     },
+     {
+      "entity": "sensor.pc_gpu",
+      "name": "GPU"
+     },
+     {
+      "entity": "sensor.pc_memory",
+      "name": "RAM"
+     }
+    ],
+    "screens": [
+     {
+      "entity": "switch.pc_screen",
+      "name": "Main screen",
+      "power": "sensor.pc_screen_power"
+     },
+     {
+      "entity": "switch.pc_screen_2",
+      "name": "Second screen"
+     }
+    ],
+    "disks": [
+     {
+      "entity": "sensor.pc_disk_c",
+      "name": "Disk C"
+     },
+     {
+      "entity": "sensor.pc_disk_d",
+      "name": "Disk D"
+     },
+     {
+      "entity": "sensor.pc_disk_e",
+      "name": "Disk E"
+     }
+    ],
+    "buttons": [
+     {
+      "entity": "button.pc_screens_off",
+      "name": "Turn the screens off"
+     }
+    ]
+   }
   },
   {
    "id": "media",
@@ -382,172 +967,8 @@
        "state": "on"
       },
       "then": {
-       "action": "browser-mod-popup",
-       "title": "LG — bedroom",
-       "size": "normal",
-       "content": {
-        "type": "vertical-stack",
-        "cards": [
-         {
-          "type": "custom:universal-remote-card",
-          "platform": "LG webOS",
-          "media_player_id": "media_player.lg_webos_tv_oled83g58lw_beuyljp",
-          "haptics": true,
-          "rows": [
-           [
-            "back",
-            "home",
-            "keyboard",
-            "menu",
-            "power"
-           ],
-           [
-            "dpad",
-            [
-             "volume_up",
-             "mute",
-             "volume_down"
-            ]
-           ],
-           [
-            "rewind",
-            "play_pause",
-            "fast_forward"
-           ],
-           [
-            "nuvio",
-            "youtube_adfree",
-            "stremio",
-            "kodi"
-           ]
-          ],
-          "custom_actions": [
-           {
-            "name": "power",
-            "type": "button",
-            "icon": "mdi:power",
-            "tap_action": {
-             "action": "perform-action",
-             "perform_action": "script.tv_power_toggle_s_wol"
-            }
-           },
-           {
-            "name": "volume_up",
-            "type": "button",
-            "icon": "mdi:volume-high",
-            "tap_action": {
-             "action": "perform-action",
-             "perform_action": "media_player.volume_up",
-             "target": {
-              "entity_id": "media_player.lg_webos_tv_oled83g58lw_beuyljp"
-             }
-            },
-            "hold_action": {
-             "action": "repeat"
-            }
-           },
-           {
-            "name": "volume_down",
-            "type": "button",
-            "icon": "mdi:volume-medium",
-            "tap_action": {
-             "action": "perform-action",
-             "perform_action": "media_player.volume_down",
-             "target": {
-              "entity_id": "media_player.lg_webos_tv_oled83g58lw_beuyljp"
-             }
-            },
-            "hold_action": {
-             "action": "repeat"
-            }
-           },
-           {
-            "name": "mute",
-            "type": "button",
-            "icon": "mdi:volume-mute",
-            "tap_action": {
-             "action": "perform-action",
-             "perform_action": "media_player.volume_mute",
-             "target": {
-              "entity_id": "media_player.lg_webos_tv_oled83g58lw_beuyljp"
-             },
-             "data": {
-              "is_volume_muted": "{{ not state_attr('media_player.lg_webos_tv_oled83g58lw_beuyljp', 'is_volume_muted') }}"
-             }
-            }
-           },
-           {
-            "name": "nuvio",
-            "type": "button",
-            "icon": "mdi:play-box-multiple",
-            "label": "Nuvio",
-            "styles": ":host {\n  --icon-color: #9c27b0;\n}",
-            "tap_action": {
-             "action": "perform-action",
-             "perform_action": "media_player.select_source",
-             "target": {
-              "entity_id": "media_player.lg_webos_tv_oled83g58lw_beuyljp"
-             },
-             "data": {
-              "source": "Nuvio TV"
-             }
-            }
-           },
-           {
-            "name": "youtube_adfree",
-            "type": "button",
-            "icon": "mdi:youtube",
-            "label": "YouTube",
-            "styles": ":host {\n  --icon-color: #ff0000;\n}",
-            "tap_action": {
-             "action": "perform-action",
-             "perform_action": "media_player.select_source",
-             "target": {
-              "entity_id": "media_player.lg_webos_tv_oled83g58lw_beuyljp"
-             },
-             "data": {
-              "source": "YouTube AdFree"
-             }
-            }
-           },
-           {
-            "name": "stremio",
-            "type": "button",
-            "icon": "mdi:play-circle",
-            "label": "Stremio",
-            "styles": ":host {\n  --icon-color: #304CC9;\n}",
-            "tap_action": {
-             "action": "perform-action",
-             "perform_action": "media_player.select_source",
-             "target": {
-              "entity_id": "media_player.lg_webos_tv_oled83g58lw_beuyljp"
-             },
-             "data": {
-              "source": "Stremio"
-             }
-            }
-           },
-           {
-            "name": "kodi",
-            "type": "button",
-            "icon": "mdi:kodi",
-            "label": "Kodi",
-            "styles": ":host {\n  --icon-color: #17a2b8;\n}",
-            "tap_action": {
-             "action": "perform-action",
-             "perform_action": "media_player.select_source",
-             "target": {
-              "entity_id": "media_player.lg_webos_tv_oled83g58lw_beuyljp"
-             },
-             "data": {
-              "source": "Kodi"
-             }
-            }
-           }
-          ]
-         }
-        ]
-       }
+       "action": "shared",
+       "id": "bedroom_tv"
       },
       "else": {
        "action": "more-info",
@@ -635,208 +1056,8 @@
       }
      ],
      "tap_action": {
-      "action": "browser-mod-popup",
-      "title": "Samsung — living room",
-      "size": "normal",
-      "content": {
-       "type": "vertical-stack",
-       "cards": [
-        {
-         "type": "custom:universal-remote-card",
-         "platform": "Samsung TV",
-         "media_player_id": "media_player.monitor_living_room",
-         "remote_id": "remote.monitor_living_room",
-         "haptics": true,
-         "rows": [
-          [
-           "back",
-           "home",
-           "keyboard",
-           "menu",
-           "power"
-          ],
-          [
-           "dpad",
-           [
-            "volume_up",
-            "mute",
-            "volume_down"
-           ]
-          ],
-          [
-           "rewind",
-           "play_pause",
-           "fast_forward"
-          ],
-          [
-           "nuvio",
-           "stremio",
-           "tizentube"
-          ]
-         ],
-         "custom_actions": [
-          {
-           "name": "power",
-           "type": "button",
-           "icon": "mdi:power",
-           "tap_action": {
-            "action": "perform-action",
-            "perform_action": "media_player.toggle",
-            "target": {
-             "entity_id": "media_player.monitor_living_room"
-            }
-           }
-          },
-          {
-           "name": "volume_up",
-           "type": "button",
-           "icon": "mdi:volume-high",
-           "tap_action": {
-            "action": "perform-action",
-            "perform_action": "media_player.volume_up",
-            "target": {
-             "entity_id": "media_player.monitor_living_room"
-            }
-           },
-           "hold_action": {
-            "action": "repeat"
-           }
-          },
-          {
-           "name": "volume_down",
-           "type": "button",
-           "icon": "mdi:volume-medium",
-           "tap_action": {
-            "action": "perform-action",
-            "perform_action": "media_player.volume_down",
-            "target": {
-             "entity_id": "media_player.monitor_living_room"
-            }
-           },
-           "hold_action": {
-            "action": "repeat"
-           }
-          },
-          {
-           "name": "mute",
-           "type": "button",
-           "icon": "mdi:volume-mute",
-           "tap_action": {
-            "action": "perform-action",
-            "perform_action": "media_player.volume_mute",
-            "target": {
-             "entity_id": "media_player.monitor_living_room"
-            },
-            "data": {
-             "is_volume_muted": "{{ not state_attr('media_player.monitor_living_room', 'is_volume_muted') }}"
-            }
-           }
-          },
-          {
-           "name": "nuvio",
-           "type": "button",
-           "icon": "mdi:play-box-multiple",
-           "label": "Nuvio",
-           "styles": ":host {\n  --icon-color: #9c27b0;\n}",
-           "tap_action": {
-            "action": "perform-action",
-            "perform_action": "media_player.select_source",
-            "target": {
-             "entity_id": "media_player.monitor_living_room"
-            },
-            "data": {
-             "source": "Nuvio"
-            }
-           }
-          },
-          {
-           "name": "stremio",
-           "type": "button",
-           "icon": "mdi:play-circle",
-           "label": "Stremio",
-           "styles": ":host {\n  --icon-color: #304CC9;\n}",
-           "tap_action": {
-            "action": "perform-action",
-            "perform_action": "media_player.select_source",
-            "target": {
-             "entity_id": "media_player.monitor_living_room"
-            },
-            "data": {
-             "source": "Stremio"
-            }
-           }
-          },
-          {
-           "name": "tizentube",
-           "type": "button",
-           "icon": "mdi:youtube",
-           "label": "TizenTube",
-           "styles": ":host {\n  --icon-color: #ff0000;\n}",
-           "tap_action": {
-            "action": "perform-action",
-            "perform_action": "media_player.select_source",
-            "target": {
-             "entity_id": "media_player.monitor_living_room"
-            },
-            "data": {
-             "source": "TizenTube"
-            }
-           }
-          }
-         ]
-        }
-       ]
-      }
-     }
-    }
-   ],
-   "columns": 1
-  },
-  {
-   "id": "cleaning",
-   "title": "Cleaning",
-   "icon": "mdi:robot-vacuum",
-   "tiles": [
-    {
-     "id": "vacuum_s6",
-     "name": "S6",
-     "entity": "vacuum.s6_kitchen",
-     "icon": "mdi:robot-vacuum",
-     "icon_animation": "spin",
-     "active_state": "cleaning",
-     "value": "100%",
-     "image": "img/Vacuum/S6.webp",
-     "hold_action": {
-      "action": "more-info",
-      "entity": "vacuum.s6_kitchen"
-     }
-    },
-    {
-     "id": "vacuum_s7",
-     "name": "S7MaxV",
-     "entity": "vacuum.s7_maxv",
-     "icon": "mdi:robot-vacuum",
-     "icon_animation": "spin",
-     "active_state": "cleaning",
-     "value": "87%",
-     "image": "img/Vacuum/S7.webp",
-     "hold_action": {
-      "action": "more-info",
-      "entity": "vacuum.s7_maxv"
-     }
-    },
-    {
-     "id": "vacuum_s8",
-     "name": "S8MaxVUltra",
-     "entity": "vacuum.s8_maxv_ultra",
-     "icon": "mdi:robot-vacuum",
-     "icon_animation": "spin",
-     "active_state": "cleaning",
-     "value": "64%",
-     "image": "img/Vacuum/S8.webp",
-     "hold_action": {
-      "action": "more-info",
-      "entity": "vacuum.s8_maxv_ultra"
+      "action": "shared",
+      "id": "living_room_tv"
      }
     }
    ],
@@ -886,209 +1107,6 @@
        }
       }
      ]
-    },
-    {
-     "entity": "cover.set_cover_position",
-     "icon": "mdi:roller-shade",
-     "quick": [
-      {
-       "icon": "mdi:arrow-up",
-       "service": "cover.open_cover",
-       "target": {
-        "entity_id": "cover.set_cover_position"
-       }
-      },
-      {
-       "icon": "mdi:arrow-down",
-       "service": "cover.close_cover",
-       "target": {
-        "entity_id": "cover.set_cover_position"
-       }
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "climate",
-   "title": "Utilities",
-   "icon": "mdi:water-boiler",
-   "tiles": [
-    {
-     "id": "bojler",
-     "name": "Water heater",
-     "entity": "binary_sensor.ariston_is_heating",
-     "icon": "mdi:water-boiler",
-     "icon_animation": "pulse",
-     "active_state": "on",
-     "value": "48 °C → 53 °C",
-     "image": "img/Cockpit/Appliances/boiler-off.webp",
-     "overlays": [
-      {
-       "id": "Overlay_boiler",
-       "transition": "2s ease",
-       "conditions": {
-        "opacity": [
-         {
-          "value": 1
-         }
-        ]
-       },
-       "state_images": [
-        {
-         "entity": "sensor.bathroom_bojler_animace",
-         "state": "cold",
-         "image": "img/Cockpit/Appliances/boiler-cold.webp"
-        },
-        {
-         "entity": "sensor.bathroom_bojler_animace",
-         "state": "hot",
-         "image": "img/Cockpit/Appliances/boiler-hot.webp"
-        },
-        {
-         "image": "img/Cockpit/Appliances/boiler-off.webp"
-        }
-       ]
-      }
-     ],
-     "image_ratio": "1/2"
-    },
-    {
-     "id": "kotel",
-     "name": "Boiler",
-     "entity": "sensor.meter_kotel_total_power",
-     "icon": "mdi:radiator",
-     "value": "1 240 W",
-     "image": "img/Cockpit/Appliances/Kotel-off.webp",
-     "overlays": [
-      {
-       "id": "Overlay_kotel",
-       "transition": "2s ease",
-       "conditions": {
-        "opacity": [
-         {
-          "value": 1
-         }
-        ]
-       },
-       "state_images": [
-        {
-         "entity": "binary_sensor.central_configuration_central_boiler",
-         "state": "on",
-         "image": "img/Cockpit/Appliances/Kotel-heating.webp"
-        },
-        {
-         "image": "img/Cockpit/Appliances/Kotel-off.webp"
-        }
-       ]
-      }
-     ],
-     "image_ratio": "1/2"
-    },
-    {
-     "id": "vysousec_loznice",
-     "name": "Bedroom dehumidifier",
-     "entity": "humidifier.wdh_214us",
-     "icon": "mdi:air-humidifier",
-     "active_state": "on",
-     "value": "54 %",
-     "image": "img/Dehumidifier/wdh-214us-vypnuty.webp",
-     "image_ratio": "2/3",
-     "overlays": [
-      {
-       "id": "vysousec_loznice_bezi",
-       "image": "img/Dehumidifier/wdh-214us-vysouseni.webp",
-       "conditions": {
-        "opacity": [
-         {
-          "condition": {
-           "entity": "humidifier.wdh_214us",
-           "state": "on"
-          },
-          "value": 1
-         },
-         {
-          "value": 0
-         }
-        ]
-       },
-       "transition": "1s ease"
-      }
-     ],
-     "tap_action": {
-      "action": "more-info",
-      "entity": "humidifier.wdh_214us"
-     }
-    },
-    {
-     "id": "vysousec_koupelna",
-     "name": "Bathroom dehumidifier",
-     "entity": "humidifier.nwt_dehumidifier",
-     "icon": "mdi:air-humidifier",
-     "active_state": "on",
-     "value": "61 %",
-     "image": "img/Dehumidifier/wdh-310ekw-vypnuty.webp",
-     "image_ratio": "2/3",
-     "overlays": [
-      {
-       "id": "vysousec_koupelna_bezi",
-       "image": "img/Dehumidifier/wdh-310ekw-vysouseni.webp",
-       "conditions": {
-        "opacity": [
-         {
-          "condition": {
-           "entity": "humidifier.nwt_dehumidifier",
-           "state": "on"
-          },
-          "value": 1
-         },
-         {
-          "value": 0
-         }
-        ]
-       },
-       "transition": "1s ease"
-      }
-     ],
-     "tap_action": {
-      "action": "more-info",
-      "entity": "humidifier.nwt_dehumidifier"
-     }
-    },
-    {
-     "id": "vysousec_obyvak",
-     "name": "Living room dehumidifier",
-     "entity": "humidifier.dehumidifier_pasapair",
-     "icon": "mdi:air-humidifier",
-     "active_state": "on",
-     "value": "49 %",
-     "image": "img/Dehumidifier/pasapair-vypnuty.webp",
-     "image_ratio": "2/3",
-     "overlays": [
-      {
-       "id": "vysousec_obyvak_bezi",
-       "image": "img/Dehumidifier/pasapair-vysouseni.webp",
-       "conditions": {
-        "opacity": [
-         {
-          "condition": {
-           "entity": "humidifier.dehumidifier_pasapair",
-           "state": "on"
-          },
-          "value": 1
-         },
-         {
-          "value": 0
-         }
-        ]
-       },
-       "transition": "1s ease"
-      }
-     ],
-     "tap_action": {
-      "action": "more-info",
-      "entity": "humidifier.dehumidifier_pasapair"
-     }
     }
    ]
   }
@@ -1099,47 +1117,137 @@
    "name": "Overview",
    "icon": "mdi:view-dashboard",
    "overview": {
-    "transition_duration": 700,
-    "header": {
-     "items": [
+    "transition": "fade",
+    "transition_duration": 300,
+    "weather": {
+     "entity": "weather.weather_google",
+     "forecast": 4,
+     "tap_action": {
+      "action": "open-section",
+      "section": "weather"
+     }
+    },
+    "status": {
+     "rows": [
       {
-       "pill": {
-        "entity": "weather.weather_google",
-        "attribute": "temperature",
-        "icon": "mdi:weather-partly-cloudy",
-        "suffix": " °C",
-        "decimals": 1
+       "entity": "sensor.washer_cycles",
+       "icon": "mdi:washing-machine-alert",
+       "name": "Clean the drum",
+       "color": "var(--roc-active-c)",
+       "text": "{{ states('sensor.washer_cycles') }} of 20 washes",
+       "visible": {
+        "entity": "sensor.washer_cycles",
+        "operator": ">=",
+        "value": 18
        },
-       "media": "portrait"
+       "task": true,
+       "tap_action": {
+        "action": "open-section",
+        "section": "appliances",
+        "item": "washer"
+       }
+      },
+      {
+       "type": "dehumidifiers",
+       "task": true
+      },
+      {
+       "type": "tariff",
+       "low_ends": "sensor.high_tariff_starts",
+       "high_ends": "sensor.low_tariff_starts",
+       "schedule": "binary_sensor.low_tariff",
+       "chart": true
+      },
+      {
+       "type": "appliances",
+       "show": "active",
+       "chart": true,
+       "tap_action": {
+        "action": "open-section",
+        "section": "appliances"
+       },
+       "entities": [
+        {
+         "entity": "sensor.bosch_mycka_operation_state",
+         "name": "Dishwasher",
+         "active_state": "run",
+         "remaining": "sensor.dishwasher_time_left",
+         "progress": "sensor.bosch_mycka_program_progress",
+         "tap_action": {
+          "action": "open-section",
+          "section": "appliances",
+          "item": "dishwasher"
+         }
+        },
+        {
+         "entity": "sensor.bosch_washerdryer_operation_state",
+         "name": "Washer",
+         "active_state": "run",
+         "remaining": "sensor.washer_time_left",
+         "progress": "sensor.bosch_washerdryer_program_progress",
+         "tap_action": {
+          "action": "open-section",
+          "section": "appliances",
+          "item": "washer"
+         }
+        }
+       ]
+      },
+      {
+       "type": "heating",
+       "picture": "floorplan"
+      },
+      {
+       "type": "hot_water",
+       "entity": "water_heater.bojler",
+       "active_entity": "binary_sensor.ariston_is_heating",
+       "ready": "sensor.water_ready_at",
+       "chart": true,
+       "tap_action": {
+        "action": "open-section",
+        "section": "water"
+       }
+      },
+      {
+       "type": "vacuums",
+       "chart": true
       }
      ]
     },
     "grid": {
-     "columns": 2,
-     "rooms": [
-      "cockpit",
-      "living_room",
-      "hall",
-      "bathroom",
-      "kitchen",
-      "bedroom"
-     ],
      "live": "full",
-     "style": "card"
+     "photo": "whole",
+     "labels": "under"
     },
     "dock": {
-     "lenses": [
-      "heating",
-      "cleaning"
-     ],
-     "sections": [
-      "appliances",
-      "media",
-      "covers",
-      "climate"
+     "place": "side",
+     "items": [
+      {
+       "lens": "heating",
+       "image": "img/Cockpit/Appliances/Kotel-off.webp",
+       "image_active": "img/Cockpit/Appliances/Kotel-heating.webp"
+      },
+      {
+       "section": "water",
+       "image": "img/Cockpit/Appliances/boiler-off.webp",
+       "image_active": "img/Cockpit/Appliances/boiler-hot.webp",
+       "active": {
+        "entity": "binary_sensor.ariston_is_heating",
+        "state": "on"
+       }
+      },
+      {
+       "section": "air",
+       "image": "img/Dehumidifier/wdh-214us-vypnuty.webp",
+       "image_active": "img/Dehumidifier/wdh-214us-vysouseni.webp"
+      },
+      {
+       "section": "appliances",
+       "image": "img/Cockpit/Appliances/washer-closed.webp",
+       "image_active": "img/Cockpit/Appliances/washer-spinning.webp"
+      }
      ]
-    },
-    "transition": "fade"
+    }
    }
   },
   {
@@ -1421,7 +1529,7 @@
      "cleaning": true
     },
     "trail_mode": "always",
-    "clean_mode": "dry",
+    "clean_mode": "both",
     "rotate": {
      "landscape": 270,
      "portrait": 0
@@ -1512,20 +1620,15 @@
     "dock": {
      "sections": [
       "appliances",
-      "media",
-      "climate"
+      "water",
+      "air"
      ]
     }
-   }
-  },
-  {
-   "id": "cockpit",
-   "name": "Cockpit",
-   "icon": "mdi:view-dashboard",
+   },
    "base_image": "img/Rooms/cockpit_view1.webp",
    "overlays": [
     {
-     "id": "podlahovka_living_room",
+     "id": "floor_living_room",
      "image": "img/Rooms/podlahovka-living-room.webp",
      "transition": "2s ease",
      "z_index": 3,
@@ -1547,7 +1650,7 @@
      }
     },
     {
-     "id": "podlahovka_living_room_on",
+     "id": "floor_living_room_on",
      "image": "img/Rooms/podlahovka-living-room-on.webp",
      "transition": "2s ease",
      "z_index": 4,
@@ -1568,7 +1671,7 @@
      }
     },
     {
-     "id": "podlahovka_kitchen",
+     "id": "floor_kitchen",
      "image": "img/Rooms/podlahovka-kitchen.webp",
      "transition": "2s ease",
      "z_index": 3,
@@ -1590,7 +1693,7 @@
      }
     },
     {
-     "id": "podlahovka_kitchen_on",
+     "id": "floor_kitchen_on",
      "image": "img/Rooms/podlahovka-kitchen-on.webp",
      "transition": "2s ease",
      "z_index": 4,
@@ -1611,7 +1714,7 @@
      }
     },
     {
-     "id": "podlahovka_bedroom",
+     "id": "floor_bedroom",
      "image": "img/Rooms/podlahovka-bedroom.webp",
      "transition": "2s ease",
      "z_index": 3,
@@ -1633,7 +1736,7 @@
      }
     },
     {
-     "id": "podlahovka_bedroom_on",
+     "id": "floor_bedroom_on",
      "image": "img/Rooms/podlahovka-bedroom-on.webp",
      "transition": "2s ease",
      "z_index": 4,
@@ -1654,150 +1757,7 @@
      }
     }
    ],
-   "icons": [
-    {
-     "id": "open_appliances",
-     "icon": "mdi:washing-machine",
-     "chip": true,
-     "size": "32px",
-     "top": "calc(97% - 44px)",
-     "left": "74px",
-     "z_index": 6,
-     "nav_mini": false,
-     "tap_action": {
-      "action": "open-section",
-      "section": "appliances"
-     },
-     "portrait": {
-      "size": "20px",
-      "top": "calc(97% - 34px)",
-      "left": "16.5%"
-     }
-    },
-    {
-     "id": "open_media",
-     "icon": "mdi:popcorn",
-     "chip": true,
-     "size": "32px",
-     "top": "calc(97% - 44px)",
-     "left": "136px",
-     "z_index": 6,
-     "nav_mini": false,
-     "tap_action": {
-      "action": "open-section",
-      "section": "media"
-     },
-     "portrait": {
-      "size": "20px",
-      "top": "calc(97% - 34px)",
-      "left": "33%"
-     }
-    },
-    {
-     "id": "open_covers",
-     "icon": "mdi:roller-shade",
-     "chip": true,
-     "size": "32px",
-     "top": "calc(97% - 44px)",
-     "left": "198px",
-     "z_index": 6,
-     "nav_mini": false,
-     "tap_action": {
-      "action": "open-section",
-      "section": "covers"
-     },
-     "portrait": {
-      "size": "20px",
-      "top": "calc(97% - 34px)",
-      "left": "49.5%"
-     }
-    },
-    {
-     "id": "open_climate",
-     "icon": "mdi:water-boiler",
-     "chip": true,
-     "size": "32px",
-     "top": "calc(97% - 44px)",
-     "left": "260px",
-     "z_index": 6,
-     "nav_mini": false,
-     "tap_action": {
-      "action": "open-section",
-      "section": "climate"
-     },
-     "portrait": {
-      "size": "20px",
-      "top": "calc(97% - 34px)",
-      "left": "66%"
-     }
-    },
-    {
-     "id": "open_heating",
-     "icon": "mdi:heating-coil",
-     "chip": true,
-     "size": "32px",
-     "top": "calc(97% - 44px)",
-     "left": "322px",
-     "z_index": 6,
-     "nav_mini": false,
-     "tap_action": {
-      "action": "heating",
-      "view": "house"
-     },
-     "portrait": {
-      "size": "20px",
-      "top": "calc(97% - 34px)",
-      "left": "82.5%"
-     }
-    }
-   ],
-   "vacuum_widgets": [
-    {
-     "id": "vac_status",
-     "top": "calc(97% - 44px)",
-     "left": "12px",
-     "size": "50px",
-     "vacuums": [
-      {
-       "entity": "sensor.s6_kitchen_status"
-      },
-      {
-       "entity": "sensor.s7_maxv_status"
-      },
-      {
-       "entity": "sensor.s8_maxv_ultra_status"
-      }
-     ],
-     "z_index": 7,
-     "tap_action": {
-      "action": "cleaning"
-     },
-     "hold_action": {
-      "action": "open-section",
-      "section": "cleaning"
-     },
-     "portrait": {
-      "size": "32px",
-      "top": "calc(97% - 28px)",
-      "left": "1%"
-     }
-    }
-   ],
-   "glows": [
-    {
-     "id": "glow_1",
-     "top": "26.5%",
-     "left": "28%",
-     "intensity": 1,
-     "z_index": 2,
-     "entity": "light.panel_living_room_1",
-     "shape": "wash",
-     "width": "24.5%",
-     "height": "12.5%",
-     "falloff": "tight",
-     "blend": "normal"
-    }
-   ]
+   "hide": "portrait"
   },
   {
    "id": "bedroom",
@@ -1822,172 +1782,8 @@
         "state": "on"
        },
        "then": {
-        "action": "browser-mod-popup",
-        "title": "LG — bedroom",
-        "size": "normal",
-        "content": {
-         "type": "vertical-stack",
-         "cards": [
-          {
-           "type": "custom:universal-remote-card",
-           "platform": "LG webOS",
-           "media_player_id": "media_player.lg_webos_tv_oled83g58lw_beuyljp",
-           "haptics": true,
-           "rows": [
-            [
-             "back",
-             "home",
-             "keyboard",
-             "menu",
-             "power"
-            ],
-            [
-             "dpad",
-             [
-              "volume_up",
-              "mute",
-              "volume_down"
-             ]
-            ],
-            [
-             "rewind",
-             "play_pause",
-             "fast_forward"
-            ],
-            [
-             "nuvio",
-             "youtube_adfree",
-             "stremio",
-             "kodi"
-            ]
-           ],
-           "custom_actions": [
-            {
-             "name": "power",
-             "type": "button",
-             "icon": "mdi:power",
-             "tap_action": {
-              "action": "perform-action",
-              "perform_action": "script.tv_power_toggle_s_wol"
-             }
-            },
-            {
-             "name": "volume_up",
-             "type": "button",
-             "icon": "mdi:volume-high",
-             "tap_action": {
-              "action": "perform-action",
-              "perform_action": "media_player.volume_up",
-              "target": {
-               "entity_id": "media_player.lg_webos_tv_oled83g58lw_beuyljp"
-              }
-             },
-             "hold_action": {
-              "action": "repeat"
-             }
-            },
-            {
-             "name": "volume_down",
-             "type": "button",
-             "icon": "mdi:volume-medium",
-             "tap_action": {
-              "action": "perform-action",
-              "perform_action": "media_player.volume_down",
-              "target": {
-               "entity_id": "media_player.lg_webos_tv_oled83g58lw_beuyljp"
-              }
-             },
-             "hold_action": {
-              "action": "repeat"
-             }
-            },
-            {
-             "name": "mute",
-             "type": "button",
-             "icon": "mdi:volume-mute",
-             "tap_action": {
-              "action": "perform-action",
-              "perform_action": "media_player.volume_mute",
-              "target": {
-               "entity_id": "media_player.lg_webos_tv_oled83g58lw_beuyljp"
-              },
-              "data": {
-               "is_volume_muted": "{{ not state_attr('media_player.lg_webos_tv_oled83g58lw_beuyljp', 'is_volume_muted') }}"
-              }
-             }
-            },
-            {
-             "name": "nuvio",
-             "type": "button",
-             "icon": "mdi:play-box-multiple",
-             "label": "Nuvio",
-             "styles": ":host {\n  --icon-color: #9c27b0;\n}",
-             "tap_action": {
-              "action": "perform-action",
-              "perform_action": "media_player.select_source",
-              "target": {
-               "entity_id": "media_player.lg_webos_tv_oled83g58lw_beuyljp"
-              },
-              "data": {
-               "source": "Nuvio TV"
-              }
-             }
-            },
-            {
-             "name": "youtube_adfree",
-             "type": "button",
-             "icon": "mdi:youtube",
-             "label": "YouTube",
-             "styles": ":host {\n  --icon-color: #ff0000;\n}",
-             "tap_action": {
-              "action": "perform-action",
-              "perform_action": "media_player.select_source",
-              "target": {
-               "entity_id": "media_player.lg_webos_tv_oled83g58lw_beuyljp"
-              },
-              "data": {
-               "source": "YouTube AdFree"
-              }
-             }
-            },
-            {
-             "name": "stremio",
-             "type": "button",
-             "icon": "mdi:play-circle",
-             "label": "Stremio",
-             "styles": ":host {\n  --icon-color: #304CC9;\n}",
-             "tap_action": {
-              "action": "perform-action",
-              "perform_action": "media_player.select_source",
-              "target": {
-               "entity_id": "media_player.lg_webos_tv_oled83g58lw_beuyljp"
-              },
-              "data": {
-               "source": "Stremio"
-              }
-             }
-            },
-            {
-             "name": "kodi",
-             "type": "button",
-             "icon": "mdi:kodi",
-             "label": "Kodi",
-             "styles": ":host {\n  --icon-color: #17a2b8;\n}",
-             "tap_action": {
-              "action": "perform-action",
-              "perform_action": "media_player.select_source",
-              "target": {
-               "entity_id": "media_player.lg_webos_tv_oled83g58lw_beuyljp"
-              },
-              "data": {
-               "source": "Kodi"
-              }
-             }
-            }
-           ]
-          }
-         ]
-        }
+        "action": "shared",
+        "id": "bedroom_tv"
        },
        "else": {
         "action": "more-info",
@@ -2026,7 +1822,7 @@
    ],
    "overlays": [
     {
-     "id": "overlay_svetlo",
+     "id": "overlay_light",
      "transition": "2.0s ease",
      "image": "img/Rooms/Bedroom-overlay-SVETlo.webp",
      "conditions": {
@@ -2124,7 +1920,7 @@
    ],
    "zones": [
     {
-     "id": "zone_okno",
+     "id": "Window",
      "top": "21%",
      "left": "40.5%",
      "width": "17.5%",
@@ -2135,7 +1931,7 @@
      }
     },
     {
-     "id": "zone_tv",
+     "id": "TV",
      "top": "30%",
      "left": "70%",
      "width": "20%",
@@ -2146,172 +1942,8 @@
        "state": "on"
       },
       "then": {
-       "action": "browser-mod-popup",
-       "title": "LG — bedroom",
-       "size": "normal",
-       "content": {
-        "type": "vertical-stack",
-        "cards": [
-         {
-          "type": "custom:universal-remote-card",
-          "platform": "LG webOS",
-          "media_player_id": "media_player.lg_webos_tv_oled83g58lw_beuyljp",
-          "haptics": true,
-          "rows": [
-           [
-            "back",
-            "home",
-            "keyboard",
-            "menu",
-            "power"
-           ],
-           [
-            "dpad",
-            [
-             "volume_up",
-             "mute",
-             "volume_down"
-            ]
-           ],
-           [
-            "rewind",
-            "play_pause",
-            "fast_forward"
-           ],
-           [
-            "nuvio",
-            "youtube_adfree",
-            "stremio",
-            "kodi"
-           ]
-          ],
-          "custom_actions": [
-           {
-            "name": "power",
-            "type": "button",
-            "icon": "mdi:power",
-            "tap_action": {
-             "action": "perform-action",
-             "perform_action": "script.tv_power_toggle_s_wol"
-            }
-           },
-           {
-            "name": "volume_up",
-            "type": "button",
-            "icon": "mdi:volume-high",
-            "tap_action": {
-             "action": "perform-action",
-             "perform_action": "media_player.volume_up",
-             "target": {
-              "entity_id": "media_player.lg_webos_tv_oled83g58lw_beuyljp"
-             }
-            },
-            "hold_action": {
-             "action": "repeat"
-            }
-           },
-           {
-            "name": "volume_down",
-            "type": "button",
-            "icon": "mdi:volume-medium",
-            "tap_action": {
-             "action": "perform-action",
-             "perform_action": "media_player.volume_down",
-             "target": {
-              "entity_id": "media_player.lg_webos_tv_oled83g58lw_beuyljp"
-             }
-            },
-            "hold_action": {
-             "action": "repeat"
-            }
-           },
-           {
-            "name": "mute",
-            "type": "button",
-            "icon": "mdi:volume-mute",
-            "tap_action": {
-             "action": "perform-action",
-             "perform_action": "media_player.volume_mute",
-             "target": {
-              "entity_id": "media_player.lg_webos_tv_oled83g58lw_beuyljp"
-             },
-             "data": {
-              "is_volume_muted": "{{ not state_attr('media_player.lg_webos_tv_oled83g58lw_beuyljp', 'is_volume_muted') }}"
-             }
-            }
-           },
-           {
-            "name": "nuvio",
-            "type": "button",
-            "icon": "mdi:play-box-multiple",
-            "label": "Nuvio",
-            "styles": ":host {\n  --icon-color: #9c27b0;\n}",
-            "tap_action": {
-             "action": "perform-action",
-             "perform_action": "media_player.select_source",
-             "target": {
-              "entity_id": "media_player.lg_webos_tv_oled83g58lw_beuyljp"
-             },
-             "data": {
-              "source": "Nuvio TV"
-             }
-            }
-           },
-           {
-            "name": "youtube_adfree",
-            "type": "button",
-            "icon": "mdi:youtube",
-            "label": "YouTube",
-            "styles": ":host {\n  --icon-color: #ff0000;\n}",
-            "tap_action": {
-             "action": "perform-action",
-             "perform_action": "media_player.select_source",
-             "target": {
-              "entity_id": "media_player.lg_webos_tv_oled83g58lw_beuyljp"
-             },
-             "data": {
-              "source": "YouTube AdFree"
-             }
-            }
-           },
-           {
-            "name": "stremio",
-            "type": "button",
-            "icon": "mdi:play-circle",
-            "label": "Stremio",
-            "styles": ":host {\n  --icon-color: #304CC9;\n}",
-            "tap_action": {
-             "action": "perform-action",
-             "perform_action": "media_player.select_source",
-             "target": {
-              "entity_id": "media_player.lg_webos_tv_oled83g58lw_beuyljp"
-             },
-             "data": {
-              "source": "Stremio"
-             }
-            }
-           },
-           {
-            "name": "kodi",
-            "type": "button",
-            "icon": "mdi:kodi",
-            "label": "Kodi",
-            "styles": ":host {\n  --icon-color: #17a2b8;\n}",
-            "tap_action": {
-             "action": "perform-action",
-             "perform_action": "media_player.select_source",
-             "target": {
-              "entity_id": "media_player.lg_webos_tv_oled83g58lw_beuyljp"
-             },
-             "data": {
-              "source": "Kodi"
-             }
-            }
-           }
-          ]
-         }
-        ]
-       }
+       "action": "shared",
+       "id": "bedroom_tv"
       },
       "else": {
        "action": "more-info",
@@ -2320,14 +1952,14 @@
      }
     },
     {
-     "id": "zone_vysousec",
-     "top": "61.5%",
-     "left": "50.5%",
-     "width": "6%",
-     "height": "15%",
+     "id": "Dehumidifier",
+     "top": "60.5%",
+     "left": "49%",
+     "width": "9%",
+     "height": "17%",
      "tap_action": {
-      "action": "more-info",
-      "entity": "humidifier.wdh_214us"
+      "action": "open-section",
+      "section": "air"
      }
     },
     {
@@ -2359,18 +1991,11 @@
        ]
       }
      }
-    },
-    {
-     "id": "electricity",
-     "top": "63.5%",
-     "left": "62.5%",
-     "width": "2%",
-     "height": "4%"
     }
    ],
    "blinds": [
     {
-     "id": "Roleta_Bedroom",
+     "id": "Bedroom_blind",
      "top": "21.1%",
      "left": "40.6%",
      "width": "17.3%",
@@ -2561,18 +2186,28 @@
    ],
    "zones": [
     {
-     "id": "oven_zone",
+     "id": "Oven",
      "top": "35%",
      "left": "63%",
      "width": "14%",
-     "height": "30%"
+     "height": "30%",
+     "tap_action": {
+      "action": "open-section",
+      "section": "appliances",
+      "item": "oven"
+     }
     },
     {
-     "id": "dishwasher_zone",
+     "id": "Dishwasher",
      "top": "54.5%",
      "left": "40%",
      "width": "13%",
-     "height": "30%"
+     "height": "30%",
+     "tap_action": {
+      "action": "open-section",
+      "section": "appliances",
+      "item": "dishwasher"
+     }
     }
    ],
    "light_controls": {
@@ -2624,7 +2259,7 @@
    ],
    "overlays": [
     {
-     "id": "overlay_svetlo",
+     "id": "overlay_light",
      "transition": "2s ease",
      "image": "img/Rooms/Hall-overlay-SVETlo.webp",
      "conditions": {
@@ -2643,7 +2278,7 @@
      }
     },
     {
-     "id": "overlay_buben",
+     "id": "overlay_drum",
      "transition": "2s ease",
      "image": "img/Rooms/overlay_drum_spin.webp",
      "conditions": {
@@ -2664,18 +2299,16 @@
    ],
    "zones": [
     {
-     "id": "washer_zone",
+     "id": "Washer",
      "top": "49.5%",
      "left": "16.5%",
      "width": "19.5%",
-     "height": "42.5%"
-    },
-    {
-     "id": "electricity_zone",
-     "top": "33%",
-     "left": "57%",
-     "width": "6.5%",
-     "height": "20%"
+     "height": "42.5%",
+     "tap_action": {
+      "action": "open-section",
+      "section": "appliances",
+      "item": "washer"
+     }
     }
    ],
    "light_controls": {
@@ -2719,7 +2352,7 @@
    ],
    "overlays": [
     {
-     "id": "overlay_kotel",
+     "id": "overlay_boiler",
      "image": "img/Rooms/Bathroom-Overlay-kotel.webp",
      "transition": "3s ease",
      "conditions": {
@@ -2739,7 +2372,7 @@
      }
     },
     {
-     "id": "overlay_bojler",
+     "id": "overlay_water_heater",
      "image": "img/Rooms/Bathroom-Overlay-bojler.webp",
      "transition": "3s ease",
      "conditions": {
@@ -2758,7 +2391,7 @@
      }
     },
     {
-     "id": "overlay_okno",
+     "id": "overlay_window",
      "image": "img/Rooms/Bathroom-overlay-window.webp",
      "transition": "3s ease",
      "conditions": {
@@ -2848,41 +2481,42 @@
    ],
    "zones": [
     {
-     "id": "bojler_zone",
+     "id": "Water_heater",
      "top": "1.5%",
      "left": "6%",
      "width": "12%",
-     "height": "40%"
+     "height": "40%",
+     "tap_action": {
+      "action": "open-section",
+      "section": "water"
+     }
     },
     {
-     "id": "kotel_zone",
+     "id": "Boiler",
      "top": "46.5%",
      "left": "6%",
      "width": "12%",
-     "height": "40.5%"
+     "height": "40.5%",
+     "tap_action": {
+      "action": "open-section",
+      "section": "water"
+     }
     },
     {
-     "id": "okno_zone",
+     "id": "Dehumidifier",
      "top": "1%",
      "left": "25.5%",
      "width": "11.5%",
      "height": "31.5%",
      "tap_action": {
-      "action": "more-info",
-      "entity": "humidifier.nwt_dehumidifier"
+      "action": "open-section",
+      "section": "air"
      }
-    },
-    {
-     "id": "Periored",
-     "top": "57.5%",
-     "left": "38.5%",
-     "width": "22.5%",
-     "height": "28.5%"
     }
    ],
    "labels": [
     {
-     "id": "bojler_temp",
+     "id": "water_temperature",
      "entity": "water_heater.bojler",
      "attribute": "current_temperature",
      "suffix": "°C",
@@ -2916,7 +2550,7 @@
    ],
    "gauges": [
     {
-     "id": "bojler_gauge",
+     "id": "water_level",
      "top": "4%",
      "left": "3%",
      "width": "1%",
@@ -2992,158 +2626,8 @@
       "entity": "media_player.monitor_living_room",
       "icon": "mdi:remote-tv",
       "tap_action": {
-       "action": "browser-mod-popup",
-       "title": "Samsung — living room",
-       "size": "normal",
-       "content": {
-        "type": "vertical-stack",
-        "cards": [
-         {
-          "type": "custom:universal-remote-card",
-          "platform": "Samsung TV",
-          "media_player_id": "media_player.monitor_living_room",
-          "remote_id": "remote.monitor_living_room",
-          "haptics": true,
-          "rows": [
-           [
-            "back",
-            "home",
-            "keyboard",
-            "menu",
-            "power"
-           ],
-           [
-            "dpad",
-            [
-             "volume_up",
-             "mute",
-             "volume_down"
-            ]
-           ],
-           [
-            "rewind",
-            "play_pause",
-            "fast_forward"
-           ],
-           [
-            "nuvio",
-            "stremio",
-            "tizentube"
-           ]
-          ],
-          "custom_actions": [
-           {
-            "name": "power",
-            "type": "button",
-            "icon": "mdi:power",
-            "tap_action": {
-             "action": "perform-action",
-             "perform_action": "media_player.toggle",
-             "target": {
-              "entity_id": "media_player.monitor_living_room"
-             }
-            }
-           },
-           {
-            "name": "volume_up",
-            "type": "button",
-            "icon": "mdi:volume-high",
-            "tap_action": {
-             "action": "perform-action",
-             "perform_action": "media_player.volume_up",
-             "target": {
-              "entity_id": "media_player.monitor_living_room"
-             }
-            },
-            "hold_action": {
-             "action": "repeat"
-            }
-           },
-           {
-            "name": "volume_down",
-            "type": "button",
-            "icon": "mdi:volume-medium",
-            "tap_action": {
-             "action": "perform-action",
-             "perform_action": "media_player.volume_down",
-             "target": {
-              "entity_id": "media_player.monitor_living_room"
-             }
-            },
-            "hold_action": {
-             "action": "repeat"
-            }
-           },
-           {
-            "name": "mute",
-            "type": "button",
-            "icon": "mdi:volume-mute",
-            "tap_action": {
-             "action": "perform-action",
-             "perform_action": "media_player.volume_mute",
-             "target": {
-              "entity_id": "media_player.monitor_living_room"
-             },
-             "data": {
-              "is_volume_muted": "{{ not state_attr('media_player.monitor_living_room', 'is_volume_muted') }}"
-             }
-            }
-           },
-           {
-            "name": "nuvio",
-            "type": "button",
-            "icon": "mdi:play-box-multiple",
-            "label": "Nuvio",
-            "styles": ":host {\n  --icon-color: #9c27b0;\n}",
-            "tap_action": {
-             "action": "perform-action",
-             "perform_action": "media_player.select_source",
-             "target": {
-              "entity_id": "media_player.monitor_living_room"
-             },
-             "data": {
-              "source": "Nuvio"
-             }
-            }
-           },
-           {
-            "name": "stremio",
-            "type": "button",
-            "icon": "mdi:play-circle",
-            "label": "Stremio",
-            "styles": ":host {\n  --icon-color: #304CC9;\n}",
-            "tap_action": {
-             "action": "perform-action",
-             "perform_action": "media_player.select_source",
-             "target": {
-              "entity_id": "media_player.monitor_living_room"
-             },
-             "data": {
-              "source": "Stremio"
-             }
-            }
-           },
-           {
-            "name": "tizentube",
-            "type": "button",
-            "icon": "mdi:youtube",
-            "label": "TizenTube",
-            "styles": ":host {\n  --icon-color: #ff0000;\n}",
-            "tap_action": {
-             "action": "perform-action",
-             "perform_action": "media_player.select_source",
-             "target": {
-              "entity_id": "media_player.monitor_living_room"
-             },
-             "data": {
-              "source": "TizenTube"
-             }
-            }
-           }
-          ]
-         }
-        ]
-       }
+       "action": "shared",
+       "id": "living_room_tv"
       },
       "hold_action": {
        "action": "more-info",
@@ -3170,18 +2654,26 @@
    ],
    "zones": [
     {
-     "id": "Zone_PC",
+     "id": "Computer",
      "top": "32%",
      "left": "71%",
      "width": "16.5%",
-     "height": "42.2%"
+     "height": "42.2%",
+     "tap_action": {
+      "action": "open-section",
+      "section": "pc"
+     }
     },
     {
-     "id": "Zone_kreslo",
+     "id": "Armchair",
      "top": "50%",
      "left": "9%",
      "width": "27%",
-     "height": "39%"
+     "height": "39%",
+     "tap_action": {
+      "action": "toggle",
+      "entity": "light.panel_living_room_1"
+     }
     }
    ],
    "light_controls": {
@@ -3209,7 +2701,7 @@
    },
    "blinds": [
     {
-     "id": "Roleta_living_room",
+     "id": "Living_room_blind",
      "top": "18%",
      "left": "38.2%",
      "width": "23.5%",
@@ -3256,7 +2748,7 @@
    ]
   }
  ],
- "follow_mode": "manual",
+ "follow_mode": "overview",
  "image_fit": {
   "portrait": "contain",
   "landscape": "contain"
@@ -3296,6 +2788,9 @@
    "breaker": 25,
    "boiler_amps": 12.8
   },
-  "normal": 22
- }
+  "normal": 22,
+  "admin": true
+ },
+ "room_entity": "sensor.my_room",
+ "idle_return": 120
 }

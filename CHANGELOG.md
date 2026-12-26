@@ -1,5 +1,26 @@
 # Changelog
 
+## [8.16.3] - 2026-12-26
+
+Release notes: [`RELEASE_NOTES_v8.16.3.md`](docs/releases/RELEASE_NOTES_v8.16.3.md).
+
+### Added
+- **[docs/PANELS.md](docs/PANELS.md)** — a pictured guide to the panels: appliances, hot water and the boiler, dehumidifiers, cleaning, weather,
+  a computer and any card.
+- `npm run shots` takes every picture of the README and the guides from the demo, the animated ones included.
+
+### Changed
+- **The README and the guides** describe the card as it is today: the new overview, the panels, the heating. Every picture is new.
+- **The live demo** has the new overview, all the panels, their charts, forecasts and time lines, and a mock home that answers what one taps.
+
+### Fixed
+- **Studio: the panels were missing in a section's form.** *Content* now has appliances, water, dehumidifiers, cleaning, weather and a
+  computer, with their hints; a section that already is a panel, tiles or a card shows only that.
+- **The overview's appliances row** said the time left as the sensor gave it, although the sensor had been silent for a while, and the chart
+  beside it already counted on. Both count from the moment it was said.
+- **The weather panel** in English: a date with the month before the day no longer runs into the icon.
+- **The dehumidifiers' row** in English goes on in small letters after the comma.
+
 ## [8.16.2] - 2026-12-26
 
 Release notes: [`RELEASE_NOTES_v8.16.2.md`](docs/releases/RELEASE_NOTES_v8.16.2.md).

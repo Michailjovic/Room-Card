@@ -78,7 +78,7 @@ function mutAttr(id,o){
 }
 
 // Settled DOM as text: every attribute sorted, style declarations sorted (transitions dropped),
-// nested shadow roots (navigation minis, overview tiles) included.
+// nested shadow roots (navigation minis, overview tiles) included, the insides of hidden elements not.
 function ser(root){
   let out='';
   const walk=n=>{
@@ -86,6 +86,7 @@ function ser(root){
     if(n.nodeType!==1)return;
     const tag=n.tagName.toLowerCase();
     if(tag==='style')return;
+    if(n.hasAttribute('hidden')){out+='<'+tag+' hidden>';return;} // nobody sees what is left in it: a picture loaded before, a row that has nothing to say now
     out+='<'+tag;
     for(const a of[...n.attributes].sort((x,y)=>x.name<y.name?-1:1)){
       let v=a.value;

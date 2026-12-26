@@ -49,7 +49,7 @@ heating:
   morning: '06:00'
   rooms:                         # per thermostat (each key falls back to the ones above)
     - climate: climate.bedroom
-      name: Ložnice
+      name: Bedroom
       quick: [20, 21, 21.5, 22]
 ```
 

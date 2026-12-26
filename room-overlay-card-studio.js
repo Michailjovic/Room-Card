@@ -49,7 +49,7 @@
  */
 (function(){
 'use strict';
-const ROC_STUDIO_VERSION='8.16.2';
+const ROC_STUDIO_VERSION='8.16.3';
 // The schema registry (src/schema/roc-schema.js) is bundled here for the validation status. Its
 // UMD footer exports to `module.exports` when `module` exists — this wrapper provides one, so the
 // registry stays private to the studio instead of becoming window globals.
@@ -1772,6 +1772,12 @@ function rsActTypes(ctx){
   const o=l.slice();o.splice(i<0?o.length:i,0,['browser-mod-popup','Popup (browser_mod)']);return o;
 }
 
+// the keys that make a section a panel for one part of the home (8.10.0 – 8.16.0)
+const RS_SEC_PANELS=['appliances','water','air','cleaning','weather','computer'];
+function rsSecKeys(sec){
+  const has=function(k){return sec[k]!==undefined&&sec[k]!==null;},pan=RS_SEC_PANELS.filter(has),til=['tiles','source','domain'],crd=['card','wide'];
+  return pan.length?pan:til.some(has)?til:has('card')?crd:RS_SEC_PANELS.concat(til,crd);
+}
 function rsLabel(k){const s=String(k).replace(/_/g,' ');return s.charAt(0).toUpperCase()+s.slice(1);}
 // 7.7.0: a field's label and its one-line hint, in the studio's language ('schema.key' first, then
 // the key; 'Label|hint'). A key without an entry keeps its name, written as words.
@@ -2480,10 +2486,12 @@ function rsFormSpec(ctx,target){
       crumb:ctx.global?[ctx.t('ol_card')]:[],desc:ctx.t(ctx.global?'d_global':'d_card'),groups:[['photo',['base_image','base_camera','camera_refresh']]]};
   }
   if(target.kind==='section'){
-    return{keys:S.section.keys,title:String(item.title||item.id),icon:item.icon&&/^mdi:/.test(item.icon)?item.icon:'mdi:view-dashboard-outline',type:ctx.t('t_section'),idRow:true,rest:'object',fn:'info',
+    // 8.16.3: a panel for one part of the home, a card, or tiles; what it is already leaves the others out
+    const con=rsSecKeys(item);
+    return{keys:S.section.keys,lschema:'section',title:String(item.title||item.id),icon:item.icon&&/^mdi:/.test(item.icon)?item.icon:'mdi:view-dashboard-outline',type:ctx.t('t_section'),idRow:true,rest:'object',fn:'info',
       crumb:[ctx.t('ol_card'),ctx.t('p_sections')],desc:ctx.t('d_section'),groups:[
       ['main',['title','icon','subtitle']],['panel',['placement','placement_portrait','size','columns','badge','backdrop']],
-      ['content',['source','domain','tiles','card']],['visibility',['visible_template']]]};
+      ['content',con],['visibility',['visible_template']]]};
   }
   return null;
 }
@@ -2797,7 +2805,7 @@ function rsBuildProps(ctx,target){
     root.appendChild(rsEl('div',{class:'pf-grid pf-idrow'},[ctx.pin(idBox,'id',false)]));
   }
   // a section: the elements tagged into it, anywhere in the card
-  if(target.kind==='section'&&ctx.members){
+  if(target.kind==='section'&&ctx.members&&!RS_SEC_PANELS.concat('card').some(function(k){return item[k]!=null;})){
     const m=ctx.members(item.id);
     const mb=rsEl('div',{class:'pf-members'},[rsEl('span',{class:'pf-l',text:ctx.t('sec_members',{n:m.length})})]);
     m.forEach(function(x){mb.appendChild(rsEl('button',{type:'button',class:'pf-chip','data-member':x.type+':'+x.id,onclick:function(){ctx.select(x.type,x.id,x.room);}},[rsIcon(RS_TYPES[x.type].icon),rsEl('span',{text:x.id+(x.roomName?' · '+x.roomName:'')})]));});

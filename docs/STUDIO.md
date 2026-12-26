@@ -102,7 +102,9 @@ once something is copied), so all of it works on a touch screen too. An element 
 
 ![A map of Room Card Studio, its parts numbered](../screenshots/studio-map.webp)
 
-*The numbers: 1 page · 2 device frames · 3 Arrange / Live · 4 Add, Wizard, Undo / Redo ·
+![The overview page in the studio: its parts in the outline, the live page on the canvas](../screenshots/studio-overview.webp)
+
+*The numbers of the map: 1 page · 2 device frames · 3 Arrange / Live · 4 Add, Wizard, Undo / Redo ·
 5 YAML, History, Save · 6–9 the outline: pages, ‹room› on the image, around the image, whole card ·
 10 canvas · 11 the selection · 12 where you are · 13 its form · 14 status. The same map with a line
 per part is in the [README](../README.md#room-card-studio).*
@@ -135,7 +137,7 @@ does** — the same colour marks its form in the inspector:
 | | In the room strip | hidden, the room's mini, its chips |
 | | Tile on the overview | `overview_tile`: name, chips, focus, what a tap does |
 | **Whole card** | Room strip | `nav:` — style, position, live minis, chips, cards |
-| | Section panels | each section; **+** adds one, blank or from a recipe |
+| | Section panels | each section; **+** adds one, blank or from a recipe. Under *Content*: a [panel](PANELS.md) for appliances, water, dehumidifiers, cleaning, the weather or a computer *(8.10.0 – 8.16.0)*, tiles, or one card |
 | | Heating | `heating:` — rooms, quick setting, quick mode, house panel, administration |
 | | Shared actions *(8.5.0)* | `actions:` — popups and actions used in many places |
 | | Layout | rows, columns and regions per orientation; the image frame |

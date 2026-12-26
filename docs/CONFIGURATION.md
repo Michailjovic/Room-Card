@@ -1,6 +1,6 @@
 # Configuration guide
 
-[← Back to README](../README.md) · See also: [Generated reference](REFERENCE.md) · [Room Card Studio](STUDIO.md) · [Overview page](OVERVIEW.md) · [Floor plan](FLOORPLAN.md) · [Layout engine](../LAYOUT.md) · [Presets](../PRESETS.md)
+[← Back to README](../README.md) · See also: [Generated reference](REFERENCE.md) · [Room Card Studio](STUDIO.md) · [Overview page](OVERVIEW.md) · [Panels](PANELS.md) · [Heating](HEATING.md) · [Floor plan](FLOORPLAN.md) · [Layout engine](../LAYOUT.md) · [Presets](../PRESETS.md)
 
 What every part of `custom:room-overlay-card` does, with YAML examples. Everything here can also
 be set in [Room Card Studio](STUDIO.md) without writing YAML. The complete list of keys — types,
@@ -40,7 +40,15 @@ them.
 | `groups` | list | `[]` | Client-side element groups (toggle/show/hide) |
 | `rooms` | list | — | Multi-room definitions (see [Multi-room](#multi-room-one-card--whole-home)) |
 | `rooms[].overview` | bool/object | — | Makes that room an overview page — every room as a tile (see [Overview page](#overview-page-v6300)) |
-| `nav` | object | — | Multi-room navigation strip |
+| `rooms[].floorplan` | object | — | Makes that room a [floor plan page](#floor-plan-page-v6470) |
+| `rooms[].hide` | `portrait` \| `landscape` \| `always` | — | Leaves the room or page out there *(8.7.0)*, see [Overview page](OVERVIEW.md#your-room-first-and-pages-a-phone-does-not-need) |
+| `nav` | object | — | Multi-room navigation strip; `nav.status` puts [the state of the home](#the-state-of-the-home-in-the-strip) in it |
+| `room_entity` / `follow_mode` | string, object / `always`, `overview`, `initial`, `manual` | — / `always` | Where you are and what the card does with it (see [Multi-room](#multi-room-one-card--whole-home)) |
+| `idle_return` | number / object | — | [Back to the overview](#back-to-the-overview-after-a-while-v850) after so many seconds *(8.5.0)* |
+| `sections` | list | `[]` | [Panels](PANELS.md) and side panels of tiles (see [Sections & panels](#sections--panels-cockpit-tiles)) |
+| `actions` | list | `[]` | [Shared actions](#shared-actions), written once and used in many places *(8.5.0)* |
+| `heating` | object | — | The [heating](HEATING.md): rooms, tariff, the controller, administration |
+| `language` | `en` \| `cs` | Home Assistant's | The language of the card's own words |
 | `test_mode` | bool | `false` | **Legacy** Edit mode — outlines, click-to-select, resize handles on the dashboard card itself, editor's live preview. Since v6.42.0 the [Studio](STUDIO.md) does all of it without saving a flag into the card; the editor only shows the toggle while it is on, so it can be switched off |
 | `tap_action` | action | — | Action on card background click |
 | `hold_feedback` | bool | `true` | Show the hold-gesture progress ring |
@@ -667,7 +675,7 @@ tap_action:
   perform_action: climate.set_temperature
   target: { entity_id: climate.bedroom }
   data: { temperature: 21.5 }
-  confirmation: { text: Set bedroom to 21.5 °C? }
+  confirmation: { text: "Set bedroom to 21.5 °C?" }
 ```
 
 ---
@@ -1192,7 +1200,17 @@ elements:
 
 ## Sections & panels (cockpit tiles)
 
-A pop-up panel of small status/control tiles, opened by tapping an icon (or any element with
+A section is a pop-up panel. It has one of three forms:
+
+| Form | What it is | Keys |
+|---|---|---|
+| **A panel for one part of the home** | a wide panel made for it; the pictured guide is [PANELS.md](PANELS.md) | [`appliances`](#appliances-appliances), [`water`](#hot-water-and-the-boiler-water), [`air`](#dehumidifiers-air), [`cleaning`](#cleaning-cleaning), [`weather`](#weather-weather), [`computer`](#a-computer-computer) |
+| **Tiles** | a side panel of status and control tiles, below | `tiles`, `source: auto`, or elements tagged with `section:` |
+| **A card** | one Lovelace card, in the side panel or across the whole width | `card`, with [`wide: true`](#any-card-in-the-wide-panel-wide) |
+
+![A side panel of tiles: the TVs, each showing what plays](../screenshots/sections.webp)
+
+A panel of tiles is opened by tapping an icon (or any element with
 `tap_action: { action: open-section, section: <id> }`). Unlike [groups](#groups-pop-up-control-panels),
 which show/hide a fixed layout you position by hand, a section's panel body is a scrollable grid
 of tiles built automatically from whichever elements across the whole card declare `section: <id>`
@@ -1258,6 +1276,8 @@ icons:
 | `source` | `auto` | — (collected tiles only) | `auto` |
 | `domain` | `climate` \| `cover` \| `media_player` \| `vacuum` \| `fan` \| `light` \| `switch` | — | `climate` |
 | `card` | Lovelace card config | — (use collected tiles instead) | `{ type: custom:electricity-panel-card }` |
+| `wide` | boolean | `false` | `true` — the `card` across the whole width *(8.14.0)* |
+| `appliances` / `water` / `air` / `cleaning` / `weather` / `computer` | object | — | the section is that [panel](PANELS.md); `columns`, `placement`, `size` and tiles do not apply to it |
 
 `badge` shows, in the panel header, a count of tiles whose `state` currently equals their own
 `active_state` (`auto`), or nothing at all (`none`) — it is never set to a fixed number.
@@ -1656,7 +1676,7 @@ tile just for that:
 
 ```yaml
 tiles:
-  - name: Kuchyň
+  - name: Kitchen
     entity: vacuum.s6_kitchen
     icon: mdi:robot-vacuum
     tap_action: { action: navigate, navigation_path: /dashboard-various/vacuum }
@@ -1729,7 +1749,7 @@ valid CSS `aspect-ratio` value:
 
 ```yaml
 tile:
-  name: Ložnice
+  name: Bedroom
   image: /local/tv-off.webp
   image_ratio: '16/9'   # v6.11.2 — overrides the 4/3 default stage for this tile only
 ```
@@ -1800,7 +1820,7 @@ nav:
   cards_position: side          # v6.25.0: nav.cards beside the grid (all rows tall) | below
 rooms:
   - id: livingroom
-    name: Obývák
+    name: Living room
     icon: mdi:sofa              # only shown when nav style = tabs
     base_image: /local/livingroom.webp
     area_match: [Living room]   # states of room_entity mapping here
@@ -1933,6 +1953,8 @@ nav:
 
 ### The state of the home in the strip
 
+![A room with the strip above it: the pages as live thumbnails and the state of the home](../screenshots/room.webp)
+
 `nav.status` (8.6.0) puts one tile at the end of the strip. It shows the main row of the overview's
 [status rows](OVERVIEW.md) and how many others have something to say (`+3`; red when one of them needs
 attention). Where the strip leaves more room it shows some of those rows as well, and the number for the rest. A tap opens a side panel with all of them, each with its own tap and hold; on a phone the panel covers
@@ -1987,17 +2009,21 @@ card with rooms, and ↑ ↓ on a room's row **reorder rooms**.
 
 ## Overview page (v6.30.0)
 
-One room in `rooms:` can be an **overview page**: every other room as a tile, plus the house-level
-things around them (header, side columns, a dock of sections), and cross-room signals on the tiles.
-Tap a tile and that room opens, growing out of its tile. Its guide moved to
-**[docs/OVERVIEW.md](OVERVIEW.md)**; every key is in the [reference](REFERENCE.md#t-overview).
+One room in `rooms:` can be an **overview page**: every other room as a live tile with the one you are in on top, the
+weather, the rows that say what the home is doing, and launchers with the pictures of your devices. Tap a tile and
+that room opens. Its guide is **[docs/OVERVIEW.md](OVERVIEW.md)**; every key is in the [reference](REFERENCE.md#t-overview).
+
+![The overview page on a wall tablet](../screenshots/overview.webp)
 
 ```yaml
 rooms:
   - id: overview
-    name: Home
-    icon: mdi:home
-    overview: true
+    name: Overview
+    icon: mdi:view-dashboard
+    overview:
+      weather: { entity: weather.home }
+      status: { rows: [heating, hot_water, vacuums] }
+      grid: { photo: whole, live: full }
   - id: living
     name: Living room
     base_image: /local/living.webp
@@ -2030,7 +2056,7 @@ rooms:
           media: media_player.bedroom_tv
       openings:
         - {type: door, at: [11.9, 2.1]}
-      presence: [sensor.michael_area]
+      presence: [sensor.alice_area]
       items:
         - {entity: light.desk_lamp, at: [13.1, 1.2]}
 ```

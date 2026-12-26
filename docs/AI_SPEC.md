@@ -29,13 +29,20 @@ card's schema. If a key is not in the grammar, the card does not know it.
 - **Layout:** two profiles, `portrait` and `landscape`, chosen by the shape of the space the card
   gets. Any element can override its keys per profile (`portrait: {top: "60%"}`). The `layout:`
   block places the image, nav strip, light controls and companion cards on a % grid.
-- **Sections** (`sections:` at the top level) are pop-up panels of tiles. Elements join one with
+- **Overview page:** `overview: {weather, status: {rows}, grid, dock: {items}}` (8.4.0+). Rows are types (`heating`, `hot_water`, `tariff`,
+  `appliances`, `vacuums`, `dehumidifiers`, `battery`, `updates`) or any entity; `task: true` puts one in a card of its own, `chart: true`
+  adds a small chart. `dock.items` are launchers: `{section|lens, image, image_active, active, visible}`.
+- **Panels:** a section with one of `appliances`, `water`, `air`, `cleaning`, `weather`, `computer` is a wide panel made for that part
+  of the home (docs/PANELS.md); `wide: true` with `card` shows any card across the width. They do not automate anything: the start
+  script, the drying rules or the usual water target are the user's automations.
+- **Sections** without those keys are pop-up panels of tiles. Elements join one with
   `section: <id>` and a `tile:`; a section can also fill itself (`source: auto`, `domain:`) or
   declare `tiles:`. `tap_action: {action: open-section, section: <id>}` opens it.
 - **Actions** follow Home Assistant's (`toggle`, `more-info`, `navigate`, `perform-action`, `url`,
   `none`, `fire-dom-event`) plus the card's own: `switch-room`, `next-room`, `prev-room`,
   `follow-room`, `open-section`, `close-section`, `toggle-group`, `show-group`, `hide-group`,
-  `browser-mod-popup`.
+  `browser-mod-popup`, `heating`, `cleaning`, `lights` (their panels), `shared` (one of the card's `actions:`, by `id`). `open-section`
+  takes `item` to open one appliance or vacuum. An action can be `{condition, then, else}`.
 
 ## 2. Rules
 
@@ -51,7 +58,8 @@ card's schema. If a key is not in the grammar, the card does not know it.
    keys typed *tmpl* in the grammar (`label.template`, `visible_template`, `tile.value`, …).
 6. Use the newest form: `layout:` (not `max_height` / `breakpoints`, which are v3 keys);
    `perform-action` with `perform_action:` (not `call-service`); leave out `test_mode`.
-7. The page-type rooms (`overview`, `floorplan`) take no `base_image` and no elements.
+7. An `overview` room takes no `base_image` and no elements. A `floorplan` room may have a `base_image` with `overlays`: its picture in
+   the strip and in the overview's row (`picture: <room id>`), not on the plan itself.
 8. A floor plan from a vacuum map needs the **AnyVac** integration
    (`sensor.<vacuum>_anyvac_map`); geometry is in metres and is best made by the studio's import,
    not by hand. Without AnyVac, rooms are drawn as polygons.

@@ -318,7 +318,7 @@ function rocOvRow(r,X){
     const run=rocOvRunning(r,S);
     if(!run.length){const w=rocAaRow(X);if(w)return w;} // 8.12.0: one waits for its time
     if(!run.length)return{title:T('ap_0'),text:names(l.map(nm)),color:'',active:false,tap:{action:'more-info',entity:l[0].entity}};
-    const left=function(e){const m=rocO2Left(S[e.remaining],X.now);return isFinite(m)?rocO2Dur(L,m):'';};
+    const left=function(e){const t=X.now||Date.now(),m=(rocScEnd(S[e.remaining],t)-t)/60000;return m>0?rocO2Dur(L,m):'';}; // 8.16.3: from when it was said, like the chart beside it
     return{title:run.length===1?T('ap_1',{a:nm(run[0])}):T('ap_n',{n:run.length}),
       text:run.length===1?(left(run[0])?T('left',{t:left(run[0])}):''):run.map(function(e){return nm(e)+(left(e)?' '+left(e):'');}).join(' · '),
       color:WARM,active:true,tap:run[0].tap_action||{action:'more-info',entity:run[0].entity},short:run.length===1?{title:nm(run[0]),text:left(run[0])}:{title:T('s_run',{n:run.length}),text:run.map(nm).join(', ')}};

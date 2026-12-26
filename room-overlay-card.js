@@ -5,7 +5,7 @@
  * GENERATED FILE — assembled from src/ by `npm run assemble` (tools/assemble.js).
  * Edit the parts under src/ and re-assemble; CI fails when this file is out of date.
  */
-const ROC_VERSION='8.16.2';
+const ROC_VERSION='8.16.3';
 // 8.0.0: the user's time format from Home Assistant's profile (12 / 24 hours, else the language's);
 // set from every card's hass, read by the panels' clock times (rocTO)
 let ROC_TIME_FMT='';
@@ -1964,7 +1964,7 @@ function rocOvRow(r,X){
     const run=rocOvRunning(r,S);
     if(!run.length){const w=rocAaRow(X);if(w)return w;} // 8.12.0: one waits for its time
     if(!run.length)return{title:T('ap_0'),text:names(l.map(nm)),color:'',active:false,tap:{action:'more-info',entity:l[0].entity}};
-    const left=function(e){const m=rocO2Left(S[e.remaining],X.now);return isFinite(m)?rocO2Dur(L,m):'';};
+    const left=function(e){const t=X.now||Date.now(),m=(rocScEnd(S[e.remaining],t)-t)/60000;return m>0?rocO2Dur(L,m):'';}; // 8.16.3: from when it was said, like the chart beside it
     return{title:run.length===1?T('ap_1',{a:nm(run[0])}):T('ap_n',{n:run.length}),
       text:run.length===1?(left(run[0])?T('left',{t:left(run[0])}):''):run.map(function(e){return nm(e)+(left(e)?' '+left(e):'');}).join(' · '),
       color:WARM,active:true,tap:run[0].tap_action||{action:'more-info',entity:run[0].entity},short:run.length===1?{title:nm(run[0]),text:left(run[0])}:{title:T('s_run',{n:run.length}),text:run.map(nm).join(', ')}};
@@ -6420,6 +6420,7 @@ function rocApIds(cAll){
   });
   return o;
 }
+function rocApSmall(s){return s.charAt(0).toLowerCase()+s.slice(1);} // a sentence that goes on after a comma
 // the overview's row: a task (task: true), or what dries / where it is humid; null = nothing to say
 function rocApRow(r,X){
   const sec=rocApSec(X.cAll,r.section);if(!sec)return null;
@@ -6429,10 +6430,10 @@ function rocApRow(r,X){
     const t=M.tasks[0];return{title:t.title,text:t.text+(M.tasks.length>1?', '+T('x_more',{n:M.tasks.length-1}):''),color:t.k==='err'?'var(--roc-alert-c)':'var(--roc-active-c)',active:true,tap:tap,short:{title:T('s_'+t.k),text:t.room.name}};
   }
   const run=M.rooms.filter(function(o){return o.on&&!o.nodry;});
-  if(run.length)return{title:T('r_run',{r:M.running.join(', ')}),text:run.length===1&&run[0].manual&&isFinite(run[0].until)?T('r_until',{t:rocO2Time(L,run[0].until)}):run.map(function(o){return isFinite(o.hum)?Math.round(o.hum)+'\u00a0%':'';}).filter(Boolean).join(', ')+', '+M.low(T('r_stop',{p:M.stop})),color:'var(--roc-active-c)',active:true,tap:tap};
+  if(run.length)return{title:T('r_run',{r:M.running.join(', ')}),text:run.length===1&&run[0].manual&&isFinite(run[0].until)?T('r_until',{t:rocO2Time(L,run[0].until)}):run.map(function(o){return isFinite(o.hum)?Math.round(o.hum)+'\u00a0%':'';}).filter(Boolean).join(', ')+', '+rocApSmall(T('r_stop',{p:M.stop})),color:'var(--roc-active-c)',active:true,tap:tap};
   const wet=M.rooms.filter(function(o){return isFinite(o.hum)&&o.hum>M.start;}).sort(function(a,b){return b.hum-a.hum;});
   if(!wet.length)return null;
-  return{title:T('r_hum',{r:wet.map(function(o){return M.low(o.name);}).join(', ')}),text:Math.round(wet[0].hum)+'\u00a0%, '+M.low(wet[0].msg.replace(T('m_hum'),'').trim()||wet[0].status),color:'var(--roc-cold-c)',active:true,tap:tap};
+  return{title:T('r_hum',{r:wet.map(function(o){return M.low(o.name);}).join(', ')}),text:Math.round(wet[0].hum)+'\u00a0%, '+rocApSmall(wet[0].msg.replace(T('m_hum'),'').trim()||wet[0].status),color:'var(--roc-cold-c)',active:true,tap:tap};
 }
 // ---- the panel ----
 // the boxes of a detail in a wide panel, shared with the water panel (8.11.0)
@@ -7586,7 +7587,7 @@ function rocWeDayRows(lang,D,now,units){
 }
 const ROC_WE_CSS='.we-g{display:grid;gap:12px;}.we-n{padding:0!important;overflow:hidden;gap:0!important;}.we-sky{position:relative;height:168px;overflow:hidden;}.we-sky room-weather-window{position:absolute;inset:0;aspect-ratio:auto;border-radius:0;height:100%;}.we-sky .t{position:absolute;inset:auto 0 0;padding:28px 18px 12px;background:linear-gradient(transparent,rgba(8,10,14,.62));display:flex;align-items:flex-end;gap:14px;text-shadow:0 1px 4px rgba(0,0,0,.6);}.we-sky b{font-size:52px;line-height:1;font-weight:700;letter-spacing:-.03em;font-variant-numeric:tabular-nums;}.we-sky span{font-size:15px;line-height:1.35;font-weight:500;}.we-n .ap-kv{padding:4px 18px 8px;}.we-n .ap-kv>div{min-height:38px!important;font-size:15px!important;}'
   +'.we-c .g{position:relative;height:150px;border-radius:12px;overflow:hidden;background:rgba(255,255,255,.035);}.we-c svg{position:absolute;inset:0;width:100%;height:100%;}.we-c .n{position:absolute;top:0;bottom:0;background:rgba(70,95,150,.17);}.we-c .g b{position:absolute;transform:translate(-50%,0);margin-top:-25px;font-size:14px;font-weight:600;line-height:18px;font-variant-numeric:tabular-nums;}.we-c .g b[style*="none"]{padding-left:5px;}.we-c .r{position:relative;height:26px;margin-top:3px;}.we-c .r i{position:absolute;bottom:0;border-radius:3px 3px 0 0;background:#5aa7ea;}.we-c .x{position:relative;height:42px;margin-top:4px;}.we-c .x span{position:absolute;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:2px;font-size:13px;line-height:16px;color:#aab2bd;white-space:nowrap;}.we-c .x span[style*="none"]{align-items:flex-start;}.we-c .x ha-icon{--mdc-icon-size:22px;color:#d5dae0;}'
-  +'.we-ds{display:flex;flex-direction:column;}.we-ds>div{display:grid;grid-template-columns:62px 26px 34px minmax(40px,1fr) 34px;align-items:center;column-gap:9px;min-height:44px;border-top:1px solid rgba(255,255,255,.08);font-size:15px;padding:5px 0;}.we-ds>div:first-child{border-top:0;}.we-ds .d{font-weight:600;white-space:nowrap;}.we-ds ha-icon{--mdc-icon-size:24px;color:#d5dae0;}.we-ds .lo,.we-ds .hi{font-variant-numeric:tabular-nums;text-align:right;}.we-ds .lo{color:#aab2bd;}.we-ds .hi{font-weight:600;}.we-ds .m{position:relative;height:7px;border-radius:4px;background:rgba(255,255,255,.08);}.we-ds .m i{position:absolute;top:0;bottom:0;border-radius:4px;background:linear-gradient(90deg,#5aa7ea,var(--roc-active-c));}.we-ds .x{grid-column:3/-1;font-size:13px;line-height:1.3;color:#8fc7f5;}'
+  +'.we-ds{display:flex;flex-direction:column;}.we-ds>div{display:grid;grid-template-columns:78px 26px 34px minmax(40px,1fr) 34px;align-items:center;column-gap:9px;min-height:44px;border-top:1px solid rgba(255,255,255,.08);font-size:15px;padding:5px 0;}.we-ds>div:first-child{border-top:0;}.we-ds .d{font-weight:600;white-space:nowrap;}.we-ds ha-icon{--mdc-icon-size:24px;color:#d5dae0;}.we-ds .lo,.we-ds .hi{font-variant-numeric:tabular-nums;text-align:right;}.we-ds .lo{color:#aab2bd;}.we-ds .hi{font-weight:600;}.we-ds .m{position:relative;height:7px;border-radius:4px;background:rgba(255,255,255,.08);}.we-ds .m i{position:absolute;top:0;bottom:0;border-radius:4px;background:linear-gradient(90deg,#5aa7ea,var(--roc-active-c));}.we-ds .x{grid-column:3/-1;font-size:13px;line-height:1.3;color:#8fc7f5;}'
   +'.we-w{background:#3a2a16!important;}.we-w[hidden]{display:none!important;}.we-w p{color:#ffd9a3!important;}'
   +'@container (max-width:819px){.we-n .ap-kv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:26px;}.we-n .ap-kv>div:nth-child(2){border-top:0;}}@container (min-width:820px){.we-g{grid-template-columns:minmax(240px,.85fr) minmax(0,1.6fr) minmax(300px,1.05fr);}.we-w{grid-column:1/-1;}}';
 function rocWeOpen(card,id){

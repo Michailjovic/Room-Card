@@ -362,36 +362,54 @@ A drawer or an oven flap is the same `from`/`to` recipe with `translateX(...)` o
 
 ## Whole home on one screen
 
-A page that shows every room as a live tile, your alert ticker and two status pills on top,
-weather and calendar on the left (a compact weather card on phones) and the cockpit sections as a
-dock. Tap a room and it zooms open. Paste it as the **first** entry of `rooms:` to open the card
-on it; keep `nav.cards` holding your ticker — the header reuses it.
+The rooms as live tiles with whole photos and the room you are in on top; beside them the weather, what needs you, what
+the home is doing and launchers. Paste it as the **first** entry of `rooms:` to open the card on it, and leave out the rows you
+have nothing for. The launchers open [panels](docs/PANELS.md).
 
 ```yaml
+follow_mode: overview
+room_entity: sensor.phone_area               # the room you are in; leave it out and all rooms are equal
 rooms:
   - id: overview
-    name: Přehled
+    name: Overview
     icon: mdi:view-dashboard
     overview:
-      header:
+      transition: fade
+      weather: { entity: weather.home, forecast: 4 }
+      status:
+        rows:
+          - { type: battery, below: 15, task: true }
+          - entity: calendar.waste_collection
+            name: Take the bins out
+            icon: mdi:trash-can-outline
+            task: true
+            visible: { entity: calendar.waste_collection, state: "on" }
+          - type: appliances
+            show: active
+            chart: true
+            entities:
+              - { entity: sensor.washer_state, name: Washer, active_state: run, remaining: sensor.washer_time_left, progress: sensor.washer_progress }
+          - heating
+          - { type: hot_water, entity: water_heater.boiler, active_entity: binary_sensor.water_is_heating, chart: true }
+          - { type: vacuums, chart: true }
+      grid: { live: full, photo: whole, labels: under }
+      dock:
+        place: side
         items:
-          - pill: { entity: sensor.dhw_temperature, icon: mdi:water-boiler, prefix: "DHW " }
-          - pill: { entity: sensor.house_power, icon: mdi:flash }
-          - nav_cards: true                  # the alert ticker from nav.cards
+          - { section: water, image: /local/boiler.webp, image_active: /local/boiler-on.webp }
+          - { section: appliances, image: /local/washer.webp, image_active: /local/washer-on.webp }
+  # … your rooms follow
+```
+
+Your own cards (a clock, a calendar, a ticker) can stand in a header or in the side columns:
+
+```yaml
+    overview:
+      header: { items: [ { nav_cards: true } ] }      # the ticker from nav.cards
       left:
-        width: 26%
         cards:
-          - card: { type: weather-forecast, entity: weather.home, forecast_type: hourly }
-            media: landscape
           - card: { type: calendar, entities: [calendar.family], initial_view: listWeek }
             media: landscape
-          - card: { type: weather-forecast, entity: weather.home, show_forecast: false }
-            media: portrait                  # phones: one compact line above the rooms
-      grid:
-        columns: { landscape: 3, portrait: 2 }
-        style: { portrait: card }            # or row — list rows on the phone
-      dock: {}                               # one launcher per section
-  # … your rooms follow
 ```
 
 Per room, choose which part of the photo the tile shows and what its round buttons do:

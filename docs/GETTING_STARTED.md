@@ -85,21 +85,34 @@ to room. See [Multi-room](CONFIGURATION.md#multi-room-one-card--whole-home).
 
 ## 6. An overview page
 
-An overview is one more room: every room as a live tile, plus a header, side cards and a dock of
-sections. In the studio's outline **+ Overview page**, or in YAML:
+An overview is one more room: every room as a live tile, with the weather, what the home is doing and launchers beside
+them. In the studio's outline press **+ Overview page**, then *Room tiles → Use the new overview*, or in YAML:
+
+![The overview on a wall tablet](../screenshots/overview.webp)
 
 ```yaml
 rooms:
   - id: overview
-    name: Home
-    icon: mdi:home
-    overview: true
+    name: Overview
+    icon: mdi:view-dashboard
+    overview:
+      weather: { entity: weather.home }
+      status:
+        rows:
+          - heating
+          - vacuums
+          - { type: battery, below: 15, task: true }
+      grid: { live: full, photo: whole }
   - id: bedroom
     name: Bedroom
     base_image: /local/bedroom.webp
 ```
 
-Guide: [OVERVIEW.md](OVERVIEW.md).
+Add rows one at a time and look what they say. Guide: [OVERVIEW.md](OVERVIEW.md).
+
+**Panels.** The washer, the hot water, the dehumidifiers, the vacuums, the weather and a computer have panels of their
+own. *Section panels → + → Blank* adds one (fill it in under *Content*), a dock item on the overview opens it, and so does a zone over the thing in the photo.
+Start with [the one that annoys you most](PANELS.md).
 
 ## 7. A floor plan
 
@@ -118,6 +131,7 @@ Pick a theme, add markers for any entity, and tap a room on the plan to open it.
 ## 8. Where next
 
 - [Room Card Studio](STUDIO.md) — every tool, the keyboard, saving from the dashboard.
+- [Panels](PANELS.md) — appliances, water, air, cleaning, weather, a computer; [heating](HEATING.md).
 - [Configuration](CONFIGURATION.md) — what each element can do, with examples; the
   [reference](REFERENCE.md) lists every key.
 - [Presets](../PRESETS.md) — copy-paste recipes.

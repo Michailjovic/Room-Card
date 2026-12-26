@@ -14,6 +14,7 @@ const BASE=here?'./':'../'; // GitHub Pages: next to index.html; the repo: /demo
 await import(BASE+'room-overlay-card.js');
 await customElements.whenDefined('room-overlay-card');
 const C=customElements.get('room-overlay-card');
+const HOME=await import('./home.js');
 const [CFG,SCN]=await Promise.all([fetch('config.json').then(r=>r.json()),fetch('scenario.json').then(r=>r.json())]);
 
 let states=SCN.states;
@@ -33,6 +34,8 @@ let states=SCN.states;
   [['l1',4.2],['l2',4.3],['l3',4.1]].forEach(([k,v])=>{states['sensor.boiler_phase_'+k]={entity_id:'sensor.boiler_phase_'+k,state:String(v),attributes:{friendly_name:'Heater '+k.toUpperCase(),unit_of_measurement:'A',device_class:'current'}};});
   states['binary_sensor.kitchen_cooking']={entity_id:'binary_sensor.kitchen_cooking',state:'off',attributes:{friendly_name:'Kitchen cooking'}};
   states['binary_sensor.main_supply_overload']={entity_id:'binary_sensor.main_supply_overload',state:'off',attributes:{friendly_name:'Main supply overload'}};}
+HOME.addHome(states); // 8.16: everything the wide panels show
+states['sensor.my_room']={entity_id:'sensor.my_room',state:'Living room',attributes:{friendly_name:'Which room I am in'}};
 // the logbook of the last days: what an automation running the central mode writes (7.5.0 demo)
 function demoLogbook(){
   const N=Date.now()/1000,out=[],ctx=e=>({context_event_type:'automation_triggered',context_source:'state of '+e,context_entity_id:'automation.heating_central_mode',context_name:'Heating: central mode'});
@@ -109,6 +112,8 @@ function callService(domain,service,data,target){data=data||{};const L=ids(data,
     case'light':L.forEach(id=>light(id,service,data));break;
     case'switch':case'input_boolean':case'fan':case'humidifier':case'homeassistant':
       L.forEach(id=>{const o=states[id];if(!o)return;if(id.startsWith('light.')){light(id,service,data);return;} // homeassistant.toggle on a light
+        if(service==='set_humidity'){put(id,null,{humidity:data.humidity});return;}if(service==='set_mode'){put(id,null,{mode:data.mode});return;}
+        if(service==='set_percentage'){put(id,data.percentage>0?'on':'off',{percentage:data.percentage});return;}
         put(id,service==='toggle'?(ON.includes(o.state)?'off':'on'):(service==='turn_off'?'off':'on'));});break;
     case'cover':L.forEach(id=>{if(!states[id])return;if(service==='stop_cover'){clearInterval(moving[id]);put(id,+states[id].attributes.current_position>0?'open':'closed');return;}
       moveCover(id,service==='open_cover'?100:service==='close_cover'?0:service==='toggle'?(+states[id].attributes.current_position>0?0:100):Math.round(+data.position||0));});break;
@@ -123,7 +128,17 @@ function callService(domain,service,data,target){data=data||{};const L=ids(data,
     case'browser_mod':if(service==='popup')openPopup(data);else toast('browser_mod.'+service+' — not available in the demo');break;
     case'climate':L.forEach(id=>{if(service==='set_hvac_mode')put(id,data.hvac_mode,{hvac_action:data.hvac_mode==='off'?'off':'heating'});if(service==='set_temperature')put(id,null,{temperature:data.temperature});
       if(service==='turn_off')put(id,'off',{hvac_action:'off'});if(service==='turn_on')put(id,'heat',{hvac_action:'heating'});});break;
-    case'number':L.forEach(id=>{if(service==='set_value')put(id,data.value);});break;
+    case'number':case'input_number':L.forEach(id=>{if(service==='set_value')put(id,data.value);});break;
+    case'input_select':L.forEach(id=>{if(service==='select_option')put(id,data.option);});break;
+    case'input_datetime':L.forEach(id=>put(id,data.time||data.datetime||(data.timestamp?new Date(data.timestamp*1000).toISOString():states[id].state)));break;
+    case'lock':L.forEach(id=>put(id,service==='lock'?'locked':'unlocked'));break;
+    case'timer':L.forEach(id=>{const s=typeof data.duration==='number'?data.duration:String(data.duration||'1:0:0').split(':').reduce((a,b)=>a*60+(+b),0);
+      if(service==='start')put(id,'active',{duration:data.duration,finishes_at:new Date(Date.now()+s*1000).toISOString()});else put(id,'idle',{finishes_at:null});});break;
+    case'water_heater':L.forEach(id=>{if(service!=='set_temperature')return;put(id,null,{temperature:data.temperature});
+      put('binary_sensor.ariston_is_heating',data.temperature>states[id].attributes.current_temperature?'on':'off');});break;
+    case'button':L.forEach(id=>{if(id==='button.pc_wake')setTimeout(()=>{HOME.computer(states=Object.assign({},states),true);push();},4000);
+      else if(id==='button.pc_shutdown')setTimeout(()=>{HOME.computer(states=Object.assign({},states),false);push();},4000);
+      else toast((states[id]&&states[id].attributes.friendly_name||id)+' — pressed');});break;
     // Versatile Thermostat (7.3.0 demo): the central mode stops / restores every thermostat; a timed preset holds the boost °C
     case'select':L.forEach(id=>{if(service!=='select_option')return;put(id,data.option);
       if(id==='select.central_mode')Object.keys(states).filter(k=>k.startsWith('climate.versatile_')).forEach(k=>{const a=states[k].attributes,stop=data.option==='Stopped';
@@ -133,27 +148,33 @@ function callService(domain,service,data,target){data=data||{};const L=ids(data,
       if(service==='cancel_timed_preset')put(id,null,{timed_preset_manager:{is_active:false}});});break;
     // AnyVac (7.4.0 demo): the shared room selection and a short pretend clean
     case'anyvac':{const av=Object.keys(states).filter(k=>k.endsWith('_anyvac_map'));
-      // 7.9.1 demo: AnyVac's plan (a response only) — the S8 vacuums and mops, the S7 vacuums, ~14 min a room
-      if(service==='plan'){const rs=(data.rooms||[]).map(String),md=data.mode||'dry',half=Math.ceil(rs.length/2),pl={eta_min:rs.length*14};
-        if(md!=='wet')pl.dry=rs.length>1?{'vacuum.s8_maxv_ultra':rs.slice(0,half),'vacuum.s7_maxv':rs.slice(half)}:{'vacuum.s8_maxv_ultra':rs};
-        if(md!=='dry')pl.wet={'vacuum.s8_maxv_ultra':rs};
-        return Promise.resolve({response:{plan:pl}});}
+      if(service==='plan')return Promise.resolve({response:{plan:HOME.plan(data.rooms,data.mode)}});
       if(service==='select_rooms'){const cur=(states[av[0]].attributes.selected_rooms||[]).slice();const rs=data.rooms||[];
         const nx=data.mode==='clear'?[]:data.mode==='set'?rs.slice():data.mode==='toggle'?cur.filter(r=>!rs.includes(r)).concat(rs.filter(r=>!cur.includes(r))):cur;
         av.forEach(id=>put(id,null,{selected_rooms:nx}));}
-      else if(service==='clean'){const id=av[0],r=(data.rooms||[])[0];put(id,null,{in_cleaning:true,vacuum_room_name:r,status_state:'cleaning',selected_rooms:[]});av.slice(1).forEach(x=>put(x,null,{selected_rooms:[]}));
-        setTimeout(()=>{put(id,null,{in_cleaning:false,status_state:'charging'});push();},8000);}
+      else if(service==='clean'){const p=HOME.plan(data.rooms,data.mode);let f=0.02;clearInterval(moving.job);cleanStep(p,f);
+        moving.job=setInterval(()=>{f+=0.02;cleanStep(p,f);push();},1200);}
+      else if(service==='stop'||service==='cancel'){clearInterval(moving.job);cleanStep(null,1);}
       else toast('anyvac.'+service+' — not available in the demo');}break;
     case'vacuum':L.forEach(id=>{const st=id.replace('vacuum.','sensor.')+'_status';
       if(service==='start'){put(id,'cleaning');if(states[st])put(st,'cleaning');}
       else{put(id,'returning');if(states[st])put(st,'returning');setTimeout(()=>{put(id,'docked');if(states[st])put(st,'docked');push();},3000);}});break;
     case'script':if(L.includes('script.tv_power_toggle_s_wol')||service==='tv_power_toggle_s_wol'){callService('switch','toggle',{},{entity_id:'switch.01_tv'});
       callService('media_player',states['switch.01_tv'].state==='on'?'turn_on':'turn_off',{},{entity_id:'media_player.lg_webos_tv_oled83g58lw_beuyljp'});}
+      // 8.16: the washer's and the dishwasher's scripts — a start now or later, and its cancelling
+      else if(/^(washer|dishwasher)_(start|cancel)$/.test(service)){const w=service.split('_')[0],e=w==='washer'?'sensor.bosch_washerdryer_':'sensor.bosch_mycka_',go=service.endsWith('_start'),later=go&&+data.minutes>0;
+        put(e+'operation_state',go?(later?'delayedstart':'run'):'ready');put('input_datetime.'+w+'_planned_start',later?data.at:states['input_datetime.'+w+'_planned_start'].state);
+        put(e+'program_progress',0);put('sensor.'+w+'_time_left',go&&!later?120:'unavailable');}
       else toast('script.'+service+' — not run in the demo');break;
     default:toast(domain+'.'+service+' — not available in the demo');
   }
   groups();push();return Promise.resolve();
 }
+// one step of the pretend job: `f` of the plan is done (home.js); past the end everything is back in its dock
+function cleanStep(p,f){const j=p&&f<1?HOME.job(p,f):null;if(!j)clearInterval(moving.job);
+  HOME.MAPS.forEach((m,i)=>{const v='vacuum.'+HOME.VAC[i],x=j&&j.queues[v]&&j.queues[v].items.find(q=>q.state==='active');
+    put(m,null,{job_progress:j,selected_rooms:[],in_cleaning:!!x,status_state:x?'segment_cleaning':'charging',vacuum_room_name:x?x.room:states[m].attributes.vacuum_room_name});
+    put(v,x?'cleaning':'docked');put('sensor.'+HOME.VAC[i]+'_status',x?'segment_cleaning':'charging');});}
 const host=$('lovelace');
 async function callWS(m){
   if(m.type==='lovelace/config')return JSON.parse(JSON.stringify(host.lovelace.config));
@@ -161,12 +182,21 @@ async function callWS(m){
   if(m.type==='call_service'){await callService(m.domain,m.service,m.service_data,m.target);return{response:{}};}
   if(m.type==='logbook/get_events')return demoLogbook();
   if(m.type==='history/history_during_period'&&(m.entity_ids||[]).every(id=>id.startsWith('sensor.main_phase_')))return demoPhases(m);
-  if(m.type==='history/history_during_period'&&(m.entity_ids||[]).every(id=>id.startsWith('climate.')))return demoClimate(m);
+  if(m.type==='history/history_during_period'){const cl=(m.entity_ids||[]).filter(id=>id.startsWith('climate.')),o=(m.entity_ids||[]).filter(id=>!id.startsWith('climate.'));
+    return Object.assign({},cl.length?demoClimate(Object.assign({},m,{entity_ids:cl})):{},HOME.history(Object.assign({},m,{entity_ids:o}),states));}
+  if(m.type==='recorder/statistics_during_period')return HOME.statistics(m);
   throw new Error(m.type+' is not available in the demo');
 }
-const connection={sendMessagePromise:callWS,subscribeMessage:(cb,m)=>{if(m&&m.type==='render_template')cb({result:''});return Promise.resolve(()=>{});},
+// the templates the demo's config uses: only {{ states('…') }}; anything else renders empty
+const TPL=new Set();
+const render=t=>String(t||'').replace(/\{\{\s*states\('([\w.]+)'\)\s*\}\}/g,(x,id)=>states[id]?states[id].state:'').replace(/\{[{%][\s\S]*?[%}]\}/g,'');
+const connection={sendMessagePromise:callWS,subscribeMessage:(cb,m)=>{
+    if(m&&m.type==='render_template'){const o={cb,t:m.template,v:render(m.template)};TPL.add(o);cb({result:o.v});return Promise.resolve(()=>TPL.delete(o));}
+    if(m&&m.type==='weather/subscribe_forecast')setTimeout(()=>cb({type:m.forecast_type,forecast:HOME.forecast(m.forecast_type)}),0);
+    return Promise.resolve(()=>{});},
   subscribeEvents:()=>Promise.resolve(()=>{})};
-function hass(){return{states,entities:SCN.entities,areas:SCN.areas,devices:{},services:{},user:{id:'demo',name:'Demo',is_admin:true},
+const ENT=Object.assign({},SCN.entities,HOME.vacEntities(states));
+function hass(){return{states,entities:ENT,areas:SCN.areas,devices:HOME.DEVICES,services:{},user:{id:'demo',name:'Demo',is_admin:true},
   language:'en',selectedLanguage:'en',locale:{language:'en',number_format:'language',time_format:'24',first_weekday:'monday'},
   themes:{darkMode:true,themes:{}},config:{unit_system:{temperature:'°C',length:'km'},time_zone:'Europe/Prague',location_name:'Demo'},
   callService,callWS,connection,hassUrl:p=>p,panelUrl:'demo'};}
@@ -176,8 +206,8 @@ const cfg=JSON.parse(JSON.stringify(CFG));
 host.lovelace={config:{title:'Demo',views:[{title:'Home',path:'home',cards:[cfg]}]},mode:'storage',urlPath:'demo',
   saveConfig:async nc=>{host.lovelace.config=nc;card.setConfig(nc.views[0].cards[0]);card.hass=hass();toast('Saved — in this tab only');}};
 card.setConfig(cfg);card.hass=hass();host.appendChild(card);
-function push(){const h=hass();card.hass=h;const S=C._rocStudio&&C._rocStudio.Studio&&C._rocStudio.Studio.current;if(S&&typeof S.setHass==='function')S.setHass(h);}
-window.__demo={card,hass,callService,get states(){return states;}};
+function push(){TPL.forEach(o=>{const v=render(o.t);if(v!==o.v){o.v=v;o.cb({result:v});}});const h=hass();card.hass=h;const S=C._rocStudio&&C._rocStudio.Studio&&C._rocStudio.Studio.current;if(S&&typeof S.setHass==='function')S.setHass(h);}
+window.__demo={card,hass,callService,put,push,cleanStep,HOME,get states(){return states;}};
 
 // browser_mod.popup: the popup's title and, for a universal-remote-card in its content, a small remote
 // (the real card is not part of the demo). Its buttons run the remote's own actions against the mock.

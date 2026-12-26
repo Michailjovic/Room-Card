@@ -646,6 +646,10 @@ const layerBtn=(S,act)=>S._sr.querySelector('.layer [data-act="'+act+'"]');
   check('sections reorder',S10.work.sections.map(x=>x.id).join()==='heat,tv'&&pn.querySelector('.pf-title').textContent==='Media');
   pn.querySelector('[data-act="sec-del"]').click();
   check('…and delete (Undo brings it back)',S10.work.sections.map(x=>x.id).join()==='heat'&&!S10.cardSel&&(S10.undo(),S10.work.sections.length===2));
+  {const con=()=>['appliances','water','air','cleaning','weather','computer','tiles','source','domain','card','wide'].filter(k=>f10(k)).join(),sh=(id,fn)=>{fn&&fn(S10.work.sections.find(x=>x.id===id));S10.selectCard('section',id);S10._propsOpen.add('content');S10._syncProps(true);return con();};
+    const keep=JSON.stringify(S10.work.sections);
+    check('a section that is a panel shows only that panel, one of tiles its tiles, an empty one everything (8.16.3)',sh('heat',x=>{delete x.tiles;x.water={heater:{entity:'water_heater.w'}};})==='water'&&!pn.querySelector('.pf-members')&&sh('tv')==='tiles,source,domain'&&sh('heat',x=>{delete x.water;}).split(',').length===11,con());
+    S10.work.sections=JSON.parse(keep);S10._syncProps(true);}
   S10._showAddSection();
   check('Add section offers the editor\'s recipes (one needing a missing card is disabled)',!!S10._sr.querySelector('.layer [data-recipe="media"]')&&S10._sr.querySelector('.layer [data-recipe="electricity"]').disabled);
   S10._sr.querySelector('.layer [data-recipe="heating"]').click();

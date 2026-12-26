@@ -104,6 +104,7 @@ function rocApIds(cAll){
   });
   return o;
 }
+function rocApSmall(s){return s.charAt(0).toLowerCase()+s.slice(1);} // a sentence that goes on after a comma
 // the overview's row: a task (task: true), or what dries / where it is humid; null = nothing to say
 function rocApRow(r,X){
   const sec=rocApSec(X.cAll,r.section);if(!sec)return null;
@@ -113,10 +114,10 @@ function rocApRow(r,X){
     const t=M.tasks[0];return{title:t.title,text:t.text+(M.tasks.length>1?', '+T('x_more',{n:M.tasks.length-1}):''),color:t.k==='err'?'var(--roc-alert-c)':'var(--roc-active-c)',active:true,tap:tap,short:{title:T('s_'+t.k),text:t.room.name}};
   }
   const run=M.rooms.filter(function(o){return o.on&&!o.nodry;});
-  if(run.length)return{title:T('r_run',{r:M.running.join(', ')}),text:run.length===1&&run[0].manual&&isFinite(run[0].until)?T('r_until',{t:rocO2Time(L,run[0].until)}):run.map(function(o){return isFinite(o.hum)?Math.round(o.hum)+'\u00a0%':'';}).filter(Boolean).join(', ')+', '+M.low(T('r_stop',{p:M.stop})),color:'var(--roc-active-c)',active:true,tap:tap};
+  if(run.length)return{title:T('r_run',{r:M.running.join(', ')}),text:run.length===1&&run[0].manual&&isFinite(run[0].until)?T('r_until',{t:rocO2Time(L,run[0].until)}):run.map(function(o){return isFinite(o.hum)?Math.round(o.hum)+'\u00a0%':'';}).filter(Boolean).join(', ')+', '+rocApSmall(T('r_stop',{p:M.stop})),color:'var(--roc-active-c)',active:true,tap:tap};
   const wet=M.rooms.filter(function(o){return isFinite(o.hum)&&o.hum>M.start;}).sort(function(a,b){return b.hum-a.hum;});
   if(!wet.length)return null;
-  return{title:T('r_hum',{r:wet.map(function(o){return M.low(o.name);}).join(', ')}),text:Math.round(wet[0].hum)+'\u00a0%, '+M.low(wet[0].msg.replace(T('m_hum'),'').trim()||wet[0].status),color:'var(--roc-cold-c)',active:true,tap:tap};
+  return{title:T('r_hum',{r:wet.map(function(o){return M.low(o.name);}).join(', ')}),text:Math.round(wet[0].hum)+'\u00a0%, '+rocApSmall(wet[0].msg.replace(T('m_hum'),'').trim()||wet[0].status),color:'var(--roc-cold-c)',active:true,tap:tap};
 }
 // ---- the panel ----
 // the boxes of a detail in a wide panel, shared with the water panel (8.11.0)

@@ -267,6 +267,8 @@ const sr=el=>el.shadowRoot;
     t('…tariff; an entity that is missing says nothing',R({type:'tariff'}).title==='Levný proud'&&!R({type:'tariff'}).active&&R({type:'hot_water',entity:'water_heater.no'})===null&&R({type:'entity',entity:'sensor.no'})===null);
     const ap=[{entity:'sensor.wm',name:'Pračka',active_state:'run',remaining:'sensor.wl'},{entity:'sensor.dw',name:'Myčka',active_state:'run'}];
     t('…appliances: who runs and how long still; at rest by name',R({type:'appliances',entities:ap}).title==='Pračka běží'&&R({type:'appliances',entities:ap}).text==='Zbývá 45 min'&&R({type:'appliances',entities:[ap[1]]}).title==='Spotřebiče stojí'&&R({type:'appliances',entities:[ap[1]]}).text==='Myčka');
+    S['sensor.wl'].last_updated=new Date(Date.now()-20*60000).toISOString();
+    t('…the time left counts from when it was said (8.16.3)',R({type:'appliances',entities:ap}).text==='Zbývá 25 min',R({type:'appliances',entities:ap}).text);delete S['sensor.wl'].last_updated;
     t('…vacuums at rest; low batteries without the left-out ones; updates',R({type:'vacuums',entities:['vacuum.a']}).title==='Vysavače v doku'&&R({type:'battery',exclude:['sensor.b3']}).title==='Slabá baterie 12 %'&&R({type:'battery',exclude:['sensor.b3']}).text==='Door'&&R({type:'battery',below:3})===null&&R({type:'updates'}).text==='Core'&&R({type:'updates',exclude:['update.x']})===null);
     t('…and in English, with plurals in Czech',R({type:'appliances',entities:ap},'en').title==='Pračka is running'&&g('rocO2T')('cs','ap_n',{n:2})==='Běží 2 spotřebiče'&&g('rocO2T')('cs','ap_n',{n:5})==='Běží 5 spotřebičů');
 

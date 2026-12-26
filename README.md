@@ -5,17 +5,18 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 **Your home in one Home Assistant card.** Take a photo of each room and bring it to life: it dims
-with the lights, the blinds come down, live values and controls sit on the furniture. Add an
-**overview page** with every room as a live tile, and a **floor plan page** that draws the whole
-home from your robot vacuum's map. Everything is built in **Room Card Studio**, a full-screen
-editor with the live card on a canvas — no YAML needed.
+with the lights, the blinds come down, live values and controls sit on the furniture. An **overview
+page** shows every room, the weather and what the home is doing; **panels** run the appliances, the
+heating, the water, the air and the vacuums; a **floor plan page** draws the whole home from your robot
+vacuum's map. Everything is built in **Room Card Studio**, a full-screen editor with the live card on a
+canvas, no YAML needed.
 
-![The floor plan zooms into the living room, its lights come on and the blind comes down](screenshots/hero.webp)
+![The overview: a room's lights go off and on, the appliances panel opens, then the room's page with its blind](screenshots/hero.webp)
 
 **▶ [Try the live demo](https://michailjovic.github.io/Room-Card/)** — the real card and studio in your browser, against a mock Home Assistant.
 
 - **Install:** [Marketplace, HACS or manual](#installation) · **First room in two minutes:** [Getting started](docs/GETTING_STARTED.md)
-- **Guides:** [Studio](docs/STUDIO.md) · [Configuration](docs/CONFIGURATION.md) · [Overview page](docs/OVERVIEW.md) · [Floor plan](docs/FLOORPLAN.md) · [Presets](PRESETS.md) · [Troubleshooting](docs/TROUBLESHOOTING.md)
+- **Guides:** [Studio](docs/STUDIO.md) · [Configuration](docs/CONFIGURATION.md) · [Overview page](docs/OVERVIEW.md) · [Panels](docs/PANELS.md) · [Heating](docs/HEATING.md) · [Floor plan](docs/FLOORPLAN.md) · [Presets](PRESETS.md) · [Troubleshooting](docs/TROUBLESHOOTING.md)
 - **Every key:** [generated reference](docs/REFERENCE.md) · for AI assistants: [AI spec](docs/AI_SPEC.md) and [`llms.txt`](llms.txt)
 
 ---
@@ -91,32 +92,45 @@ aspect_ratio: "16/9"
 | **Base image** | Any room photo or a live camera, per-profile aspect, cover / contain fit, weather overlay |
 | **CSS filter engine** | Brightness, saturation, sepia, blur… driven by entity states, with smooth transitions; a brightness model blends filter stops (day / night / cinema) |
 | **Overlay layers** | Transparent PNG layers with conditional opacity and filters, state-driven image switching, and a transform engine — a door swinging on its hinge, a fan spinning with its speed |
-| **Weather window** | The sky outside in the window of the photo — sun, clouds, rain, snow, storms — and a photo as bright as the daylight behind it; light enough for a phone ([guide](docs/CONFIGURATION.md#weather-window-v810)) |
+| **Weather window** | The sky outside in the window of the photo — sun, clouds, rain, snow, storms — and a photo as bright as the daylight behind it, set up in the studio with a preview for any hour; light enough for a phone ([guide](docs/CONFIGURATION.md#weather-window-v810)) |
 | **Light glow** | Soft pools of light on the photo — colour from the light, strength from its brightness |
+| **Actions** | Tap, hold and double tap on everything; an action can depend on a state, and one popup can be written once and used in many places |
 | **Controls on the image** | Clickable and slider zones, state-aware icons and labels, status badges, gauges, roller / venetian / day-night blinds with a cover control, embedded HA cards, groups |
 | **Light controls** | A slider strip per light or switch, its border tracking a lux sensor |
-| **Cockpit sections** | Pop-up panels of status and control tiles (device photos with moving parts, quick buttons), opened from launcher icons that show what's running inside |
-| **Multi-room** | One card for the whole home — rooms, swipe, presence follow, an automatic room strip with live thumbnails |
-| **Overview page** | Every room on one screen as a live tile with state chips, plus your header, side cards and a dock — section launchers and the floor plan's heating, cleaning and lights panels; tap a tile and the room zooms open ([guide](docs/OVERVIEW.md)) |
+| **Panels** | Wide panels that run one part of the home: [appliances](docs/PANELS.md#appliances), [hot water and the boiler](docs/PANELS.md#hot-water-and-the-boiler), [dehumidifiers](docs/PANELS.md#dehumidifiers), [cleaning](docs/PANELS.md#cleaning), [weather](docs/PANELS.md#weather), a [computer](docs/PANELS.md#a-computer), or [any card](docs/PANELS.md#any-card) across the whole width ([guide](docs/PANELS.md)) |
+| **Sections of tiles** | Pop-up side panels of status and control tiles (device photos with moving parts, quick buttons), opened from launchers that show what is running inside |
+| **Heating** | Versatile Thermostat rooms with a controller each, the house panel, a warning when the heater was called and does not heat, a settings check, an event log and a strategy with its own heating curve ([guide](docs/HEATING.md)) |
+| **Multi-room** | One card for the whole home: rooms, swipe, an automatic room strip with live thumbnails and the state of the home beside them, a page that shows only in one orientation, a return to the overview after a while |
+| **Overview page** | The room you are in large, the others as live tiles with whole photos; the weather, tasks and rows of the home with small charts; launchers with the pictures of your devices ([guide](docs/OVERVIEW.md)) |
 | **Floor plan page** | Your home as a live vector plan, imported from the vacuum's map (AnyVac) or drawn in the studio: lit rooms glow, floor heating flows, windows, blinds and doors, who is where, what plays, the vacuums live with their trails, any entity as a marker; lenses — lights, heating and cleaning, with a controller per room and a panel per lens; seven themes ([guide](docs/FLOORPLAN.md)) |
 
 ---
 
 ## Screenshots
 
-![The living room with its lights off and on](screenshots/lights.webp)
-*The photo follows the room's lights — off, on.*
+![The overview on a wall tablet](screenshots/overview.webp)
+*The overview on a wall tablet: the weather, what needs you, what the home is doing, and the rooms. The room you are in is the large one.*
 
 | | |
 |---|---|
-| ![Overview page](screenshots/overview.webp) | ![A section panel](screenshots/sections.webp) |
-| *Overview — every room as a live tile; in the dock the heating and cleaning panels, then the section launchers* | *A section — running appliances, each shown as itself* |
-| ![The heating controller beside the floor plan](screenshots/heating.webp) | ![The cleaning panel over the floor plan](screenshots/cleaning.webp) |
-| *Heating — the floor plan's heating lens and a room's controller: the target in degrees, how long, 24 hours* | *Cleaning — the vacuums, the mode, the rooms to clean and AnyVac's plan* |
-| ![Room Card Studio](screenshots/studio.webp) | ![The same card on a phone](screenshots/phone.webp) |
-| *Room Card Studio — the live card on a canvas, the form beside it* | *The same card in the phone layout* |
+| ![The appliances panel](screenshots/appliances.webp) | ![The hot water panel](screenshots/water.webp) |
+| *Appliances: the programs, how long they take and when to start for the low tariff* | *Hot water and the boiler over the last 24 hours* |
+| ![The air panel](screenshots/air.webp) | ![The cleaning panel](screenshots/cleaning.webp) |
+| *Dehumidifiers: what each does and why, and the quiet time* | *Cleaning: the rooms and what every vacuum does, on one time line* |
+| ![The weather panel](screenshots/weather.webp) | ![The computer panel](screenshots/computer.webp) |
+| *Weather: now, the next 24 hours and the coming days* | *A computer: its load, energy, screens and disks* |
+| ![The floor plan page](screenshots/floorplan.webp) | ![The heating controller beside the floor plan](screenshots/heating.webp) |
+| *The floor plan: lights, floor heating, vacuums and what plays* | *A room's heating controller: the target, how long, the last 24 hours* |
 
-All of these come from the [live demo](https://michailjovic.github.io/Room-Card/) — the author's own flat.
+| | |
+|---|---|
+| ![The overview on a tablet held upright](screenshots/overview-tablet.webp) | ![The overview on a phone](screenshots/phone.webp) |
+| *The same card on a tablet held upright…* | *…and on a phone* |
+
+![The living room with its lights off and on](screenshots/lights.webp)
+*A room's page: the photo follows the lights.*
+
+All of these come from the [live demo](https://michailjovic.github.io/Room-Card/), which is the author's own flat.
 
 ---
 
@@ -136,12 +150,12 @@ the canvas is the live card, the inspector is a form about the one thing selecte
 6. **Outline · Pages** — the rooms, the overview and floor plan pages; *+ Room*, *+ Floor plan*; the selected room's ↑ ↓, duplicate, copy, delete.
 7. **Outline · ‹Room› on the image** — *Weather & filters*, then every element on the photo by kind (search, hide, lock).
 8. **Outline · Around the image** — the light pills, cards above / below, the room in the strip, its tile on the overview.
-9. **Outline · Whole card** — the room strip, section panels, heating, layout, behaviour, all rooms (defaults), dashboard & advanced.
-10. **Canvas** — the live card: select, drag, resize, draw a new element.
+9. **Outline · Whole card** — the room strip, section panels, heating, shared actions, layout, behaviour, all rooms (defaults), dashboard & advanced.
+10. **Canvas** — the live card: select, drag, resize, draw a new element. *What if* above it shows the card at another hour, in other weather or with other states.
 11. **Selection** — the selected element with *Duplicate*, *Copy*, *Delete* (and *Paste*).
 12. **Where you are** — the path (*Living room › On the image › Control*), what the thing is, how far a change reaches (*this room only*, *all rooms*, *whole card*).
 13. **Its form** — the same groups for every element: *What drives it*, *Look*, *Control beside the image*, *Position & size*, *Actions*, *Visibility*, *Links*, *Calibration*, *Advanced*.
-14. **Status** — problems the check found, unsaved changes, where it saves.
+14. **Status** — problems and tips the check found (entities that do not exist, actions written twice, touch targets too small), unsaved changes, where it saves.
 
 **Embedded cards** — a ticker, a weather window, the cards in a browser_mod popup, a section's
 content — open from their field in **their own visual editor**, the one Home Assistant shows for
@@ -155,29 +169,60 @@ technical settings. Where each setting lives: [Studio → Where is what](docs/ST
 
 ## The overview page
 
-One more "room" that is an **overview**: every room on one screen as a live tile — its picture,
-temperature and chips for its lights, blinds and media — with an optional header, a column of
-cards (clock, weather, calendar) and a dock of section launchers. Tap a tile and the room zooms
-open. Since v6.48.0 the tiles can also show who is where, what needs attention and which room the
-vacuum is cleaning. Since 7.9.0 the dock can also open the floor plan's panels — the house
-heating, the cleaning, every room's lights — without going to the plan.
+One more "room" that is an **overview**. On a wide screen the left column has the weather, the tasks, the
+rows of the home and the launchers; the rest belongs to the rooms, with the one you are in on top. On a phone
+the same parts stack, and rows with nothing to say stay away.
 
 ```yaml
 rooms:
   - id: overview
     name: Overview
-    icon: mdi:home
+    icon: mdi:view-dashboard
     overview:
-      header: { items: [ { nav_cards: true } ] }
-      left: { cards: [ { type: weather-forecast, entity: weather.home } ] }
-      grid: { columns: { landscape: 3, portrait: 2 } }
-      dock: { lenses: [heating, cleaning] }   # the floor plan's panels, then every section
+      weather: { entity: weather.home, tap_action: { action: open-section, section: weather } }
+      status:
+        rows:
+          - { type: battery, below: 15, task: true }
+          - { type: appliances, show: active, chart: true, entities: [ { entity: sensor.washer_state, remaining: sensor.washer_time_left } ] }
+          - { type: heating }
+          - { type: vacuums, chart: true }
+      grid: { live: full, photo: whole, labels: under }
+      dock:
+        place: side
+        items:
+          - { lens: heating, image: /local/boiler.webp, image_active: /local/boiler-on.webp }
+          - { section: appliances, image: /local/washer.webp, image_active: /local/washer-on.webp }
   - id: bedroom
     name: Bedroom
     base_image: /local/bedroom.webp
 ```
 
+An overview from an older version keeps its look until you press *Use the new overview* in the studio.
 Guide: [docs/OVERVIEW.md](docs/OVERVIEW.md).
+
+---
+
+## Panels
+
+A section can be a panel made for one part of the home. It opens from the overview, from the strip or from the
+thing itself: tap the washer on the photo and the washer's page is there.
+
+```yaml
+sections:
+  - id: appliances
+    title: Appliances
+    appliances:
+      items:
+        - name: Washer
+          state: sensor.washer_state
+          remaining: sensor.washer_time_left
+          program: select.washer_program
+          programs: [ { name: Cotton 40°, option: cotton40, length: 181, heat: 60 } ]
+          modes: [now, cheap, all, time]
+          start: script.washer_start
+```
+
+The panels explain and offer; what runs by itself stays in your automations. Guide: [docs/PANELS.md](docs/PANELS.md).
 
 ---
 
@@ -189,17 +234,10 @@ A page that draws your home as a **plan**: floors, walls, doors and windows, eac
 as a glow in their colour, floor heating, temperature and humidity; who is where, what plays,
 running appliances, any entity as a marker; open windows and blinds by their position. Tap a room
 and it zooms open; hold it to switch its lights.
-Since 7.3.0 a dock under the plan switches **lenses**: the lights lens opens a room's
-[light controller](docs/LIGHTS.md), the heating lens its [heating controller](docs/HEATING.md) and
-the house panel (house mode, boiler, hot water, tariff, every room), the cleaning lens queues rooms
-for AnyVac's vacuums — since 7.8.0 with AnyVac's plan before the start and the running job (stop it,
-add rooms to it), or without AnyVac with any vacuum that cleans by Home Assistant area
-([cleaning](docs/FLOORPLAN.md#cleaning-through-anyvac)). Since 7.5.0 the heating has a [quick mode](docs/HEATING.md#the-quick-mode-b)
-for phones (how warm, in four answers) and, for admins, a settings check and an event log of every
-heating pause. Since 8.0.0 a [heating strategy](docs/HEATING.md#strategy) tells admins in one sentence
-whether the heater's flow temperature is right, keeps a journal of every change in a Home Assistant
-calendar, draws the flat's energy signature and your own heating curve, warns before a frost and
-compares experiments (*does heating the kitchen help the whole flat?*).
+A dock under the plan switches **lenses**: the lights lens opens a room's [light controller](docs/LIGHTS.md),
+the heating lens its [heating controller](docs/HEATING.md) and the house panel, the cleaning lens the
+[cleaning panel](docs/PANELS.md#cleaning), with AnyVac's plan before the start or with any vacuum that cleans by
+Home Assistant area. The page can have a photo of the plan behind it, or stay away from the phone (`hide: portrait`).
 
 - **From your robot vacuum:** in the studio, *Add a floor plan page* → **AnyVac** reads the room
   outlines from the vacuum's map, straightens the walls, links each room to your card's rooms,
@@ -210,7 +248,7 @@ compares experiments (*does heating the kitchen help the whole flat?*).
   cleaned.
 - **Without a vacuum:** draw the rooms (rectangles, polygons, doors, windows) or trace over a
   picture of your floor plan. Everything except the vacuums on the plan works the same; rooms
-  still clean by their Home Assistant area (7.8.0).
+  still clean by their Home Assistant area.
 - **Seven themes:** `night`, `clay`, `neon`, `blueprint`, `thermal`, `tiles`, `sketch` — per layout
   profile and dark / light mode if you like.
 
@@ -243,9 +281,10 @@ Guide: [docs/FLOORPLAN.md](docs/FLOORPLAN.md).
 | **[docs/STUDIO.md](docs/STUDIO.md)** | Room Card Studio: the launcher, the wizard, the workspace, Properties, the canvas, saving, floor plan tools |
 | **[docs/CONFIGURATION.md](docs/CONFIGURATION.md)** | The YAML guide with examples: layout, filters, overlays, gauges, blinds and cover control, zones, badges, icons and labels, embedded cards, light controls, sections, multi-room, theming |
 | **[docs/REFERENCE.md](docs/REFERENCE.md)** | Every key, its type, default and since which version — generated from the config schema |
-| **[docs/OVERVIEW.md](docs/OVERVIEW.md)** | The overview page |
+| **[docs/OVERVIEW.md](docs/OVERVIEW.md)** | The overview page: rooms, weather, status rows and charts, tasks, the dock, the phone |
+| **[docs/PANELS.md](docs/PANELS.md)** | The panels: appliances, hot water and the boiler, dehumidifiers, cleaning, weather, a computer, any card |
 | **[docs/FLOORPLAN.md](docs/FLOORPLAN.md)** | The floor plan page: AnyVac import, drawing and tracing, themes, lenses, bindings, vacuums and cleaning, the photo background |
-| **[docs/HEATING.md](docs/HEATING.md)** | The heating controller, the quick mode, the house panel, the strategy (verdict, journal, analysis, experiments), the settings check and the journal |
+| **[docs/HEATING.md](docs/HEATING.md)** | The heating controller, the quick mode, the house panel, the strategy (verdict, journal, analysis, experiments), the settings check with the relays by hand, the event log, and the warning when the heater does not heat |
 | **[docs/LIGHTS.md](docs/LIGHTS.md)** | The light controller and the lights lens |
 | **[PRESETS.md](PRESETS.md)** | Copy-paste recipes — day / night filters, dimmer zones, door portals, presence multi-room, a cockpit, an overview page, a floor plan |
 | **[docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md)** | Updates that don't show, the studio or floor plan file missing, saving, AnyVac |
@@ -272,18 +311,19 @@ src/editor/    HA's card editor element (the launcher), YAML helpers, the studio
 src/studio/    Room Card Studio → room-overlay-card-studio.js (loaded on demand)
 src/floorplan/ the floor plan renderer → room-overlay-card-floorplan.js (loaded on demand)
 src/schema/    the config schema registry — every key, its type and scope
-tools/         assemble.js, gen-docs.js (docs/REFERENCE.md and the AI spec from the schema)
+tools/         assemble.js, gen-docs.js (docs/REFERENCE.md and the AI spec from the schema), shots.js (the pictures)
 demo/          the live demo: a mock Home Assistant, the author's card and pictures (GitHub Pages)
 ```
 
 ```bash
 npm run assemble        # src/ → the three bundles (run after every edit in src/)
 npm run docs            # regenerate docs/REFERENCE.md and the AI spec's schema block
-npm test                # assemble + docs check, smoke, render, lifecycle, design, overview, schema, floorplan, studio tiers (jsdom)
+npm test                # assemble + docs check, then every jsdom tier: the card, the overview, each panel, heating, floor plan, studio
 npm run test:e2e        # Playwright: geometry regression, studio and floor plan tests, real Chromium
 npm run test:compat     # render every reference config with the last release and this build, compare
 npm run test:keys       # every key of the schema has an effect, or a reason why a render cannot show it (~1 min)
 npm run test:stale      # an in-place update draws what a fresh render draws, every demo page and entity (~5–10 min)
+npm run shots           # take the pictures in screenshots/ from the demo again (Playwright's Chromium, ~3 min)
 npm run test:ha         # real Home Assistant in Docker: editor dialog, studio, dashboard save paths
 npm run build           # build the minified dist/ bundles
 npm run build:verify    # build, then run the test tiers against the minified bundles
