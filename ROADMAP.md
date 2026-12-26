@@ -131,7 +131,7 @@ The card is in HACS's default list (`hacs/default` → `plugin`), so it installs
 2026.11's Marketplace and from HACS by searching for *Room Overlay Card*. What keeps it there:
 
 1. The HACS validation Action in CI (`hacs/action`, `category: plugin`) passes with no ignores.
-2. Full GitHub releases (not just tags), made by *Actions → Release → Run workflow*: the files are
+2. Full GitHub releases (not just tags), made by the *Release* workflow when a new version is pushed: the files are
    attached and verified on a draft, which is published last (`tools/release.js`, 8.1.1).
 3. `hacs.json` with `name` and `filename`; the MIT licence recognised by GitHub.
 4. A README with images; the repo's description, topics and issues.

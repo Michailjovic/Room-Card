@@ -1,18 +1,22 @@
-# Releases the version that is on the default branch.
+# Releases a new version by itself: push it to the default branch and that is all.
 #
-# To release: Actions → "Release" → Run workflow. Leave the tag empty. The workflow builds and tests
-# the card, makes the release as a draft, attaches the files, reads them back, and only then
-# publishes it (tools/release.js). The tag is created with the release, the text comes from
-# docs/releases/RELEASE_NOTES_v<version>.md. If a step fails, nothing is published.
+# After every push the workflow looks at the version in package.json. If it is not released yet, it
+# builds and tests the card, makes the release as a draft, attaches the files, reads them back, and
+# only then publishes it (tools/release.js). The tag is created with the release, the text comes from
+# docs/releases/RELEASE_NOTES_v<version>.md. A version that is already out: nothing happens. If a step
+# fails, nothing is published; push the fix, or run the workflow again.
 #
-# Why not by hand on GitHub: the release would be public before its files are attached, and Home
-# Assistant's Marketplace / HACS would install a source file instead of the card (v8.1.0). If it is
-# published by hand anyway, the files are attached as fast as possible.
+# By hand: Actions → "Release" → Run workflow, with the tag left empty. With a tag (e.g. v4.6.2) it
+# (re)attaches the files of that old release.
 #
-# To (re)attach the files of an old release: Run workflow and enter its tag (e.g. v4.6.2).
+# Why not by hand on GitHub's release page: the release would be public before its files are attached,
+# and Home Assistant's Marketplace / HACS would install a source file instead of the card (v8.1.0).
+# If it is published there anyway, the files are attached as fast as possible.
 name: Release
 
 on:
+  push:
+    branches: [master]
   workflow_dispatch:
     inputs:
       tag:
@@ -29,9 +33,12 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  release:
-    if: github.event_name == 'workflow_dispatch' && inputs.tag == ''
+  look:
+    name: Is there a new version?
+    if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.tag == '')
     runs-on: ubuntu-latest
+    outputs:
+      due: ${{ steps.look.outputs.due }}
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
@@ -42,8 +49,22 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: 22
+      # after a push an already released version is fine; run by hand it is an error
       - name: Is this version ready?
-        run: node tools/release.js check
+        id: look
+        run: node tools/release.js ${{ github.event_name == 'push' && 'due' || 'check' }}
+
+  release:
+    needs: look
+    if: needs.look.outputs.due == 'true'
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
       - run: npm ci
       - name: Build and test the minified bundles
         run: npm run build:verify
@@ -53,7 +74,7 @@ jobs:
         run: node tools/release.js publish
 
   attach:
-    if: github.event_name == 'release' || inputs.tag != ''
+    if: github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && inputs.tag != '')
     runs-on: ubuntu-latest
     env:
       GH_TOKEN: ${{ github.token }}

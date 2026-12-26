@@ -32,8 +32,8 @@ function repo(version,o){
   if(!o.noNotes)w('docs/releases/RELEASE_NOTES_v'+version+'.md','# notes '+version);
   B.forEach(function(f){w(f,'const '+V[f]+"='"+(o.code||version)+"';\n");if(o.lacks!==f){w('dist/'+f,'built '+f);w('dist/'+f+'.map','{}');}});
   w('bin/gh',GH,0o755);w('gh/state.json',JSON.stringify(Object.assign({rel:{},log:[],fail:{}},o.gh)));
-  return{run:function(){const r=spawnSync(process.execPath,[path.join(d,'tools/release.js')].concat([].slice.call(arguments)),{encoding:'utf8',env:Object.assign({},process.env,{PATH:path.join(d,'bin')+path.delimiter+process.env.PATH,FAKE_GH:path.join(d,'gh'),GITHUB_SHA:'abc123',ROC_RELEASE_WAIT:'1'})});
-    return{ok:r.status===0,out:r.stdout+r.stderr,s:JSON.parse(fs.readFileSync(path.join(d,'gh/state.json'),'utf8'))};}};
+  return{run:function(){const r=spawnSync(process.execPath,[path.join(d,'tools/release.js')].concat([].slice.call(arguments)),{encoding:'utf8',env:Object.assign({},process.env,{PATH:path.join(d,'bin')+path.delimiter+process.env.PATH,FAKE_GH:path.join(d,'gh'),GITHUB_SHA:'abc123',ROC_RELEASE_WAIT:'1',GITHUB_OUTPUT:path.join(d,'out')})}),of=path.join(d,'out');
+    return{ok:r.status===0,out:r.stdout+r.stderr,due:fs.existsSync(of)?fs.readFileSync(of,'utf8').trim():'',s:JSON.parse(fs.readFileSync(path.join(d,'gh/state.json'),'utf8'))};}};
 }
 let r=repo('8.2.0').run('publish'),x=r.s.rel['v8.2.0'];
 t('a release goes out with its files, notes and commit',r.ok&&x&&!x.draft&&!x.pre&&Object.keys(x.files).length===6&&x.notes==='# notes 8.2.0'&&x.target==='abc123'&&x.title==='v8.2.0',r.out);
@@ -53,6 +53,12 @@ t('a version that is already out is not touched',!r.ok&&!r.s.log.length&&/alread
 [[{code:'8.1.0'},'a bundle of another version'],[{changelog:'8.1.0'},'no section in the changelog'],[{noNotes:true},'no release notes'],[{lacks:B[1]},'the studio not built']].forEach(function(c){
   const q=repo('8.2.0',c[0]).run('publish');t('stops before anything is made: '+c[1],!q.ok&&!q.s.log.length,q.out);});
 r=repo('8.2.0').run('check');t('check changes nothing',r.ok&&!r.s.log.length,r.out);
+// after every push to the default branch
+r=repo('8.2.0').run('due');t('a push with a new version is due',r.ok&&r.due==='due=true'&&!r.s.log.length,r.out);
+r=repo('8.2.0',{noNotes:true,gh:{rel:{'v8.2.0':{draft:false,files:{}}}}}).run('due');t('a push without a new version: nothing to do, and no error',r.ok&&r.due==='due=false'&&!r.s.log.length,r.out);
+r=repo('8.2.0',{gh:{rel:{'v8.2.0':{draft:true,files:{}}}}}).run('due');t('a draft left by a failed attempt is tried again',r.ok&&r.due==='due=true',r.out);
+r=repo('8.2.0',{noNotes:true}).run('due');t('a new version without release notes is an error',!r.ok&&r.due==='',r.out);
+r=repo('8.2.0',{gh:{fail:{view:9}}}).run('due');t('no answer from GitHub is not taken for "not released"',!r.ok&&r.due==='',r.out);
 r=repo('8.2.0',{gh:{rel:{'v4.6.2':{draft:false,files:{}}}}}).run('attach','v4.6.2');
 t('attach: the files of an old release',r.ok&&Object.keys(r.s.rel['v4.6.2'].files).length===6&&!r.s.log.some(function(l){return/^(edit|create|delete)/.test(l);}),r.out);
 console.log(fails?'FAILURES: '+fails:'ALL RELEASE TESTS PASSED');process.exit(fails?1:0);

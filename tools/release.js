@@ -12,6 +12,8 @@
  *   node tools/release.js publish        version from package.json, notes from docs/releases/
  *   node tools/release.js attach <tag>   (re)attach the files of a release that is already public
  *   node tools/release.js check          is this version ready to be released? changes nothing
+ *   node tools/release.js due            the same after a push: a version that is already out is fine,
+ *                                        there is just nothing to release
  * Needs the gh CLI with GH_TOKEN; GITHUB_SHA is the commit that gets the tag.
  */
 'use strict';
@@ -74,7 +76,10 @@ function ready(){
   return s;
 }
 
-if(mode==='check'){ready();console.log(tag+' is ready to be released');}
+// the answer for the workflow's next job
+const due=function(yes){if(process.env.GITHUB_OUTPUT)fs.appendFileSync(process.env.GITHUB_OUTPUT,'due='+yes+'\n');};
+if(mode==='due'&&state()==='public'){due(false);console.log('::notice::'+tag+' is already released, nothing to do');}
+else if(mode==='check'||mode==='due'){ready();due(true);console.log(tag+' is ready to be released');}
 else if(mode==='attach'){
   if(!tag)die('attach needs a tag');
   if(state()===null)die('there is no release '+tag);
@@ -87,4 +92,4 @@ else if(mode==='attach'){
   upload(list);
   retry('Publishing',['release','edit',tag,'--draft=false'].concat(pre?[]:['--latest']));
   console.log(tag+' is out, with its files');
-}else die('usage: release.js publish | attach <tag> | check');
+}else die('usage: release.js publish | attach <tag> | check | due');
