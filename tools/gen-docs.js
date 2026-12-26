@@ -57,6 +57,7 @@ const CHAPTERS=[
     ['gauge','Gauge (`gauges:` item)',CFG+'#gauges'],
     ['blind','Blind (`blinds:` item)',CFG+'#blinds'],
     ['coverControl','`control:` of a blind (cover control)',CFG+'#cover-control-roleta'],
+    ['blindFilm','`film:` of a blind (a film on the projection screen)',CFG+'#a-film-on-the-screen'],
     ['coverPreset','A cover control preset',CFG+'#cover-control-roleta'],
     ['element','Embedded card (`elements:` item)',CFG+'#embedded-ha-cards'],
     ['glow','Light glow (`glows:` item)',CFG+'#light-glow-light-spill-on-the-photo'],

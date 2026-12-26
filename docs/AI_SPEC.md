@@ -694,6 +694,8 @@ blind {
   max: num;
   blind_type: "roller"|"venetian"|"day_night"|"screen";
   travel: num @8.17.0;
+  film: blindFilm @8.18.0;
+  clip_path: str @8.18.0;
   slat_color: color;
   slat_count: num;
   slat_gap: len;
@@ -730,6 +732,10 @@ coverControl {
   left: len;
   width: len;
   height: len;
+}
+blindFilm {
+  when!: cond | cond[];
+  image: url;
 }
 coverPreset {
   position: num;

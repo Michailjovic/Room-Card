@@ -19,7 +19,7 @@ every room. Every element type also accepts its own keys under `portrait:` / `la
 - **Card and rooms:** [`card`](#t-card) · [`room`](#t-room) · [`roomEntity`](#t-roomentity) · [`parallax`](#t-parallax)
 - **Layout:** [`layout`](#t-layout) · [`orientation`](#t-orientation) · [`layoutProfile`](#t-layoutprofile) · [`place`](#t-place) · [`region`](#t-region)
 - **Shared values:** [`cond`](#t-cond) · [`condVal`](#t-condval) · [`action`](#t-action) · [`transform`](#t-transform) · [`spin`](#t-spin) · [`gradStop`](#t-gradstop) · [`baseImageCond`](#t-baseimagecond) · [`filterCond`](#t-filtercond) · [`weather`](#t-weather) · [`brightnessModel`](#t-brightnessmodel) · [`bmSource`](#t-bmsource) · [`bmStop`](#t-bmstop) · [`companion`](#t-companion)
-- **Elements on the image:** [`overlay`](#t-overlay) · [`stateImage`](#t-stateimage) · [`overlayConds`](#t-overlayconds) · [`zone`](#t-zone) · [`slider`](#t-slider) · [`badge`](#t-badge) · [`icon`](#t-icon) · [`label`](#t-label) · [`gauge`](#t-gauge) · [`blind`](#t-blind) · [`coverControl`](#t-covercontrol) · [`coverPreset`](#t-coverpreset) · [`element`](#t-element) · [`glow`](#t-glow) · [`sharedAction`](#t-sharedaction) · [`group`](#t-group) · [`vacuumWidget`](#t-vacuumwidget) · [`vacuumRef`](#t-vacuumref) · [`lightControls`](#t-lightcontrols) · [`lightEntity`](#t-lightentity)
+- **Elements on the image:** [`overlay`](#t-overlay) · [`stateImage`](#t-stateimage) · [`overlayConds`](#t-overlayconds) · [`zone`](#t-zone) · [`slider`](#t-slider) · [`badge`](#t-badge) · [`icon`](#t-icon) · [`label`](#t-label) · [`gauge`](#t-gauge) · [`blind`](#t-blind) · [`coverControl`](#t-covercontrol) · [`blindFilm`](#t-blindfilm) · [`coverPreset`](#t-coverpreset) · [`element`](#t-element) · [`glow`](#t-glow) · [`sharedAction`](#t-sharedaction) · [`group`](#t-group) · [`vacuumWidget`](#t-vacuumwidget) · [`vacuumRef`](#t-vacuumref) · [`lightControls`](#t-lightcontrols) · [`lightEntity`](#t-lightentity)
 - **Navigation:** [`nav`](#t-nav) · [`navMini`](#t-navmini) · [`navStatus`](#t-navstatus) · [`navChip`](#t-navchip)
 - **Sections (cockpit tiles):** [`section`](#t-section) · [`tile`](#t-tile) · [`quick`](#t-quick) · [`airPanel`](#t-airpanel) · [`airRoom`](#t-airroom) · [`devControl`](#t-devcontrol) · [`waterPanel`](#t-waterpanel) · [`waterHeater`](#t-waterheater) · [`waterInfo`](#t-waterinfo) · [`waterBoiler`](#t-waterboiler) · [`applPanel`](#t-applpanel) · [`appliance`](#t-appliance) · [`applProgram`](#t-applprogram) · [`cleanPanel`](#t-cleanpanel) · [`cleanVacuum`](#t-cleanvacuum) · [`cleanPart`](#t-cleanpart) · [`weatherPanel`](#t-weatherpanel) · [`pcPanel`](#t-pcpanel) · [`pcScreen`](#t-pcscreen) · [`tileOverlay`](#t-tileoverlay)
 - **Overview page:** [`overview`](#t-overview) · [`ovSignals`](#t-ovsignals) · [`ovHeader`](#t-ovheader) · [`ovHeaderItem`](#t-ovheaderitem) · [`ovPill`](#t-ovpill) · [`ovSide`](#t-ovside) · [`ovSideCard`](#t-ovsidecard) · [`ovGrid`](#t-ovgrid) · [`ovWeather`](#t-ovweather) · [`ovStatus`](#t-ovstatus) · [`ovRow`](#t-ovrow) · [`ovAppl`](#t-ovappl) · [`ovPageDock`](#t-ovpagedock) · [`ovDockItem`](#t-ovdockitem) · [`ovDock`](#t-ovdock) · [`overviewTile`](#t-overviewtile) · [`ovChip`](#t-ovchip)
@@ -698,6 +698,8 @@ Guide: [CONFIGURATION.md](CONFIGURATION.md#blinds).
 | `max` | number |  |  |
 | `blind_type` | `roller` · `venetian` · `day_night` · `screen` |  |  |
 | `travel` | number |  | since 8.17.0 |
+| `film` | [`blindFilm`](#t-blindfilm) |  | since 8.18.0 |
+| `clip_path` | string |  | since 8.18.0 |
 | `slat_color` | colour |  |  |
 | `slat_count` | number |  |  |
 | `slat_gap` | length |  |  |
@@ -744,6 +746,17 @@ Guide: [CONFIGURATION.md](CONFIGURATION.md#cover-control-roleta).
 | `left` | length |  |  |
 | `width` | length |  |  |
 | `height` | length |  |  |
+
+<a id="t-blindfilm"></a>
+
+### `film:` of a blind (a film on the projection screen) — `blindFilm`
+
+Guide: [CONFIGURATION.md](CONFIGURATION.md#a-film-on-the-screen).
+
+| Key | Type | Default | Notes |
+|---|---|---|---|
+| `when` | [condition](#t-cond) **or** list of [`cond`](#t-cond) |  | required |
+| `image` | image URL |  |  |
 
 <a id="t-coverpreset"></a>
 

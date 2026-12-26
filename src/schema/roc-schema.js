@@ -170,11 +170,12 @@ const S={
     arc:{t:'num'},thickness:{t:'num|len'},target:{t:'num'},target_color:{t:'color'},
     animation:{t:'enum:none|pulse|blink'},animation_color:{t:'color'},alert_conditions:{t:'cond'},transition:{t:'str'}},ACTS,VIS,COCKPIT,PROF_OVR)},
   blind:{keys:Object.assign({},POS,{entity:{t:'entity'},attribute:{t:'str'},min:{t:'num'},max:{t:'num'},
-    blind_type:{t:'enum:roller|venetian|day_night|screen'},travel:{t:'num',since:'8.17.0'},slat_color:{t:'color'},slat_count:{t:'num'},slat_gap:{t:'len'},slat_width:{t:'len'},gap_color:{t:'color'},
+    blind_type:{t:'enum:roller|venetian|day_night|screen'},travel:{t:'num',since:'8.17.0'},film:{t:'obj:blindFilm',since:'8.18.0'},clip_path:{t:'str',since:'8.18.0'},slat_color:{t:'color'},slat_count:{t:'num'},slat_gap:{t:'len'},slat_width:{t:'len'},gap_color:{t:'color'},
     top_offset:{t:'num',since:'5.1.0'},shift_turns:{t:'num'},shift_start:{t:'num'},shift_snap:{t:'bool'},shift_legacy:{t:'bool'},
     icon:{t:'str'}, // the tile icon when the blind is collected into a section
     // 7.0.5: label / label_template / value / animation / animation_color were never read
     control:{t:'bool|obj:coverControl'}},ACTS,VIS,COCKPIT,PROF_OVR)},
+  blindFilm:{keys:{when:{t:'cond|list:cond',req:true},image:{t:'url'}}},
   coverControl:{keys:{placement:{t:'prof:bool|enum:off|float|dock'},display:{t:'prof:bool|enum:off|popover|float|dock',legacy:true},slider:{t:'bool'},presets:{t:'list:coverPreset'},buttons:{t:'any'},
     name:{t:'str'},top:{t:'len'},left:{t:'len'},width:{t:'len'},height:{t:'len'}}},
   coverPreset:{keys:{position:{t:'num'},icon:{t:'str'},color:{t:'color'},name:{t:'str'}}},

@@ -1,5 +1,14 @@
 # Changelog
 
+## [8.18.0] - 2026-12-26
+
+Release notes: [`RELEASE_NOTES_v8.18.0.md`](docs/releases/RELEASE_NOTES_v8.18.0.md).
+
+### Added
+- **A film on the projection screen**: `film: {when: …}` on a blind. While the condition holds and the screen is down, short drawn shots run
+  on it and light up the room around it; `image` shows a picture of your own instead. With `travel` it waits until the screen is down.
+- **`clip_path` on a blind**: the part of it that is seen, so that a sofa or a speaker on the photo stays in front of it.
+
 ## [8.17.0] - 2026-12-26
 
 Release notes: [`RELEASE_NOTES_v8.17.0.md`](docs/releases/RELEASE_NOTES_v8.17.0.md).

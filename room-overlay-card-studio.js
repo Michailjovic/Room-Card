@@ -49,7 +49,7 @@
  */
 (function(){
 'use strict';
-const ROC_STUDIO_VERSION='8.17.0';
+const ROC_STUDIO_VERSION='8.18.0';
 // The schema registry (src/schema/roc-schema.js) is bundled here for the validation status. Its
 // UMD footer exports to `module.exports` when `module` exists — this wrapper provides one, so the
 // registry stays private to the studio instead of becoming window globals.
@@ -226,11 +226,12 @@ const S={
     arc:{t:'num'},thickness:{t:'num|len'},target:{t:'num'},target_color:{t:'color'},
     animation:{t:'enum:none|pulse|blink'},animation_color:{t:'color'},alert_conditions:{t:'cond'},transition:{t:'str'}},ACTS,VIS,COCKPIT,PROF_OVR)},
   blind:{keys:Object.assign({},POS,{entity:{t:'entity'},attribute:{t:'str'},min:{t:'num'},max:{t:'num'},
-    blind_type:{t:'enum:roller|venetian|day_night|screen'},travel:{t:'num',since:'8.17.0'},slat_color:{t:'color'},slat_count:{t:'num'},slat_gap:{t:'len'},slat_width:{t:'len'},gap_color:{t:'color'},
+    blind_type:{t:'enum:roller|venetian|day_night|screen'},travel:{t:'num',since:'8.17.0'},film:{t:'obj:blindFilm',since:'8.18.0'},clip_path:{t:'str',since:'8.18.0'},slat_color:{t:'color'},slat_count:{t:'num'},slat_gap:{t:'len'},slat_width:{t:'len'},gap_color:{t:'color'},
     top_offset:{t:'num',since:'5.1.0'},shift_turns:{t:'num'},shift_start:{t:'num'},shift_snap:{t:'bool'},shift_legacy:{t:'bool'},
     icon:{t:'str'}, // the tile icon when the blind is collected into a section
     // 7.0.5: label / label_template / value / animation / animation_color were never read
     control:{t:'bool|obj:coverControl'}},ACTS,VIS,COCKPIT,PROF_OVR)},
+  blindFilm:{keys:{when:{t:'cond|list:cond',req:true},image:{t:'url'}}},
   coverControl:{keys:{placement:{t:'prof:bool|enum:off|float|dock'},display:{t:'prof:bool|enum:off|popover|float|dock',legacy:true},slider:{t:'bool'},presets:{t:'list:coverPreset'},buttons:{t:'any'},
     name:{t:'str'},top:{t:'len'},left:{t:'len'},width:{t:'len'},height:{t:'len'}}},
   coverPreset:{keys:{position:{t:'num'},icon:{t:'str'},color:{t:'color'},name:{t:'str'}}},
@@ -1006,6 +1007,7 @@ en:{
   fade:'Fade in / out',slide:'Slide in / out',group:'Group|Shows and hides with its group',
   'blind.attribute':'Attribute|current_position by default',
   'blind.control':'Control|Buttons, slider and presets beside the image',
+  film:'Film on the screen|A film runs on it while the condition holds and the screen is down','blindFilm.when':'Runs when|For example the projector is on','blindFilm.image':'Picture instead of the drawn film|May be animated',clip_path:'Visible part|CSS clip-path in % of the screen, e.g. polygon(…): what stands in front of it on the photo stays in front',
   travel:'Travel time (s)|For a cover that reports no position: how long it takes from one end to the other. The picture then moves as long',
   top_offset:'Top offset',shift_turns:'Slat turns',shift_start:'Shift start',shift_snap:'Shift snap',shift_legacy:'Legacy shift (before 6.1)',
   'gauge.target':'Target|A value or an entity drawn as a mark',
@@ -1123,6 +1125,7 @@ cs:{
   slider:'Posuvník|Zóna funguje jako posuvník (jas, poloha…)',direction:'Směr',live:'Naživo',invert:'Obrátit',
   // blind
   blind_type:'Druh rolety',slat_color:'Barva lamel',slat_count:'Počet lamel',slat_gap:'Mezera lamel',slat_width:'Šířka lamel',gap_color:'Barva mezer',
+  film:'Film na plátně|Běží na něm film, dokud platí podmínka a plátno je dole','blindFilm.when':'Běží, když|Třeba když je projektor zapnutý','blindFilm.image':'Obrázek místo kresleného filmu|Může být animovaný',clip_path:'Viditelná část|CSS clip-path v % plátna, např. polygon(…): co na fotce stojí před plátnem, zůstane před ním',
   travel:'Doba jízdy (s)|Pro roletu nebo plátno bez hlášené polohy: jak dlouho jede z kraje na kraj. Obrázek pak jede stejně dlouho',
   top_offset:'Odsazení shora',shift_turns:'Otáčky natočení lamel',shift_start:'Začátek natočení',shift_snap:'Přichycení natočení',shift_legacy:'Staré natočení (před 6.1)',
   control:'Ovladač|Tlačítka, posuvník a předvolby vedle obrázku',placement:'Umístění',presets:'Předvolby',buttons:'Tlačítka',

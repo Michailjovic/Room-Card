@@ -547,6 +547,23 @@ blinds:
 - **Relays that give only a pulse** do not remember where the screen is. Keep the last command in an `input_boolean` (an automation on
   the two relays turning on), and use it as the template cover's state. Then it is right whichever button was pressed.
 
+#### A film on the screen
+
+*(8.18.0)* While `when` holds and the screen is down, a film runs on it: short shots drawn by the card, whose light falls into the room.
+
+```yaml
+    film:
+      when: { entity: media_player.projector, state: playing }
+      image: /local/my-film.webp      # optional: your own picture instead, may be animated
+```
+
+- **`when`** — a [condition](#conditions), or a list where all must hold. With `travel` the film waits until the screen is all the way down.
+- **A projector that says only on and off** can still give itself away by its network traffic: a film loads all the time, a menu does not. A
+  template binary sensor over the router's data rate for the projector (above 300 kB/s, on after 20 s, off after 5 min) works well; the
+  long *off* delay bridges the gaps between two loads.
+- **`clip_path`** — a CSS `polygon(…)` in percent of the screen: only that part of it is seen, so what stands in front of it on the
+  photo stays in front. Works on every blind.
+
 ### Cover control (roleta)
 
 Add a `control:` block to a blind to turn its visualization into a slim, **icon-only**

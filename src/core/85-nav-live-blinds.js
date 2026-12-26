@@ -163,6 +163,8 @@ function blindToGaugeConfig(b){
   }
   if(b.top_offset!==undefined)base.top_offset=b.top_offset;
   if(Number(b.travel)>0)base.travel=Number(b.travel);
+  if(b.clip_path)base.clip_path=b.clip_path; // 8.18.0: what stands in front of it on the photo
+  if(b.film&&typeof b.film==='object'&&b.film.when)base.film=b.film; // 8.18.0: rocFilm
   if(b.transition!==undefined)base.transition=b.transition;
   if(b.visible!==undefined)base.visible=b.visible;
   if(b.visible_conditions!==undefined)base.visible_conditions=b.visible_conditions;

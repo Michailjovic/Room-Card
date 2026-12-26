@@ -131,3 +131,30 @@ test('a screen without a position rolls down for its travel time, turns round wh
   expect(r.found).toBeGreaterThan(30);expect(r.found).toBeLessThan(75);expect(r.down).toBe(100);
   expect(r.can).toBe('Open,Close');expect(r.all).toBe('Open,cc-rail,Close,cc-preset,Stop');
 });
+
+// 8.18.0: a film on the screen — only when it is down and the condition holds, never two shots at once, nothing left behind
+test('a film runs on the screen when it is down, and leaves nothing behind',async({page})=>{
+  await page.goto(base+'/');await page.waitForFunction(()=>window.__h&&window.__h.card._rendered===true);
+  const r=await page.evaluate(async()=>{
+    const wait=ms=>new Promise(r=>setTimeout(r,ms)),c=document.createElement('room-overlay-card');c.style.cssText='display:block;width:900px;height:600px';
+    const st=(id,s,ago,a)=>({entity_id:id,state:s,last_changed:new Date(Date.now()-ago).toISOString(),attributes:a||{}});
+    const set=(cv,ago,pr)=>{c.hass=Object.assign({},window.__h.hass,{states:Object.assign({},window.__h.hass.states,{'cover.s':st('cover.s',cv,ago,{supported_features:3,current_position:cv==='closed'?0:100}),'media_player.p':st('media_player.p',pr,ago)})});};
+    const blind=x=>Object.assign({id:'s',entity:'cover.s',top:'10%',left:'20%',width:'50%',height:'60%',z_index:7,blind_type:'screen',travel:1,clip_path:'polygon(0% 0%, 100% 0%, 100% 50%, 0% 50%)',film:{when:[{entity:'media_player.p',state:'playing'}]}},x);
+    const cfg=x=>({type:'custom:room-overlay-card',card_id:'film',aspect_ratio:'3/2',base_image:'/local/big.png?f',blinds:[blind(x)]});
+    c.setConfig(cfg());set('open',9e5,'playing');document.body.appendChild(c);await wait(400);
+    const S=c.shadowRoot,n=()=>S.querySelectorAll('.roc-film').length+'/'+S.querySelectorAll('.roc-film-s').length+'/'+S.querySelectorAll('.roc-film-p>svg').length;
+    const o={up:n()};
+    set('closed',0,'playing');await wait(500);o.moving=n();await wait(1100);o.down=n();
+    const g=S.querySelector('[data-gauge="__bl_s"]'),f=S.querySelector('.roc-film'),k=f.querySelector('.roc-film-p>svg:last-child');
+    o.opacity=getComputedStyle(f).opacity;await wait(700);o.shown=getComputedStyle(f).opacity;o.clip=getComputedStyle(g).clipPath;
+    const m=()=>getComputedStyle(k).transform;const m0=m();await wait(400);o.moves=m0!==m();
+    o.ids=new Set([...S.querySelectorAll('.roc-film-p [id]')].map(e=>e.id)).size===S.querySelectorAll('.roc-film-p [id]').length;
+    set('closed',5e3,'idle');await wait(1200);o.idle=n();
+    set('closed',9e5,'playing');await wait(100);o.again=n();set('open',0,'playing');await wait(1200);o.rolled=n();
+    c.setConfig(cfg({film:{when:{entity:'media_player.p',state:'playing'},image:'/local/big.png?own'}}));set('closed',9e5,'playing');await wait(300);
+    o.own=(S.querySelector('.roc-film-p img')||{getAttribute(){}}).getAttribute('src')+' '+S.querySelectorAll('.roc-film-p>svg').length;return o;
+  });
+  expect(r.up).toBe('0/0/0');expect(r.moving).toBe('0/0/0');expect(r.down).toMatch(/^1\/1\/[1-9]$/);
+  expect(Number(r.shown)).toBeGreaterThan(.9);expect(r.clip).toContain('polygon');expect(r.moves).toBe(true);expect(r.ids).toBe(true);
+  expect(r.idle).toBe('0/0/0');expect(r.again).toMatch(/^1\/1\/[1-9]$/);expect(r.rolled).toBe('0/0/0');expect(r.own).toBe('/local/big.png?own 0');
+});
