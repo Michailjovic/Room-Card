@@ -28,7 +28,7 @@ function rsCcRefs(cfg){
 function rsCcImages(cfg){
   const out={};
   (function walk(o,path){
-    if(typeof o==='string'){if(/^(\/(?!\/)|https?:\/\/)[^\s{}]+\.(png|jpe?g|webp|avif|gif|svg)(\?[^\s]*)?$/i.test(o))(out[o]=out[o]||[]).push(path);return;}
+    if(typeof o==='string'){if(/^(\/(?!\/)|https?:\/\/)[^\s{}]+\.(png|jpe?g|webp|avif|gif|svg)(\?[^\s]*)?$/i.test(o)||/^\/api\/image\/serve\/[^/\s]+\/original$/.test(o))(out[o]=out[o]||[]).push(path);return;}
     if(Array.isArray(o)){o.forEach(function(x,i){walk(x,path+'['+i+']');});return;}
     if(o&&typeof o==='object')Object.keys(o).forEach(function(k){walk(o[k],path?path+'.'+k:k);});
   })(cfg,'');
@@ -220,7 +220,7 @@ function rsCcText(st,f){
   if(f.cat==='silent')return{t:f.name,s:st.t('cc_silent_x',{d:f.days,n:f.n})};
   if(f.cat==='dup')return{t:f.id,s:st.t('cc_dup_x',{n:f.paths.length,s:kb(f.size*(f.paths.length-1))})};
   if(f.cat==='small')return{t:f.id,s:f.w+' × '+f.h+' px'};
-  if(f.cat==='bigimg')return{t:decodeURIComponent(f.id.split('/').pop()),s:kb(f.size)};
+  if(f.cat==='bigimg')return{t:/^\/api\/image\//.test(f.id)?st.t('pic_store'):decodeURIComponent(f.id.split('/').pop()),s:kb(f.size)};
   if(f.cat==='noimg')return{t:f.id,s:''};
   return{t:f.id,s:''};
 }
@@ -237,6 +237,7 @@ function rsCcList(st,box,list,close){
         if(seen.length<=4)pl.appendChild(rsEl('button',{type:'button',class:'pf-link','data-path':p,text:l,onclick:function(){close();rsCcGo(st,p);}}));});
       if(seen.length>4)pl.appendChild(rsEl('span',{class:'cc-m',text:'+'+(seen.length-4)}));
       if(cat==='dup')pl.appendChild(rsEl('button',{type:'button',class:'btn sm primary','data-act':'cc-share',onclick:function(){close();rsShareIn(st,f.act);}},[rsIcon('mdi:share-variant-outline'),rsEl('span',{text:st.t('cc_share')})]));
+      if(cat==='bigimg')pl.appendChild(rsEl('button',{type:'button',class:'btn sm primary','data-act':'cc-shrink',onclick:function(){close();rsPicShrink(st,f);}},[rsIcon('mdi:image-size-select-large'),rsEl('span',{text:st.t('pic_go')})])); // 8.17.0
       row.appendChild(pl);ul.appendChild(row);
     });
     if(L.length>60)box.appendChild(rsEl('p',{class:'cc-x',text:'+'+(L.length-60)}));

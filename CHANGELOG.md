@@ -1,5 +1,29 @@
 # Changelog
 
+## [8.17.0] - 2026-12-26
+
+Release notes: [`RELEASE_NOTES_v8.17.0.md`](docs/releases/RELEASE_NOTES_v8.17.0.md).
+
+### Added
+- **A projection screen**: `blind_type: screen` draws cloth with dark edges and a weight bar, and nothing while it is up. `travel` (seconds)
+  is for any cover that reports no real position: the picture moves as long as the real one, also when the room is opened half way through.
+- **Studio: pictures are made smaller on upload**, to 2048 points on the longer side (4096 for a floor plan). Every picture field has an
+  *Upload* button and says what was saved.
+- **Studio, the check**: a picture over 700 kB has *Make it smaller*, as a WebP to download for your own folder or straight into Home
+  Assistant. The new address then replaces the old one everywhere. Uploaded pictures are checked too.
+- **The overview's dock by screen**: `media: phone | large | portrait | landscape` on an item of `dock.items`.
+
+### Changed
+- **The first switch to a room**: once the page has settled, the pictures of the rooms one step away (of every room on the overview) are
+  unpacked beforehand, and the room strip makes its small copies only after the switch.
+- **The control of a cover** shows only what the cover can do: no stop button, slider or presets that would do nothing. A cover with just up
+  and down gets larger buttons and its icon.
+
+### Fixed
+- **Uploading a WebP picture failed**, because Home Assistant's picture store takes JPEG, PNG and GIF only. It is converted now.
+- **A blind with `attribute: current_position` on a cover without a position** (what the studio writes) was greyed out instead of being
+  drawn open or closed; so was any such cover while it was opening or closing.
+
 ## [8.16.4] - 2026-12-26
 
 Release notes: [`RELEASE_NOTES_v8.16.4.md`](docs/releases/RELEASE_NOTES_v8.16.4.md).

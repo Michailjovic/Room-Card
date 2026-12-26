@@ -692,7 +692,8 @@ blind {
   attribute: str;
   min: num;
   max: num;
-  blind_type: "roller"|"venetian"|"day_night";
+  blind_type: "roller"|"venetian"|"day_night"|"screen";
+  travel: num @8.17.0;
   slat_color: color;
   slat_count: num;
   slat_gap: len;
@@ -1246,6 +1247,7 @@ ovDockItem {
   image: url;
   image_active: url;
   icon: str;
+  media: "all"|"phone"|"large"|"portrait"|"landscape" = "all" @8.17.0;
   visible: cond | cond[];
   active: cond | cond[];
   attention: cond | cond[];

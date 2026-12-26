@@ -170,7 +170,7 @@ const S={
     arc:{t:'num'},thickness:{t:'num|len'},target:{t:'num'},target_color:{t:'color'},
     animation:{t:'enum:none|pulse|blink'},animation_color:{t:'color'},alert_conditions:{t:'cond'},transition:{t:'str'}},ACTS,VIS,COCKPIT,PROF_OVR)},
   blind:{keys:Object.assign({},POS,{entity:{t:'entity'},attribute:{t:'str'},min:{t:'num'},max:{t:'num'},
-    blind_type:{t:'enum:roller|venetian|day_night'},slat_color:{t:'color'},slat_count:{t:'num'},slat_gap:{t:'len'},slat_width:{t:'len'},gap_color:{t:'color'},
+    blind_type:{t:'enum:roller|venetian|day_night|screen'},travel:{t:'num',since:'8.17.0'},slat_color:{t:'color'},slat_count:{t:'num'},slat_gap:{t:'len'},slat_width:{t:'len'},gap_color:{t:'color'},
     top_offset:{t:'num',since:'5.1.0'},shift_turns:{t:'num'},shift_start:{t:'num'},shift_snap:{t:'bool'},shift_legacy:{t:'bool'},
     icon:{t:'str'}, // the tile icon when the blind is collected into a section
     // 7.0.5: label / label_template / value / animation / animation_color were never read
@@ -262,7 +262,7 @@ const S={
     min_height:{t:'len'},aspect_ratio:{t:'str'}}},
   ovPageDock:{keys:{lenses:{t:'list:str',since:'7.9.0'},sections:{t:'list:str'},size:{t:'len'},place:{t:'enum:bottom|side',d:'bottom',since:'8.4.0'},labels:{t:'bool',d:false,since:'8.4.0'},items:{t:'list:ovDockItem',since:'8.10.0'}}},
   ovDockItem:{keys:{section:{t:'str'},lens:{t:'enum:heating|cleaning|lights'},name:{t:'str'},image:{t:'url'},image_active:{t:'url'},icon:{t:'str'},
-    visible:{t:'cond|list:cond'},active:{t:'cond|list:cond'},attention:{t:'cond|list:cond'}}},
+    media:{t:'enum:all|phone|large|portrait|landscape',d:'all',since:'8.17.0'},visible:{t:'cond|list:cond'},active:{t:'cond|list:cond'},attention:{t:'cond|list:cond'}}},
   ovDock:{keys:{lenses:{t:'list:str',since:'7.9.0'},sections:{t:'list:str'},size:{t:'len'}}},
   overviewTile:{keys:{name:{t:'str'},hidden:{t:'bool'},focus:{t:'str'},chips:{t:'enum:auto|none|list:ovChip'},show_name:{t:'bool',since:'6.31.0'},
     tap_action:{t:'action'},hold_action:{t:'action'},double_tap_action:{t:'action'},hold_delay:{t:'num'}}},

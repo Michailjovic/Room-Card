@@ -252,6 +252,13 @@ function rsSimpleWidget(ctx,a,value,onChange,o){
     const set=function(){img.style.backgroundImage=inp.value.trim()?'url("'+inp.value.trim().replace(/"/g,'%22')+'")':'';};
     inp.addEventListener('change',set);set();
     box.appendChild(img);
+    if(ctx.hass&&typeof ctx.hass.fetchWithAuth==='function'){ // 8.17.0: a file straight from the form, made smaller on the way
+      const msg=rsEl('div',{class:'pf-sub pf-upm',text:RS_PIC_NOTES[inp.value]||''});
+      rsPicButton({t:ctx.t,hass:ctx.hass,I:ctx.I,msg:msg,bare:true,onUrl:function(u,r){
+        RS_PIC_NOTES[u]=r.note;inp.value=u;set();onChange(u); // the form is drawn again after the change: the note goes with the address
+      }}).forEach(function(x){box.appendChild(x);});
+      return rsEl('div',{class:'pf-urlw'},[box,msg]);
+    }
     return box;
   }
   return inp;

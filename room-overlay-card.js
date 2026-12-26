@@ -5,7 +5,7 @@
  * GENERATED FILE — assembled from src/ by `npm run assemble` (tools/assemble.js).
  * Edit the parts under src/ and re-assemble; CI fails when this file is out of date.
  */
-const ROC_VERSION='8.16.4';
+const ROC_VERSION='8.17.0';
 // 8.0.0: the user's time format from Home Assistant's profile (12 / 24 hours, else the language's);
 // set from every card's hass, read by the panels' clock times (rocTO)
 let ROC_TIME_FMT='';
@@ -106,12 +106,32 @@ function escUrl(s){return String(s??'').replace(/'/g,'%27');}
 const ROC_HQ_NAT=new Map();   // url → {w,h} | null (probing) | false (give up)
 const ROC_HQ=new Map();       // url|W → blob URL | null (in progress)
 const ROC_HQ_WAIT=new Map();  // key → [callbacks]
-const ROC_HQ_Q=[];let ROC_HQ_RUN=0;
+const ROC_HQ_Q=[];let ROC_HQ_RUN=0,ROC_HQ_HOLD=0,ROC_HQ_T=0;
+// 8.17.0: no copies are made while a room is being switched, they would compete with its photo
+function rocHqHold(ms){ROC_HQ_HOLD=Math.max(ROC_HQ_HOLD,Date.now()+ms);}
 function rocHqPump(){
+  const w=ROC_HQ_HOLD-Date.now();
+  if(w>0){if(!ROC_HQ_T)ROC_HQ_T=setTimeout(function(){ROC_HQ_T=0;rocHqPump();},w+20);return;}
   while(ROC_HQ_RUN<2&&ROC_HQ_Q.length){ // two at a time: decoding a 2k image is not free on a wall tablet
     const job=ROC_HQ_Q.shift();ROC_HQ_RUN++;
     Promise.resolve().then(job).catch(function(){}).then(function(){ROC_HQ_RUN--;rocHqPump();});
   }
+}
+// ---- pictures of the next room, unpacked beforehand (8.17.0) ----------------------------------
+const ROC_AHEAD_MS=700,ROC_AHEAD_PX=16e6; // 16 million pixels ≈ 64 MB unpacked
+function rocWhenIdle(f){if(typeof requestIdleCallback==='function')requestIdleCallback(f,{timeout:4000});else setTimeout(f,300);}
+// which rooms can be on next: one step either way, from the overview any of them (pure)
+function rocAheadRooms(c,cur,prof){
+  const R=c.rooms||[],out=[],add=function(i){if(i!==cur&&R[i]&&!R[i].overview&&!R[i].floorplan&&out.indexOf(i)<0)out.push(i);};
+  if(R[cur]&&R[cur].overview)R.forEach(function(r,i){if(!rocHidden(r,prof))add(i);});
+  else{add(rocStep(c,cur,1,prof));add(rocStep(c,cur,-1,prof));}
+  return out;
+}
+// the photos of all of them first, then the overlays, every address once (pure)
+function rocAheadList(pics){
+  const out=[],add=function(u){if(u&&out.indexOf(u)<0)out.push(u);};
+  pics.forEach(function(p){add(p.base);});pics.forEach(function(p){p.stack.forEach(add);});
+  return out;
 }
 function rocHqWait(key,cb){if(!cb)return;const l=ROC_HQ_WAIT.get(key);if(l)l.push(cb);else ROC_HQ_WAIT.set(key,[cb]);}
 function rocHqFire(key){const l=ROC_HQ_WAIT.get(key);ROC_HQ_WAIT.delete(key);if(l)l.forEach(function(f){try{f();}catch(_){}});}
@@ -6620,11 +6640,16 @@ const ROC_DK_CSS=".roc-ov-dock.pics{grid-template-columns:repeat(var(--roc-dk,4)
   +"@media (max-height:440px) and (orientation:landscape){.roc-ov-left.roc-ov2{overflow-y:auto!important;scrollbar-width:none;}.roc-ov-left.roc-ov2>*{flex-shrink:0!important;}.roc-ov-left.roc-ov2>.roc-ovs{overflow:visible!important;}}"
   // the rows with something to do: a card each, above the other rows
   +".roc-ovs.tasks{background:none!important;border-radius:0!important;overflow:visible!important;display:flex;flex-direction:column;gap:8px;}.roc-ovs.tasks:not(:has(.roc-ovs-r:not([hidden]))){display:none;}.roc-ovs.tasks .roc-ovs-r{border:0!important;border-radius:14px;background:#3a2a12;}.roc-ovs.tasks .roc-ovs-r .s span{color:#dcc7a4;}";
-function rocDkItems(cAll,dk){
+// 8.17.0: an item for some screens only. A phone is a screen under 600 px on its shorter side, `large` anything else;
+// a tablet held upright has the phone's profile, so portrait / landscape alone cannot tell them apart. (pure)
+function rocDkAt(prof,w,h){return{prof:prof,phone:w>0&&h>0&&Math.min(w,h)<600};}
+function rocDkOn(x,at){const m=x&&x.media;if(!at||!m||m==='all')return true;return m==='phone'?at.phone:(m==='large'?!at.phone:m===at.prof);}
+// `at` leaves out the items of other screens; without it all of them (the entities to follow)
+function rocDkItems(cAll,dk,at){
   if(!dk||typeof dk!=='object'||!Array.isArray(dk.items))return[];
   const secs=Array.isArray(cAll.sections)?cAll.sections:[],ok=rocOvLenses(cAll,{lenses:ROC_OV_LENSES});
   return dk.items.map(function(x){
-    if(!x||typeof x!=='object')return null;
+    if(!x||typeof x!=='object'||!rocDkOn(x,at))return null;
     if(x.section){const s=secs.find(function(q){return q&&q.id===x.section;});return s?{x:x,id:'__ovdock_'+s.id,sec:s,icon:x.icon||s.icon||'mdi:view-dashboard',name:x.name||s.title||s.id,tap:{action:'open-section',section:s.id}}:null;}
     const l=String(x.lens||'');return ok.indexOf(l)>=0?{x:x,id:'__ovlens_'+l,lens:l,icon:x.icon||ROC_LENSES[l].icon,name:x.name||'',tap:rocOvLensAction(l)}:null;
   }).filter(Boolean);
@@ -6652,7 +6677,7 @@ function rocDkIds(cAll,dk,add){
 // which items show, which run (their animated picture), which want something — on every state update of the page
 function rocDkPaint(card){
   const d=card.shadowRoot&&card.shadowRoot.querySelector('.roc-ov-dock.pics');if(!d||!card._hass)return;
-  const cAll=card._config,ov=rocOvCfg(cAll,card._roomIdx),S=card._hass.states,items=rocDkItems(cAll,ov&&ov.dock);let moved=false;
+  const cAll=card._config,ov=rocOvCfg(cAll,card._roomIdx),S=card._hass.states,items=rocDkItems(cAll,ov&&ov.dock,card._dkAt);let moved=false;
   items.forEach(function(o,i){
     const el=d.querySelector('[data-dki="'+i+'"]');if(!el)return;
     const show=!o.x.visible||evalCond(o.x.visible,S);if(el.hidden===show){el.hidden=!show;moved=true;}
@@ -8067,6 +8092,25 @@ function rocDayNightShift(raw,start,turns,snap){
   return a+b*r;
 }
 
+// 8.17.0: a cover without a position says only open / closed, the moment its run was started. With `travel` (seconds
+// from one end to the other) the picture moves as long as the real one. → how far it is covered now (0–1), and the
+// seconds left. A clock that is off, or a state from long ago: the end of the run. (pure)
+function rocTravel(closing,since,now,travel){
+  const t=isFinite(since)?Math.max(0,Math.min(1,(now-since)/1000/travel)):1;
+  return{at:closing?t:1-t,left:(1-t)*travel};
+}
+// runs the fill there; called on every update, acts once per run
+function rocTravelRun(fill,g,ent){
+  const st=ent.state,closing=st==='closed'||st==='closing',key=st+'|'+ent.last_changed,was=fill._rocTv;
+  if(was===key)return;fill._rocTv=key;
+  const to=closing?1:0,r=rocTravel(closing,Date.parse(ent.last_changed||''),Date.now(),g.travel);
+  let at=r.at,left=r.left;
+  if(was&&fill.parentElement&&left>0){ // turned round on the way: from where it is
+    const H=fill.parentElement.clientHeight;if(H>0){at=Math.max(0,Math.min(1,fill.offsetHeight/H));left=Math.abs(to-at)*g.travel;}
+  }
+  fill.style.transition='none';fill.style.height=(at*100).toFixed(2)+'%';
+  if(left>0.05&&at!==to){void fill.offsetHeight;fill.style.transition='height '+left.toFixed(2)+'s linear';fill.style.height=(to*100)+'%';}
+}
 function blindToGaugeConfig(b){
   const type=b.blind_type||'roller';
   const sw=b.slat_width??7,sg=b.slat_gap??sw;
@@ -8075,7 +8119,7 @@ function blindToGaugeConfig(b){
   const base={id:'__bl_'+b.id,entity:b.entity,min:b.min??0,max:b.max??100,
     top:b.top,left:b.left,width:b.width,height:b.height,z_index:z,
     orientation:'top',background:b.background||'transparent',border_radius:b.border_radius||'0'};
-  if(b.attribute!==undefined)base.attribute=b.attribute;
+  if(b.attribute!==undefined){base.attribute=b.attribute;if(b.attribute==='current_position'&&/^cover\./.test(String(b.entity||'')))base._cover=true;} // 8.17.0: …also when the studio wrote the attribute
   else if(/^cover\./.test(String(b.entity||''))){
     // 7.0.0-beta.4: a cover without `attribute` drew nothing (its state open/closed is no number).
     // It reads current_position in Home Assistant's direction (100 = open) — the editors' default
@@ -8086,12 +8130,18 @@ function blindToGaugeConfig(b){
     if(dflt){base.min=100;base.max=0;}
   }
   if(b.top_offset!==undefined)base.top_offset=b.top_offset;
+  if(Number(b.travel)>0)base.travel=Number(b.travel);
   if(b.transition!==undefined)base.transition=b.transition;
   if(b.visible!==undefined)base.visible=b.visible;
   if(b.visible_conditions!==undefined)base.visible_conditions=b.visible_conditions;
   if(b.visible_template!==undefined)base.visible_template=b.visible_template;
   // 7.0.5: a blind in a group hid with nothing, its fade / slide and its actions were dropped here
   ['group','fade','slide','tap_action','hold_action','double_tap_action','hold_delay'].forEach(function(k){if(b[k]!==undefined)base[k]=b[k];});
+  if(type==='screen'){ // 8.17.0: a projection screen — cloth, dark edges, the bar that weighs it down; nothing of it when it is up
+    const ed=b.gap_color||'#15171b';
+    return[Object.assign({},base,{_bare:true,color:'linear-gradient(to top,'+ed+' 0,'+ed+' 5px,transparent 5px),linear-gradient(to right,'+ed+' 0,'+ed+' 4px,transparent 4px,transparent calc(100% - 4px),'+ed+' calc(100% - 4px)),'
+      +'linear-gradient('+(b.slat_color||'#a3aab5')+','+(b.slat_color||'#b4bac4')+')'})];
+  }
   if(type==='roller'){
     return[Object.assign({},base,{color:sc})];
   }else if(type==='day_night'){
@@ -8136,7 +8186,7 @@ function coverControlNorm(b,profile){
     slider:ctl.slider!==false,
     buttons:Array.isArray(ctl.buttons)?ctl.buttons:['up','stop','down'],
     presets:presets,
-    name:ctl.name||b.name||''};
+    name:ctl.name||b.name||'',icon:b.icon||(b.blind_type==='screen'?'mdi:projector-screen-variant':'mdi:window-shutter')};
 }
 function coverCtlHtml(cc,mob,mode){
   const dock=mode==='dock';
@@ -8166,7 +8216,7 @@ function coverCtlHtml(cc,mob,mode){
       +'</button>';
   }
   return '<div class="roc-cc'+(horiz?' cc-h':'')+'" data-cc="'+escA(cc.id)+'" data-cc-mode="'+(dock?'dock':'float')+'" title="'+escA(cc.name||'')+'" style="'+escA(''+base+pos+'')+'">'
-    +'<span class="cc-pct" data-cc-pct></span>'
+    +'<span class="cc-pct" data-cc-pct></span><ha-icon class="cc-ic" icon="'+escA(cc.icon)+'"></ha-icon>'
     +(hasUp?'<button class="cc-cap" data-cc-up aria-label="Open"><ha-icon icon="mdi:chevron-up"></ha-icon></button>':'')
     +rail
     +(hasDown?'<button class="cc-cap" data-cc-down aria-label="Close"><ha-icon icon="mdi:chevron-down"></ha-icon></button>':'')
@@ -8174,7 +8224,8 @@ function coverCtlHtml(cc,mob,mode){
     +(hasStop?'<button class="cc-stop" data-cc-stop aria-label="Stop"><ha-icon icon="mdi:stop"></ha-icon></button>':'')
     +'</div>';
 }
-const CC_CSS='.roc-cc{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px;}.roc-cc.cc-h{flex-direction:row;gap:10px;}.roc-cc .cc-pct{font-size:13px;font-weight:500;font-variant-numeric:tabular-nums;flex:none;min-width:20px;text-align:center;}.roc-cc .cc-cap{display:flex;align-items:center;justify-content:center;width:34px;height:26px;border:none;border-radius:10px;background:rgba(255,255,255,0.08);color:var(--roc-text-c,#fff);cursor:pointer;--mdc-icon-size:20px;padding:0;flex:none;}.roc-cc.cc-h .cc-cap{width:30px;height:34px;}.roc-cc .cc-cap:active{transform:scale(0.92);}.roc-cc .cc-rail{position:relative;background:rgba(255,255,255,0.12);border-radius:6px;cursor:pointer;touch-action:none;flex:1 1 auto;width:10px;min-height:34px;}.roc-cc.cc-h .cc-rail{height:10px;min-width:50px;width:auto;min-height:0;}.roc-cc .cc-fill{position:absolute;background:rgba(242,243,245,0.28);border-radius:6px;left:0;right:0;bottom:0;height:0%;}.roc-cc.cc-h .cc-fill{top:0;bottom:0;left:0;right:auto;width:0%;height:auto;}.roc-cc .cc-thumb{position:absolute;background:var(--roc-text-c,#fff);border-radius:5px;box-shadow:0 1px 4px rgba(0,0,0,0.5);left:50%;bottom:0%;width:22px;height:10px;transform:translate(-50%,50%);}.roc-cc.cc-h .cc-thumb{top:50%;left:0%;bottom:auto;width:10px;height:22px;transform:translate(-50%,-50%);}.roc-cc .cc-presets{display:flex;flex-direction:column;align-items:center;gap:5px;flex:none;}.roc-cc.cc-h .cc-presets{flex-direction:row;}.roc-cc .cc-preset{display:flex;align-items:center;justify-content:center;width:30px;height:30px;border:1px solid rgba(255,255,255,0.06);border-radius:10px;background:rgba(255,255,255,0.04);color:var(--cc-col,#fff);cursor:pointer;--mdc-icon-size:19px;padding:0;flex:none;box-sizing:border-box;}.roc-cc .cc-preset-num{color:var(--cc-col,#fff);font-weight:600;font-size:12px;}.roc-cc .cc-preset.active{background:rgba(255,255,255,0.12);border-color:transparent;box-shadow:inset 0 0 0 2px var(--cc-col,#fff);}.roc-cc .cc-stop{display:flex;align-items:center;justify-content:center;width:30px;height:30px;border:none;border-radius:10px;background:rgba(255,255,255,0.08);color:var(--roc-text-c,#fff);cursor:pointer;--mdc-icon-size:18px;padding:0;flex:none;}.roc-cc .cc-stop.moving{background:rgba(226,75,74,0.28);color:#f6a6a6;animation:roc-glow 1.3s ease-in-out infinite;--roc-ac:rgba(226,75,74,0.6);}';
+// 8.17.0: a cover with nothing but up and down: larger buttons in the middle, and its icon, since there is no rail to tell it by
+const CC_CSS='.roc-cc .cc-ic{display:none;--mdc-icon-size:22px;color:var(--roc-text-2-c);}.roc-cc.cc-two{justify-content:center;gap:12px;}.roc-cc.cc-two .cc-ic{display:flex;}.roc-cc.cc-two .cc-cap{height:46px;--mdc-icon-size:26px;}.roc-cc.cc-h.cc-two .cc-cap{width:64px;height:36px;}.roc-cc.cc-two .cc-presets:empty{display:none;}.roc-cc{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px;}.roc-cc.cc-h{flex-direction:row;gap:10px;}.roc-cc .cc-pct{font-size:13px;font-weight:500;font-variant-numeric:tabular-nums;flex:none;min-width:20px;text-align:center;}.roc-cc .cc-cap{display:flex;align-items:center;justify-content:center;width:34px;height:26px;border:none;border-radius:10px;background:rgba(255,255,255,0.08);color:var(--roc-text-c,#fff);cursor:pointer;--mdc-icon-size:20px;padding:0;flex:none;}.roc-cc.cc-h .cc-cap{width:30px;height:34px;}.roc-cc .cc-cap:active{transform:scale(0.92);}.roc-cc .cc-rail{position:relative;background:rgba(255,255,255,0.12);border-radius:6px;cursor:pointer;touch-action:none;flex:1 1 auto;width:10px;min-height:34px;}.roc-cc.cc-h .cc-rail{height:10px;min-width:50px;width:auto;min-height:0;}.roc-cc .cc-fill{position:absolute;background:rgba(242,243,245,0.28);border-radius:6px;left:0;right:0;bottom:0;height:0%;}.roc-cc.cc-h .cc-fill{top:0;bottom:0;left:0;right:auto;width:0%;height:auto;}.roc-cc .cc-thumb{position:absolute;background:var(--roc-text-c,#fff);border-radius:5px;box-shadow:0 1px 4px rgba(0,0,0,0.5);left:50%;bottom:0%;width:22px;height:10px;transform:translate(-50%,50%);}.roc-cc.cc-h .cc-thumb{top:50%;left:0%;bottom:auto;width:10px;height:22px;transform:translate(-50%,-50%);}.roc-cc .cc-presets{display:flex;flex-direction:column;align-items:center;gap:5px;flex:none;}.roc-cc.cc-h .cc-presets{flex-direction:row;}.roc-cc .cc-preset{display:flex;align-items:center;justify-content:center;width:30px;height:30px;border:1px solid rgba(255,255,255,0.06);border-radius:10px;background:rgba(255,255,255,0.04);color:var(--cc-col,#fff);cursor:pointer;--mdc-icon-size:19px;padding:0;flex:none;box-sizing:border-box;}.roc-cc .cc-preset-num{color:var(--cc-col,#fff);font-weight:600;font-size:12px;}.roc-cc .cc-preset.active{background:rgba(255,255,255,0.12);border-color:transparent;box-shadow:inset 0 0 0 2px var(--cc-col,#fff);}.roc-cc .cc-stop{display:flex;align-items:center;justify-content:center;width:30px;height:30px;border:none;border-radius:10px;background:rgba(255,255,255,0.08);color:var(--roc-text-c,#fff);cursor:pointer;--mdc-icon-size:18px;padding:0;flex:none;}.roc-cc .cc-stop.moving{background:rgba(226,75,74,0.28);color:#f6a6a6;animation:roc-glow 1.3s ease-in-out infinite;--roc-ac:rgba(226,75,74,0.6);}';
 function lerpColorGradient(stops,val,presorted){if(!stops||!stops.length)return'white';const s=presorted?stops:stops.slice().sort((a,b)=>a.value-b.value);if(val<=s[0].value)return s[0].color;if(val>=s[s.length-1].value)return s[s.length-1].color;for(let i=0;i<s.length-1;i++){if(val>=s[i].value&&val<=s[i+1].value){const t=(val-s[i].value)/(s[i+1].value-s[i].value);const c1=parseCssColor(s[i].color),c2=parseCssColor(s[i+1].color);if(!c1||!c2)return s[i].color;return'rgb('+Math.round(c1[0]+(c2[0]-c1[0])*t)+','+Math.round(c1[1]+(c2[1]-c1[1])*t)+','+Math.round(c1[2]+(c2[2]-c1[2])*t)+')';}}return s[s.length-1].color;}
 
 const BPOS={'bottom-left':'bottom:10px;left:10px','bottom-right':'bottom:10px;right:10px','top-left':'top:10px;left:10px','top-right':'top:10px;right:10px'};
@@ -8623,6 +8674,31 @@ class RoomOverlayCard extends HTMLElement{
       const idle=window.requestIdleCallback||function(f){setTimeout(f,1500);};
       idle(function(){laterArr.forEach(load);});
     }
+  }
+
+  // 8.17.0: a preloaded photo is a downloaded file, not a picture. The browser unpacked it only when
+  // the room came on, so the first switch showed the room without its photo for a moment. Once the
+  // page has settled, the pictures of the rooms one step away (of every room on the overview) are
+  // unpacked while nothing else happens. The photos go first, then what lies on them, up to
+  // ROC_AHEAD_PX in total: the browser keeps unpacked pictures only within its own limit, and a
+  // longer list would push the first ones out again.
+  _decodeAhead(){
+    const self=this,c=this._config;clearTimeout(this._aheadT);
+    if(!Array.isArray(c&&c.rooms)||c.rooms.length<2||c._roc_mini||c._roc_ghost)return;
+    const gen=this._renderGen;
+    this._aheadT=setTimeout(function(){rocWhenIdle(async function(){
+      const ok=function(){return self.isConnected&&self._renderGen===gen&&!document.hidden&&!!self._hass;};
+      if(!ok())return;
+      const pics=rocAheadRooms(c,self._roomIdx,self._profile).map(function(i){return self._roomPics(c.rooms[i]);});
+      const urls=rocAheadList(pics),byUrl={};(self._preloadImgs||[]).forEach(function(im){byUrl[im._rocUrl]=im;});
+      let px=0;
+      for(const u of urls){
+        const im=byUrl[u];if(!im||!im.decode||!im.complete||!im.naturalWidth)continue;
+        px+=im.naturalWidth*im.naturalHeight;if(px>ROC_AHEAD_PX)break;
+        try{await im.decode();}catch(_){}
+        if(!ok())return;
+      }
+    });},ROC_AHEAD_MS);
   }
 
   // Design aspect for lock_aspect: true → base image's natural ratio (auto),
@@ -9124,7 +9200,7 @@ class RoomOverlayCard extends HTMLElement{
     let p=rocProfile(this._config,this._vpW(),this._vpH());
     const c=this._roomCfg||this._config;
     if((c.test_mode??false)&&this._profFlipped)p=(p==='portrait')?'landscape':'portrait';
-    if(p!==this._profile){this._rendered=false;this._render();return;}
+    if(p!==this._profile||(this._ovActive&&this._dkAt&&this._dkAt.phone!==rocDkAt(p,this._vpW(),this._vpH()).phone)){this._rendered=false;this._render();return;} // 8.17.0: or between a phone's size and a larger one, the dock's items differ
     this._requestPin('window-resize');this._requestLayout();this._applyResizeStyles();
   }
 
@@ -9374,23 +9450,10 @@ class RoomOverlayCard extends HTMLElement{
     this._navChipEls.push({el:span,cfg:chCfg,entity:String(chCfg.entity||'').replace(/\{room\}/g,r.id||'')});
   }
 
-  // Thumbnail painting for nav.live off/composite — filter (brightness model,
-  // filter_conditions) and, for composite, the stacked active overlay images.
-  // Shared by nav thumbnails and overview tiles; `mode` is that strip's live tier.
-  _paintThumb(tEl,r,ri,mode){
+  // The pictures a room shows right now (its base for the current states, the overlays that are
+  // on, top-most first). The composite thumbnail paints them, _decodeAhead gets them ready.
+  _roomPics(r){
     const s=this._hass.states;
-    const _live=mode==='composite'; // composite draws its own base+overlay stack on tEl, filtered here
-    const _liveReal=mode==='full'||mode==='custom'; // real mounted mini instances — they
-    // apply their own brightness_model/filter_conditions internally (same code path as the main card);
-    // a CSS filter set on the WRAPPER (tEl) would stack on top of the mini's own already-correct
-    // per-layer filter, double-exposing/double-dimming it. So the wrapper must stay filter-free here.
-    let tf='';
-    if(!_liveReal){
-      if(_live){const bf=bmFilter(r.brightness_model,s,this._navBmSorted[ri]);if(bf&&bf!=='none')tf=bf;}
-      if(!tf&&r.filter_conditions?.length){const f=resolveFilter(r.filter_conditions,s);if(f&&f!=='none')tf=f;}
-    }
-    setSt(tEl,'filter',tf);
-    if(!_live)return;
     // Conditional base image (mirror of the main card's logic)
     let base=r.base_image||'';
     if(r.base_image_conditions?.length&&!r.base_camera){
@@ -9410,11 +9473,32 @@ class RoomOverlayCard extends HTMLElement{
       if(img)stack.push({img:img,z:ov.z_index??oi+1});
     });
     stack.sort(function(a,b){return a.z-b.z;});stack.reverse();
+    return{base:base,stack:stack.map(function(o){return o.img;})};
+  }
+
+  // Thumbnail painting for nav.live off/composite — filter (brightness model,
+  // filter_conditions) and, for composite, the stacked active overlay images.
+  // Shared by nav thumbnails and overview tiles; `mode` is that strip's live tier.
+  _paintThumb(tEl,r,ri,mode){
+    const s=this._hass.states;
+    const _live=mode==='composite'; // composite draws its own base+overlay stack on tEl, filtered here
+    const _liveReal=mode==='full'||mode==='custom'; // real mounted mini instances — they
+    // apply their own brightness_model/filter_conditions internally (same code path as the main card);
+    // a CSS filter set on the WRAPPER (tEl) would stack on top of the mini's own already-correct
+    // per-layer filter, double-exposing/double-dimming it. So the wrapper must stay filter-free here.
+    let tf='';
+    if(!_liveReal){
+      if(_live){const bf=bmFilter(r.brightness_model,s,this._navBmSorted[ri]);if(bf&&bf!=='none')tf=bf;}
+      if(!tf&&r.filter_conditions?.length){const f=resolveFilter(r.filter_conditions,s);if(f&&f!=='none')tf=f;}
+    }
+    setSt(tEl,'filter',tf);
+    if(!_live)return;
+    const _pics=this._roomPics(r),base=_pics.base,stack=_pics.stack;
     // v6.25.0: HQ-resampled copies sized to the thumb (measured once per thumb element)
     if(!tEl._rocHqBox&&tEl.offsetWidth){const _d=window.devicePixelRatio||1;tEl._rocHqBox={w:tEl.offsetWidth*_d,h:tEl.offsetHeight*_d};}
     const _hb=tEl._rocHqBox,_self=this;
     const _hqT=function(u){return _hb?rocHqUrl(u,_hb.w,_hb.h,function(){clearTimeout(_self._hqNavT);_self._hqNavT=setTimeout(function(){if(_self.isConnected)_self._updateNav();},60);}):u;};
-    const bgs=stack.map(function(o){return'url(\''+escUrl(_hqT(o.img))+'\')';});
+    const bgs=stack.map(function(u){return'url(\''+escUrl(_hqT(u))+'\')';});
     if(base)bgs.push('url(\''+escUrl(_hqT(base))+'\')');
     const bgStr=bgs.join(',');
     if(tEl._rocBg!==bgStr){tEl._rocBg=bgStr;tEl.style.backgroundImage=bgStr;}
@@ -9531,8 +9615,10 @@ class RoomOverlayCard extends HTMLElement{
     // --- dock: one launcher per section, rendered by the icon pipeline ---
     let dockHtml='';
     const dk=ov.dock;
-    const _dki=rocDkItems(cAll,dk);
-    if(_dki.length){ // 8.10.0: the dock as a list — a picture and a condition per item
+    this._dkAt=rocDkAt(prof,this._vpW(),this._vpH());
+    const _dki=rocDkItems(cAll,dk,this._dkAt);
+    if(!_dki.length&&rocDkItems(cAll,dk).length)dockHtml=''; // 8.17.0: a list with nothing for this screen: no dock
+    else if(_dki.length){ // 8.10.0: the dock as a list — a picture and a condition per item
       _dki.forEach(function(o){meta.dockIcons.push({id:o.id,icon:o.icon,size:'34px',chip:true,tap_action:o.tap,_ovDock:true,_ovLens:o.lens});});
       dockHtml='<div class="roc-ov-dock lab pics">'+rocDkHtml(this,_dki,rocHcLang(this._hass))+'</div>';
     }else if(dk&&typeof dk==='object'){
@@ -10467,7 +10553,7 @@ class RoomOverlayCard extends HTMLElement{
         +'<circle cx="50" cy="50" r="'+r+'" fill="none" stroke="'+escA(bg)+'" stroke-width="'+escA(th)+'" stroke-linecap="round" stroke-dasharray="'+arcLen.toFixed(2)+' '+circ.toFixed(2)+'" transform="rotate('+rot+' 50 50)"/>'
         +'<circle class="gfill" cx="50" cy="50" r="'+r+'" fill="none" stroke="white" stroke-width="'+escA(th)+'" stroke-linecap="round" stroke-dasharray="0 '+circ.toFixed(2)+'" transform="rotate('+rot+' 50 50)" style="'+escA('transition:stroke-dasharray '+(g.transition||'0.5s ease')+';')+'"/>'
         +tgt+'</svg></div>';
-    }const _ghoriz=_gor==='horizontal'||_gor==='right';const defTr=_ghoriz?'width 0.5s ease':'height 0.5s ease';const tr=g.transition||defTr;let fillSt;if(g._dayNight){const _dtr=g.transition||'height 0.5s ease';const _bgTr=_dtr.replace(/^\S+\s+/,'');fillSt='position:absolute;top:0;left:0;right:0;height:0%;background:transparent;background-repeat:repeat;background-size:100% auto;transition:'+_dtr+',background-position-y '+_bgTr+';';}else if(_gor==='top')fillSt='position:absolute;top:0;left:0;right:0;height:0%;background:white;transition:'+tr+';';else if(_gor==='right')fillSt='position:absolute;top:0;right:0;bottom:0;width:0%;background:white;transition:'+tr+';';else if(_gor==='horizontal')fillSt='position:absolute;top:0;left:0;bottom:0;width:0%;background:white;transition:'+tr+';';else fillSt='position:absolute;bottom:0;left:0;right:0;height:0%;background:white;transition:'+tr+';';return'<div class="gauge" data-gauge="'+escA(g.id)+'" style="'+escA('position:absolute;top:'+g.top+';left:'+g.left+';width:'+g.width+';height:'+g.height+';z-index:'+(g.z_index??6)+';pointer-events:none;background:'+bg+';border:1px solid rgba(255,255,255,0.12);border-radius:'+br+';overflow:hidden;')+'"><div class="gfill" style="'+escA(''+fillSt+'')+'"></div></div>';}).join('');
+    }const _ghoriz=_gor==='horizontal'||_gor==='right';const defTr=_ghoriz?'width 0.5s ease':'height 0.5s ease';const tr=g.transition||defTr;let fillSt;if(g._dayNight){const _dtr=g.transition||'height 0.5s ease';const _bgTr=_dtr.replace(/^\S+\s+/,'');fillSt='position:absolute;top:0;left:0;right:0;height:0%;background:transparent;background-repeat:repeat;background-size:100% auto;transition:'+_dtr+',background-position-y '+_bgTr+';';}else if(_gor==='top')fillSt='position:absolute;top:0;left:0;right:0;height:0%;background:white;transition:'+tr+';';else if(_gor==='right')fillSt='position:absolute;top:0;right:0;bottom:0;width:0%;background:white;transition:'+tr+';';else if(_gor==='horizontal')fillSt='position:absolute;top:0;left:0;bottom:0;width:0%;background:white;transition:'+tr+';';else fillSt='position:absolute;bottom:0;left:0;right:0;height:0%;background:white;transition:'+tr+';';return'<div class="gauge" data-gauge="'+escA(g.id)+'" style="'+escA('position:absolute;top:'+g.top+';left:'+g.left+';width:'+g.width+';height:'+g.height+';z-index:'+(g.z_index??6)+';pointer-events:none;background:'+bg+(g._bare?'':';border:1px solid rgba(255,255,255,0.12)')+';border-radius:'+br+';overflow:hidden;')+'"><div class="gfill" style="'+escA(''+fillSt+'')+'"></div></div>';}).join('');
     // ---- Layout grid: wrap every placed region ---------------------------
     const _regDiv=function(rg,inner){
       const pl=_lp.place&&_lp.place[rg];
@@ -11531,6 +11617,7 @@ navSelf._navChipInto(chipCont,chCfg,r);
     this._rendered=true;rocIdleSync(this);
     if(this._haEdit)this._syncStudioChip();
     this._preloadImages();
+    this._decodeAhead();
     // Editor → card highlight (panel opened in GUI editor flashes the element)
     const hlSelf=this;
     this._hlHandler=function(e){
@@ -11868,6 +11955,7 @@ navSelf._navChipInto(chipCont,chCfg,r);
     if(_ovPlan)this._ovRun(_ovPlan);
     const wrap=this.shadowRoot.querySelector('.wrap');
     const ncontent=this.shadowRoot.querySelector('.content');
+    rocHqHold(900); // the strip's small copies wait until the switch is over
     if(ghost&&wrap&&ncontent){
       wrap.appendChild(ghost);
       // v6.43.0: the old room used to stay frozen on screen for ~1/3 s after a wheel / nav switch
@@ -13091,7 +13179,9 @@ navSelf._navChipInto(chipCont,chCfg,r);
       let val=parseFloat(g.attribute!==undefined?ent.attributes[g.attribute]:ent.state);
       const mn=g.min??0,mx=g.max??100;
       // a blind on a cover without a position: closed → fully covered, open → open (7.0.0-beta.4)
-      if(isNaN(val)&&g._cover){if(ent.state==='closed')val=mx;else if(ent.state==='open')val=mn;}
+      // 8.17.0: a template cover reports 0 or 100 the moment it is told to move; with `travel` that is no position either
+      const _noPos=g._cover&&(isNaN(val)||(!!g.travel&&!((Number(ent.attributes.supported_features)||0)&4)));
+      if(_noPos){if(ent.state==='closed'||ent.state==='closing')val=mx;else if(ent.state==='open'||ent.state==='opening')val=mn;}
       if(isNaN(val)){if(el.dataset.rocNa!=='1')el.dataset.rocNa='1';continue;} // unavailable: greyed (CSS), not a stale live value
       if(el.dataset.rocNa)el.dataset.rocNa='';
       // rawPct = normalized position with NO top_offset applied. Always 0=open /
@@ -13106,7 +13196,8 @@ navSelf._navChipInto(chipCont,chCfg,r);
       let pct=rawPct;
       if(g.top_offset)pct=rocApplyTopOffset(rawPct*100,g.top_offset)/100;
       const fill=this._gaugeFills[g.id];
-      if(fill){if(g._dayNight){const _nDN=g._slat_count||6;const _perDN=el.offsetHeight/_nDN;if(_perDN>0){const _swDN=_perDN/2;const _scDN=g._slat_color;const _gradDN='repeating-linear-gradient(to bottom,'+_scDN+' 0px,'+_scDN+' '+_swDN+'px,transparent '+_swDN+'px,transparent '+_perDN+'px)';const _offDN=g.shift_legacy?(pct>=1?(_perDN/2):pct*_nDN*(_perDN/2)):rocDayNightShift(rawPct,g.shift_start,(g.shift_turns!==undefined?g.shift_turns:_nDN/2),g.shift_snap!==false)*_perDN;fill.style.height=(Math.round(pct*1000)/10)+'%';fill.style.backgroundImage=_gradDN+','+_gradDN;fill.style.backgroundPositionY=(-_offDN)+'px,0px';fill.style.backgroundRepeat='repeat';fill.style.backgroundSize='100% '+_perDN+'px';fill.style.backgroundColor='transparent';}}
+      if(fill&&_noPos&&g.travel&&!g._dayNight){if(g.color)setSt(fill,'background',g.color);rocTravelRun(fill,g,ent);} // 8.17.0
+      else if(fill){if(g._dayNight){const _nDN=g._slat_count||6;const _perDN=el.offsetHeight/_nDN;if(_perDN>0){const _swDN=_perDN/2;const _scDN=g._slat_color;const _gradDN='repeating-linear-gradient(to bottom,'+_scDN+' 0px,'+_scDN+' '+_swDN+'px,transparent '+_swDN+'px,transparent '+_perDN+'px)';const _offDN=g.shift_legacy?(pct>=1?(_perDN/2):pct*_nDN*(_perDN/2)):rocDayNightShift(rawPct,g.shift_start,(g.shift_turns!==undefined?g.shift_turns:_nDN/2),g.shift_snap!==false)*_perDN;fill.style.height=(Math.round(pct*1000)/10)+'%';fill.style.backgroundImage=_gradDN+','+_gradDN;fill.style.backgroundPositionY=(-_offDN)+'px,0px';fill.style.backgroundRepeat='repeat';fill.style.backgroundSize='100% '+_perDN+'px';fill.style.backgroundColor='transparent';}}
       else if((g.orientation||'vertical')==='radial'){
         const meta=this._radialMeta[g.id];
         if(meta){
@@ -13182,9 +13273,13 @@ navSelf._navChipInto(chipCont,chCfg,r);
         }
         rec._seen=true;
         const attrs=ent.attributes||{};
-        const hasPosAttr=attrs.current_position!=null;
+        const _sf=Number(attrs.supported_features)||0,_can=function(b){return!(_sf&3)||!!(_sf&b);}; // 8.17.0: only what the cover can do (Home Assistant's own bits: 1 open, 2 close, 4 position, 8 stop); one that tells nothing keeps all
+        const hasPosAttr=attrs.current_position!=null&&_can(4);
         const pos=hasPosAttr?Math.max(0,Math.min(100,Math.round(attrs.current_position))):null;
         const st=ent.state,moving=(st==='opening'||st==='closing');
+        if(rec.stop)setSt(rec.stop,'display',_can(8)?'':'none');
+        rec.root.classList.toggle('cc-two',!_can(4));
+        for(const pb of rec.presets)setSt(pb,'display',_can(4)?'':'none');
         if(rec.rail)setSt(rec.rail,'display',(hasPosAttr&&cc.slider)?'':'none');
         const held=rec._userHold&&(Date.now()-rec._userHold<1200);
         if(pos!=null&&!held){
@@ -13405,6 +13500,7 @@ navSelf._navChipInto(chipCont,chCfg,r);
     // the first time the card was moved while a panel was open or an element
     // was selected in Edit mode.
     if(this._confirmDone)this._confirmDone(false); // a confirmation is cancelled when the card leaves the page
+    clearTimeout(this._aheadT);
     if(this._tmKeyHandler)document.removeEventListener('keydown',this._tmKeyHandler);
     if(this._secKeyHandler)document.removeEventListener('keydown',this._secKeyHandler);
     rocIdleStop(this);rocHereStop(this);rocScStop(this); // 8.5.0, 8.7.0, 8.8.0; the reconnect starts them again
@@ -13793,6 +13889,7 @@ RoomOverlayCard._rocInternals={
   stubImg:ROC_STUB_IMG,
   isStubImg:rocIsStubImg,
   isStubCfg:rocIsStubCfg,
+  animated:rocHqAnimated, // 8.17.0 — a moving picture is uploaded as it is
   // v6.47.0 — the floor plan page: the studio loads the renderer through the card
   loadFloorplan:rocLoadFloorplan,
   fpCfg:rocFpCfg,

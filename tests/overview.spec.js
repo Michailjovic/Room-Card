@@ -221,6 +221,22 @@ for(const [name,w,h] of [['laptop',1366,640],['phone',390,844]])
     g=await look();expect(g).toHaveLength(2);expect(g[1].right).toBeLessThan(12);expect(err).toEqual([]);
   });
 
+// 8.17.0: an item for some screens — a tablet held upright has the phone's profile, so its size decides
+test('dock items for a phone, for larger screens, or for one way of holding it',async({page})=>{
+  const I=(section,media)=>({section,media,image:'http://roc.test/a.svg'});
+  const err=await open(page,390,844,{dock:{items:[I('a'),I('b','large'),I('c','phone'),I('d','landscape'),Object.assign(I('b','phone'),{name:'B small'})]}},{sections:['a','b','c','d'].map(id=>({id,title:id.toUpperCase(),tiles:[]}))});
+  const names=()=>page.evaluate(()=>[...C.shadowRoot.querySelectorAll('.roc-ov-dock .ico .lb')].map(e=>e.textContent).join());
+  const at=async(w,h)=>{await page.setViewportSize({width:w,height:h});await page.waitForTimeout(500);return names();};
+  expect(await names()).toBe('A,C,B small');
+  expect(await at(800,1280)).toBe('A,B');expect(await at(1280,800)).toBe('A,B,D');expect(await at(390,844)).toBe('A,C,B small');
+  // a tap still opens what the item says, whatever was left out before it
+  await page.evaluate(()=>C.shadowRoot.querySelectorAll('.roc-ov-dock .ico')[2].click());await page.waitForTimeout(400);
+  expect(await page.evaluate(()=>C._sectionOpen)).toBe('b');
+  // a list with nothing for this screen is no dock, not the dock of all sections
+  await page.evaluate(async()=>{C._closeSection();const c=JSON.parse(JSON.stringify(C._config));c.rooms.find(r=>r.overview).overview.dock.items.forEach(x=>{x.media='large';});C.setConfig(c);C.hass=H();await sleep(300);});
+  expect(await page.evaluate(()=>!!C.shadowRoot.querySelector('.roc-ov-dock'))).toBe(false);expect(err).toEqual([]);
+});
+
 test('a card that takes its width from the space around it fills the wide panel',async({page})=>{
   const err=await open(page,1280,744,{},{sections:[{id:'el',title:'El',wide:true,card:{type:'custom:cq-card'}}]});
   const w=await page.evaluate(async()=>{

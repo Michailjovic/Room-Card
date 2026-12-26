@@ -342,6 +342,9 @@ overview:
         active: { entity: binary_sensor.water_is_heating, state: 'on' }
       - section: air
         image: /local/dehumidifier.webp
+      - section: weather
+        icon: mdi:weather-partly-cloudy
+        media: large                             # not on a phone
 ```
 
 - **section** or **lens** — what a tap opens: a section's panel, or `heating`, `cleaning`, `lights`.
@@ -349,6 +352,9 @@ overview:
   tile of the section is on, a room is heating.
 - **attention** — when it gets a dot. Without it, a section with dehumidifiers has one while a task waits.
 - **visible** — the item is there only while the condition holds; the others take its place.
+- **media** *(8.17.0)* — the screens it is for: `phone` (under 600 px on the shorter side), `large` (tablets and computers, held either
+  way), `portrait`, `landscape`, or `all`. A phone has room for three or four items, a tablet for more. For another order or
+  another picture on a phone, list the item twice, once for `phone` and once for `large`.
 - **Its size** follows the screen: a picture with the name under it on a tablet, bigger on a tablet held upright, and on a phone one low
   line with the picture beside the name *(8.16.1, 8.16.2)*.
 

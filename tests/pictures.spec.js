@@ -1,0 +1,133 @@
+// Pictures made smaller before the upload, and the next room's pictures unpacked beforehand (8.17.0).
+// Canvas, WebP and createImageBitmap exist only in a real browser.
+'use strict';
+const {test,expect}=require('@playwright/test');
+const http=require('http'),fs=require('fs'),path=require('path');
+const ROOT=path.join(__dirname,'..');
+let server,base,uploads=[];
+const DOT=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==','base64');
+test.beforeAll(async()=>{
+  server=http.createServer((req,res)=>{
+    const u=new URL(req.url,'http://x');
+    if(u.pathname==='/api/image/upload'){const b=[];req.on('data',d=>b.push(d));req.on('end',()=>{const t=Buffer.concat(b).toString('latin1');uploads.push({type:(/Content-Type: ([^\r\n]+)/.exec(t)||[])[1],name:(/filename="([^"]+)"/.exec(t)||[])[1],size:Buffer.concat(b).length});res.writeHead(200,{'content-type':'application/json'});res.end('{"id":"up'+uploads.length+'"}');});return;}
+    if(u.pathname==='/local/big.png'||u.pathname==='/local/big.webp'){ // a heavy picture in the config; the WebP is "there" once the test says so
+      if(u.pathname.endsWith('.webp')&&!server._webp){res.writeHead(404);res.end();return;}
+      res.writeHead(200,{'content-type':'image/png','content-length':server._png.length});res.end(req.method==='HEAD'?undefined:server._png);return;}
+    const map={'/':path.join(__dirname,'harness','studio-shell.html'),'/room-overlay-card.js':path.join(ROOT,'room-overlay-card.js'),'/room-overlay-card-studio.js':path.join(ROOT,'room-overlay-card-studio.js')};
+    const f=map[u.pathname];if(!f){res.writeHead(404);res.end('nope');return;}
+    res.writeHead(200,{'Content-Type':f.endsWith('.html')?'text/html':'text/javascript','Cache-Control':'no-store'});fs.createReadStream(f).pipe(res);
+  });
+  server._png=DOT;await new Promise(r=>server.listen(0,'127.0.0.1',r));base='http://127.0.0.1:'+server.address().port;
+});
+test.afterAll(()=>server&&server.close());
+// noise compresses badly, like a photo; `hole` leaves a transparent corner
+const draw=`window.__pic=async(w,h,type,hole)=>{const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');const g=x.createLinearGradient(0,0,w,h);g.addColorStop(0,'#246');g.addColorStop(1,'#fa7');x.fillStyle=g;x.fillRect(0,0,w,h);
+  for(let i=0;i<9000;i++){x.fillStyle='hsl('+(i*37%360)+' 60% '+(20+i%60)+'%)';x.fillRect((i*7919)%w,(i*104729)%h,6+i%9,3+i%7);}if(hole)x.clearRect(0,0,w/3,h/3);
+  const b=await new Promise(r=>c.toBlob(r,type,.95));return new File([b],'My photo.'+type.split('/')[1],{type});};`;
+async function studio(page){
+  await page.goto(base+'/');await page.waitForFunction(()=>window.__h&&window.__h.card._rendered===true);await page.evaluate(draw);
+  await page.evaluate(()=>{window.__h.hass.fetchWithAuth=(u,o)=>fetch(u,o);});
+  await page.evaluate(()=>window.__h.card.shadowRoot.querySelector('.tm-studio').click());
+  await page.waitForFunction(()=>{const S=customElements.get('room-overlay-card')._rocStudio?.Studio.current;return !!(S&&S._card&&S._card._rendered);});
+}
+
+test('a chosen picture is scaled, and leaves as a kind Home Assistant takes',async({page})=>{
+  await studio(page);
+  const r=await page.evaluate(async()=>{
+    const C=customElements.get('room-overlay-card'),P=C._rocStudio.pics,I=C._rocInternals,o={};
+    const go=async(k,f,max)=>{const x=await P.prepare(I,f,max);o[k]={type:x.file.type,name:x.file.name,w:x.w,h:x.h,same:x.same,alpha:!!x.alpha,smaller:x.to<x.from};};
+    await go('photo',await __pic(4000,3000,'image/jpeg'));
+    await go('webp',await __pic(1600,756,'image/webp'));
+    await go('webpHole',await __pic(1600,756,'image/webp',true));
+    await go('small',await __pic(800,600,'image/jpeg'));
+    await go('plan',await __pic(4000,3000,'image/jpeg'),4096);
+    await go('broken',new File(['not a picture'],'x.png',{type:'image/png'}));
+    await go('svg',new File(['<svg xmlns="http://www.w3.org/2000/svg" width="300" height="200"><rect width="100" height="200" fill="red"/></svg>'],'plan.svg',{type:'image/svg+xml'}));
+    return o;
+  });
+  expect(r.photo).toEqual({type:'image/jpeg',name:'My photo.jpg',w:2048,h:1536,same:false,alpha:false,smaller:true});
+  expect([r.webp.type,r.webp.name,r.webp.w]).toEqual(['image/jpeg','My photo.jpg',1600]);   // HA refuses WebP
+  expect([r.webpHole.type,r.webpHole.alpha]).toEqual(['image/png',true]);                    // …and a JPEG has no holes
+  expect(r.small.w).toBe(800);
+  expect(r.plan.w).toBe(4000);
+  expect([r.broken.same,r.broken.type]).toEqual([true,'image/png']);
+  expect([r.svg.type,r.svg.w]).toEqual(['image/png',300]);
+});
+
+test('the photo field has an Upload button; the address and what was saved show in the form',async({page})=>{
+  await studio(page);uploads=[];
+  await page.evaluate(()=>{const S=customElements.get('room-overlay-card')._rocStudio.Studio.current;S.goRoom?S.goRoom():0;S.sel=null;S.cardSel=null;S._syncProps(true);});
+  const btn=page.locator('dialog.roc-studio [data-act="pic-upload"]').first();await expect(btn).toBeVisible();
+  const h=await page.evaluateHandle(async()=>{const S=customElements.get('room-overlay-card')._rocStudio.Studio.current;const f=await __pic(3000,2000,'image/jpeg');const i=S._propsPane.querySelector('.pf-urlw input[type=file]');const d=new DataTransfer();d.items.add(f);i.files=d.files;i.dispatchEvent(new Event('change'));return i;});
+  void h;
+  await expect.poll(()=>page.evaluate(()=>{const S=customElements.get('room-overlay-card')._rocStudio.Studio.current;const r=S.work.rooms?S.work.rooms[S.roomIdx]:S.work;return S.global||!r?S.work.base_image:(r.base_image||S.work.base_image);})).toBe('/api/image/serve/up1/original');
+  expect(uploads[0].type).toBe('image/jpeg');expect(uploads[0].name).toBe('My photo.jpg');
+  await expect(page.locator('dialog.roc-studio .pf-upm').first()).toContainText('2048 × 1365');
+});
+
+test('a heavy picture in the check: smaller, as a WebP to download or straight into Home Assistant',async({page})=>{
+  await studio(page);uploads=[];
+  server._png=Buffer.from(await page.evaluate(async()=>{const f=await __pic(2600,1500,'image/png');return new Promise(r=>{const x=new FileReader();x.onload=()=>r(x.result.split(',')[1]);x.readAsDataURL(f);});}),'base64');
+  expect(server._png.length).toBeGreaterThan(700*1024);server._webp=false;
+  await page.evaluate(()=>{const S=customElements.get('room-overlay-card')._rocStudio.Studio.current;
+    const c=JSON.parse(JSON.stringify(S.work));c.base_image='/local/big.png';(c.rooms||[]).slice(0,1).forEach(r=>{r.base_image='/local/big.png';});S._commit(c,'studio');});
+  const dlg=page.locator('dialog.roc-studio');
+  const open=async()=>{await dlg.locator('.vbtn').click();await dlg.locator('[data-act="cc-shrink"]').click();await expect(dlg.locator('[data-way="webp"]')).toBeVisible();};
+  const at=()=>page.evaluate(()=>{const S=customElements.get('room-overlay-card')._rocStudio.Studio.current;return JSON.stringify(S.work).split('/local/big.png').length-1+'|'+S.work.base_image;});
+  await open();
+  await expect(dlg.locator('[data-pic-msg]')).toContainText('2600 × 1500');
+  const [dl]=await Promise.all([page.waitForEvent('download'),dlg.locator('[data-act="pic-dl"]').click()]);
+  expect(dl.suggestedFilename()).toBe('big.webp');
+  await dlg.locator('[data-act="pic-there"]').click();
+  await expect(dlg.locator('[data-way="webp"] .cc-m')).toContainText('/local/big.webp');          // not there yet: says so, changes nothing
+  expect((await at()).split('|')[1]).toBe('/local/big.png');
+  server._webp=true;await dlg.locator('[data-act="pic-there"]').click();
+  await expect.poll(at).toBe('0|/local/big.webp');
+  await page.evaluate(()=>customElements.get('room-overlay-card')._rocStudio.Studio.current.undo());
+  expect((await at()).split('|')[1]).toBe('/local/big.png');
+  await open();await dlg.locator('[data-act="pic-ha"]').click();
+  await expect.poll(at).toBe('0|/api/image/serve/up1/original');
+  expect(uploads[0].type).toBe('image/jpeg');
+});
+
+test('once the page has settled, the pictures of the next rooms are unpacked, photos first',async({page})=>{
+  server._png=DOT;
+  await page.addInitScript(()=>{const d=HTMLImageElement.prototype.decode;window.__dec=[];HTMLImageElement.prototype.decode=function(){if(/\?/.test(this._rocUrl||''))window.__dec.push(this._rocUrl.split('?')[1]);return d.call(this);};});
+  await page.goto(base+'/');await page.waitForFunction(()=>window.__h&&window.__h.card._rendered===true);
+  const r=await page.evaluate(async()=>{
+    const wait=ms=>new Promise(r=>setTimeout(r,ms)),P=n=>'/local/big.png?'+n,room=(id,x)=>Object.assign({id,name:id,base_image:P(id)},x);
+    const c=document.createElement('room-overlay-card');c.style.cssText='display:block;width:400px;height:300px';
+    c.setConfig({type:'custom:room-overlay-card',card_id:'ahead',rooms:[room('r0'),room('r1',{overlays:[{id:'on',image:P('on')},{id:'off',image:P('off'),visible:{entity:'light.none',state:'on'}}]}),room('r2'),room('r3'),room('r4')]});
+    c.hass=Object.assign({},window.__h.hass);document.body.appendChild(c);window.__dec.length=0;
+    await wait(300);const early=window.__dec.length;await wait(1500);const first=window.__dec.slice();
+    window.__dec.length=0;c._switchRoom(2,1,true);await wait(1800);return{early,first,then:window.__dec.slice()};
+  });
+  expect(r.early).toBe(0);
+  expect(r.first).toEqual(['r1','r4','on']);        // one step either way; the overlay that is off is not needed
+  expect(r.then).toEqual(['r3','r1','on']);
+});
+
+// 8.17.0: a projection screen — a cover that knows only up and down, drawn for as long as it travels
+test('a screen without a position rolls down for its travel time, turns round where it is, and is found half way',async({page})=>{
+  await page.goto(base+'/');await page.waitForFunction(()=>window.__h&&window.__h.card._rendered===true);
+  const r=await page.evaluate(async()=>{
+    const wait=ms=>new Promise(r=>setTimeout(r,ms)),c=document.createElement('room-overlay-card');c.style.cssText='display:block;width:600px;height:400px';
+    const cov=(st,ago,f)=>({entity_id:'cover.s',state:st,last_changed:new Date(Date.now()-ago).toISOString(),attributes:{supported_features:f||3,current_position:st==='closed'?0:100}});
+    const set=(st,ago,f)=>{c.hass=Object.assign({},window.__h.hass,{states:Object.assign({},window.__h.hass.states,{'cover.s':cov(st,ago,f)})});};
+    const room=(id,x)=>Object.assign({id,name:id,aspect_ratio:'3/2',base_image:'/local/big.png?'+id},x);
+    c.setConfig({type:'custom:room-overlay-card',card_id:'scr',aspect_ratio:'3/2',rooms:[room('r0',{blinds:[{id:'s',entity:'cover.s',attribute:'current_position',min:100,max:0,top:'10%',left:'20%',width:'50%',height:'60%',blind_type:'screen',travel:2,control:{buttons:['up','stop','down'],presets:[{position:50}]}}]}),room('r1')]});
+    set('open',9e5);document.body.appendChild(c);await wait(400);
+    const at=()=>{const g=c.shadowRoot.querySelector('[data-gauge="__bl_s"]');return Math.round(g.querySelector('.gfill').getBoundingClientRect().height/g.getBoundingClientRect().height*100);};
+    const o={open:at()};
+    set('closed',0);await wait(1000);o.half=at();set('closed',1000);await wait(100);o.again=at();
+    set('open',0);await wait(300);o.turned=at();await wait(1500);o.up=at();
+    set('closed',0);await wait(100);c._switchRoom(1,1,true);await wait(700);c._switchRoom(0,-1,true);await wait(200);o.found=at();await wait(1300);o.down=at();
+    const cc=c.shadowRoot.querySelector('.roc-cc'),vis=()=>[...cc.querySelectorAll('button,.cc-rail')].filter(b=>b.style.display!=='none').map(b=>b.getAttribute('aria-label')||b.className).join();
+    o.can=vis();set('open',9e5,15);await wait(300);o.all=vis();return o;
+  });
+  expect(r.open).toBe(0);expect(r.half).toBeGreaterThan(35);expect(r.half).toBeLessThan(65);
+  expect(Math.abs(r.again-r.half)).toBeLessThan(20);            // the same run told again does not start over
+  expect(r.turned).toBeLessThan(r.again);expect(r.turned).toBeGreaterThan(10);expect(r.up).toBe(0);
+  expect(r.found).toBeGreaterThan(30);expect(r.found).toBeLessThan(75);expect(r.down).toBe(100);
+  expect(r.can).toBe('Open,Close');expect(r.all).toBe('Open,cc-rail,Close,cc-preset,Stop');
+});

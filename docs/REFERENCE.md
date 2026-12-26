@@ -696,7 +696,8 @@ Guide: [CONFIGURATION.md](CONFIGURATION.md#blinds).
 | `attribute` | string |  |  |
 | `min` | number |  |  |
 | `max` | number |  |  |
-| `blind_type` | `roller` · `venetian` · `day_night` |  |  |
+| `blind_type` | `roller` · `venetian` · `day_night` · `screen` |  |  |
+| `travel` | number |  | since 8.17.0 |
 | `slat_color` | colour |  |  |
 | `slat_count` | number |  |  |
 | `slat_gap` | length |  |  |
@@ -1598,6 +1599,7 @@ Guide: [OVERVIEW.md](OVERVIEW.md#dock-items).
 | `image` | image URL |  |  |
 | `image_active` | image URL |  |  |
 | `icon` | string |  |  |
+| `media` | `all` · `phone` · `large` · `portrait` · `landscape` | `"all"` | since 8.17.0 |
 | `visible` | [condition](#t-cond) **or** list of [`cond`](#t-cond) |  |  |
 | `active` | [condition](#t-cond) **or** list of [`cond`](#t-cond) |  |  |
 | `attention` | [condition](#t-cond) **or** list of [`cond`](#t-cond) |  |  |

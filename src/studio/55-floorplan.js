@@ -939,14 +939,11 @@ RocStudio.prototype._fpBackground=function(){
   const self=this,fp=this._fpCfg(),bg=fp.background&&typeof fp.background==='object'?fp.background:{};
   const body=rsEl('div',{class:'fpimp'});
   const url=rsEl('input',{type:'text',class:'pf-in','data-fp':'bg-url',placeholder:'/local/plan-render.png'});url.value=bg.image||'';
-  const file=rsEl('input',{type:'file',accept:'image/*',style:'display:none'});
   const msg=rsEl('div',{class:'pf-sub','data-fp':'bg-msg'});
-  const up=rsEl('button',{type:'button',class:'btn sm',onclick:function(){file.click();}},[rsIcon('mdi:upload'),rsEl('span',{text:self.t('fp_trace_upload')})]);
-  file.addEventListener('change',function(){const f=file.files&&file.files[0];if(!f)return;msg.textContent=self.t('fp_trace_uploading');
-    rsUploadImage(self.hass,f).then(function(u){url.value=u;msg.textContent='';},function(e){msg.textContent=self.t('wiz_upload_err',{m:String(e&&e.message||e)});});});
+  const up=rsPicButton({t:function(k,v){return self.t(k,v);},hass:self.hass,I:self.I,msg:msg,max:RS_PIC_PLAN,onUrl:function(u){url.value=u;}});
   const floors=rsEl('input',{type:'checkbox','data-fp':'bg-floors'});floors.checked=!!bg.floors;
   body.appendChild(rsEl('p',{text:this.t('fp_bg_body')}));
-  body.appendChild(rsEl('div',{class:'fpimp-row'},[url,up,file]));
+  body.appendChild(rsEl('div',{class:'fpimp-row'},[url].concat(up)));
   body.appendChild(rsEl('label',{class:'fpimp-opt'},[floors,rsEl('span',{text:this.t('fp_bg_floors')})]));
   body.appendChild(msg);
   const fail=function(e){msg.textContent=self.t('fp_bg_err',{m:String(e&&e.message||e)});};
@@ -994,13 +991,10 @@ RocStudio.prototype._fpTrace=function(){
   const self=this,fp=this._fpCfg(),tr=fp.trace&&typeof fp.trace==='object'?fp.trace:{};
   const body=rsEl('div',{class:'fpimp'});
   const url=rsEl('input',{type:'text',class:'pf-in','data-fp':'trace-url',placeholder:'/local/floorplan.png'});url.value=tr.image||'';
-  const file=rsEl('input',{type:'file',accept:'image/*',style:'display:none'});
   const msg=rsEl('div',{class:'pf-sub'});
-  const up=rsEl('button',{type:'button',class:'btn sm',onclick:function(){file.click();}},[rsIcon('mdi:upload'),rsEl('span',{text:self.t('fp_trace_upload')})]);
-  file.addEventListener('change',function(){const f=file.files&&file.files[0];if(!f)return;msg.textContent=self.t('fp_trace_uploading');
-    rsUploadImage(self.hass,f).then(function(u){url.value=u;msg.textContent='';},function(e){msg.textContent=self.t('wiz_upload_err',{m:String(e&&e.message||e)});});});
+  const up=rsPicButton({t:function(k,v){return self.t(k,v);},hass:self.hass,I:self.I,msg:msg,max:RS_PIC_PLAN,onUrl:function(u){url.value=u;}});
   body.appendChild(rsEl('p',{text:this.t('fp_trace_body')}));
-  body.appendChild(rsEl('div',{class:'fpimp-row'},[url,up,file]));body.appendChild(msg);
+  body.appendChild(rsEl('div',{class:'fpimp-row'},[url].concat(up)));body.appendChild(msg);
   const set=function(u){
     if(!u){self._fpEdit(function(f){delete f.trace;});return;}
     const img=new Image();

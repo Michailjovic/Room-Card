@@ -456,7 +456,7 @@ blinds:
     width: "25%"
     height: "50%"
     z_index: 6
-    blind_type: day_night         # roller | venetian | day_night
+    blind_type: day_night         # roller | venetian | day_night | screen
     slat_color: "rgba(0,0,0,0.85)"
     slat_count: 8
     # day_night phase calibration — see "Calibrating a day_night blind" below
@@ -470,6 +470,9 @@ blinds:
 - **`day_night`** — zebra / dual-layer blind. Two identical striped layers are composited; how
   far they sit apart decides whether you see through the sheer bands or get a blackout, and that
   offset sweeps as the blind travels. Calibrate it with `shift_turns` / `shift_start` — see below.
+
+- **`screen`** *(8.17.0)* — a projection screen: cloth (`slat_color`) with dark edges and a weight bar (`gap_color`); nothing of it is
+  drawn while it is up. See [A projection screen](#a-projection-screen).
 
 > **Direction** — `min` is the value at fully **open**, `max` at fully **closed**. Home Assistant
 > covers report `current_position` 100 = open, 0 = closed, so they need `min: 100`, `max: 0` (what
@@ -520,6 +523,30 @@ fields are in the blind's form in the studio, so you can dial them in against th
 > `top_offset` value could sync it. The phase now comes from the raw travel. If you had tuned
 > around the old behaviour, set `shift_legacy: true`.
 
+### A projection screen
+
+*(8.17.0)* A screen usually has a motor that knows only up and down. Any `cover` works, for example a template cover (Settings → Devices &
+services → Helpers → Template → Cover) whose *open* and *close* actions switch the two relays.
+
+```yaml
+blinds:
+  - id: screen
+    entity: cover.projection_screen
+    blind_type: screen
+    travel: 30              # seconds from one end to the other; measure it once
+    top: 15%
+    left: 30%
+    width: 40%
+    height: 66%             # the screen when it is down
+    control: { placement: dock }
+```
+
+- **`travel`** is for every `blind_type` except `day_night`, on a cover that takes no position. Home Assistant knows such a cover only as open or closed
+  from the moment it was told to move. With `travel` the picture moves as long as the real one does, turns round where it is, and
+  a room opened half way through shows it half way.
+- **Relays that give only a pulse** do not remember where the screen is. Keep the last command in an `input_boolean` (an automation on
+  the two relays turning on), and use it as the template cover's state. Then it is right whichever button was pressed.
+
 ### Cover control (roleta)
 
 Add a `control:` block to a blind to turn its visualization into a slim, **icon-only**
@@ -560,8 +587,8 @@ blinds:
   `placement` accepts `{portrait, landscape}` (e.g. dock on landscape, float on portrait).
 - **`slider`** — show the draggable position rail (`cover.set_cover_position`). Auto-hidden when
   the cover reports no `current_position` (assumed-state).
-- **Up / Stop / Down** are always shown — a tap does a full `open_cover` / `close_cover`; `Stop`
-  (`stop_cover`) highlights while the cover is moving.
+- **Up / Stop / Down** — a tap does a full `open_cover` / `close_cover`; `Stop` (`stop_cover`) highlights while the
+  cover is moving. Since 8.17.0 only what the cover supports is shown: no stop, slider or presets that would do nothing.
 - **`presets`** — one-tap jumps to a position. Each takes `position` (0–100) and optional `icon`
   (use real MDI names, e.g. `mdi:roller-shade`, `mdi:blinds` — see
   [materialdesignicons.com](https://pictogrammers.com/library/mdi/)), `color` (HA name like

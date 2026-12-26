@@ -64,7 +64,7 @@ launcher opens it, so does opening the studio on the placeholder card the card p
    aliases (as `area_match`). Rooms without an area can be added by name, or the card can be **one
    room** for one area.
 2. **Pictures:** the area's picture is filled in; otherwise a URL (`/local/…`), an **upload**
-   (stored in Home Assistant like area pictures) or a camera. A room without one shows a
+   (stored in Home Assistant like area pictures, made smaller first — see [Pictures](#pictures)) or a camera. A room without one shows a
    placeholder sketch until you set it.
 3. **Contents:** each area's lights as light controls, optionally its devices as icons to drag
    into place, and sections from recipes (offered when Home Assistant has the devices they need).
@@ -310,6 +310,19 @@ selection, then closes. In a Properties field: **Esc** closes an open list, then
 - **YAML.** The whole card config, with Copy.
 - **History.** The last 10 versions saved or applied from the studio in this browser. Restoring
   one is an ordinary undoable change.
+
+## Pictures
+
+*(8.17.0)* Every field for a picture takes an address (`/local/…` for files in `config/www`) or a file: **Upload** beside it puts the file into
+Home Assistant's picture store, where the pictures of areas are.
+
+- **It is made smaller first**, to 2048 points on the longer side, 4096 for a floor plan. A phone photo has 4000 and more, which a wall
+  tablet cannot show and still has to unpack. The field then says what was saved. A picture that is small enough goes as it is.
+- **The store takes JPEG, PNG and GIF, no WebP.** A photo goes in as a JPEG, a picture with transparent places as a PNG. For the
+  smallest files, above all for overlays, put a WebP into `config/www` yourself.
+- **A picture that moves** (GIF, animated PNG) goes as it is. A moving WebP belongs into `config/www`.
+- **The check** (the button with the findings) lists pictures over 700 kB. *Make it smaller* offers a WebP to download, for your own folder,
+  or a smaller copy straight in the picture store. Either then replaces the old address everywhere in the card; the old file stays.
 
 ## Saving
 

@@ -124,6 +124,25 @@ function rocDayNightShift(raw,start,turns,snap){
   return a+b*r;
 }
 
+// 8.17.0: a cover without a position says only open / closed, the moment its run was started. With `travel` (seconds
+// from one end to the other) the picture moves as long as the real one. → how far it is covered now (0–1), and the
+// seconds left. A clock that is off, or a state from long ago: the end of the run. (pure)
+function rocTravel(closing,since,now,travel){
+  const t=isFinite(since)?Math.max(0,Math.min(1,(now-since)/1000/travel)):1;
+  return{at:closing?t:1-t,left:(1-t)*travel};
+}
+// runs the fill there; called on every update, acts once per run
+function rocTravelRun(fill,g,ent){
+  const st=ent.state,closing=st==='closed'||st==='closing',key=st+'|'+ent.last_changed,was=fill._rocTv;
+  if(was===key)return;fill._rocTv=key;
+  const to=closing?1:0,r=rocTravel(closing,Date.parse(ent.last_changed||''),Date.now(),g.travel);
+  let at=r.at,left=r.left;
+  if(was&&fill.parentElement&&left>0){ // turned round on the way: from where it is
+    const H=fill.parentElement.clientHeight;if(H>0){at=Math.max(0,Math.min(1,fill.offsetHeight/H));left=Math.abs(to-at)*g.travel;}
+  }
+  fill.style.transition='none';fill.style.height=(at*100).toFixed(2)+'%';
+  if(left>0.05&&at!==to){void fill.offsetHeight;fill.style.transition='height '+left.toFixed(2)+'s linear';fill.style.height=(to*100)+'%';}
+}
 function blindToGaugeConfig(b){
   const type=b.blind_type||'roller';
   const sw=b.slat_width??7,sg=b.slat_gap??sw;
@@ -132,7 +151,7 @@ function blindToGaugeConfig(b){
   const base={id:'__bl_'+b.id,entity:b.entity,min:b.min??0,max:b.max??100,
     top:b.top,left:b.left,width:b.width,height:b.height,z_index:z,
     orientation:'top',background:b.background||'transparent',border_radius:b.border_radius||'0'};
-  if(b.attribute!==undefined)base.attribute=b.attribute;
+  if(b.attribute!==undefined){base.attribute=b.attribute;if(b.attribute==='current_position'&&/^cover\./.test(String(b.entity||'')))base._cover=true;} // 8.17.0: …also when the studio wrote the attribute
   else if(/^cover\./.test(String(b.entity||''))){
     // 7.0.0-beta.4: a cover without `attribute` drew nothing (its state open/closed is no number).
     // It reads current_position in Home Assistant's direction (100 = open) — the editors' default
@@ -143,12 +162,18 @@ function blindToGaugeConfig(b){
     if(dflt){base.min=100;base.max=0;}
   }
   if(b.top_offset!==undefined)base.top_offset=b.top_offset;
+  if(Number(b.travel)>0)base.travel=Number(b.travel);
   if(b.transition!==undefined)base.transition=b.transition;
   if(b.visible!==undefined)base.visible=b.visible;
   if(b.visible_conditions!==undefined)base.visible_conditions=b.visible_conditions;
   if(b.visible_template!==undefined)base.visible_template=b.visible_template;
   // 7.0.5: a blind in a group hid with nothing, its fade / slide and its actions were dropped here
   ['group','fade','slide','tap_action','hold_action','double_tap_action','hold_delay'].forEach(function(k){if(b[k]!==undefined)base[k]=b[k];});
+  if(type==='screen'){ // 8.17.0: a projection screen — cloth, dark edges, the bar that weighs it down; nothing of it when it is up
+    const ed=b.gap_color||'#15171b';
+    return[Object.assign({},base,{_bare:true,color:'linear-gradient(to top,'+ed+' 0,'+ed+' 5px,transparent 5px),linear-gradient(to right,'+ed+' 0,'+ed+' 4px,transparent 4px,transparent calc(100% - 4px),'+ed+' calc(100% - 4px)),'
+      +'linear-gradient('+(b.slat_color||'#a3aab5')+','+(b.slat_color||'#b4bac4')+')'})];
+  }
   if(type==='roller'){
     return[Object.assign({},base,{color:sc})];
   }else if(type==='day_night'){

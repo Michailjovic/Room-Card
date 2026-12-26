@@ -22,7 +22,7 @@ versions) — search for *Room Overlay Card* — or by hand: see
 3. **Rooms:** tick the Home Assistant areas you want, one room each (or choose *one room* for a
    single area). Each room takes its area's name, icon, picture and aliases.
 4. **Pictures:** an area's picture is filled in. Otherwise give a URL (`/local/bedroom.webp`),
-   **upload** a photo (Home Assistant stores it like an area picture) or pick a camera. A room
+   **upload** a photo (made smaller, then stored in Home Assistant like an area picture) or pick a camera. A room
    without one shows a placeholder sketch until you set it.
 5. **Contents:** the area's lights become light controls; optionally its devices become icons to
    drag into place; sections (pop-up panels of tiles) are offered from recipes when Home Assistant

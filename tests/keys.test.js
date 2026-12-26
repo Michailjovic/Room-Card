@@ -52,7 +52,7 @@ const ALLOW={
   layout:{portrait:'the portrait profile — e2e geometry tests'},
   zone:{hold_action:GESTURE,hold_delay:GESTURE,tile:TAG,nav_mini:MINI},
   slider:{entity:'a drag gesture sets this entity — render tier',min:'range of the drag — render tier',max:'range of the drag — render tier',live:'sends while dragging — render tier',invert:'drag direction — render tier'},
-  blind:{slat_count:'day_night slats are drawn from the measured height — e2e tier',shift_turns:GEOM,shift_start:GEOM,shift_snap:GEOM,shift_legacy:GEOM,
+  blind:{slat_count:'day_night slats are drawn from the measured height — e2e tier',shift_turns:GEOM,shift_start:GEOM,shift_snap:GEOM,shift_legacy:GEOM,travel:'the picture moves over real seconds — tests/pictures.spec.js',
     icon:'the tile icon when the blind is collected into a section — render tier'},
   element:{tap_action:DECIDE,hold_action:DECIDE,double_tap_action:DECIDE,hold_delay:DECIDE},
   vacuumWidget:{hold_action:GESTURE,double_tap_action:GESTURE},

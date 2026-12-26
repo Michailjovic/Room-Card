@@ -1,6 +1,6 @@
 # Room Overlay Card — Roadmap
 
-Current release: **8.16.4** (2026-12-26). Verified against Home Assistant 2026.11.3, installed from
+Current release: **8.17.0** (2026-12-26). Verified against Home Assistant 2026.11.3, installed from
 its Marketplace.
 
 The full record of every release is [`CHANGELOG.md`](CHANGELOG.md). Finished plans live in
@@ -72,15 +72,12 @@ author through the betas; 8.0.0 adds the embedded cards' own editors.
 - ✅ **8.14.0** — the weather panel, and any card in the wide panel.
 - ✅ **8.15.0** — the heating's relays by hand in the administration.
 - ✅ **8.16.0** — the panel for a computer.
+- ✅ **8.17.0** — a sooner first switch, pictures made smaller on upload, the dock by screen, a projection screen.
 
 ## 🎯 Next — 8.x
 - **A walk through the studio together** — is everything where one looks for it; the map in the
   README follows what comes out of it.
-- **Faster first switches** — the neighbouring rooms' pictures decoded while the card rests.
-- **The studio shrinks pictures on upload** to WebP.
 - **A card moved to another dashboard** from the studio, with the differences shown first.
-- **The overview's dock per profile** — a phone and a tablet with different launchers.
-- **A projector screen among the blinds.**
 
 ## 💡 Candidates for 8.x (not decided)
 

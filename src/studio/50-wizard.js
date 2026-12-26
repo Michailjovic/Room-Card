@@ -244,13 +244,7 @@ RocStudio.prototype._wiz_images=function(body,st,o){
     const line=rsEl('div',{class:'wiz-urlrow'},[url]);
     const msg=rsEl('span',{class:'pf-sub'});
     if(canUp){
-      const file=rsEl('input',{type:'file',accept:'image/*',style:'display:none',onchange:function(){
-        const f=file.files&&file.files[0];if(!f)return;
-        msg.textContent=self.t('wiz_uploading');
-        rsUploadImage(self.hass,f).then(function(u){r.image=u;url.value=u;setTh();msg.textContent='';},function(e){msg.textContent=self.t('wiz_upload_err',{m:String(e&&e.message||e)});});
-      }});
-      line.appendChild(file);
-      line.appendChild(rsEl('button',{class:'btn sm',type:'button','data-act':'wiz-upload',title:self.t('wiz_upload_hint'),onclick:function(){file.click();}},[rsIcon('mdi:upload'),rsEl('span',{class:'lbl',text:self.t('wiz_upload')})]));
+      rsPicButton({t:function(k,v){return self.t(k,v);},hass:self.hass,I:self.I,msg:msg,act:'wiz-upload',onUrl:function(u){r.image=u;url.value=u;setTh();}}).forEach(function(x){line.appendChild(x);});
     }
     col.appendChild(line);
     const cam=rsEntityInput(ctx,r.camera,['camera'],function(v){r.camera=v||'';setTh();},self.t('wiz_camera_ph'));

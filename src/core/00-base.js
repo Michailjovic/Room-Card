@@ -5,7 +5,7 @@
  * GENERATED FILE — assembled from src/ by `npm run assemble` (tools/assemble.js).
  * Edit the parts under src/ and re-assemble; CI fails when this file is out of date.
  */
-const ROC_VERSION='8.16.4';
+const ROC_VERSION='8.17.0';
 // 8.0.0: the user's time format from Home Assistant's profile (12 / 24 hours, else the language's);
 // set from every card's hass, read by the panels' clock times (rocTO)
 let ROC_TIME_FMT='';
@@ -106,12 +106,32 @@ function escUrl(s){return String(s??'').replace(/'/g,'%27');}
 const ROC_HQ_NAT=new Map();   // url → {w,h} | null (probing) | false (give up)
 const ROC_HQ=new Map();       // url|W → blob URL | null (in progress)
 const ROC_HQ_WAIT=new Map();  // key → [callbacks]
-const ROC_HQ_Q=[];let ROC_HQ_RUN=0;
+const ROC_HQ_Q=[];let ROC_HQ_RUN=0,ROC_HQ_HOLD=0,ROC_HQ_T=0;
+// 8.17.0: no copies are made while a room is being switched, they would compete with its photo
+function rocHqHold(ms){ROC_HQ_HOLD=Math.max(ROC_HQ_HOLD,Date.now()+ms);}
 function rocHqPump(){
+  const w=ROC_HQ_HOLD-Date.now();
+  if(w>0){if(!ROC_HQ_T)ROC_HQ_T=setTimeout(function(){ROC_HQ_T=0;rocHqPump();},w+20);return;}
   while(ROC_HQ_RUN<2&&ROC_HQ_Q.length){ // two at a time: decoding a 2k image is not free on a wall tablet
     const job=ROC_HQ_Q.shift();ROC_HQ_RUN++;
     Promise.resolve().then(job).catch(function(){}).then(function(){ROC_HQ_RUN--;rocHqPump();});
   }
+}
+// ---- pictures of the next room, unpacked beforehand (8.17.0) ----------------------------------
+const ROC_AHEAD_MS=700,ROC_AHEAD_PX=16e6; // 16 million pixels ≈ 64 MB unpacked
+function rocWhenIdle(f){if(typeof requestIdleCallback==='function')requestIdleCallback(f,{timeout:4000});else setTimeout(f,300);}
+// which rooms can be on next: one step either way, from the overview any of them (pure)
+function rocAheadRooms(c,cur,prof){
+  const R=c.rooms||[],out=[],add=function(i){if(i!==cur&&R[i]&&!R[i].overview&&!R[i].floorplan&&out.indexOf(i)<0)out.push(i);};
+  if(R[cur]&&R[cur].overview)R.forEach(function(r,i){if(!rocHidden(r,prof))add(i);});
+  else{add(rocStep(c,cur,1,prof));add(rocStep(c,cur,-1,prof));}
+  return out;
+}
+// the photos of all of them first, then the overlays, every address once (pure)
+function rocAheadList(pics){
+  const out=[],add=function(u){if(u&&out.indexOf(u)<0)out.push(u);};
+  pics.forEach(function(p){add(p.base);});pics.forEach(function(p){p.stack.forEach(add);});
+  return out;
 }
 function rocHqWait(key,cb){if(!cb)return;const l=ROC_HQ_WAIT.get(key);if(l)l.push(cb);else ROC_HQ_WAIT.set(key,[cb]);}
 function rocHqFire(key){const l=ROC_HQ_WAIT.get(key);ROC_HQ_WAIT.delete(key);if(l)l.forEach(function(f){try{f();}catch(_){}});}

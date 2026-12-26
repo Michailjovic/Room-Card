@@ -49,7 +49,7 @@
  */
 (function(){
 'use strict';
-const ROC_STUDIO_VERSION='8.16.4';
+const ROC_STUDIO_VERSION='8.17.0';
 // The schema registry (src/schema/roc-schema.js) is bundled here for the validation status. Its
 // UMD footer exports to `module.exports` when `module` exists — this wrapper provides one, so the
 // registry stays private to the studio instead of becoming window globals.
@@ -226,7 +226,7 @@ const S={
     arc:{t:'num'},thickness:{t:'num|len'},target:{t:'num'},target_color:{t:'color'},
     animation:{t:'enum:none|pulse|blink'},animation_color:{t:'color'},alert_conditions:{t:'cond'},transition:{t:'str'}},ACTS,VIS,COCKPIT,PROF_OVR)},
   blind:{keys:Object.assign({},POS,{entity:{t:'entity'},attribute:{t:'str'},min:{t:'num'},max:{t:'num'},
-    blind_type:{t:'enum:roller|venetian|day_night'},slat_color:{t:'color'},slat_count:{t:'num'},slat_gap:{t:'len'},slat_width:{t:'len'},gap_color:{t:'color'},
+    blind_type:{t:'enum:roller|venetian|day_night|screen'},travel:{t:'num',since:'8.17.0'},slat_color:{t:'color'},slat_count:{t:'num'},slat_gap:{t:'len'},slat_width:{t:'len'},gap_color:{t:'color'},
     top_offset:{t:'num',since:'5.1.0'},shift_turns:{t:'num'},shift_start:{t:'num'},shift_snap:{t:'bool'},shift_legacy:{t:'bool'},
     icon:{t:'str'}, // the tile icon when the blind is collected into a section
     // 7.0.5: label / label_template / value / animation / animation_color were never read
@@ -318,7 +318,7 @@ const S={
     min_height:{t:'len'},aspect_ratio:{t:'str'}}},
   ovPageDock:{keys:{lenses:{t:'list:str',since:'7.9.0'},sections:{t:'list:str'},size:{t:'len'},place:{t:'enum:bottom|side',d:'bottom',since:'8.4.0'},labels:{t:'bool',d:false,since:'8.4.0'},items:{t:'list:ovDockItem',since:'8.10.0'}}},
   ovDockItem:{keys:{section:{t:'str'},lens:{t:'enum:heating|cleaning|lights'},name:{t:'str'},image:{t:'url'},image_active:{t:'url'},icon:{t:'str'},
-    visible:{t:'cond|list:cond'},active:{t:'cond|list:cond'},attention:{t:'cond|list:cond'}}},
+    media:{t:'enum:all|phone|large|portrait|landscape',d:'all',since:'8.17.0'},visible:{t:'cond|list:cond'},active:{t:'cond|list:cond'},attention:{t:'cond|list:cond'}}},
   ovDock:{keys:{lenses:{t:'list:str',since:'7.9.0'},sections:{t:'list:str'},size:{t:'len'}}},
   overviewTile:{keys:{name:{t:'str'},hidden:{t:'bool'},focus:{t:'str'},chips:{t:'enum:auto|none|list:ovChip'},show_name:{t:'bool',since:'6.31.0'},
     tap_action:{t:'action'},hold_action:{t:'action'},double_tap_action:{t:'action'},hold_delay:{t:'num'}}},
@@ -625,6 +625,11 @@ valid_none:'The schema found nothing to report.',
   wiz_all:'All',wiz_none:'None',wiz_has:'already in the card',wiz_n_dev:'{n} devices',wiz_room_n:'Room {n}',wiz_add_room:'Room without an area',
   wiz_images_body:'A photo or a floor-plan render for each room — a URL (/local/… for files in config/www), an upload, or a live camera. The area\'s own picture is already filled in.',
   wiz_images_note:'A room without a picture shows a placeholder sketch until you set one (Properties → the room).',
+  pic_done:'{a} → {b} ({w} × {h})',pic_alpha:'Home Assistant takes no WebP, so a picture with transparent places went in as a PNG. A WebP in /local would be smaller.',
+  pic_kind:'Home Assistant takes JPEG, PNG and GIF',pic_moving:'The picture moves. A smaller copy would stand still, so it is left as it is. Home Assistant takes JPEG, PNG and GIF; put a moving WebP into config/www.',
+  pic_go:'Make it smaller',pic_store:'Picture uploaded to Home Assistant',pic_title:'A smaller {n}',pic_working:'Making it smaller…',pic_was:'Now {a}, {w} × {h} points.',pic_dim:'The smaller one has {w} × {h}, enough for a wall tablet.',
+  pic_webp:'WebP for your own folder',pic_webp_h:'Download it and put it next to the original as {n}. The card then uses it everywhere the original was.',pic_dl:'Download',pic_there:'It is there, use it',pic_not:'Not found: {u}',
+  pic_ha:'Upload to Home Assistant',pic_ha_h:'Goes to the picture store as {n}, and the card starts using it everywhere the original was. The original file stays.',pic_ha_go:'Upload and use',pic_no:'A smaller copy would save nothing worth having.',pic_err:'It could not be made smaller: {m}',
   wiz_upload:'Upload',wiz_upload_hint:'Upload a picture to Home Assistant (the same store as area pictures)',wiz_uploading:'Uploading…',wiz_upload_err:'Upload failed: {m}',wiz_camera_ph:'or a camera: camera.living_room',
   wiz_c_rooms:'In each room',wiz_lights:'Its lights as light controls (slider pills under the picture)',wiz_icons:'Its devices as icons, to arrange on the picture',wiz_found:'{n} found',
   wiz_c_sections:'Sections',wiz_sections_body:'Panels that open over the card. A recipe that fills itself from a kind of device is offered when Home Assistant has such devices.',
@@ -670,7 +675,7 @@ valid_none:'The schema found nothing to report.',
   fp_imp_info:'{n} rooms · registration: {s} · {f}',fp_imp_unaligned:'This map is not aligned to the home frame — pick a reference or aligned vacuum.',fp_imp_go:'Import',
   fp_doors_replace:'The plan has {n} doors. Replace them with {m} proposed doors? Windows stay.',fp_doors_go:'Replace',
   fp_trace_body:'An image to draw over in the studio (a floor plan picture or a scan). It is never shown on the dashboard.',
-  fp_trace_upload:'Upload',fp_trace_uploading:'Uploading…',fp_trace_go:'Use this image',fp_trace_err:'The image could not be loaded.',
+  fp_trace_go:'Use this image',fp_trace_err:'The image could not be loaded.',
   fp_trace_calib:'Now click two points on the image whose distance you know.',fp_trace_calib_btn:'Set the scale',fp_trace_remove:'Remove the image',
   fp_trace_calib_t:'Scale of the image',fp_trace_calib_q:'The two points are {d} m apart on the plan now. How far apart are they really (m)?',
   g_floorplan:'Floor plan',g_fp_states:'Shows',g_fp_geom:'Geometry',g_fp_actions:'Actions',g_fp_clean:'Cleaning',t_fproom:'Room on the plan',t_fpdoor:'Door',
@@ -869,6 +874,11 @@ ROC_STUDIO_STR.cs={
   wiz_all:'Vše',wiz_none:'Nic',wiz_has:'už v kartě je',wiz_n_dev:'zařízení: {n}',wiz_room_n:'Místnost {n}',wiz_add_room:'Místnost bez oblasti',
   wiz_images_body:'Fotka nebo vizualizace pro každou místnost — URL (/local/… pro soubory v config/www), nahraný soubor nebo živá kamera. Obrázek oblasti už je vyplněný.',
   wiz_images_note:'Místnost bez obrázku ukazuje zástupný náčrt, dokud ho nenastavíš (Vlastnosti → místnost).',
+  pic_done:'{a} → {b} ({w} × {h})',pic_alpha:'Home Assistant nebere WebP, takže obrázek s průhlednými místy šel nahoru jako PNG. WebP v /local by byl menší.',
+  pic_kind:'Home Assistant bere JPEG, PNG a GIF',pic_moving:'Obrázek se hýbe. Zmenšená kopie by stála, proto zůstává, jak je. Home Assistant bere JPEG, PNG a GIF; pohyblivý WebP dej do config/www.',
+  pic_go:'Zmenšit',pic_store:'Obrázek nahraný do Home Assistantu',pic_title:'Zmenšení: {n}',pic_working:'Zmenšuji…',pic_was:'Teď {a}, {w} × {h} bodů.',pic_dim:'Zmenšený má {w} × {h}, to na tablet na zdi stačí.',
+  pic_webp:'WebP do vlastní složky',pic_webp_h:'Stáhni ho a dej vedle původního jako {n}. Karta ho pak použije všude, kde byl původní.',pic_dl:'Stáhnout',pic_there:'Už tam je, použít',pic_not:'Nenalezeno: {u}',
+  pic_ha:'Nahrát do Home Assistantu',pic_ha_h:'Půjde do úložiště obrázků jako {n} a karta ho začne používat všude, kde byl původní. Původní soubor zůstane.',pic_ha_go:'Nahrát a použít',pic_no:'Zmenšení by nic podstatného neušetřilo.',pic_err:'Zmenšení se nepovedlo: {m}',
   wiz_upload:'Nahrát',wiz_upload_hint:'Nahraje obrázek do Home Assistantu (tam, kde jsou obrázky oblastí)',wiz_uploading:'Nahrávám…',wiz_upload_err:'Nahrání selhalo: {m}',
   wiz_camera_ph:'nebo kamera: camera.obyvak',wiz_c_rooms:'V každé místnosti',wiz_lights:'Její světla jako pilulky (posuvníky pod obrázkem)',
   wiz_icons:'Její zařízení jako ikony k rozmístění na obrázku',wiz_found:'nalezeno: {n}',wiz_c_sections:'Sekce',
@@ -916,7 +926,7 @@ ROC_STUDIO_STR.cs={
   fp_imp_info:'místností {n} · registrace: {s} · {f}',fp_imp_unaligned:'Tato mapa není zarovnaná k rámci domu — vyber referenční nebo zarovnaný vysavač.',
   fp_imp_go:'Načíst',fp_doors_replace:'Plán má {n} dveří. Nahradit je {m} navrženými? Okna zůstanou.',fp_doors_go:'Nahradit',
   fp_trace_body:'Obrázek, přes který budeš ve Studiu kreslit (obrázek půdorysu nebo sken). Na dashboardu se nikdy nezobrazí.',
-  fp_trace_upload:'Nahrát',fp_trace_uploading:'Nahrávám…',fp_trace_go:'Použít tento obrázek',fp_trace_err:'Obrázek se nepodařilo načíst.',
+  fp_trace_go:'Použít tento obrázek',fp_trace_err:'Obrázek se nepodařilo načíst.',
   fp_trace_calib:'Teď klikni na dva body obrázku, jejichž vzdálenost znáš.',fp_trace_calib_btn:'Nastavit měřítko',fp_trace_remove:'Odebrat obrázek',
   fp_trace_calib_t:'Měřítko obrázku',fp_trace_calib_q:'Ty dva body jsou teď na plánu {d} m od sebe. Jak daleko jsou ve skutečnosti (m)?',
   g_floorplan:'Půdorys',g_fp_states:'Ukazuje',g_fp_geom:'Tvar',g_fp_actions:'Akce',g_fp_clean:'Úklid',t_fproom:'Místnost na plánu',t_fpdoor:'Dveře',
@@ -996,6 +1006,7 @@ en:{
   fade:'Fade in / out',slide:'Slide in / out',group:'Group|Shows and hides with its group',
   'blind.attribute':'Attribute|current_position by default',
   'blind.control':'Control|Buttons, slider and presets beside the image',
+  travel:'Travel time (s)|For a cover that reports no position: how long it takes from one end to the other. The picture then moves as long',
   top_offset:'Top offset',shift_turns:'Slat turns',shift_start:'Shift start',shift_snap:'Shift snap',shift_legacy:'Legacy shift (before 6.1)',
   'gauge.target':'Target|A value or an entity drawn as a mark',
   'heating.quick':'Quick temperatures|The buttons beside the target (°C)','heating.step':'Step (°C)|− / + change the target by this much',
@@ -1039,7 +1050,7 @@ en:{
   // 8.10.0
   'ovRow.task':'A task|A card of its own above the other rows: something to do','ovRow.section':'Panel|The section with the dehumidifiers; empty = the first one',
   'ovPageDock.items':'Items|The dock as a list in this order, with a picture and a condition each. Replaces the lists of panels and sections','ovDockItem.section':'Opens a section','ovDockItem.lens':'Or a panel of the floor plan','ovDockItem.image':'Picture','ovDockItem.image_active':'Picture while it runs|May be animated; it is loaded when it is first needed',
-  'ovDockItem.visible':'Show when|Empty = always','ovDockItem.active':'Runs when|Empty = found by the card: a dehumidifier or a tile is on, a room is heating','ovDockItem.attention':'Dot when|Empty = a dehumidifier has a task',
+  'ovDockItem.media':'Screens|phone: under 600 px on its shorter side · large: tablets and computers, held either way · portrait and landscape go by the shape. For another order or picture on a phone, list the item twice','ovDockItem.visible':'Show when|Empty = always','ovDockItem.active':'Runs when|Empty = found by the card: a dehumidifier or a tile is on, a room is heating','ovDockItem.attention':'Dot when|Empty = a dehumidifier has a task',
   'section.air':'Dehumidifiers|A wide panel with a card per room instead of tiles','airPanel.rooms':'Rooms','airPanel.start_above':'Starts above (%)|What your automation uses; the card only shows it','airPanel.stop_below':'Stops below (%)|What your automation uses','airPanel.window':'Window|While it is open nothing dries',
   'airPanel.quiet_from':'Quiet from|input_datetime','airPanel.quiet_to':'Quiet to|input_datetime','airPanel.hours':'Hours to choose from|For the button For a time','airRoom.entity':'Dehumidifier','airRoom.humidity':'Humidity|A sensor in the room; empty = the dehumidifier\'s own','airRoom.image':'Picture','airRoom.image_active':'Picture while it dries',
   'airRoom.timer':'Timer|A timer helper for running for a time; the automation must leave the dehumidifier on while it runs. Empty = only the button Turn on','airRoom.quiet':'Quiet time|A switch: the quiet time applies to this room','airRoom.tank':'Tank full','airRoom.filter':'Clean the filter','airRoom.filter_note':'How to reset the filter light|The last step of the instructions','airRoom.defrost':'Defrosting','airRoom.fault':'Fault|A sensor; its attribute description says which',
@@ -1112,6 +1123,7 @@ cs:{
   slider:'Posuvník|Zóna funguje jako posuvník (jas, poloha…)',direction:'Směr',live:'Naživo',invert:'Obrátit',
   // blind
   blind_type:'Druh rolety',slat_color:'Barva lamel',slat_count:'Počet lamel',slat_gap:'Mezera lamel',slat_width:'Šířka lamel',gap_color:'Barva mezer',
+  travel:'Doba jízdy (s)|Pro roletu nebo plátno bez hlášené polohy: jak dlouho jede z kraje na kraj. Obrázek pak jede stejně dlouho',
   top_offset:'Odsazení shora',shift_turns:'Otáčky natočení lamel',shift_start:'Začátek natočení',shift_snap:'Přichycení natočení',shift_legacy:'Staré natočení (před 6.1)',
   control:'Ovladač|Tlačítka, posuvník a předvolby vedle obrázku',placement:'Umístění',presets:'Předvolby',buttons:'Tlačítka',
   'blind.attribute':'Atribut|Výchozí je current_position',
@@ -1167,7 +1179,7 @@ cs:{
   // 8.10.0
   'ovRow.task':'Úkol|Vlastní karta nad ostatními řádky: něco je potřeba udělat','ovRow.section':'Panel|Sekce s vysoušeči; prázdné = první taková',
   'ovPageDock.items':'Položky|Dok jako seznam v tomhle pořadí, každá s obrázkem a podmínkou. Nahrazuje seznamy panelů a sekcí','ovDockItem.section':'Otevře sekci','ovDockItem.lens':'Nebo panel z půdorysu','ovDockItem.image':'Obrázek','ovDockItem.image_active':'Obrázek za běhu|Může být animovaný; načte se, až bude poprvé potřeba',
-  'ovDockItem.visible':'Ukázat, když|Prázdné = vždy','ovDockItem.active':'Běží, když|Prázdné = karta to pozná: vysoušeč nebo dlaždice běží, místnost topí','ovDockItem.attention':'Tečka, když|Prázdné = vysoušeč má úkol',
+  'ovDockItem.media':'Obrazovky|phone: kratší strana pod 600 px · large: tablet a počítač, na výšku i na šířku · portrait a landscape podle tvaru. Jiné pořadí nebo obrázek na telefonu: položku zapiš dvakrát','ovDockItem.visible':'Ukázat, když|Prázdné = vždy','ovDockItem.active':'Běží, když|Prázdné = karta to pozná: vysoušeč nebo dlaždice běží, místnost topí','ovDockItem.attention':'Tečka, když|Prázdné = vysoušeč má úkol',
   'section.air':'Vysoušeče|Široký panel s kartou pro každou místnost místo dlaždic','airPanel.rooms':'Místnosti','airPanel.start_above':'Zapíná nad (%)|Podle tvé automatizace, karta to jen ukazuje','airPanel.stop_below':'Vypíná pod (%)|Podle tvé automatizace','airPanel.window':'Okno|Dokud je otevřené, nic nesuší',
   'airPanel.quiet_from':'Klid od|input_datetime','airPanel.quiet_to':'Klid do|input_datetime','airPanel.hours':'Hodiny na výběr|Pro tlačítko Na čas','airRoom.entity':'Vysoušeč','airRoom.humidity':'Vlhkost|Čidlo v místnosti; prázdné = čidlo vysoušeče','airRoom.image':'Obrázek','airRoom.image_active':'Obrázek při sušení',
   'airRoom.timer':'Časovač|Pomocník typu časovač pro běh na čas; dokud běží, automatizace musí nechat vysoušeč zapnutý. Prázdné = jen tlačítko Zapnout','airRoom.quiet':'Doba klidu|Vypínač: doba klidu platí pro tuhle místnost','airRoom.tank':'Plná nádržka','airRoom.filter':'Vyčistit filtr','airRoom.filter_note':'Jak zhasnout kontrolku filtru|Poslední krok návodu','airRoom.defrost':'Rozmrazování','airRoom.fault':'Porucha|Čidlo; atribut description řekne jaká',
@@ -1371,6 +1383,7 @@ textarea.pf-in{height:auto;padding:6px 8px;resize:vertical;font:12px/1.45 ui-mon
 .pf-color input[type=color].unset{opacity:.3;}
 .pf-icon .rs-pick,.pf-url .pf-in,.pf-prof>.pf-in,.pf-prof>.rs-pick,.pf-prof>.pf-ent{flex:1;}
 .pf-icprev{--mdc-icon-size:22px;width:32px;height:32px;align-items:center;justify-content:center;border:1px solid var(--rs-line);border-radius:6px;flex:none;}
+.pf-urlw{min-width:0;} .pf-upm{white-space:normal;margin-top:4px;} .pic-way{margin-top:14px;padding-top:12px;border-top:1px solid var(--rs-line);} .pic-way b{font-weight:500;}
 .pf-thumb{width:48px;height:32px;flex:none;border-radius:6px;border:1px solid var(--rs-line);background:center/cover no-repeat var(--rs-sub);}
 .pf-tag{font-size:11px;color:var(--rs-txt2);width:64px;flex:none;}
 .pf-fw .pf-tag{width:150px;}
@@ -1426,7 +1439,7 @@ textarea.pf-in{height:auto;padding:6px 8px;resize:vertical;font:12px/1.45 ui-mon
 .pf-add{align-self:flex-start;display:inline-flex;align-items:center;gap:4px;border:1px dashed var(--rs-line);background:none;border-radius:6px;padding:4px 10px;cursor:pointer;color:var(--rs-acc);font-size:12px;}
 .pf-add ha-icon{--mdc-icon-size:16px;}
 .pf-srow{display:flex;gap:4px;align-items:center;}
-.pf-srow>.pf-in,.pf-srow>.pf-dl,.pf-srow>.pf-ent,.pf-srow>.pf-url{flex:1;min-width:0;}
+.pf-srow>.pf-in,.pf-srow>.pf-dl,.pf-srow>.pf-ent,.pf-srow>.pf-url,.pf-srow>.pf-urlw{flex:1;min-width:0;}
 .pf-dl{width:100%;}
 .pf-inh{font-size:12px;color:var(--rs-txt2);padding:6px 8px;border:1px dashed var(--rs-line);border-radius:6px;}
 .pf-members{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:2px;}
@@ -1999,6 +2012,13 @@ function rsSimpleWidget(ctx,a,value,onChange,o){
     const set=function(){img.style.backgroundImage=inp.value.trim()?'url("'+inp.value.trim().replace(/"/g,'%22')+'")':'';};
     inp.addEventListener('change',set);set();
     box.appendChild(img);
+    if(ctx.hass&&typeof ctx.hass.fetchWithAuth==='function'){ // 8.17.0: a file straight from the form, made smaller on the way
+      const msg=rsEl('div',{class:'pf-sub pf-upm',text:RS_PIC_NOTES[inp.value]||''});
+      rsPicButton({t:ctx.t,hass:ctx.hass,I:ctx.I,msg:msg,bare:true,onUrl:function(u,r){
+        RS_PIC_NOTES[u]=r.note;inp.value=u;set();onChange(u); // the form is drawn again after the change: the note goes with the address
+      }}).forEach(function(x){box.appendChild(x);});
+      return rsEl('div',{class:'pf-urlw'},[box,msg]);
+    }
     return box;
   }
   return inp;
@@ -3458,7 +3478,7 @@ function rsCcRefs(cfg){
 function rsCcImages(cfg){
   const out={};
   (function walk(o,path){
-    if(typeof o==='string'){if(/^(\/(?!\/)|https?:\/\/)[^\s{}]+\.(png|jpe?g|webp|avif|gif|svg)(\?[^\s]*)?$/i.test(o))(out[o]=out[o]||[]).push(path);return;}
+    if(typeof o==='string'){if(/^(\/(?!\/)|https?:\/\/)[^\s{}]+\.(png|jpe?g|webp|avif|gif|svg)(\?[^\s]*)?$/i.test(o)||/^\/api\/image\/serve\/[^/\s]+\/original$/.test(o))(out[o]=out[o]||[]).push(path);return;}
     if(Array.isArray(o)){o.forEach(function(x,i){walk(x,path+'['+i+']');});return;}
     if(o&&typeof o==='object')Object.keys(o).forEach(function(k){walk(o[k],path?path+'.'+k:k);});
   })(cfg,'');
@@ -3650,7 +3670,7 @@ function rsCcText(st,f){
   if(f.cat==='silent')return{t:f.name,s:st.t('cc_silent_x',{d:f.days,n:f.n})};
   if(f.cat==='dup')return{t:f.id,s:st.t('cc_dup_x',{n:f.paths.length,s:kb(f.size*(f.paths.length-1))})};
   if(f.cat==='small')return{t:f.id,s:f.w+' × '+f.h+' px'};
-  if(f.cat==='bigimg')return{t:decodeURIComponent(f.id.split('/').pop()),s:kb(f.size)};
+  if(f.cat==='bigimg')return{t:/^\/api\/image\//.test(f.id)?st.t('pic_store'):decodeURIComponent(f.id.split('/').pop()),s:kb(f.size)};
   if(f.cat==='noimg')return{t:f.id,s:''};
   return{t:f.id,s:''};
 }
@@ -3667,6 +3687,7 @@ function rsCcList(st,box,list,close){
         if(seen.length<=4)pl.appendChild(rsEl('button',{type:'button',class:'pf-link','data-path':p,text:l,onclick:function(){close();rsCcGo(st,p);}}));});
       if(seen.length>4)pl.appendChild(rsEl('span',{class:'cc-m',text:'+'+(seen.length-4)}));
       if(cat==='dup')pl.appendChild(rsEl('button',{type:'button',class:'btn sm primary','data-act':'cc-share',onclick:function(){close();rsShareIn(st,f.act);}},[rsIcon('mdi:share-variant-outline'),rsEl('span',{text:st.t('cc_share')})]));
+      if(cat==='bigimg')pl.appendChild(rsEl('button',{type:'button',class:'btn sm primary','data-act':'cc-shrink',onclick:function(){close();rsPicShrink(st,f);}},[rsIcon('mdi:image-size-select-large'),rsEl('span',{text:st.t('pic_go')})])); // 8.17.0
       row.appendChild(pl);ul.appendChild(row);
     });
     if(L.length>60)box.appendChild(rsEl('p',{class:'cc-x',text:'+'+(L.length-60)}));
@@ -3702,6 +3723,117 @@ function rsShowCheck(st){
   close=st._panel(st.t('valid_title'),body,[{label:st.t('close'),id:'close'}]);
   const more=function(p){return Promise.resolve(p).then(function(x){list=list.concat(x||[]);if(box.isConnected)draw(false);},function(e){console.warn('[room-overlay-card] content check:',e);});};
   return Promise.all([more(rsContentImages(st.work)),more(rsContentTouch(st))]).then(function(){if(box.isConnected)draw(true);});
+}
+
+// ---- Pictures made smaller before they go to Home Assistant (v8.17.0) ---------------------------
+// A phone photo has 4000 × 3000 points and 4 MB; a wall tablet shows half of that and has to unpack
+// 48 MB of memory for it. So an uploaded picture is first scaled to at most RS_PIC_MAX points on its
+// longer side. Home Assistant's picture store takes JPEG, PNG and GIF only, no WebP: a photo goes in
+// as a JPEG, a picture with transparent places as a PNG. The much smaller WebP can be downloaded in
+// the content check, for a folder like config/www.
+const RS_PIC_MAX=2048,RS_PIC_PLAN=4096; // a floor plan is traced over at a large zoom, it keeps more
+const RS_PIC_HA=['image/jpeg','image/png','image/gif'];
+const RS_PIC_NOTES={}; // address → what became of the picture, for the form that shows it
+function rsPicSize(n,cs){return n>=1048576?(n/1048576).toFixed(1).replace('.',cs?',':'.')+' MB':Math.max(1,Math.round(n/1024))+' kB';}
+// the size to draw at: never larger than the picture is (pure)
+function rsPicFit(w,h,max){const k=Math.min(1,max/Math.max(w,h));return[Math.max(1,Math.round(w*k)),Math.max(1,Math.round(h*k))];}
+// whether the original can go as it is: a kind the store takes, small enough, and the copy would save little (pure)
+function rsPicKeep(type,scaled,from,to){return RS_PIC_HA.indexOf(type)>=0&&!scaled&&to>from*0.8;}
+function rsPicName(name,type){return(String(name||'picture').replace(/\.[a-z0-9]{2,5}$/i,'')||'picture')+({'image/jpeg':'.jpg','image/png':'.png','image/webp':'.webp'}[type]||'');}
+function rsPicBlob(cv,type,q){return new Promise(function(ok){try{cv.toBlob(function(b){ok(b&&b.type===type?b:null);},type,q);}catch(_){ok(null);}});}
+async function rsPicLoad(blob){
+  if(!/svg/.test(blob.type)&&typeof createImageBitmap==='function')try{return await createImageBitmap(blob);}catch(_){}
+  const u=URL.createObjectURL(blob); // SVG, and browsers without the above
+  try{const im=new Image();im.src=u;await(im.decode?im.decode():new Promise(function(ok,ko){im.onload=ok;im.onerror=ko;}));return im;}
+  finally{setTimeout(function(){URL.revokeObjectURL(u);},1000);}
+}
+// → a canvas with the picture, scaled down by halves (one big step makes thin lines ragged), and whether it has transparent places
+async function rsPicDraw(blob,max){
+  const im=await rsPicLoad(blob),w0=im.naturalWidth||im.width,h0=im.naturalHeight||im.height;
+  if(!(w0>0&&h0>0))throw new Error('no size');
+  const wh=rsPicFit(w0,h0,max);let cur=im,cw=w0,ch=h0,cv;
+  do{
+    cw=Math.max(wh[0],Math.ceil(cw/2));ch=Math.max(wh[1],Math.ceil(ch/2));
+    cv=document.createElement('canvas');cv.width=cw;cv.height=ch;
+    const x=cv.getContext('2d');x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';x.drawImage(cur,0,0,cw,ch);cur=cv;
+  }while(cw>wh[0]||ch>wh[1]);
+  if(im.close)im.close();
+  let alpha=false;
+  if(!/jpe?g/.test(blob.type)){const d=cv.getContext('2d').getImageData(0,0,cw,ch).data;for(let i=3;i<d.length;i+=4)if(d[i]<250){alpha=true;break;}}
+  return{cv:cv,w:cw,h:ch,w0:w0,h0:h0,alpha:alpha};
+}
+// what is uploaded for a chosen file → {file, w, h, w0, h0, from, to, alpha, same}. The one it cannot read goes as it is.
+async function rsPicPrepare(I,file,max){
+  const same={file:file,from:file.size,to:file.size,same:true};
+  try{
+    if(file.type==='image/gif')return same;
+    const head=new Uint8Array(await file.slice(0,65536).arrayBuffer());
+    if(I&&I.animated&&I.animated(head)){same.moving=true;return same;} // a scaled copy would be one still frame
+    const p=await rsPicDraw(file,max||RS_PIC_MAX),type=p.alpha?'image/png':'image/jpeg',b=await rsPicBlob(p.cv,type,0.86);
+    if(!b||rsPicKeep(file.type,p.w<p.w0,file.size,b.size))return Object.assign(same,{w:p.w0,h:p.h0,w0:p.w0,h0:p.h0});
+    return{file:new File([b],rsPicName(file.name,type),{type:type}),w:p.w,h:p.h,w0:p.w0,h0:p.h0,from:file.size,to:b.size,alpha:p.alpha,same:false};
+  }catch(e){console.warn('[room-overlay-card] studio: picture not scaled',e);return same;}
+}
+// a chosen file → its address in Home Assistant, with a line about what became of it. `t`, `hass`, `I` from a form or the studio.
+async function rsPicUpload(o,file,max){
+  const cs=!!(o.hass&&/^cs/.test(String(o.hass.language||''))),r=await rsPicPrepare(o.I,file,max);
+  if(RS_PIC_HA.indexOf(r.file.type)<0)throw new Error(o.t(r.moving?'pic_moving':'pic_kind'));
+  const url=await rsUploadImage(o.hass,r.file);
+  const v={a:rsPicSize(r.from,cs),b:rsPicSize(r.to,cs),w:r.w,h:r.h};
+  return{url:url,res:r,note:r.same?'':o.t('pic_done',v)+(r.alpha&&r.to>RS_CC_BIG?' '+o.t('pic_alpha'):'')};
+}
+// the Upload button of a picture's address: o = {t, hass, I, max, msg (an element), bare (icon only), onUrl(url)}
+function rsPicButton(o){
+  const file=rsEl('input',{type:'file',accept:'image/*',style:'display:none'}),lbl=rsEl('span',{class:'lbl',text:o.t('wiz_upload')});
+  const btn=rsEl('button',{class:'btn sm'+(o.bare?' icon':''),type:'button','data-act':o.act||'pic-upload',title:o.t('wiz_upload_hint'),'aria-label':o.t('wiz_upload'),onclick:function(){file.click();}},[rsIcon('mdi:upload'),o.bare?null:lbl]);
+  file.addEventListener('change',function(){
+    const f=file.files&&file.files[0];if(!f)return;
+    file.value='';o.msg.textContent=o.t('wiz_uploading');btn.disabled=true;
+    rsPicUpload(o,f,o.max).then(function(r){o.msg.textContent=r.note;o.onUrl(r.url,r);},function(e){o.msg.textContent=o.t('wiz_upload_err',{m:String(e&&e.message||e)});})
+      .then(function(){btn.disabled=false;});
+  });
+  return[btn,file];
+}
+// ---- the content check: a heavy picture made smaller ----
+// every place that shows it gets the new address (pure)
+function rsPicSwap(cfg,from,to){
+  return(function walk(o){
+    if(typeof o==='string')return o===from?to:o;
+    if(Array.isArray(o))return o.map(walk);
+    if(o&&typeof o==='object'){const n={};Object.keys(o).forEach(function(k){n[k]=walk(o[k]);});return n;}
+    return o;
+  })(cfg);
+}
+function rsPicWebpUrl(u){return String(u).replace(/\?.*$/,'').replace(/\.[a-z0-9]+$/i,'')+'.webp';}
+function rsPicShrink(st,f){
+  const cs=/^cs/.test(String(st.hass&&st.hass.language||'')),t=function(k,v){return st.t(k,v);},name=decodeURIComponent(String(f.id).replace(/\?.*$/,'').split('/').pop());
+  const box=rsEl('div',{class:'cc-box','data-pic':''}),msg=rsEl('p',{class:'cc-x','data-pic-msg':'',text:t('pic_working')});box.appendChild(msg);
+  let close=function(){};
+  const use=function(u){close();st._commit(rsPicSwap(st.work,f.id,u),'studio');};
+  close=st._panel(t('pic_title',{n:name}),[box],[{label:t('close'),id:'close'}]);
+  const btn=function(act,icon,text,fn,cls){const b=rsEl('button',{type:'button',class:'btn sm'+(cls||''),'data-act':act,onclick:function(){fn(b);}},[rsIcon(icon),rsEl('span',{text:text})]);return b;};
+  return(async function(){
+    const r=await fetch(f.id);if(!r.ok)throw new Error('HTTP '+r.status);
+    const bl=await r.blob(),head=new Uint8Array(await bl.slice(0,65536).arrayBuffer());
+    if(st.I.animated&&st.I.animated(head)){msg.textContent=t('pic_moving');return;}
+    const p=await rsPicDraw(bl,RS_PIC_MAX),wp=await rsPicBlob(p.cv,'image/webp',0.86),ht=p.alpha?'image/png':'image/jpeg',hb=await rsPicBlob(p.cv,ht,0.86);
+    msg.textContent=t('pic_was',{a:rsPicSize(bl.size,cs),w:p.w0,h:p.h0})+(p.w<p.w0?' '+t('pic_dim',{w:p.w,h:p.h}):'');
+    const row=function(k,b,kids){box.appendChild(rsEl('div',{class:'pic-way','data-way':k},[rsEl('b',{text:t('pic_'+k)+': '+rsPicSize(b.size,cs)}),rsEl('p',{class:'cc-x',text:t('pic_'+k+'_h',{n:rsPicName(name,b.type)})}),rsEl('div',{class:'cc-p'},kids)]));};
+    let any=false;
+    if(wp&&wp.size<bl.size*0.9){
+      any=true;const to=rsPicWebpUrl(f.id),note=rsEl('span',{class:'cc-m'}),kids=[btn('pic-dl','mdi:download',t('pic_dl'),function(){
+        const a=rsEl('a',{href:URL.createObjectURL(wp),download:rsPicName(name,'image/webp')});st._app.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(a.href);},30000);},' primary')];
+      if(/^\/local\//.test(f.id)&&to!==String(f.id).replace(/\?.*$/,''))kids.push(btn('pic-there','mdi:check',t('pic_there'),function(){
+        fetch(to,{method:'HEAD',cache:'no-store'}).then(function(x){if(x.ok)use(to);else note.textContent=t('pic_not',{u:to});},function(){note.textContent=t('pic_not',{u:to});});}));
+      kids.push(note);row('webp',wp,kids);
+    }
+    if(hb&&hb.size<bl.size*0.9&&st.hass&&typeof st.hass.fetchWithAuth==='function'){
+      any=true;const note=rsEl('span',{class:'cc-m'});
+      row('ha',hb,[btn('pic-ha','mdi:upload',t('pic_ha_go'),function(b){b.disabled=true;note.textContent=t('wiz_uploading');
+        rsUploadImage(st.hass,new File([hb],rsPicName(name,ht),{type:ht})).then(use,function(e){b.disabled=false;note.textContent=t('wiz_upload_err',{m:String(e&&e.message||e)});});}),note]);
+    }
+    if(!any)msg.textContent+=' '+t('pic_no');
+  })().catch(function(e){msg.textContent=t('pic_err',{m:String(e&&e.message||e)});});
 }
 // ---- The studio -----------------------------------------------------------------------------
 // Device frames for the canvas. The card chooses its layout profile from the frame's size (its
@@ -5649,13 +5781,7 @@ RocStudio.prototype._wiz_images=function(body,st,o){
     const line=rsEl('div',{class:'wiz-urlrow'},[url]);
     const msg=rsEl('span',{class:'pf-sub'});
     if(canUp){
-      const file=rsEl('input',{type:'file',accept:'image/*',style:'display:none',onchange:function(){
-        const f=file.files&&file.files[0];if(!f)return;
-        msg.textContent=self.t('wiz_uploading');
-        rsUploadImage(self.hass,f).then(function(u){r.image=u;url.value=u;setTh();msg.textContent='';},function(e){msg.textContent=self.t('wiz_upload_err',{m:String(e&&e.message||e)});});
-      }});
-      line.appendChild(file);
-      line.appendChild(rsEl('button',{class:'btn sm',type:'button','data-act':'wiz-upload',title:self.t('wiz_upload_hint'),onclick:function(){file.click();}},[rsIcon('mdi:upload'),rsEl('span',{class:'lbl',text:self.t('wiz_upload')})]));
+      rsPicButton({t:function(k,v){return self.t(k,v);},hass:self.hass,I:self.I,msg:msg,act:'wiz-upload',onUrl:function(u){r.image=u;url.value=u;setTh();}}).forEach(function(x){line.appendChild(x);});
     }
     col.appendChild(line);
     const cam=rsEntityInput(ctx,r.camera,['camera'],function(v){r.camera=v||'';setTh();},self.t('wiz_camera_ph'));
@@ -6688,14 +6814,11 @@ RocStudio.prototype._fpBackground=function(){
   const self=this,fp=this._fpCfg(),bg=fp.background&&typeof fp.background==='object'?fp.background:{};
   const body=rsEl('div',{class:'fpimp'});
   const url=rsEl('input',{type:'text',class:'pf-in','data-fp':'bg-url',placeholder:'/local/plan-render.png'});url.value=bg.image||'';
-  const file=rsEl('input',{type:'file',accept:'image/*',style:'display:none'});
   const msg=rsEl('div',{class:'pf-sub','data-fp':'bg-msg'});
-  const up=rsEl('button',{type:'button',class:'btn sm',onclick:function(){file.click();}},[rsIcon('mdi:upload'),rsEl('span',{text:self.t('fp_trace_upload')})]);
-  file.addEventListener('change',function(){const f=file.files&&file.files[0];if(!f)return;msg.textContent=self.t('fp_trace_uploading');
-    rsUploadImage(self.hass,f).then(function(u){url.value=u;msg.textContent='';},function(e){msg.textContent=self.t('wiz_upload_err',{m:String(e&&e.message||e)});});});
+  const up=rsPicButton({t:function(k,v){return self.t(k,v);},hass:self.hass,I:self.I,msg:msg,max:RS_PIC_PLAN,onUrl:function(u){url.value=u;}});
   const floors=rsEl('input',{type:'checkbox','data-fp':'bg-floors'});floors.checked=!!bg.floors;
   body.appendChild(rsEl('p',{text:this.t('fp_bg_body')}));
-  body.appendChild(rsEl('div',{class:'fpimp-row'},[url,up,file]));
+  body.appendChild(rsEl('div',{class:'fpimp-row'},[url].concat(up)));
   body.appendChild(rsEl('label',{class:'fpimp-opt'},[floors,rsEl('span',{text:this.t('fp_bg_floors')})]));
   body.appendChild(msg);
   const fail=function(e){msg.textContent=self.t('fp_bg_err',{m:String(e&&e.message||e)});};
@@ -6743,13 +6866,10 @@ RocStudio.prototype._fpTrace=function(){
   const self=this,fp=this._fpCfg(),tr=fp.trace&&typeof fp.trace==='object'?fp.trace:{};
   const body=rsEl('div',{class:'fpimp'});
   const url=rsEl('input',{type:'text',class:'pf-in','data-fp':'trace-url',placeholder:'/local/floorplan.png'});url.value=tr.image||'';
-  const file=rsEl('input',{type:'file',accept:'image/*',style:'display:none'});
   const msg=rsEl('div',{class:'pf-sub'});
-  const up=rsEl('button',{type:'button',class:'btn sm',onclick:function(){file.click();}},[rsIcon('mdi:upload'),rsEl('span',{text:self.t('fp_trace_upload')})]);
-  file.addEventListener('change',function(){const f=file.files&&file.files[0];if(!f)return;msg.textContent=self.t('fp_trace_uploading');
-    rsUploadImage(self.hass,f).then(function(u){url.value=u;msg.textContent='';},function(e){msg.textContent=self.t('wiz_upload_err',{m:String(e&&e.message||e)});});});
+  const up=rsPicButton({t:function(k,v){return self.t(k,v);},hass:self.hass,I:self.I,msg:msg,max:RS_PIC_PLAN,onUrl:function(u){url.value=u;}});
   body.appendChild(rsEl('p',{text:this.t('fp_trace_body')}));
-  body.appendChild(rsEl('div',{class:'fpimp-row'},[url,up,file]));body.appendChild(msg);
+  body.appendChild(rsEl('div',{class:'fpimp-row'},[url].concat(up)));body.appendChild(msg);
   const set=function(u){
     if(!u){self._fpEdit(function(f){delete f.trace;});return;}
     const img=new Image();
@@ -6876,7 +6996,7 @@ function rocStudioRegister(){
   const C=customElements.get('room-overlay-card');
   if(!C||!C._rocInternals){console.warn('[room-overlay-card] studio: room-overlay-card.js is too old or not loaded — the studio needs v'+ROC_STUDIO_VERSION);return;}
   C._rocStudio={version:ROC_STUDIO_VERSION,open:function(opts){return RocStudio.open(opts);},Studio:RocStudio,schema:RocSchema,
-    wizBuild:rsWizBuild,wizAreas:rsWizAreas,wizUpload:rsUploadImage, // the wizard's pure parts, for the test tiers
+    wizBuild:rsWizBuild,wizAreas:rsWizAreas,wizUpload:rsUploadImage,pics:{fit:rsPicFit,keep:rsPicKeep,name:rsPicName,swap:rsPicSwap,webpUrl:rsPicWebpUrl,prepare:rsPicPrepare,images:rsCcImages}, // the wizard's pure parts, for the test tiers
     strings:ROC_STUDIO_STR, // 7.7.0: the test tiers check every English string has a Czech one
     fpImport:rsFpImport,fpEntities:rsFpEntities,fpAutoLink:rsFpAutoLink,fpSensors:rsFpSensors,fpOpeningGuess:rsFpOpeningGuess,fpMergeDoors:rsFpMergeDoors,
     fpVacuumFit:rsFpVacuumFit,fpSnapshotBg:rsFpSnapshotBg,fpAnchorFit:rsFpAnchorFit}; // v6.47.0 floor plan import (+ v6.49.0 openings)

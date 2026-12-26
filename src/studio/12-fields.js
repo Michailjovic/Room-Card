@@ -28,6 +28,7 @@ en:{
   fade:'Fade in / out',slide:'Slide in / out',group:'Group|Shows and hides with its group',
   'blind.attribute':'Attribute|current_position by default',
   'blind.control':'Control|Buttons, slider and presets beside the image',
+  travel:'Travel time (s)|For a cover that reports no position: how long it takes from one end to the other. The picture then moves as long',
   top_offset:'Top offset',shift_turns:'Slat turns',shift_start:'Shift start',shift_snap:'Shift snap',shift_legacy:'Legacy shift (before 6.1)',
   'gauge.target':'Target|A value or an entity drawn as a mark',
   'heating.quick':'Quick temperatures|The buttons beside the target (°C)','heating.step':'Step (°C)|− / + change the target by this much',
@@ -71,7 +72,7 @@ en:{
   // 8.10.0
   'ovRow.task':'A task|A card of its own above the other rows: something to do','ovRow.section':'Panel|The section with the dehumidifiers; empty = the first one',
   'ovPageDock.items':'Items|The dock as a list in this order, with a picture and a condition each. Replaces the lists of panels and sections','ovDockItem.section':'Opens a section','ovDockItem.lens':'Or a panel of the floor plan','ovDockItem.image':'Picture','ovDockItem.image_active':'Picture while it runs|May be animated; it is loaded when it is first needed',
-  'ovDockItem.visible':'Show when|Empty = always','ovDockItem.active':'Runs when|Empty = found by the card: a dehumidifier or a tile is on, a room is heating','ovDockItem.attention':'Dot when|Empty = a dehumidifier has a task',
+  'ovDockItem.media':'Screens|phone: under 600 px on its shorter side · large: tablets and computers, held either way · portrait and landscape go by the shape. For another order or picture on a phone, list the item twice','ovDockItem.visible':'Show when|Empty = always','ovDockItem.active':'Runs when|Empty = found by the card: a dehumidifier or a tile is on, a room is heating','ovDockItem.attention':'Dot when|Empty = a dehumidifier has a task',
   'section.air':'Dehumidifiers|A wide panel with a card per room instead of tiles','airPanel.rooms':'Rooms','airPanel.start_above':'Starts above (%)|What your automation uses; the card only shows it','airPanel.stop_below':'Stops below (%)|What your automation uses','airPanel.window':'Window|While it is open nothing dries',
   'airPanel.quiet_from':'Quiet from|input_datetime','airPanel.quiet_to':'Quiet to|input_datetime','airPanel.hours':'Hours to choose from|For the button For a time','airRoom.entity':'Dehumidifier','airRoom.humidity':'Humidity|A sensor in the room; empty = the dehumidifier\'s own','airRoom.image':'Picture','airRoom.image_active':'Picture while it dries',
   'airRoom.timer':'Timer|A timer helper for running for a time; the automation must leave the dehumidifier on while it runs. Empty = only the button Turn on','airRoom.quiet':'Quiet time|A switch: the quiet time applies to this room','airRoom.tank':'Tank full','airRoom.filter':'Clean the filter','airRoom.filter_note':'How to reset the filter light|The last step of the instructions','airRoom.defrost':'Defrosting','airRoom.fault':'Fault|A sensor; its attribute description says which',
@@ -144,6 +145,7 @@ cs:{
   slider:'Posuvník|Zóna funguje jako posuvník (jas, poloha…)',direction:'Směr',live:'Naživo',invert:'Obrátit',
   // blind
   blind_type:'Druh rolety',slat_color:'Barva lamel',slat_count:'Počet lamel',slat_gap:'Mezera lamel',slat_width:'Šířka lamel',gap_color:'Barva mezer',
+  travel:'Doba jízdy (s)|Pro roletu nebo plátno bez hlášené polohy: jak dlouho jede z kraje na kraj. Obrázek pak jede stejně dlouho',
   top_offset:'Odsazení shora',shift_turns:'Otáčky natočení lamel',shift_start:'Začátek natočení',shift_snap:'Přichycení natočení',shift_legacy:'Staré natočení (před 6.1)',
   control:'Ovladač|Tlačítka, posuvník a předvolby vedle obrázku',placement:'Umístění',presets:'Předvolby',buttons:'Tlačítka',
   'blind.attribute':'Atribut|Výchozí je current_position',
@@ -199,7 +201,7 @@ cs:{
   // 8.10.0
   'ovRow.task':'Úkol|Vlastní karta nad ostatními řádky: něco je potřeba udělat','ovRow.section':'Panel|Sekce s vysoušeči; prázdné = první taková',
   'ovPageDock.items':'Položky|Dok jako seznam v tomhle pořadí, každá s obrázkem a podmínkou. Nahrazuje seznamy panelů a sekcí','ovDockItem.section':'Otevře sekci','ovDockItem.lens':'Nebo panel z půdorysu','ovDockItem.image':'Obrázek','ovDockItem.image_active':'Obrázek za běhu|Může být animovaný; načte se, až bude poprvé potřeba',
-  'ovDockItem.visible':'Ukázat, když|Prázdné = vždy','ovDockItem.active':'Běží, když|Prázdné = karta to pozná: vysoušeč nebo dlaždice běží, místnost topí','ovDockItem.attention':'Tečka, když|Prázdné = vysoušeč má úkol',
+  'ovDockItem.media':'Obrazovky|phone: kratší strana pod 600 px · large: tablet a počítač, na výšku i na šířku · portrait a landscape podle tvaru. Jiné pořadí nebo obrázek na telefonu: položku zapiš dvakrát','ovDockItem.visible':'Ukázat, když|Prázdné = vždy','ovDockItem.active':'Běží, když|Prázdné = karta to pozná: vysoušeč nebo dlaždice běží, místnost topí','ovDockItem.attention':'Tečka, když|Prázdné = vysoušeč má úkol',
   'section.air':'Vysoušeče|Široký panel s kartou pro každou místnost místo dlaždic','airPanel.rooms':'Místnosti','airPanel.start_above':'Zapíná nad (%)|Podle tvé automatizace, karta to jen ukazuje','airPanel.stop_below':'Vypíná pod (%)|Podle tvé automatizace','airPanel.window':'Okno|Dokud je otevřené, nic nesuší',
   'airPanel.quiet_from':'Klid od|input_datetime','airPanel.quiet_to':'Klid do|input_datetime','airPanel.hours':'Hodiny na výběr|Pro tlačítko Na čas','airRoom.entity':'Vysoušeč','airRoom.humidity':'Vlhkost|Čidlo v místnosti; prázdné = čidlo vysoušeče','airRoom.image':'Obrázek','airRoom.image_active':'Obrázek při sušení',
   'airRoom.timer':'Časovač|Pomocník typu časovač pro běh na čas; dokud běží, automatizace musí nechat vysoušeč zapnutý. Prázdné = jen tlačítko Zapnout','airRoom.quiet':'Doba klidu|Vypínač: doba klidu platí pro tuhle místnost','airRoom.tank':'Plná nádržka','airRoom.filter':'Vyčistit filtr','airRoom.filter_note':'Jak zhasnout kontrolku filtru|Poslední krok návodu','airRoom.defrost':'Rozmrazování','airRoom.fault':'Porucha|Čidlo; atribut description řekne jaká',

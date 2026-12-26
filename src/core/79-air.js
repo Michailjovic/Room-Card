@@ -304,11 +304,16 @@ const ROC_DK_CSS=".roc-ov-dock.pics{grid-template-columns:repeat(var(--roc-dk,4)
   +"@media (max-height:440px) and (orientation:landscape){.roc-ov-left.roc-ov2{overflow-y:auto!important;scrollbar-width:none;}.roc-ov-left.roc-ov2>*{flex-shrink:0!important;}.roc-ov-left.roc-ov2>.roc-ovs{overflow:visible!important;}}"
   // the rows with something to do: a card each, above the other rows
   +".roc-ovs.tasks{background:none!important;border-radius:0!important;overflow:visible!important;display:flex;flex-direction:column;gap:8px;}.roc-ovs.tasks:not(:has(.roc-ovs-r:not([hidden]))){display:none;}.roc-ovs.tasks .roc-ovs-r{border:0!important;border-radius:14px;background:#3a2a12;}.roc-ovs.tasks .roc-ovs-r .s span{color:#dcc7a4;}";
-function rocDkItems(cAll,dk){
+// 8.17.0: an item for some screens only. A phone is a screen under 600 px on its shorter side, `large` anything else;
+// a tablet held upright has the phone's profile, so portrait / landscape alone cannot tell them apart. (pure)
+function rocDkAt(prof,w,h){return{prof:prof,phone:w>0&&h>0&&Math.min(w,h)<600};}
+function rocDkOn(x,at){const m=x&&x.media;if(!at||!m||m==='all')return true;return m==='phone'?at.phone:(m==='large'?!at.phone:m===at.prof);}
+// `at` leaves out the items of other screens; without it all of them (the entities to follow)
+function rocDkItems(cAll,dk,at){
   if(!dk||typeof dk!=='object'||!Array.isArray(dk.items))return[];
   const secs=Array.isArray(cAll.sections)?cAll.sections:[],ok=rocOvLenses(cAll,{lenses:ROC_OV_LENSES});
   return dk.items.map(function(x){
-    if(!x||typeof x!=='object')return null;
+    if(!x||typeof x!=='object'||!rocDkOn(x,at))return null;
     if(x.section){const s=secs.find(function(q){return q&&q.id===x.section;});return s?{x:x,id:'__ovdock_'+s.id,sec:s,icon:x.icon||s.icon||'mdi:view-dashboard',name:x.name||s.title||s.id,tap:{action:'open-section',section:s.id}}:null;}
     const l=String(x.lens||'');return ok.indexOf(l)>=0?{x:x,id:'__ovlens_'+l,lens:l,icon:x.icon||ROC_LENSES[l].icon,name:x.name||'',tap:rocOvLensAction(l)}:null;
   }).filter(Boolean);
@@ -336,7 +341,7 @@ function rocDkIds(cAll,dk,add){
 // which items show, which run (their animated picture), which want something — on every state update of the page
 function rocDkPaint(card){
   const d=card.shadowRoot&&card.shadowRoot.querySelector('.roc-ov-dock.pics');if(!d||!card._hass)return;
-  const cAll=card._config,ov=rocOvCfg(cAll,card._roomIdx),S=card._hass.states,items=rocDkItems(cAll,ov&&ov.dock);let moved=false;
+  const cAll=card._config,ov=rocOvCfg(cAll,card._roomIdx),S=card._hass.states,items=rocDkItems(cAll,ov&&ov.dock,card._dkAt);let moved=false;
   items.forEach(function(o,i){
     const el=d.querySelector('[data-dki="'+i+'"]');if(!el)return;
     const show=!o.x.visible||evalCond(o.x.visible,S);if(el.hidden===show){el.hidden=!show;moved=true;}

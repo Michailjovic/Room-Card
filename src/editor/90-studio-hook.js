@@ -80,6 +80,7 @@ RoomOverlayCard._rocInternals={
   stubImg:ROC_STUB_IMG,
   isStubImg:rocIsStubImg,
   isStubCfg:rocIsStubCfg,
+  animated:rocHqAnimated, // 8.17.0 — a moving picture is uploaded as it is
   // v6.47.0 — the floor plan page: the studio loads the renderer through the card
   loadFloorplan:rocLoadFloorplan,
   fpCfg:rocFpCfg,
