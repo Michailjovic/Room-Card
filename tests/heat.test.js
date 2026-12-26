@@ -668,7 +668,7 @@ const CFG={type:'custom:room-overlay-card',base_image:'/x.png',heating:{quick:[2
   }
   // ---- 8.0.0-beta.5: experiments
   {
-    const LS=pure('rocExList'),CU=pure('rocExCut'),VE=pure('rocExVerdict'),TX=pure('rocExText'),CF0=pure('rocStCfg'),SM=pure('rocStSummary'),D=86400000,t0=Date.UTC(2026,11,1);
+    const LS=pure('rocExList'),CU=pure('rocExCut'),VE=pure('rocExVerdict'),TX=pure('rocExText'),CF0=pure('rocStCfg'),SM=pure('rocStSummary'),D=86400000,t0=new w.Date(2026,11,1,1).getTime();
     const C=CF0({states:{'climate.bed':{state:'heat',attributes:{friendly_name:'Bed'}},'climate.liv':{state:'heat',attributes:{friendly_name:'Living'}},'climate.kit':{state:'heat',attributes:{friendly_name:'Kitchen'}}}},
       {heating:{rooms:[{climate:'climate.bed',name:'Ložnice'},{climate:'climate.liv',name:'Obývák'},{climate:'climate.kit',name:'Kuchyň'}],strategy:{journal:'calendar.j',flow:'input_number.f',rooms:[{climate:'climate.kit',role:'passive'}]}}});
     const before={rooms:{'climate.bed':[1,0.4],'climate.liv':[0.47,-0.1],'climate.kit':[0,0.2]},h:19.6,o:0.5};

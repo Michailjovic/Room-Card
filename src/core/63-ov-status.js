@@ -111,10 +111,12 @@ function rocOvAspect(cAll,ri,prof,done){
 }
 // The launchers with their names: one row while every name fits (a longer name takes more of it), else as few
 // even rows as it takes — never one launcher alone on a line of its own.
-function rocOvDockFit(card){
+// `low`: back to its lowest, for a layout that counts what is left for it (8.16.2)
+function rocOvDockFit(card,low){
   const d=card.shadowRoot&&card.shadowRoot.querySelector('.roc-ov-dock.lab'),n=d?d.querySelectorAll('.ico:not([hidden])').length:0;
   if(!n||!(d.clientWidth>0))return;
   if(d.classList.contains('pics')){
+    if(low)d.classList.remove('big');else if(d.classList.contains('big'))return;
     const rt=d.closest('[data-ov-root]'),pm=!!rt&&(rt.classList.contains('roc-ov-pm')||rt.clientHeight<440);d.classList.remove('low');d.classList.toggle('line',pm);const over=pm&&d.scrollWidth>d.clientWidth+1; // 8.16.1: a low page's height belongs to the rooms
     if(over)d.classList.remove('line');d.classList.toggle('low',over);
     d.classList.toggle('sm',d.clientWidth<n*80);if(d.style.getPropertyValue('--roc-dk')!==String(n))d.style.setProperty('--roc-dk',String(n));return; // 8.10.0: pictures stay on one line
@@ -125,6 +127,14 @@ function rocOvDockFit(card){
     if(d.scrollWidth<=d.clientWidth+1)return;
   }
 }
+// The dock with pictures on a tablet held upright: `free` px can go to it, its buttons get at most `max` px → what it took (8.16.2)
+function rocOvDockGrow(root,free,max){
+  const d=root.querySelector('.roc-ov-dock.pics');if(!d||root.clientWidth<600)return 0;
+  const was=d.offsetHeight,h=Math.min(max,Math.floor(was+free)-12);if(!(was>0)||h<82||h+12<=was)return 0;
+  d.classList.remove('line','low');d.classList.add('big');d.style.setProperty('--roc-dh',h+'px');
+  return h+12-was;
+}
+const ROC_DK_MAX=150;
 // The page is laid out when its size or the grid's changes. While the page keeps its size, only a few times a second: a layout
 // that answers its own change must end, whatever the reason (8.8.4). → (size, now) → may it be laid out
 function rocOvCalm(){
@@ -163,14 +173,20 @@ function rocOvLayout(card){
   // and on a page with room to spare the labels take it, so the page ends at the dock.
   let grow=0;
   if(!land){
+    rocOvDockFit(card,true);
     const V=(card._ovSt||[]).filter(function(v){return v.want;});
     V.forEach(function(v){v.el.hidden=false;});
     const less=V.filter(function(v){return!v.active;}).reverse().concat(V.filter(function(v){return v.active;}).reverse());
-    H=grid.clientHeight;
-    while(J.h+bd>H+1&&less.length>2){less.shift().el.hidden=true;H=grid.clientHeight;}
-    // the room you are in takes what the others leave, within reason (8.7.0)
-    const me=root.querySelector('[data-ov-me]');
+    // the room you are in gives way first, down to a low picture; counted with the height it has now, a row was hidden or
+    // not by what the page looked like before (8.16.2)
+    const me=root.querySelector('[data-ov-me]'),low=me?Math.max(104,W*.4):0,room=function(){H=grid.clientHeight;return H>0?H+(me?me.offsetHeight-low:0):0;};
+    let R=room();
+    while(J.h+bd>R+1&&less.length>2){less.shift().el.hidden=true;R=room();}
+    rocOvDockGrow(root,R-bd-J.h,104);H=grid.clientHeight;
+    // it takes what the others leave, within reason (8.7.0)
     if(me&&H>0){const all=H+me.offsetHeight,h=Math.round(Math.max(104,Math.min(W/1.8,all-bd-J.h)));if(Math.abs(h-me.offsetHeight)>.5)me.style.height=h+'px';H=all-h;}
+    // what is left on a tablet makes the dock's pictures bigger, before the labels take a part (8.16.2)
+    if(H>0)H-=rocOvDockGrow(root,H-bd-J.h,ROC_DK_MAX);
     if(under&&H>0)grow=Math.max(0,Math.min(24,(H-bd-J.h)/J.rows.length));
   }
   grid.classList.toggle('roc-ov-two',two);grid.style.setProperty('--roc-ov-bar',(bar+grow).toFixed(1)+'px');

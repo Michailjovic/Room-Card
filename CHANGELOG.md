@@ -1,5 +1,15 @@
 # Changelog
 
+## [8.16.2] - 2026-12-26
+
+Release notes: [`RELEASE_NOTES_v8.16.2.md`](docs/releases/RELEASE_NOTES_v8.16.2.md).
+
+### Fixed
+- **The overview on a tablet held upright**: the dock's pictures are big again, with the names under them, and grow into the height that is left.
+  A phone keeps the low dock of 8.16.1.
+- **A status row could be hidden although there was room for it.** The height was counted with the current room's picture as large as it was
+  before; now the picture gives way first, so the page looks the same however it got to its size.
+
 ## [8.16.1] - 2026-12-26
 
 Release notes: [`RELEASE_NOTES_v8.16.1.md`](docs/releases/RELEASE_NOTES_v8.16.1.md).

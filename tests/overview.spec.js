@@ -239,3 +239,14 @@ for(const [name,w,h,max] of [['a phone',360,696,56],['a narrow phone',300,640,72
         over:[...C.shadowRoot.querySelectorAll('.roc-ovs-r,.roc-ovx')].filter(e=>e.offsetHeight&&!d.contains(e)).some(e=>{const b=e.getBoundingClientRect();return b.left<r.right&&b.right>r.left&&b.bottom>r.top+1&&b.top<r.bottom-1;})};});
     expect(g.h).toBeLessThanOrEqual(max);expect(g.line).toBe(1);expect(g.in).toBe(true);expect(g.cut).toBe(false);expect(g.over).toBe(false);expect(err).toEqual([]);
   });
+
+// 8.16.2: an upright tablet has height to spare — the dock's pictures take it, and the page is the same however it got to its size
+test('an upright tablet: big pictures in the dock, nothing cut, the same after turning it there and back',async({page})=>{
+  const pic='http://roc.test/a.svg',ids=['Topení','Voda','Vzduch','Spotřebiče'];
+  const err=await open(page,800,1210,{dock:{place:'side',items:ids.map(n=>({section:n,image:pic}))}},{sections:ids.map(n=>({id:n,title:n,tiles:[]}))});
+  const m=()=>page.evaluate(()=>{const q=s=>C.shadowRoot.querySelector(s),d=q('.roc-ov-dock.pics'),r=d.getBoundingClientRect(),T=[...C.shadowRoot.querySelectorAll('[data-ovt]')].map(e=>e.getBoundingClientRect());
+    return{h:Math.round(r.height),im:Math.round(d.querySelector('.im').getBoundingClientRect().height),end:r.bottom<=innerHeight+.5,free:T.every(b=>b.bottom<=r.top+1),rows:[...C.shadowRoot.querySelectorAll('.roc-ovs-r')].filter(e=>e.offsetHeight).length,cut:[...d.querySelectorAll('.lb')].some(e=>e.scrollWidth>e.clientWidth+1)};});
+  const a=await m();expect(a.h).toBeGreaterThanOrEqual(94);expect(a.h).toBeLessThanOrEqual(162);expect(a.im).toBeGreaterThanOrEqual(37);expect(a.end&&a.free&&!a.cut).toBe(true);
+  await page.setViewportSize({width:1210,height:800});await page.waitForTimeout(500);await page.setViewportSize({width:800,height:1210});await page.waitForTimeout(700);
+  expect(await m()).toEqual(a);expect(err).toEqual([]);
+});
