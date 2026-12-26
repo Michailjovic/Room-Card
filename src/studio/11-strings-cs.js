@@ -42,6 +42,13 @@ ROC_STUDIO_STR.cs={
   wi_sun:'Slunce',wi_sun_night:'noc',wi_sun_dusk:'soumrak',wi_sun_day:'den',wi_weather:'Počasí',wi_blind:'Rolety',wi_blind_open:'otevřené',wi_blind_half:'napůl',wi_blind_closed:'zavřené',
   wi_light:'Světla',wi_light_off:'zhasnutá',wi_light_on:'rozsvícená',t_element:'Vložená karta',
   t_vacuum_widget:'Vysavač',t_badge:'Odznak',t_overlay:'Překryvný obrázek',t_group:'Skupina',
+  // 8.20.0
+  co_mode:'Které z nich musí platit',co_all:'Platí všechny',co_any:'Platí aspoň jedna',co_op:'Porovnání',co_is:'je',co_not:'není',co_between:'v rozmezí',co_above:'víc než',co_below:'míň než',
+  co_val:'Stav, víc jich odděl čárkou',co_num:'Číslo',co_attr:'Atribut',co_attr_add:'Porovnat atribut místo stavu',co_add:'Přidat podmínku',co_yes:'Teď platí',co_no:'Teď neplatí',
+  co_mixed:'Podmínka kombinuje „a“ s „nebo“, proto se upravuje jako YAML.',co_then:'Potom',
+  cv_when:'Když',cv_or_when:'Jinak když',cv_else:'Jinak',cv_value:'Hodnota',cv_add:'Přidat další případ',act_when:'Podle podmínky',
+  film_try:'Ukázat na plátně',clip_draw:'Nakreslit na fotce',clip_hint:'Táhni za rohy. Bod uprostřed hrany přidá roh, Delete nebo dvojklik roh odebere.',clip_all:'Celá plocha',clip_done:'Hotovo',
+  wi_film:'Film',wi_film_on:'film běží',
   place_hint:'{t}: klikni na obrázek nebo táhni obdélník — Esc zruší',
   dup:'Duplikovat',dup_hint:'Duplikovat (Ctrl+D)',copy_hint:'Kopírovat (Ctrl+C) — vložíš do kterékoli místnosti nebo karty',del:'Smazat',del_hint:'Smazat (Del)',
   paste:'Vložit',paste_hint:'Vložit (Ctrl+V) do zobrazené místnosti',search_ph:'Hledat prvky…',no_match:'Nic neodpovídá.',

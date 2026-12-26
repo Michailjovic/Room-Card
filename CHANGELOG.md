@@ -1,5 +1,23 @@
 # Changelog
 
+## [8.20.0] - 2026-12-27
+
+Release notes: [`RELEASE_NOTES_v8.20.0.md`](docs/releases/RELEASE_NOTES_v8.20.0.md).
+
+### Added
+- **`film.light`** — how strongly the film on a projection screen lights the room, 0 – 100 %.
+- **Studio: the projection screen.** The light is a slider with the film running on the canvas, whatever the projector does; the visible part
+  (`clip_path`) of any blind is drawn on the photo by dragging its corners.
+- **Studio: conditions are forms.** An entity, a test, a value; all or at least one of them; whether it holds right now. The same for values
+  that depend on a condition (an overlay's opacity, a colour) and for actions with *when / then / otherwise*. A condition that mixes *and*
+  with *or* stays YAML.
+- **Studio: each shared action has a row in the outline**, so a remote's popup is one click away.
+
+### Changed
+- **The light of the projection screen** is half as strong unless `film.light` says otherwise.
+- **Studio:** what lies deeper in a panel (an appliance's programs, a room's controls, the rows' appliances) is a form instead of a box of
+  YAML. A popup's cards come before its YAML, which is folded. A blind offers only the fields its kind reads.
+
 ## [8.19.0] - 2026-12-26
 
 Release notes: [`RELEASE_NOTES_v8.19.0.md`](docs/releases/RELEASE_NOTES_v8.19.0.md).

@@ -841,6 +841,12 @@ class RocStudio{
       b.appendChild(rsEl('button',{class:'btn sm',type:'button',onclick:function(){self._cancelPlace();}},[this.t('cancel')]));
       return;
     }
+    if(this._cutS){
+      b.appendChild(rsEl('span',{class:'hint',text:this.t('clip_hint')}));
+      b.appendChild(rsEl('button',{class:'btn sm',type:'button','data-act':'clip-all',onclick:function(){self._clipAll();}},[this.t('clip_all')]));
+      b.appendChild(rsEl('button',{class:'btn sm primary',type:'button','data-act':'clip-done',onclick:function(){self._clipEnd();}},[this.t('clip_done')]));
+      return;
+    }
     const s=this.sel;
     const n=this._selSet().length;
     if(s&&RS_TYPES[s.type]){
@@ -1067,6 +1073,9 @@ class RocStudio{
       // 8.2.0: the daylight form — the canvas at night / by day with the lamps out, a filter tried on
       whatIf:function(k){self.setWhatIf(k==='night'?{sun:'night',light:'off'}:{sun:'day',weather:'sunny',blind:'open',light:'off'});},
       tryFilter:function(f){const c=self._card;if(c&&c._baseEl){c._baseEl.style.transition='none';c._baseEl.style.filter=f;}},
+      // 8.20.0: the film on the canvas while its light is being set; drawing the visible part of a blind
+      tryOut:function(k,v){self._tryOut(k,v);},
+      drawClip:tg.kind==='element'&&tg.type==='blind'?function(){self._clipStart(tg.id);}:null,
       openPart:function(k){self.selectCard(k);self._propsOpen.add('image');self._syncProps(true);},
     };
   }
@@ -1176,6 +1185,14 @@ class RocStudio{
     this._app.classList.remove('show-outline');
     this._renderChrome();
   }
+  // 8.20.0: one shared action open, the others folded
+  _goShared(i){
+    const k='n:actions['+i+']',o=this._propsOpen;
+    Array.from(o).forEach(function(x){if(x.indexOf('n:actions[')===0)o.delete(x);});
+    rsCcGo(this,'actions['+i+']');
+    const d=[...this._propsPane.querySelectorAll('details[data-nest]')].find(function(x){return x.getAttribute('data-nest')===k;});
+    if(d&&d.scrollIntoView)d.scrollIntoView({block:'start'});
+  }
   // the outline is rebuilt on a click: the focus goes to the same row in the new one, so the keys
   // (Escape) keep reaching the studio (7.7.0)
   _keepFocus(fn){
@@ -1262,6 +1279,12 @@ class RocStudio{
     });
     row('heating',null,'mdi:radiator',this.t('hc_form'),'heating','heat');
     {const na=Array.isArray(this.work.actions)?this.work.actions.length:0;const b=row('actions',null,'mdi:share-variant-outline',this.t('p_actions'),'actions','ctl');if(na)b.appendChild(rsEl('span',{class:'n',text:String(na)}));} // 8.5.0
+    // 8.20.0: each shared action by its name — a remote is one click away
+    (Array.isArray(this.work.actions)?this.work.actions:[]).forEach(function(a,i){
+      if(!rsIsObj(a))return;
+      const b=self._olBtn({card:'action:'+i,fn:'ctl',icon:'mdi:gesture-tap-button',label:String(a.name||a.id||'#'+(i+1)),vpath:'actions['+i+']',cur:false,onclick:function(){self._goShared(i);}});
+      b.classList.add('ol-el');box.appendChild(b);
+    });
     row('layout',null,'mdi:view-quilt-outline',this.t('p_layout'),'layout','tech');
     row('behaviour',null,'mdi:walk',this.t('p_behaviour'),null,'tech');
     if(rooms.length)box.appendChild(this._olBtn({act:'global',fn:'tech',icon:'mdi:home-group',label:this.t('all_rooms'),title:this.t('all_rooms_hint'),cur:this.global&&!this.sel&&!cs,
@@ -1346,6 +1369,7 @@ class RocStudio{
   setHass(h){
     this.hass=h;
     if(this._card)this._card.hass=this._canvasHass();
+    if(this._propsPane)this._propsPane.querySelectorAll('[data-live]').forEach(function(x){if(x._rsLive)x._rsLive();}); // 8.20.0: does the condition hold now
   }
 
   // ---------------------------------------------------------------- chrome
@@ -1524,6 +1548,7 @@ class RocStudio{
       if(this._propsPane&&tgt&&this._propsPane.contains(tgt)&&/^(INPUT|TEXTAREA|SELECT)$/.test(tgt.tagName||'')){try{tgt.blur();}catch(_){}return;}
       if(this._layers.length){this._layers[this._layers.length-1]();return;}
       if(this._placeType){this._cancelPlace();return;}
+      if(this._cutS){this._clipEnd();return;}
       if(this._fpEsc())return;
       if(this.sel||this.cardSel){this.deselect();return;}
       // a slide-over panel (narrow screens only — the classes do nothing on a wide one)
@@ -1542,6 +1567,7 @@ class RocStudio{
       if(kz==='z'||kz==='y'){e.preventDefault();e.stopPropagation();if(kz==='y'||e.shiftKey)this.redo();else this.undo();return;}
     }
     if(!inField&&!this._layers.length&&(e.key==='Delete'||e.key==='Backspace')&&!this.sel&&!e.ctrlKey&&!e.metaKey&&this._fpDel()){e.preventDefault();e.stopPropagation();return;}
+    if(!inField&&!this._layers.length&&this._cutS&&(e.key==='Delete'||e.key==='Backspace'||e.key==='Enter')){e.preventDefault();e.stopPropagation();if(e.key==='Enter')this._clipEnd();else this._clipDel();return;} // 8.20.0
     if(!inField&&!this._layers.length&&e.key==='Enter'&&this._fpEnter()){e.preventDefault();e.stopPropagation();return;}
     if(!inField&&!this._layers.length&&(e.key==='Delete'||e.key==='Backspace')&&this.sel&&!e.ctrlKey&&!e.metaKey){e.preventDefault();e.stopPropagation();this.deleteSel();return;}
     if(!(e.ctrlKey||e.metaKey)||e.altKey)return;
@@ -1687,6 +1713,7 @@ class RocStudio{
     if(RocStudio.current===this)RocStudio.current=null;
   }
   _teardown(){
+    if(this._cutS){clearInterval(this._cutS.iv);this._cutS=null;}
     this._timers.forEach(function(t){clearInterval(t);});this._timers=[];
     clearTimeout(this._pcT);clearTimeout(this._vT);
     if(this._ro)try{this._ro.disconnect();}catch(_){}

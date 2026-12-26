@@ -528,13 +528,42 @@ const layerBtn=(S,act)=>S._sr.querySelector('.layer [data-act="'+act+'"]');
   check('…a pick writes the icon and the preview',S8.work.rooms[0].icons[0].icon==='mdi:sofa'&&fld('icon').querySelector('.pf-icprev').getAttribute('icon')==='mdi:sofa');
   iin.dispatchEvent(new w.Event('focus'));await wait(20);
   check('…the list is fetched once',fetched===1);
-  // union fields: conditional colour as YAML, and back
+  // union fields: a colour that depends on a condition (8.20.0: a form), and back
   const cl=fld('color');
   check('a union key offers its simple widget and a switch to conditions',!!cl.querySelector('input[type="color"]')&&!!cl.querySelector('.pf-link'));
   cl.querySelector('.pf-link').click();
-  check('…which writes a condition list and shows it as YAML',Array.isArray(S8.work.rooms[0].icons[0].color)&&!!fld('color').querySelector('textarea'));
-  fld('color').querySelector('.pf-link').click();
+  check('…which writes a condition list and shows it as a form: when / value, otherwise / value',Array.isArray(S8.work.rooms[0].icons[0].color)&&!fld('color').querySelector('textarea')&&fld('color').querySelectorAll('[data-cv]').length===2&&fld('color').querySelectorAll('[data-cv] input[type="color"]').length===2);
+  fld('color').querySelector('[data-act="as-simple"]').click();
   check('…and back to one value',S8.work.rooms[0].icons[0].color===undefined&&!!fld('color').querySelector('input[type="color"]'));
+  // 8.20.0: conditions as a form
+  {
+    const vis=v=>{const c=clone(S8.work);if(v===undefined)delete c.rooms[0].icons[0].visible;else c.rooms[0].icons[0].visible=v;S8._commit(c,'test');S8._propsOpen.add('visibility');S8._syncProps(true);};
+    const now=()=>S8.work.rooms[0].icons[0].visible,F=()=>fld('visible'),row=i=>F().querySelector('[data-co-row="'+i+'"]');
+    const ch=(el,v)=>{el.value=v;el.dispatchEvent(new w.Event('change',{bubbles:true}));};
+    vis(undefined);
+    check('conditions: an empty key shows one empty row, and writes nothing',!!row(0)&&!F().querySelector('textarea')&&now()===undefined);
+    ch(row(0).querySelector('.pf-ent input'),'light.x');
+    check('…an entity makes a condition',J(now())===J({entity:'light.x',state:'on'}),J(now()));
+    check('…which says whether it holds now',F().querySelector('.pf-co-now').textContent==='Holds now');
+    ch(row(0).querySelector('[data-co="op"]'),'not');ch(row(0).querySelector('[data-co="state_not"]'),'off, unavailable');
+    check('…values with commas are a list',J(now())===J({entity:'light.x',state_not:['off','unavailable']}),J(now()));
+    F().querySelector('[data-act="co-add"]').click();ch(row(1).querySelector('.pf-ent input'),'sensor.t');
+    ch(row(1).querySelector('[data-co="op"]'),'>=');ch(row(1).querySelector('[data-co="value"]'),'13,5');
+    check('…a second one: both must hold, a number is a number',J(now())===J([{entity:'light.x',state_not:['off','unavailable']},{entity:'sensor.t',operator:'>=',value:13.5}]),J(now()));
+    ch(F().querySelector('[data-co="mode"]'),'any');
+    check('…or at least one of them',J(now())===J({entity:'light.x',state_not:['off','unavailable'],or:{entity:'sensor.t',operator:'>=',value:13.5}}),J(now()));
+    row(0).querySelector('[data-act="co-del"]').click();
+    check('…a removed one is gone',J(now())===J({entity:'sensor.t',operator:'>=',value:13.5}),J(now()));
+    ch(row(0).querySelector('[data-co="op"]'),'between');ch(row(0).querySelector('[data-co="below"]'),'20');
+    check('…a range uses above / below',J(now())===J({entity:'sensor.t',above:13.5,below:20}),J(now()));
+    const chain={entity:'light.x',state:'on',and:{entity:'light.y',state:'on',and:{entity:'light.z',attribute:'brightness',operator:'>',value:5}}};vis(chain);
+    ch(row(2).querySelector('[data-co="value"]'),'6');const e2=clone(chain);e2.and.and.value=6;
+    check('…a chain of `and` stays a chain',J(now())===J(e2)&&F().querySelectorAll('[data-co-row]').length===3,J(now()));
+    vis([{entity:'light.x',state:'on'}]);ch(row(0).querySelector('[data-co="state"]'),'off');
+    check('…a list of one stays a list',J(now())===J([{entity:'light.x',state:'off'}]),J(now()));
+    [{entity:'light.x',state:'on',and:{entity:'light.y',state:'on',or:{entity:'light.z',state:'on'}}},{entity:'light.x',state:'on',foo:1}].forEach(v=>{vis(v);check('…what the form cannot say stays YAML: '+J(v).slice(0,60),!!F().querySelector('textarea')&&!row(0)&&J(now())===J(v));});
+    vis(undefined);
+  }
   // Escape in a field gives up the focus, it does not clear the selection
   const tin=inp('top');tin.focus();
   tin.dispatchEvent(new w.KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true,composed:true}));
@@ -1178,7 +1207,7 @@ const layerBtn=(S,act)=>S._sr.querySelector('.layer [data-act="'+act+'"]');
     // actions: a popup inside condition / then / else, and perform-action browser_mod.popup
     S12._select('zone','tv','outline');S12._propsOpen.add('actions');S12._syncProps(true);
     const ar=rows('tap_action');
-    check('a popup inside a conditional action: its stack and cards are listed, marked "if true"',ar.length===4&&ar[0].querySelector('.br').textContent==='if true'&&ar[0].querySelector('.ty').textContent==='vertical-stack'&&ar[1].querySelector('.nm').textContent==='Remote'&&ar[3].querySelector('.nm').textContent==='Timer',ar.map(x=>x.textContent).join('|'));
+    check('a popup inside a conditional action: when / then / otherwise, its stack and cards listed under "then"',ar.length===4&&f('tap_action').querySelector('select').value==='when'&&!!f('tap_action').querySelector('.pf-co')&&ar[0].querySelector('.ty').textContent==='vertical-stack'&&ar[1].querySelector('.nm').textContent==='Remote'&&ar[3].querySelector('.nm').textContent==='Timer',ar.map(x=>x.textContent).join('|'));
     ar[3].click();await wait(30);
     check('…a card opens in its editor',J(lastEd._c)===J({type:'custom:fake-tick-card',name:'Timer'}));
     fire(lastEd,{type:'custom:fake-tick-card',name:'Timer',speed:2});await wait(5);btn('nc-apply').click();

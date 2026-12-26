@@ -77,6 +77,17 @@ select.room{height:32px;border-radius:8px;border:1px solid var(--rs-line);backgr
 .btn.sm{height:26px;padding:0 8px;font-size:12px;gap:4px;}
 .btn.sm ha-icon{--mdc-icon-size:16px;}
 .place{position:absolute;inset:0;z-index:30;cursor:crosshair;touch-action:none;}
+.clip{position:absolute;inset:0;width:100%;height:100%;z-index:30;touch-action:none;cursor:crosshair;}
+.clip .bx{fill:none;stroke:rgba(255,255,255,.55);stroke-width:1;stroke-dasharray:5 4;}.clip .pg{fill:rgba(3,169,244,.12);stroke:var(--rs-acc);stroke-width:2;}
+.clip .vx{fill:#fff;stroke:var(--rs-acc);stroke-width:2.5;cursor:grab;}.clip .vx.on{fill:var(--rs-acc);stroke:#fff;}.clip .md{fill:var(--rs-acc);opacity:.85;cursor:copy;}
+.pf-range{display:flex;align-items:center;gap:10px;}.pf-range .pf-rng{flex:1;min-width:0;}.pf-range .pf-day-v{min-width:44px;text-align:right;margin:0;}
+.pf-co,.pf-co-l,.pf-cv,.pf-cv-i{display:flex;flex-direction:column;gap:6px;min-width:0;}
+.pf-co-r{display:flex;flex-direction:column;gap:4px;border:1px solid var(--rs-line);border-radius:8px;padding:8px;min-width:0;}
+.pf-co-t{display:flex;gap:4px;align-items:flex-start;}.pf-co-t .pf-ent{flex:1;min-width:0;}
+.pf-co-v{display:flex;gap:6px;flex-wrap:wrap;}.pf-co-v .pf-in{flex:1 1 96px;min-width:0;}.pf-co-v select.pf-in{flex:0 1 auto;width:auto;min-width:76px;}.pf-co-v [data-co="attr"]{flex:1 0 100%;}
+.pf-co-f{display:flex;align-items:center;gap:10px;flex-wrap:wrap;}.pf-co-now{margin-left:auto;font-size:12px;color:var(--rs-txt2);display:inline-flex;align-items:center;gap:6px;}
+.pf-co-now[hidden]{display:none;}.pf-co-now::before{content:'';width:8px;height:8px;border-radius:50%;background:currentColor;}.pf-co-now.yes{color:var(--success-color,#43a047);}
+.pf-cv-i{border-left:2px solid var(--rs-line);padding-left:8px;}.pf-cv-h{display:flex;align-items:center;justify-content:space-between;}.pf-cv-v{display:flex;align-items:center;gap:8px;}.pf-cv-v>:last-child{flex:1;min-width:0;}
 .place-box{position:absolute;display:none;border:2px dashed var(--rs-acc);background:rgba(3,169,244,.12);pointer-events:none;}
 .addgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:10px;}
 .addbtn{height:40px;justify-content:flex-start;}

@@ -49,7 +49,7 @@
  */
 (function(){
 'use strict';
-const ROC_STUDIO_VERSION='8.19.0';
+const ROC_STUDIO_VERSION='8.20.0';
 // The schema registry (src/schema/roc-schema.js) is bundled here for the validation status. Its
 // UMD footer exports to `module.exports` when `module` exists — this wrapper provides one, so the
 // registry stays private to the studio instead of becoming window globals.
@@ -231,7 +231,7 @@ const S={
     icon:{t:'str'}, // the tile icon when the blind is collected into a section
     // 7.0.5: label / label_template / value / animation / animation_color were never read
     control:{t:'bool|obj:coverControl'}},ACTS,VIS,COCKPIT,PROF_OVR)},
-  blindFilm:{keys:{when:{t:'cond|list:cond',req:true},player:{t:'entity',since:'8.19.0'},image:{t:'url'}}},
+  blindFilm:{keys:{when:{t:'cond|list:cond',req:true},player:{t:'entity',since:'8.19.0'},image:{t:'url'},light:{t:'num',d:50,since:'8.20.0'}}},
   coverControl:{keys:{placement:{t:'prof:bool|enum:off|float|dock'},display:{t:'prof:bool|enum:off|popover|float|dock',legacy:true},slider:{t:'bool'},presets:{t:'list:coverPreset'},buttons:{t:'any'},
     name:{t:'str'},top:{t:'len'},left:{t:'len'},width:{t:'len'},height:{t:'len'}}},
   coverPreset:{keys:{position:{t:'num'},icon:{t:'str'},color:{t:'color'},name:{t:'str'}}},
@@ -574,6 +574,13 @@ valid_none:'The schema found nothing to report.',
   wi_sun:'Sun',wi_sun_night:'night',wi_sun_dusk:'dusk',wi_sun_day:'day',wi_weather:'Weather',wi_blind:'Blinds',wi_blind_open:'open',wi_blind_half:'half',wi_blind_closed:'closed',
   wi_light:'Lights',wi_light_off:'off',wi_light_on:'on',t_element:'Embedded card',
   t_vacuum_widget:'Vacuum widget',t_badge:'Badge',t_overlay:'Overlay image',t_group:'Group',
+  // 8.20.0
+  co_mode:'Which of them must hold',co_all:'All of these hold',co_any:'At least one of these holds',co_op:'Test',co_is:'is',co_not:'is not',co_between:'between',co_above:'more than',co_below:'less than',
+  co_val:'State; more of them with commas',co_num:'Number',co_attr:'Attribute',co_attr_add:'Test an attribute instead of the state',co_add:'Add a condition',co_yes:'Holds now',co_no:'Does not hold now',
+  co_mixed:'This condition mixes “and” with “or”, so it is edited as YAML.',co_then:'Then',
+  cv_when:'When',cv_or_when:'Otherwise, when',cv_else:'Otherwise',cv_value:'Value',cv_add:'Add another case',act_when:'Depending on a condition',
+  film_try:'Show it on the canvas',clip_draw:'Draw it on the photo',clip_hint:'Drag the corners. The point in the middle of an edge adds a corner, Delete or a double click removes one.',clip_all:'Whole area',clip_done:'Done',
+  wi_film:'Film',wi_film_on:'the film runs',
   place_hint:'{t}: click on the image, or drag a box — Esc cancels',
   dup:'Duplicate',dup_hint:'Duplicate (Ctrl+D)',copy_hint:'Copy (Ctrl+C) — paste into any room or card',
   del:'Delete',del_hint:'Delete (Del)',paste:'Paste',paste_hint:'Paste (Ctrl+V) into the room shown',
@@ -827,6 +834,13 @@ ROC_STUDIO_STR.cs={
   wi_sun:'Slunce',wi_sun_night:'noc',wi_sun_dusk:'soumrak',wi_sun_day:'den',wi_weather:'Počasí',wi_blind:'Rolety',wi_blind_open:'otevřené',wi_blind_half:'napůl',wi_blind_closed:'zavřené',
   wi_light:'Světla',wi_light_off:'zhasnutá',wi_light_on:'rozsvícená',t_element:'Vložená karta',
   t_vacuum_widget:'Vysavač',t_badge:'Odznak',t_overlay:'Překryvný obrázek',t_group:'Skupina',
+  // 8.20.0
+  co_mode:'Které z nich musí platit',co_all:'Platí všechny',co_any:'Platí aspoň jedna',co_op:'Porovnání',co_is:'je',co_not:'není',co_between:'v rozmezí',co_above:'víc než',co_below:'míň než',
+  co_val:'Stav, víc jich odděl čárkou',co_num:'Číslo',co_attr:'Atribut',co_attr_add:'Porovnat atribut místo stavu',co_add:'Přidat podmínku',co_yes:'Teď platí',co_no:'Teď neplatí',
+  co_mixed:'Podmínka kombinuje „a“ s „nebo“, proto se upravuje jako YAML.',co_then:'Potom',
+  cv_when:'Když',cv_or_when:'Jinak když',cv_else:'Jinak',cv_value:'Hodnota',cv_add:'Přidat další případ',act_when:'Podle podmínky',
+  film_try:'Ukázat na plátně',clip_draw:'Nakreslit na fotce',clip_hint:'Táhni za rohy. Bod uprostřed hrany přidá roh, Delete nebo dvojklik roh odebere.',clip_all:'Celá plocha',clip_done:'Hotovo',
+  wi_film:'Film',wi_film_on:'film běží',
   place_hint:'{t}: klikni na obrázek nebo táhni obdélník — Esc zruší',
   dup:'Duplikovat',dup_hint:'Duplikovat (Ctrl+D)',copy_hint:'Kopírovat (Ctrl+C) — vložíš do kterékoli místnosti nebo karty',del:'Smazat',del_hint:'Smazat (Del)',
   paste:'Vložit',paste_hint:'Vložit (Ctrl+V) do zobrazené místnosti',search_ph:'Hledat prvky…',no_match:'Nic neodpovídá.',
@@ -1007,7 +1021,7 @@ en:{
   fade:'Fade in / out',slide:'Slide in / out',group:'Group|Shows and hides with its group',
   'blind.attribute':'Attribute|current_position by default',
   'blind.control':'Control|Buttons, slider and presets beside the image',
-  film:'Film on the screen|A film runs on it while the condition holds and the screen is down','blindFilm.when':'Runs when|For example the projector is on','blindFilm.player':'Picture of what plays|A media player: its picture is on the screen while it plays','blindFilm.image':'Picture instead of the drawn film|May be animated',clip_path:'Visible part|CSS clip-path in % of the screen, e.g. polygon(…): what stands in front of it on the photo stays in front',
+  film:'Film on the screen|A film runs on it while the condition holds and the screen is down','blindFilm.when':'Runs when|For example the projector is on','blindFilm.player':'Picture of what plays|A media player: its picture is on the screen while it plays','blindFilm.image':'Picture instead of the drawn film|May be animated','blindScreen.slat_color':'Cloth colour','blindScreen.gap_color':'Edge colour','blindFilm.light':'Light around the screen|How strongly the film lights its surroundings; 0 turns the light off',clip_path:'Visible part|CSS clip-path in % of the screen, e.g. polygon(…): what stands in front of it on the photo stays in front',
   travel:'Travel time (s)|For a cover that reports no position: how long it takes from one end to the other. The picture then moves as long',
   top_offset:'Top offset',shift_turns:'Slat turns',shift_start:'Shift start',shift_snap:'Shift snap',shift_legacy:'Legacy shift (before 6.1)',
   'gauge.target':'Target|A value or an entity drawn as a mark',
@@ -1125,7 +1139,7 @@ cs:{
   slider:'Posuvník|Zóna funguje jako posuvník (jas, poloha…)',direction:'Směr',live:'Naživo',invert:'Obrátit',
   // blind
   blind_type:'Druh rolety',slat_color:'Barva lamel',slat_count:'Počet lamel',slat_gap:'Mezera lamel',slat_width:'Šířka lamel',gap_color:'Barva mezer',
-  film:'Film na plátně|Běží na něm film, dokud platí podmínka a plátno je dole','blindFilm.when':'Běží, když|Třeba když je projektor zapnutý','blindFilm.player':'Obrázek toho, co hraje|Přehrávač médií: dokud hraje, je na plátně jeho obrázek','blindFilm.image':'Obrázek místo kresleného filmu|Může být animovaný',clip_path:'Viditelná část|CSS clip-path v % plátna, např. polygon(…): co na fotce stojí před plátnem, zůstane před ním',
+  film:'Film na plátně|Běží na něm film, dokud platí podmínka a plátno je dole','blindFilm.when':'Běží, když|Třeba když je projektor zapnutý','blindFilm.player':'Obrázek toho, co hraje|Přehrávač médií: dokud hraje, je na plátně jeho obrázek','blindFilm.image':'Obrázek místo kresleného filmu|Může být animovaný','blindScreen.slat_color':'Barva plátna','blindScreen.gap_color':'Barva okrajů','blindFilm.light':'Světlo kolem plátna|Jak silně film osvětluje okolí; 0 světlo vypne',clip_path:'Viditelná část|CSS clip-path v % plátna, např. polygon(…): co na fotce stojí před plátnem, zůstane před ním',
   travel:'Doba jízdy (s)|Pro roletu nebo plátno bez hlášené polohy: jak dlouho jede z kraje na kraj. Obrázek pak jede stejně dlouho',
   top_offset:'Odsazení shora',shift_turns:'Otáčky natočení lamel',shift_start:'Začátek natočení',shift_snap:'Přichycení natočení',shift_legacy:'Staré natočení (před 6.1)',
   control:'Ovladač|Tlačítka, posuvník a předvolby vedle obrázku',placement:'Umístění',presets:'Předvolby',buttons:'Tlačítka',
@@ -1333,6 +1347,17 @@ select.room{height:32px;border-radius:8px;border:1px solid var(--rs-line);backgr
 .btn.sm{height:26px;padding:0 8px;font-size:12px;gap:4px;}
 .btn.sm ha-icon{--mdc-icon-size:16px;}
 .place{position:absolute;inset:0;z-index:30;cursor:crosshair;touch-action:none;}
+.clip{position:absolute;inset:0;width:100%;height:100%;z-index:30;touch-action:none;cursor:crosshair;}
+.clip .bx{fill:none;stroke:rgba(255,255,255,.55);stroke-width:1;stroke-dasharray:5 4;}.clip .pg{fill:rgba(3,169,244,.12);stroke:var(--rs-acc);stroke-width:2;}
+.clip .vx{fill:#fff;stroke:var(--rs-acc);stroke-width:2.5;cursor:grab;}.clip .vx.on{fill:var(--rs-acc);stroke:#fff;}.clip .md{fill:var(--rs-acc);opacity:.85;cursor:copy;}
+.pf-range{display:flex;align-items:center;gap:10px;}.pf-range .pf-rng{flex:1;min-width:0;}.pf-range .pf-day-v{min-width:44px;text-align:right;margin:0;}
+.pf-co,.pf-co-l,.pf-cv,.pf-cv-i{display:flex;flex-direction:column;gap:6px;min-width:0;}
+.pf-co-r{display:flex;flex-direction:column;gap:4px;border:1px solid var(--rs-line);border-radius:8px;padding:8px;min-width:0;}
+.pf-co-t{display:flex;gap:4px;align-items:flex-start;}.pf-co-t .pf-ent{flex:1;min-width:0;}
+.pf-co-v{display:flex;gap:6px;flex-wrap:wrap;}.pf-co-v .pf-in{flex:1 1 96px;min-width:0;}.pf-co-v select.pf-in{flex:0 1 auto;width:auto;min-width:76px;}.pf-co-v [data-co="attr"]{flex:1 0 100%;}
+.pf-co-f{display:flex;align-items:center;gap:10px;flex-wrap:wrap;}.pf-co-now{margin-left:auto;font-size:12px;color:var(--rs-txt2);display:inline-flex;align-items:center;gap:6px;}
+.pf-co-now[hidden]{display:none;}.pf-co-now::before{content:'';width:8px;height:8px;border-radius:50%;background:currentColor;}.pf-co-now.yes{color:var(--success-color,#43a047);}
+.pf-cv-i{border-left:2px solid var(--rs-line);padding-left:8px;}.pf-cv-h{display:flex;align-items:center;justify-content:space-between;}.pf-cv-v{display:flex;align-items:center;gap:8px;}.pf-cv-v>:last-child{flex:1;min-width:0;}
 .place-box{position:absolute;display:none;border:2px dashed var(--rs-acc);background:rgba(3,169,244,.12);pointer-events:none;}
 .addgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:10px;}
 .addbtn{height:40px;justify-content:flex-start;}
@@ -1761,6 +1786,172 @@ const RS_LAYER_SEL={
   overlay:['[data-ov]'],badge:['[data-b]'],
 };
 
+// ---- Conditions as a form (8.20.0) -----------------------------------------------------------------
+// A condition used to be a YAML box everywhere: when an element shows, when the film runs, what an
+// overlay's opacity depends on, an action with `condition`. Nearly all of them say "this entity is
+// (not) X" once or twice, so that is a form now: an entity, a test, a value, and whether all of
+// them or at least one must hold. Anything the form cannot say (and + or mixed, a key it does not
+// know) stays YAML, untouched. What is not changed in the form is written back exactly as it was.
+const RS_CO_KEYS=['entity','attribute','state','state_not','operator','value','above','below'];
+const RS_CO_OPS=['is','not','>','>=','<','<=','between'];
+function rsCoScalar(v){return v===null||['string','number','boolean'].indexOf(typeof v)>=0;}
+// one test on one entity, nothing else in it
+function rsCoSimple(o){
+  if(!rsIsObj(o)||typeof o.entity!=='string'||!Object.keys(o).every(function(k){return RS_CO_KEYS.indexOf(k)>=0;}))return false;
+  const kinds=[o.state!==undefined,o.state_not!==undefined,o.operator!==undefined||o.value!==undefined,o.above!==undefined||o.below!==undefined].filter(Boolean).length;
+  const ok=function(v){return v===undefined||rsCoScalar(v)||(Array.isArray(v)&&v.length>0&&v.every(rsCoScalar));};
+  return kinds<=1&&ok(o.state)&&ok(o.state_not)&&[o.value,o.above,o.below,o.attribute].every(function(v){return v===undefined||rsCoScalar(v);});
+}
+// a condition → {mode: 'all' | 'any', rows, shape: null | 'one' | 'list' | 'chain'}, null when the form cannot say it (pure)
+function rsCoParse(v){
+  if(v===undefined||v===null||(rsIsObj(v)&&!Object.keys(v).length))return{mode:'all',rows:[],shape:null};
+  if(Array.isArray(v)){
+    const rows=[];
+    if(v.length===1){const p=rsCoParse(v[0]);return p&&p.rows.length?{mode:p.mode,rows:p.rows,shape:'list'}:null;}
+    for(const x of v){const p=rsCoParse(x);if(!p||!p.rows.length||(p.rows.length>1&&p.mode!=='all'))return null;p.rows.forEach(function(r){rows.push(r);});}
+    return{mode:'all',rows:rows,shape:'list'};
+  }
+  if(!rsIsObj(v))return null;
+  const own=Object.assign({},v);delete own.and;delete own.or;
+  if(!rsCoSimple(own)||(v.and!==undefined&&v.or!==undefined))return null;
+  const k=v.and!==undefined?'and':(v.or!==undefined?'or':null);
+  if(!k)return{mode:'all',rows:[own],shape:'one'};
+  const mode=k==='and'?'all':'any',p=rsCoParse(v[k]);
+  if(!p||!p.rows.length||(p.rows.length>1&&p.mode!==mode))return null;
+  return{mode:mode,rows:[own].concat(p.rows),shape:'chain'};
+}
+// …and back (pure). listOk: the key takes a list of conditions
+function rsCoBuild(mode,rows,shape,listOk){
+  if(!rows.length)return undefined;
+  if(rows.length===1)return shape==='list'?[rows[0]]:rows[0];
+  if(mode==='all'&&(shape==='list'||(listOk&&shape!=='chain')))return rows.slice();
+  const k=mode==='all'?'and':'or';
+  return rows.slice(0,-1).reduceRight(function(acc,r){const n=Object.assign({},r);n[k]=acc;return n;},rows[rows.length-1]);
+}
+function rsCoOp(r){return r.state_not!==undefined?'not':(r.operator!==undefined||(r.value!==undefined&&r.state===undefined)?String(r.operator||''):(r.above!==undefined||r.below!==undefined?'between':'is'));}
+function rsCoText(v){return v===undefined||v===null?'':(Array.isArray(v)?v.map(String).join(', '):String(v));}
+// what was typed, in the kind the old value had: a list stays a list, a number a number
+function rsCoVal(s,old){
+  s=String(s).trim();
+  const one=function(x,o){return typeof o==='number'&&x!==''&&isFinite(Number(x))?Number(x):(typeof o==='boolean'&&(x==='true'||x==='false')?x==='true':x);};
+  if(Array.isArray(old)||(s.indexOf(',')>=0&&!(typeof old==='string'&&old.indexOf(',')>=0))){
+    const l=s.split(',').map(function(x){return x.trim();}).filter(function(x){return x!=='';});
+    const o0=Array.isArray(old)?old[0]:old;return l.map(function(x){return one(x,o0);});
+  }
+  return one(s,old);
+}
+// one line for a list row: "light.x = on"
+function rsCoLine(ctx,v){
+  const p=rsCoParse(v);if(!p||!p.rows.length)return'';
+  const r=p.rows[0],op=rsCoOp(r),st=ctx.hass&&ctx.hass.states&&ctx.hass.states[r.entity],nm=(st&&st.attributes&&st.attributes.friendly_name)||r.entity;
+  const val=op==='is'?'= '+rsCoText(r.state):op==='not'?'≠ '+rsCoText(r.state_not):op==='between'?[r.above!==undefined?'> '+r.above:'',r.below!==undefined?'< '+r.below:''].filter(Boolean).join(' · '):op+' '+rsCoText(r.value);
+  return nm+' '+val+(p.rows.length>1?' +'+(p.rows.length-1):'');
+}
+// values worth offering for an entity (or its attribute): what it is now, its options, on / off
+function rsCoSuggest(ctx,r){
+  const st=ctx.hass&&ctx.hass.states&&ctx.hass.states[r.entity],a=(st&&st.attributes)||{},l=[];
+  const add=function(x){if(x!==undefined&&x!==null&&typeof x!=='object'&&l.indexOf(String(x))<0)l.push(String(x));};
+  if(r.attribute){add(a[r.attribute]);return l;}
+  if(st)add(st.state);
+  [].concat(Array.isArray(a.options)?a.options:[],Array.isArray(a.hvac_modes)?a.hvac_modes:[]).forEach(add);
+  const d=String(r.entity||'').split('.')[0];
+  if(['light','switch','binary_sensor','input_boolean','fan','media_player','humidifier','automation'].indexOf(d)>=0){add('on');add('off');}
+  if(d==='media_player')['playing','paused','idle'].forEach(add);
+  if(d==='cover')['open','closed','opening','closing'].forEach(add);
+  if(d==='person'||d==='device_tracker')['home','not_home'].forEach(add);
+  add('unavailable');
+  return l;
+}
+// The form of one condition. o: {list: the key takes a list}. null: only YAML can say it.
+function rsCondWidget(ctx,value,onChange,o){
+  o=o||{};
+  const p=rsCoParse(value);if(!p)return null;
+  let mode=p.mode,rows=p.rows.map(function(r){return Object.assign({},r);}),cur=value;const shape=p.shape;
+  if(!rows.length)rows.push({entity:'',state:'on'});
+  const box=rsEl('div',{class:'pf-co'}),list=rsEl('div',{class:'pf-co-l'}),foot=rsEl('div',{class:'pf-co-f'}),now=rsEl('span',{class:'pf-co-now','aria-live':'polite'});
+  now._rsLive=function(){ // does it hold right now, with the states Home Assistant reports
+    const S=ctx.hass&&ctx.hass.states,ok=!!(S&&cur!==undefined&&ctx.I&&ctx.I.evalCond);
+    now.hidden=!ok;if(!ok)return;
+    const y=ctx.I.evalCond(cur,S);now.className='pf-co-now '+(y?'yes':'no');now.textContent=ctx.t(y?'co_yes':'co_no');
+  };
+  const commit=function(){cur=rsCoBuild(mode,rows.filter(function(r){return r.entity;}),shape,o.list);onChange(cur);now._rsLive();};
+  const draw=function(){
+    list.textContent='';foot.textContent='';
+    if(rows.length>1){
+      const m=rsEl('select',{class:'pf-in','data-co':'mode','aria-label':ctx.t('co_mode')});
+      ['all','any'].forEach(function(k){m.appendChild(rsEl('option',{value:k,text:ctx.t('co_'+k)}));});m.value=mode;
+      m.addEventListener('change',function(){mode=m.value;commit();});list.appendChild(m);
+    }
+    rows.forEach(function(r,i){
+      const row=rsEl('div',{class:'pf-co-r','data-co-row':String(i)}),op=rsCoOp(r);
+      const top=rsEl('div',{class:'pf-co-t'},[rsEntityInput(ctx,r.entity,null,function(v){r.entity=v||'';commit();draw();})]);
+      if(rows.length>1||r.entity)top.appendChild(rsEl('button',{type:'button',class:'pf-ib','data-act':'co-del',title:ctx.t('remove'),'aria-label':ctx.t('remove'),onclick:function(){rows.splice(i,1);commit();if(!rows.length)rows.push({entity:'',state:'on'});draw();}},[rsIcon('mdi:close')]));
+      row.appendChild(top);
+      const line=rsEl('div',{class:'pf-co-v'});
+      const st=ctx.hass&&ctx.hass.states&&ctx.hass.states[r.entity],an=st&&st.attributes?Object.keys(st.attributes).filter(function(k){return typeof st.attributes[k]!=='object'&&['friendly_name','icon','entity_picture','attribution','supported_features'].indexOf(k)<0;}):[];
+      const dl=function(inp,l){if(!l.length)return;const d=rsEl('datalist',{id:'rs-co-'+Math.random().toString(36).slice(2)});l.forEach(function(x){d.appendChild(rsEl('option',{value:x}));});inp.setAttribute('list',d.id);line.appendChild(d);};
+      if(r.attribute!==undefined||r._at){
+        const at=rsEl('input',{type:'text',class:'pf-in','data-co':'attr',spellcheck:'false',placeholder:ctx.t('co_attr'),'aria-label':ctx.t('co_attr')});at.value=rsCoText(r.attribute);dl(at,an);
+        at.addEventListener('change',function(){const v=at.value.trim();if(v)r.attribute=v;else delete r.attribute;delete r._at;commit();draw();});line.appendChild(at);
+      }
+      const sel=rsEl('select',{class:'pf-in','data-co':'op','aria-label':ctx.t('co_op')});
+      RS_CO_OPS.concat(RS_CO_OPS.indexOf(op)<0?[op]:[]).forEach(function(k){sel.appendChild(rsEl('option',{value:k,text:k==='is'||k==='not'||k==='between'?ctx.t('co_'+k):k}));});sel.value=op;
+      sel.addEventListener('change',function(){
+        const k=sel.value,old=r.state!==undefined?r.state:(r.state_not!==undefined?r.state_not:(r.value!==undefined?r.value:(r.above!==undefined?r.above:r.below)));
+        ['state','state_not','operator','value','above','below'].forEach(function(x){delete r[x];});
+        const n=parseFloat(Array.isArray(old)?old[0]:old);
+        if(k==='is')r.state=old===undefined?'':(typeof old==='number'?String(old):old);
+        else if(k==='not')r.state_not=old===undefined?'':(typeof old==='number'?String(old):old);
+        else if(k==='between')r.above=isFinite(n)?n:0;
+        else{r.operator=k;r.value=isFinite(n)?n:0;}
+        commit();draw();
+      });
+      line.appendChild(sel);
+      const val=function(key,label,num){
+        const inp=rsEl('input',{type:'text',class:'pf-in','data-co':key,spellcheck:'false','aria-label':label,placeholder:label,inputmode:num?'decimal':null});inp.value=rsCoText(r[key]);
+        inp.addEventListener('change',function(){
+          const s=inp.value.trim();if(s===rsCoText(r[key]))return;
+          if(num){const n=Number(s.replace(',','.'));if(s==='')delete r[key];else if(isFinite(n))r[key]=n;else{inp.value=rsCoText(r[key]);return;}}
+          else r[key]=rsCoVal(s,r[key]);
+          commit();
+        });
+        line.appendChild(inp);return inp;
+      };
+      if(op==='between'){val('above',ctx.t('co_above'),true);val('below',ctx.t('co_below'),true);}
+      else if(op==='is'||op==='not')dl(val(op==='is'?'state':'state_not',ctx.t('co_val'),false),rsCoSuggest(ctx,r));
+      else val('value',ctx.t('co_num'),true);
+      row.appendChild(line);
+      if(r.entity&&r.attribute===undefined&&!r._at&&an.length)row.appendChild(rsEl('button',{type:'button',class:'pf-link','data-act':'co-attr',text:ctx.t('co_attr_add'),onclick:function(){Object.defineProperty(r,'_at',{value:true,configurable:true,enumerable:false});draw();const i2=list.querySelectorAll('[data-co-row]')[i];const f=i2&&i2.querySelector('[data-co="attr"]');if(f)f.focus();}}));
+      list.appendChild(row);
+    });
+    if(rows.every(function(r){return r.entity;}))foot.appendChild(rsEl('button',{type:'button',class:'pf-add','data-act':'co-add',onclick:function(){rows.push({entity:'',state:'on'});draw();const l=list.querySelectorAll('[data-co-row]'),f=l[l.length-1].querySelector('input');if(f)f.focus();}},[rsIcon('mdi:plus'),rsEl('span',{text:ctx.t('co_add')})]));
+    foot.appendChild(now);now._rsLive();
+  };
+  now.setAttribute('data-live','');
+  draw();box.appendChild(list);box.appendChild(foot);
+  return box;
+}
+// A value that depends on a condition (list:condVal): the first one that holds is used, the last
+// one without a condition is what is left. null when an item holds more than that.
+function rsCondValWidget(ctx,arr,onChange,o){
+  if(!Array.isArray(arr)||!arr.every(function(x){return rsIsObj(x)&&Object.keys(x).every(function(k){return k==='condition'||k==='value';});}))return null;
+  let cur=arr.slice();const box=rsEl('div',{class:'pf-cv'});
+  const put=function(i,k,v){const n=cur.slice(),it=Object.assign({},n[i]);if(v===undefined)delete it[k];else it[k]=v;n[i]=it;cur=n;onChange(n);};
+  const all=function(n){cur=n;onChange(n.length?n:undefined);ctx.rerender();};
+  cur.forEach(function(it,i){
+    const c='condition'in it,row=rsEl('div',{class:'pf-cv-i','data-cv':String(i)});
+    row.appendChild(rsEl('div',{class:'pf-cv-h'},[rsEl('span',{class:'pf-l',text:ctx.t(c?(i?'cv_or_when':'cv_when'):'cv_else')}),
+      rsEl('button',{type:'button',class:'pf-ib','data-act':'cv-del',title:ctx.t('remove'),'aria-label':ctx.t('remove'),onclick:function(){const n=cur.slice();n.splice(i,1);all(n);}},[rsIcon('mdi:close')])]));
+    if(c)row.appendChild(rsCondWidget(ctx,it.condition,function(v){put(i,'condition',v===undefined?{}:v);})||rsYamlWidget(ctx,it.condition,function(v){put(i,'condition',v===undefined?{}:v);},2));
+    row.appendChild(rsEl('div',{class:'pf-cv-v'},[rsEl('span',{class:'pf-l',text:ctx.t('cv_value')}),rsSimpleWidget(ctx,o.simple||'str',it.value,function(v){put(i,'value',v===undefined?'':v);},{icon:o.icon})]));
+    box.appendChild(row);
+  });
+  box.appendChild(rsEl('button',{type:'button',class:'pf-add','data-act':'cv-add',onclick:function(){
+    const n=cur.slice(),last=n.length&&!('condition'in n[n.length-1]);
+    n.splice(last?n.length-1:n.length,0,{condition:{entity:'',state:'on'},value:o.simple==='num'?1:''});all(n);
+  }},[rsIcon('mdi:plus'),rsEl('span',{text:ctx.t('cv_add')})]));
+  return box;
+}
 // ---- Properties panel (Phase 4a, v6.44.0, V7_PLAN §5.7) -------------------------------------
 // The studio's own forms for the selected element (or the room), generated from the schema
 // registry: every key the schema lists for that element type gets a field of the right kind.
@@ -1781,11 +1972,11 @@ const RS_DOMAINS={blind:['cover'],glow:['light'],gauge:['sensor','number','input
   zone:['light','switch','cover','scene','script'],vacuum_widget:['vacuum']};
 const RS_ACT_FALLBACK=[['','— not set —'],['custom','Custom (YAML)']];
 function rsActTypes(ctx){
-  const l=(ctx.I&&Array.isArray(ctx.I.actTypes)&&ctx.I.actTypes.length)?ctx.I.actTypes:RS_ACT_FALLBACK;
-  // 8.0.0: a browser_mod popup is a type of its own (the card has always run it), before "none"
-  if(l.some(function(x){return x[0]==='browser-mod-popup';}))return l;
-  const i=l.findIndex(function(x){return x[0]==='none'||x[0]==='custom';});
-  const o=l.slice();o.splice(i<0?o.length:i,0,['browser-mod-popup','Popup (browser_mod)']);return o;
+  const l=((ctx.I&&Array.isArray(ctx.I.actTypes)&&ctx.I.actTypes.length)?ctx.I.actTypes:RS_ACT_FALLBACK).slice();
+  const ins=function(x){if(l.some(function(y){return y[0]===x[0];}))return;const i=l.findIndex(function(y){return y[0]==='none'||y[0]==='custom';});l.splice(i<0?l.length:i,0,x);};
+  ins(['browser-mod-popup','Popup (browser_mod)']); // 8.0.0: the card has always run it
+  ins(['when',ctx.t('act_when')]); // 8.20.0: condition / then / else
+  return l;
 }
 
 // the keys that make a section a panel for one part of the home (8.10.0 – 8.16.0)
@@ -2046,7 +2237,8 @@ function rsYamlWidget(ctx,value,onChange,rows){
 // ---- action builder (same types and keys as the editor's, ROC_ACT_TYPES) ----------------------
 function rsActType(ctx,a){
   if(a===undefined||a===null||a==='')return'';
-  if(typeof a!=='object'||Array.isArray(a)||'condition'in a)return'custom';
+  if(typeof a!=='object'||Array.isArray(a))return'custom';
+  if('condition'in a)return Object.keys(a).every(function(k){return k==='condition'||k==='then'||k==='else';})&&rsCoParse(a.condition)?'when':'custom'; // 8.20.0
   const t=a.action;
   if(t==='call-service')return(a.service||a.perform_action)?'perform-action':'custom';
   return rsActTypes(ctx).some(function(x){return x[0]===t;})?t:'custom';
@@ -2079,7 +2271,7 @@ function rsActionWidget(ctx,value,onChange,o){
   };
   const set=function(t,k,v){const n=base(t);n.action=t;if(v===undefined||v==='')delete n[k];else n[k]=v;commit(n);};
   const draw=function(t){
-    body.innerHTML='';
+    body.innerHTML='';let late=null;
     const a=A(),same=rsActType(ctx,cur)===t;
     if(t==='more-info'||t==='toggle')field(ctx.t('f_entity'),rsEntityInput(ctx,same?a.entity:(o&&o.entity)||'',null,function(v){set(t,'entity',v);}));
     else if(t==='lights'){field(ctx.t('f_entity'),rsEntityInput(ctx,same?a.entity:'',['light','switch'],function(v){set(t,'entity',v);}));const rw=rsSimpleWidget(ctx,'str',same?a.room:'',function(v){set(t,'room',v);},{choices:(ctx.choices&&ctx.choices('rooms'))||null});field(ctx.t('f_room'),rw);} // 7.4.0: a light, or a room's light controls
@@ -2117,22 +2309,32 @@ function rsActionWidget(ctx,value,onChange,o){
       const ti=rsSimpleWidget(ctx,'str',same?a.title:'',function(v){set(t,'title',v);});field(ctx.t('f_title'),ti);
       field(ctx.t('f_size'),opts(RS_NC_SIZES.map(function(x){return[x,x];}),same?a.size:'',function(v){set(t,'size',v);}));
       const ct=same?a.content:undefined;
-      field(ctx.t('f_content'),rsYamlWidget(ctx,ct,function(v){const n=base(t);if(v===undefined)delete n.content;else n.content=v;commit(n);ctx.rerender();},3));
+      const y=rsYamlWidget(ctx,ct,function(v){const n=base(t);if(v===undefined)delete n.content;else n.content=v;commit(n);ctx.rerender();},rsNcIsCard(ct)?10:3);
+      if(rsNcIsCard(ct))late=rsNest(ctx,ctx.t('f_content')+' · YAML','y:'+((o&&o.rel)||'')+t,0,y);else field(ctx.t('f_content'),y); // 8.20.0: the cards themselves first
+    }
+    else if(t==='when'){ // 8.20.0: one action or another, by a condition
+      const w=same?A():{condition:{entity:'',state:'on'},then:cur};
+      const wset=function(k,v){const n=JSON.parse(rsJ(rsActType(ctx,cur)==='when'?A():w));if(v===undefined){if(k==='condition')n[k]={};else delete n[k];}else n[k]=v;commit(n);};
+      field(ctx.t('cv_when'),rsCondWidget(ctx,w.condition,function(v){wset('condition',v);}));
+      field(ctx.t('co_then'),rsActionWidget(ctx,w.then,function(v){wset('then',v);},{entity:o&&o.entity,shared:true}));
+      field(ctx.t('cv_else'),rsActionWidget(ctx,w.else,function(v){wset('else',v);},{entity:o&&o.entity,shared:true}));
     }
     else if(t==='custom')field('YAML',rsYamlWidget(ctx,cur,function(v){commit(v);ctx.rerender();},3));
     // the cards of a popup anywhere in this action (then / else, perform-action browser_mod.popup…)
-    const ncs=[];rsNcWalkAction(A(),[],ncs,null);
+    const ncs=[];if(t!=='when')rsNcWalkAction(A(),[],ncs,null);
     const pop=t==='browser-mod-popup'&&same&&!rsNcIsCard(a.content)&&a.content===undefined;
     const ncb=rsNcBox(ctx,ncs,A(),function(v){commit(v);},pop?{add:function(n){const nn=base(t);nn.content=n;commit(nn);},addLabel:ctx.t('nc_choose')}:null);
     if(ncb)body.appendChild(ncb);
+    if(late)body.appendChild(late);
     // 8.5.0: anything longer than a tap on one entity can be shared with other places
-    if(ctx.shareAct&&same&&!(o&&o.shared)&&['browser-mod-popup','perform-action','url','custom'].indexOf(t)>=0&&rsIsObj(cur)&&(cur.condition!==undefined||cur.action!==undefined))
+    if(ctx.shareAct&&same&&!(o&&o.shared)&&['browser-mod-popup','perform-action','url','custom','when'].indexOf(t)>=0&&rsIsObj(cur)&&(cur.condition!==undefined||cur.action!==undefined))
       body.appendChild(rsEl('div',{class:'pf-links'},[rsEl('button',{type:'button',class:'pf-link','data-act':'sh-share',title:ctx.t('sh_share_h'),text:ctx.t('sh_share'),onclick:function(){ctx.shareAct(cur);}})]));
   };
   sel.addEventListener('change',function(){
     const t=sel.value;
     if(t===''){commit(undefined);draw('');return;}
     if(t==='custom'){draw('custom');return;}
+    if(t==='when'){const n={condition:{}};if(rsIsObj(cur)&&cur.action)n.then=JSON.parse(rsJ(cur));commit(n);draw(t);return;}
     const n=base(t);n.action=t;
     if((t==='more-info'||t==='toggle')&&!n.entity&&o&&o.entity)n.entity=o.entity;
     commit(n);draw(t);
@@ -2146,8 +2348,9 @@ function rsActionWidget(ctx,value,onChange,o){
 // `obj:X` and `list:X` keys whose schema X the registry knows get a sub-form / a list editor, so
 // sections and their tiles, the nav, light controls, the overview page, cover controls… are forms
 // too. Schemas built on conditions stay YAML (a form would not be simpler). Depth is capped.
-const RS_YAML_SCHEMAS=['cond','condVal','baseImageCond','filterCond','companion','ovSideCard'];
-const RS_MAX_DEPTH=4;
+const RS_YAML_SCHEMAS=['cond','condVal','companion','ovSideCard'];
+const RS_MAX_DEPTH=4;   // an empty object further down is not offered as a form
+const RS_MAX_DEEP=9;    // 8.20.0: …but one that holds something is, and so is any list (an appliance's programs, a room's controls)
 function rsFormSchema(name){const S=RocSchema.ROC_SCHEMA;return(name&&S[name]&&RS_YAML_SCHEMAS.indexOf(name)<0)?S[name]:null;}
 // a shared value shown as a placeholder: the card's placeholder sketch by name, long values cut
 function rsShort(ctx,v){
@@ -2158,10 +2361,10 @@ function rsShort(ctx,v){
 function rsIsObj(v){return!!v&&typeof v==='object'&&!Array.isArray(v);}
 function rsCount(v){return rsIsObj(v)?Object.keys(v).length:(Array.isArray(v)?v.length:0);}
 // a short name for a list item: its title / name / id / entity…
-function rsItemLabel(it,i){
+function rsItemLabel(it,i,ctx){
   if(it==null||it==='')return'#'+(i+1);
   if(typeof it!=='object')return String(it);
-  const v=it.title||it.name||it.id||it.entity||(it.pill&&(it.pill.entity||it.pill.text))||(it.card&&it.card.type)||it.type||(it.position!=null?String(it.position)+' %':'')||(it.value!=null?String(it.value):'');
+  const v=it.title||it.name||it.id||it.entity||(it.daylight!==undefined&&ctx?ctx.t('day_t'):'')||(it.condition&&ctx?rsCoLine(ctx,it.condition):'')||(it.pill&&(it.pill.entity||it.pill.text))||(it.card&&it.card.type)||it.type||(it.position!=null?String(it.position)+' %':'')||(it.value!=null?String(it.value):'');
   return v?String(v):'#'+(i+1);
 }
 function rsNest(ctx,label,openKey,count,body,extra){
@@ -2185,6 +2388,7 @@ function rsObjForm(ctx,name,obj,onChange,o){
     if(only&&cur[k]===undefined&&only.concat(RS_OVROW_ALL).indexOf(k)<0)return;
     grid.appendChild(rsKeyField(ctx,k,def,cur[k],function(v){set(k,v);},{depth:o.depth,rel:o.rel+'.'+k,item:cur,schema:name}));
   });
+  if(name==='blindFilm'&&ctx.tryOut)grid.insertBefore(rsEl('div',{class:'pf-field wide','data-key':'_film_try'},[rsEl('button',{type:'button',class:'btn sm','data-act':'film-try',onclick:function(){ctx.tryOut('film');}},[rsIcon('mdi:play'),rsEl('span',{text:ctx.t('film_try')})])]),grid.firstChild); // 8.20.0
   const other={};Object.keys(cur).forEach(function(k){if(!sch.keys[k]&&!(sch.hide&&sch.hide.indexOf(k)>=0))other[k]=cur[k];});
   if(Object.keys(other).length){
     const ob=rsFieldBox(ctx.t('other_keys'),'_other',true);
@@ -2215,13 +2419,13 @@ function rsListWidget(ctx,name,arr,onChange,o){
       btn('mdi:delete-outline','remove',ctx.t('remove'),function(){const n=cur.slice();n.splice(i,1);commit(n,true);}),
     ]);
     let body;
-    if(!rsIsObj(obj)||o.depth>=RS_MAX_DEPTH)body=rsYamlWidget(ctx,it,function(v){const n=cur.slice();n[i]=v;commit(n);},3);
+    if(!rsIsObj(obj)||o.depth>=RS_MAX_DEEP)body=rsYamlWidget(ctx,it,function(v){const n=cur.slice();n[i]=v;commit(n);},3);
     else body=rsObjForm(ctx,name,obj,function(v){
       let nv=v===undefined?{}:v;
       if(scalar&&Object.keys(nv).every(function(k){return k===sk;}))nv=nv[sk]!==undefined?nv[sk]:''; // still just the entity: stays a plain string
       const n=cur.slice();n[i]=nv;commit(n);
     },{depth:o.depth+1,rel:rel});
-    const row=rsNest(ctx,name==='ovRow'&&!obj.name&&obj.type&&obj.type!=='entity'?ctx.t('ovr_'+obj.type):rsItemLabel(obj,i),'n:'+rel,0,body,[tools]);
+    const row=rsNest(ctx,name==='ovRow'&&!obj.name&&obj.type&&obj.type!=='entity'?ctx.t('ovr_'+obj.type):rsItemLabel(obj,i,ctx),'n:'+rel,0,body,[tools]);
     row.classList.add('pf-item');
     ctx.pin(row,rel,true);
     box.appendChild(row);
@@ -2244,6 +2448,26 @@ function rsScalarList(ctx,a,arr,onChange,o){
   const add=rsSimpleWidget(ctx,a,undefined,function(nv){if(nv===undefined)return;commit(cur.concat([nv]),true);},{choices:o.choices,ph:ctx.t('add_value')});
   box.appendChild(rsEl('div',{class:'pf-srow add'},[add]));
   return box;
+}
+
+// ---- a slider (8.20.0): [min, max, step, unit, what the canvas shows while it moves] ----
+const RS_RANGE={'blindFilm.light':[0,100,5,' %','filmLight']};
+function rsRangeWidget(ctx,d,value,dflt,onChange,label){
+  const set=value!==undefined&&value!==null&&isFinite(Number(value)),v0=set?Number(value):dflt;
+  const out=rsEl('span',{class:'pf-day-v'}),r=rsEl('input',{type:'range',class:'pf-rng',min:String(d[0]),max:String(d[1]),step:String(d[2]),'aria-label':label});r.value=String(v0);
+  const back=rsEl('button',{type:'button',class:'pf-link','data-act':'range-default',text:ctx.t('dflt'),onclick:function(){r.value=String(dflt);show(false);onChange(undefined);}});
+  const show=function(on){out.textContent=Math.round(+r.value)+d[3];back.hidden=!on;};
+  show(set);
+  r.addEventListener('input',function(){show(true);if(ctx.tryOut)ctx.tryOut(d[4],+r.value);});
+  r.addEventListener('change',function(){onChange(+r.value);});
+  return rsEl('div',{class:'pf-range'},[r,out,back]);
+}
+// which keys a kind of blind does not read (they stay in the form while they are set)
+const RS_BLIND_OFF={roller:['slat_count','slat_gap','slat_width','gap_color','film'],venetian:['slat_count','film'],day_night:['slat_gap','slat_width','gap_color','film'],screen:['slat_count','slat_gap','slat_width']};
+const RS_BLIND_SHIFT=['shift_turns','shift_start','shift_snap','shift_legacy'];
+function rsBlindReads(item,k){
+  const t=item.blind_type||'roller';
+  return item[k]!==undefined||!((RS_BLIND_OFF[t]||[]).indexOf(k)>=0||(t!=='day_night'&&RS_BLIND_SHIFT.indexOf(k)>=0));
 }
 
 // ---- one field for a schema key ----------------------------------------------------------------
@@ -2269,14 +2493,14 @@ function rsKeyField(ctx,key,def,value,onChange,o){
   const wo={dflt:def.d,domains:kd||(key==='base_camera'?['camera']:(key==='entity'||/entity$/.test(key)?ctx.domains:null)),icon:iconKey,choices:choices,
     ph:inh!==undefined&&inh!==null&&typeof inh!=='object'?ctx.t('shared_ph',{v:rsShort(ctx,inh)}):(RS_AUTO_ENT[(o.schema||'')+'.'+key]?rsAutoPh(ctx,(o.schema||'')+'.'+key):null)};
   const yamlMode=ctx.yamlKeys&&ctx.yamlKeys.has(rel);
-  const canDeep=depth<RS_MAX_DEPTH;
+  const canDeep=depth<RS_MAX_DEPTH||(depth<RS_MAX_DEEP&&(rsIsObj(value)||!!listName));
   const asObj=!yamlMode&&canDeep&&objName&&(rsIsObj(value)||(value===undefined&&!simple));
   const asList=!yamlMode&&canDeep&&!isProf&&listName&&(Array.isArray(value)||(value===undefined&&!simple));
   const asSList=!yamlMode&&!isProf&&sList&&!listName&&(value===undefined?!simple:(Array.isArray(value)&&value.every(function(x){return x==null||typeof x!=='object';})));
   const isAct=t==='action';
   const lt=rsFieldText(ctx,key,o.schema||o.lschema);
   const label=lt.l;
-  const wide=isAct||asObj||asList||asSList||!simple||simple==='tmpl'||simple==='entity'||simple==='url'||iconKey||(hasStruct&&(Array.isArray(value)||(rsIsObj(value)&&!isProf)));
+  const wide=isAct||asObj||asList||asSList||!simple||simple==='tmpl'||simple==='entity'||simple==='url'||iconKey||key==='clip_path'||!!RS_RANGE[(o.schema||'')+'.'+key]||(hasStruct&&(Array.isArray(value)||(rsIsObj(value)&&!isProf)));
   const box=rsFieldBox(label,key,wide);
   if(lt.h){box.appendChild(rsEl('div',{class:'pf-hint',text:lt.h}));}
   const links=rsEl('div',{class:'pf-links'});
@@ -2289,7 +2513,7 @@ function rsKeyField(ctx,key,def,value,onChange,o){
     link(ctx.t('inh_copy'),function(){onChange(JSON.parse(rsJ(inh)));ctx.open.add('n:'+rel);ctx.rerender();},'inh-copy');
     return done(false);
   }
-  if(isAct){box.appendChild(rsActionWidget(ctx,value,onChange,{entity:o.item&&o.item.entity,shared:(o.schema||o.lschema)==='sharedAction'}));return done(false);}
+  if(isAct){box.appendChild(rsActionWidget(ctx,value,onChange,{rel:rel,entity:o.item&&o.item.entity,shared:(o.schema||o.lschema)==='sharedAction'}));return done(false);}
   const perProf=isProf&&rsIsObj(value)&&(('portrait'in value)||('landscape'in value));
   if(perProf){
     ['portrait','landscape'].forEach(function(p){
@@ -2313,6 +2537,19 @@ function rsKeyField(ctx,key,def,value,onChange,o){
     return done(true);
   }
   if(asSList){box.appendChild(rsScalarList(ctx,sList.slice(5),value,onChange,{choices:choices}));return done(false);}
+  // 8.20.0: conditions, and values that depend on one, are forms (43-conditions.js)
+  const cList=alts.indexOf('list:cond')>=0,cond=cList||alts.indexOf('cond')>=0,cVal=alts.indexOf('list:condVal')>=0&&Array.isArray(value),cSimple=alts.find(function(a){return rsIsSimple(a);});
+  if(cond||cVal){
+    const w=yamlMode?null:(cVal?rsCondValWidget(ctx,value,onChange,{simple:key==='opacity'?'num':cSimple,icon:key==='icon'}):rsCondWidget(ctx,value,onChange,{list:cList}));
+    if(w){
+      box.appendChild(w);
+      if(cVal&&cSimple)link(ctx.t('as_simple'),function(){onChange(undefined);ctx.rerender();},'as-simple');
+      link(ctx.t('as_yaml'),function(){ctx.yamlKeys.add(rel);ctx.rerender();},'as-yaml');
+      return done(false);
+    }
+    if(yamlMode)link(ctx.t('as_form'),function(){ctx.yamlKeys.delete(rel);ctx.rerender();},'as-form');
+    else if(cond)box.appendChild(rsEl('div',{class:'pf-hint',text:ctx.t('co_mixed')}));
+  }
   const structured=!simple||(value!==undefined&&value!==null&&typeof value==='object');
   if(structured){
     box.appendChild(rsYamlWidget(ctx,value,onChange,Array.isArray(value)&&value.length>2?4:3));
@@ -2321,9 +2558,11 @@ function rsKeyField(ctx,key,def,value,onChange,o){
     else if(alts.some(rsIsSimple)&&hasStruct)link(ctx.t('as_simple'),function(){onChange(undefined);ctx.rerender();},'as-simple');
     return done(false);
   }
+  if(RS_RANGE[(o.schema||'')+'.'+key]){box.appendChild(rsRangeWidget(ctx,RS_RANGE[(o.schema||'')+'.'+key],value,def.d,onChange,label));return done(false);} // 8.20.0
   // a value that can grow into an object: show / hide "More options…" as soon as it is set / cleared
   const grows=objName&&canDeep&&(simple==='bool'||simple==='entity');
   box.appendChild(rsSimpleWidget(ctx,simple,value,grows?function(v){onChange(v);if((value===undefined||value===false)!==(v===undefined||v===false))ctx.rerender();}:onChange,wo));
+  if(key==='clip_path'&&ctx.drawClip)box.appendChild(rsEl('button',{type:'button',class:'btn sm','data-act':'clip-draw',onclick:function(){ctx.drawClip();}},[rsIcon('mdi:vector-polygon'),rsEl('span',{text:ctx.t('clip_draw')})])); // 8.20.0
   if(isProf)link(ctx.t('per_profile'),function(){onChange({portrait:value,landscape:value});ctx.rerender();});
   if(alts.indexOf('list:condVal')>=0)link(ctx.t('as_conditions'),function(){onChange([{condition:{entity:'',state:'on'},value:value===undefined?'':value},{value:value===undefined?'':value}]);ctx.rerender();},'as-conditions');
   // a simple value that can grow into an object: `true` → {} (still on), an entity → {entity: …}
@@ -2841,7 +3080,7 @@ function rsBuildProps(ctx,target){
   let opened=false;
   groups:
   for(const g of spec.groups){
-    const keys=g[1].filter(function(k){return schemaKeys[k]&&!(schemaKeys[k].legacy&&item[k]===undefined);});
+    const keys=g[1].filter(function(k){return schemaKeys[k]&&!(schemaKeys[k].legacy&&item[k]===undefined)&&(target.type!=='blind'||rsBlindReads(item,k));});
     if(!keys.length)continue groups;
     if(keys.length===1)ctx.open.add('n:'+keys[0]); // 7.7.0: a group of one object opens it (no extra click)
     const sec=rsEl('details',{class:'pf-sec','data-sec':g[0]});
@@ -2859,7 +3098,7 @@ function rsBuildProps(ctx,target){
       shown.add(k);
       if(target.kind==='card'&&(k==='follow_wait'||k==='follow_hold')){if(k==='follow_hold'||item.follow_mode==='overview'||item[k]!==undefined)grid.appendChild(rsFollowSecs(ctx,k,item));return;} // 8.9.0
       const inh=ctx.shared&&schemaKeys[k].room?ctx.shared[k]:undefined;
-      grid.appendChild(rsKeyField(ctx,k,schemaKeys[k],item[k],function(v){ctx.set(k,v);if(k==='follow_mode'&&target.kind==='card')setTimeout(ctx.rerender,0);},{depth:0,rel:k,item:item,inherit:item[k]===undefined?inh:undefined,schema:spec.schema,lschema:spec.lschema}));
+      grid.appendChild(rsKeyField(ctx,k,schemaKeys[k],item[k],function(v){ctx.set(k,v);if((k==='follow_mode'&&target.kind==='card')||k==='blind_type')setTimeout(ctx.rerender,0);},{depth:0,rel:k,item:item,inherit:item[k]===undefined?inh:undefined,schema:spec.schema,lschema:target.type==='blind'&&item.blind_type==='screen'?'blindScreen':spec.lschema}));
       if(k==='room_entity'&&target.kind==='card')grid.appendChild(rsPresenceMap(ctx,item));
     });
     sec.appendChild(grid);
@@ -4681,6 +4920,12 @@ class RocStudio{
       b.appendChild(rsEl('button',{class:'btn sm',type:'button',onclick:function(){self._cancelPlace();}},[this.t('cancel')]));
       return;
     }
+    if(this._cutS){
+      b.appendChild(rsEl('span',{class:'hint',text:this.t('clip_hint')}));
+      b.appendChild(rsEl('button',{class:'btn sm',type:'button','data-act':'clip-all',onclick:function(){self._clipAll();}},[this.t('clip_all')]));
+      b.appendChild(rsEl('button',{class:'btn sm primary',type:'button','data-act':'clip-done',onclick:function(){self._clipEnd();}},[this.t('clip_done')]));
+      return;
+    }
     const s=this.sel;
     const n=this._selSet().length;
     if(s&&RS_TYPES[s.type]){
@@ -4907,6 +5152,9 @@ class RocStudio{
       // 8.2.0: the daylight form — the canvas at night / by day with the lamps out, a filter tried on
       whatIf:function(k){self.setWhatIf(k==='night'?{sun:'night',light:'off'}:{sun:'day',weather:'sunny',blind:'open',light:'off'});},
       tryFilter:function(f){const c=self._card;if(c&&c._baseEl){c._baseEl.style.transition='none';c._baseEl.style.filter=f;}},
+      // 8.20.0: the film on the canvas while its light is being set; drawing the visible part of a blind
+      tryOut:function(k,v){self._tryOut(k,v);},
+      drawClip:tg.kind==='element'&&tg.type==='blind'?function(){self._clipStart(tg.id);}:null,
       openPart:function(k){self.selectCard(k);self._propsOpen.add('image');self._syncProps(true);},
     };
   }
@@ -5016,6 +5264,14 @@ class RocStudio{
     this._app.classList.remove('show-outline');
     this._renderChrome();
   }
+  // 8.20.0: one shared action open, the others folded
+  _goShared(i){
+    const k='n:actions['+i+']',o=this._propsOpen;
+    Array.from(o).forEach(function(x){if(x.indexOf('n:actions[')===0)o.delete(x);});
+    rsCcGo(this,'actions['+i+']');
+    const d=[...this._propsPane.querySelectorAll('details[data-nest]')].find(function(x){return x.getAttribute('data-nest')===k;});
+    if(d&&d.scrollIntoView)d.scrollIntoView({block:'start'});
+  }
   // the outline is rebuilt on a click: the focus goes to the same row in the new one, so the keys
   // (Escape) keep reaching the studio (7.7.0)
   _keepFocus(fn){
@@ -5102,6 +5358,12 @@ class RocStudio{
     });
     row('heating',null,'mdi:radiator',this.t('hc_form'),'heating','heat');
     {const na=Array.isArray(this.work.actions)?this.work.actions.length:0;const b=row('actions',null,'mdi:share-variant-outline',this.t('p_actions'),'actions','ctl');if(na)b.appendChild(rsEl('span',{class:'n',text:String(na)}));} // 8.5.0
+    // 8.20.0: each shared action by its name — a remote is one click away
+    (Array.isArray(this.work.actions)?this.work.actions:[]).forEach(function(a,i){
+      if(!rsIsObj(a))return;
+      const b=self._olBtn({card:'action:'+i,fn:'ctl',icon:'mdi:gesture-tap-button',label:String(a.name||a.id||'#'+(i+1)),vpath:'actions['+i+']',cur:false,onclick:function(){self._goShared(i);}});
+      b.classList.add('ol-el');box.appendChild(b);
+    });
     row('layout',null,'mdi:view-quilt-outline',this.t('p_layout'),'layout','tech');
     row('behaviour',null,'mdi:walk',this.t('p_behaviour'),null,'tech');
     if(rooms.length)box.appendChild(this._olBtn({act:'global',fn:'tech',icon:'mdi:home-group',label:this.t('all_rooms'),title:this.t('all_rooms_hint'),cur:this.global&&!this.sel&&!cs,
@@ -5186,6 +5448,7 @@ class RocStudio{
   setHass(h){
     this.hass=h;
     if(this._card)this._card.hass=this._canvasHass();
+    if(this._propsPane)this._propsPane.querySelectorAll('[data-live]').forEach(function(x){if(x._rsLive)x._rsLive();}); // 8.20.0: does the condition hold now
   }
 
   // ---------------------------------------------------------------- chrome
@@ -5364,6 +5627,7 @@ class RocStudio{
       if(this._propsPane&&tgt&&this._propsPane.contains(tgt)&&/^(INPUT|TEXTAREA|SELECT)$/.test(tgt.tagName||'')){try{tgt.blur();}catch(_){}return;}
       if(this._layers.length){this._layers[this._layers.length-1]();return;}
       if(this._placeType){this._cancelPlace();return;}
+      if(this._cutS){this._clipEnd();return;}
       if(this._fpEsc())return;
       if(this.sel||this.cardSel){this.deselect();return;}
       // a slide-over panel (narrow screens only — the classes do nothing on a wide one)
@@ -5382,6 +5646,7 @@ class RocStudio{
       if(kz==='z'||kz==='y'){e.preventDefault();e.stopPropagation();if(kz==='y'||e.shiftKey)this.redo();else this.undo();return;}
     }
     if(!inField&&!this._layers.length&&(e.key==='Delete'||e.key==='Backspace')&&!this.sel&&!e.ctrlKey&&!e.metaKey&&this._fpDel()){e.preventDefault();e.stopPropagation();return;}
+    if(!inField&&!this._layers.length&&this._cutS&&(e.key==='Delete'||e.key==='Backspace'||e.key==='Enter')){e.preventDefault();e.stopPropagation();if(e.key==='Enter')this._clipEnd();else this._clipDel();return;} // 8.20.0
     if(!inField&&!this._layers.length&&e.key==='Enter'&&this._fpEnter()){e.preventDefault();e.stopPropagation();return;}
     if(!inField&&!this._layers.length&&(e.key==='Delete'||e.key==='Backspace')&&this.sel&&!e.ctrlKey&&!e.metaKey){e.preventDefault();e.stopPropagation();this.deleteSel();return;}
     if(!(e.ctrlKey||e.metaKey)||e.altKey)return;
@@ -5527,6 +5792,7 @@ class RocStudio{
     if(RocStudio.current===this)RocStudio.current=null;
   }
   _teardown(){
+    if(this._cutS){clearInterval(this._cutS.iv);this._cutS=null;}
     this._timers.forEach(function(t){clearInterval(t);});this._timers=[];
     clearTimeout(this._pcT);clearTimeout(this._vT);
     if(this._ro)try{this._ro.disconnect();}catch(_){}
@@ -6904,6 +7170,112 @@ RocStudio.prototype._fpCalibAsk=function(a,b){
       done();
     }},{label:this.t('cancel'),id:'cancel',fn:done}]);
 };
+// ---- The visible part of a blind, drawn on the photo (8.20.0) ---------------------------------------
+// `clip_path` cuts away what stands in front of a blind or a projection screen on the photo (a sofa,
+// heads, a lamp). Here its corners are dragged on the canvas: a corner moves, a point in the middle
+// of an edge becomes a new corner, Delete (or a double click) takes one out. Every drag is one
+// change and one undo step; the key stays a plain CSS polygon in % of the blind.
+const RS_CLIP_FULL=[[0,0],[100,0],[100,100],[0,100]];
+function rsClipParse(s){
+  const m=/^\s*polygon\(\s*(?:(?:nonzero|evenodd)\s*,)?([^()]*)\)\s*$/i.exec(String(s||''));if(!m)return null;
+  const pts=m[1].split(',').map(function(p){const q=p.trim().split(/\s+/);return q.length===2&&q.every(function(x){return/^-?[\d.]+%$/.test(x)||/^0(px)?$/.test(x);})?q.map(parseFloat):null;});
+  return pts.length>=3&&pts.every(Boolean)?pts:null;
+}
+function rsClipStr(pts){const r=function(v){return Math.round(v*10)/10+'%';};return'polygon('+pts.map(function(p){return r(p[0])+' '+r(p[1]);}).join(', ')+')';}
+function rsClipIsFull(pts){return pts.length===4&&RS_CLIP_FULL.every(function(c){return pts.some(function(p){return Math.abs(p[0]-c[0])<.05&&Math.abs(p[1]-c[1])<.05;});});}
+RocStudio.prototype._clipStart=function(id){
+  const self=this;this._cancelPlace();this._clipEnd();
+  if(this.mode!=='arrange')this._setMode('arrange');
+  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+  svg.setAttribute('class','clip');svg.setAttribute('role','application');svg.setAttribute('aria-label',this.t('clip_hint'));
+  this._cutS={id:String(id),svg:svg,v:-1,tmp:null,drag:null,wi:this.wi?Object.assign({},this.wi):null};
+  // it is only seen while it is down
+  if(!(this.wi&&this.wi.film))this.setWhatIf({blind:'closed'});
+  this._stage.appendChild(svg);
+  svg.addEventListener('pointerdown',function(e){
+    if(e.button>0)return;e.preventDefault();e.stopPropagation();
+    const C=self._cutS,b=self._clipBox();if(!C||!b)return;
+    try{const a=self._sr.activeElement;if(a)a.blur();const h=self._sr.host;if(!h.hasAttribute('tabindex'))h.setAttribute('tabindex','-1');h.focus({preventScroll:true});}catch(_){}
+    const pts=self._clipPts(),x=e.clientX-b.sx,y=e.clientY-b.sy,R=e.pointerType==='touch'?22:13;
+    // the nearest corner; between corners, the nearest middle of an edge
+    const dist=function(p){return Math.hypot(b.x+p[0]/100*b.w-x,b.y+p[1]/100*b.h-y);},mid=function(p,k){const n=pts[(k+1)%pts.length];return[(p[0]+n[0])/2,(p[1]+n[1])/2];};
+    const best=function(l){let m=-1,d=R;l.forEach(function(p,k){const q=dist(p);if(q<=d){d=q;m=k;}});return{k:m,d:d};};
+    const c=best(pts),ms=pts.map(mid),m=best(ms);let i=c.k;
+    if(m.k>=0&&(i<0||m.d<c.d-3)){i=m.k+1;pts.splice(i,0,ms[m.k]);}
+    C.v=i;if(i>=0){C.tmp=pts;C.drag=e.pointerId;C.moved=false;try{svg.setPointerCapture(e.pointerId);}catch(_){}}
+    self._clipDraw();
+  });
+  svg.addEventListener('pointermove',function(e){
+    const C=self._cutS,b=self._clipBox();if(!C||C.drag!==e.pointerId||!b)return;
+    const q=function(v){return Math.max(0,Math.min(100,v));};
+    C.tmp[C.v]=[q((e.clientX-b.sx-b.x)/b.w*100),q((e.clientY-b.sy-b.y)/b.h*100)];C.moved=true;self._clipDraw();
+  });
+  const up=function(e){
+    const C=self._cutS;if(!C||C.drag!==e.pointerId)return;
+    const pts=C.tmp,ok=C.moved&&e.type==='pointerup';C.drag=null;C.tmp=null;
+    if(ok)self._clipSet(pts);else self._clipDraw();
+  };
+  svg.addEventListener('pointerup',up);svg.addEventListener('pointercancel',up);
+  svg.addEventListener('dblclick',function(e){e.preventDefault();e.stopPropagation();self._clipDel();});
+  // the canvas moves under it (a new config, another frame, a resized window)
+  this._cutS.iv=setInterval(function(){
+    const C=self._cutS;if(!C)return;
+    if(!self.sel||self.sel.type!=='blind'||self.sel.id!==C.id){self._clipEnd();return;}
+    if(C.drag!=null)return;
+    const s=C.svg.getBoundingClientRect();if(Math.abs(s.width-C.sw)>1||Math.abs(s.height-C.sh)>1)self._clipZoom();
+    self._clipDraw();
+  },150);
+  this._renderSelBar();this._clipZoom();this._clipDraw();
+};
+// the canvas goes closer, so that the blind fills the stage while its corners are drawn
+RocStudio.prototype._clipZoom=function(){
+  const C=this._cutS,f=this._fbox;if(!C||!f)return;
+  f.style.transform='';
+  const b=this._clipBox(),s=C.svg.getBoundingClientRect(),o=f.getBoundingClientRect();C.sw=s.width;C.sh=s.height;if(!b)return;
+  const z=Math.max(1,Math.min(5,s.width*.86/b.w,s.height*.8/b.h)),ox=o.left-s.left,oy=o.top-s.top;
+  f.style.transformOrigin='0 0';
+  f.style.transform='translate('+(s.width/2-ox-(b.x+b.w/2-ox)*z).toFixed(1)+'px,'+(s.height/2-oy-(b.y+b.h/2-oy)*z).toFixed(1)+'px) scale('+z.toFixed(3)+')';
+};
+RocStudio.prototype._clipEnd=function(){
+  const C=this._cutS;if(!C)return;
+  clearInterval(C.iv);C.svg.remove();this._cutS=null;if(this._fbox)this._fbox.style.transform='';
+  this.setWhatIf(null);if(C.wi)this.setWhatIf(C.wi);
+  this._renderSelBar();
+};
+// the blind's box on the stage, in screen px
+RocStudio.prototype._clipBox=function(){
+  const C=this._cutS,sr=this._card&&this._card.shadowRoot;if(!C||!sr)return null;
+  const el=[...sr.querySelectorAll('[data-gauge]')].find(function(x){return x.getAttribute('data-gauge')==='__bl_'+C.id;});if(!el)return null;
+  const r=el.getBoundingClientRect(),s=C.svg.getBoundingClientRect();
+  return r.width>0&&r.height>0?{x:r.left-s.left,y:r.top-s.top,w:r.width,h:r.height,sx:s.left,sy:s.top}:null;
+};
+RocStudio.prototype._clipPts=function(){
+  const C=this._cutS,f=C&&this._findItem('blind',C.id);
+  return(C&&C.tmp)||(rsClipParse(f&&f.item.clip_path)||RS_CLIP_FULL).map(function(p){return p.slice();});
+};
+RocStudio.prototype._clipSet=function(pts){
+  const f=this._findItem('blind',this._cutS.id);if(!f)return;
+  const tg=this._propsTarget(),v=rsClipIsFull(pts)?undefined:rsClipStr(pts);
+  if(tg.kind!=='element'||tg.type!=='blind')return;
+  this._propsSet(tg,function(it){if(v===undefined)delete it.clip_path;else it.clip_path=v;},'clip_path#'+Date.now()); // each drag undoes by itself
+  this._syncProps(true);this._clipDraw();
+};
+RocStudio.prototype._clipDel=function(){
+  const C=this._cutS;if(!C||C.v<0)return;
+  const pts=this._clipPts();if(pts.length<=3||C.v>=pts.length)return;
+  pts.splice(C.v,1);C.v=-1;this._clipSet(pts);
+};
+RocStudio.prototype._clipAll=function(){if(this._cutS){this._cutS.v=-1;this._clipSet(RS_CLIP_FULL.map(function(p){return p.slice();}));}};
+RocStudio.prototype._clipDraw=function(){
+  const C=this._cutS;if(!C)return;
+  const b=this._clipBox();if(!b){C.svg.innerHTML='';C.sig='';return;}
+  const pts=this._clipPts(),r=function(v){return Math.round(v*10)/10;},P=pts.map(function(p){return[r(b.x+p[0]/100*b.w),r(b.y+p[1]/100*b.h)];});
+  const sig=rsJ([P,C.v,r(b.x),r(b.y),r(b.w),r(b.h)]);if(sig===C.sig)return;C.sig=sig;
+  let s='<rect x="'+r(b.x)+'" y="'+r(b.y)+'" width="'+r(b.w)+'" height="'+r(b.h)+'" class="bx"/><polygon class="pg" points="'+P.map(function(p){return p.join(',');}).join(' ')+'"/>';
+  P.forEach(function(p,i){const n=P[(i+1)%P.length];if(Math.hypot(n[0]-p[0],n[1]-p[1])>34)s+='<circle class="md" cx="'+r((p[0]+n[0])/2)+'" cy="'+r((p[1]+n[1])/2)+'" r="4"/>';});
+  P.forEach(function(p,i){s+='<circle class="vx'+(C.v===i?' on':'')+'" cx="'+p[0]+'" cy="'+p[1]+'" r="6.5"/>';});
+  C.svg.innerHTML=s;
+};
 // ---- What if… (8.2.0): the canvas at night, in the rain, with the blinds down ---------------------
 // Only the canvas card gets these states; the forms, the entity pickers and Home Assistant keep the
 // real ones, and nothing of it is written into the config. Values Home Assistant computes itself
@@ -6913,6 +7285,7 @@ const RS_WI={
   weather:['sunny','partlycloudy','cloudy','fog','rainy','pouring','lightning-rainy','lightning','hail','snowy','snowy-rainy','windy'],
   blind:[['open',100],['half',50],['closed',0]],
   light:[['off','off'],['on','on']],
+  film:[['on','on']],
 };
 // the entities of a config by domain, embedded cards included
 function rsWiEntities(cfg){
@@ -6922,6 +7295,10 @@ function rsWiEntities(cfg){
   const lamps=function(o){((o&&o.light_controls&&o.light_controls.entities)||[]).forEach(function(e){const id=e&&typeof e==='object'?e.entity:e;if(typeof id==='string')out.light.add(id);});};
   lamps(cfg);(Array.isArray(cfg.rooms)?cfg.rooms:[]).forEach(lamps);
   return out;
+}
+function rsWiFilms(cfg){
+  const out=[],l=function(o){((o&&o.blinds)||[]).forEach(function(b){if(b&&b.film&&typeof b.entity==='string')out.push(b);});};
+  l(cfg);(Array.isArray(cfg.rooms)?cfg.rooms:[]).forEach(l);return out;
 }
 // Home Assistant's state object with the assumed states in it; `wi`: {sun, weather, blind, light}
 function rsWiHass(h,wi,cfg){
@@ -6942,6 +7319,8 @@ function rsWiHass(h,wi,cfg){
     const a=(s[id]&&s[id].attributes)||{};
     put(id,wi.light,wi.light==='on'&&id.indexOf('light.')===0?{brightness:a.brightness||255,color_temp_kelvin:a.color_temp_kelvin||(a.rgb_color?null:3000)}:{});
   });
+  // 8.20.0: the film runs — every screen that has one is down, and has been for a while
+  if(wi.film!==undefined)rsWiFilms(cfg).forEach(function(b){put(b.entity,'closed',{current_position:0});s[b.entity].last_changed=new Date(Date.now()-36e5).toISOString();});
   return Object.assign(Object.create(Object.getPrototypeOf(h)),h,{states:s});
 }
 RocStudio.prototype._canvasHass=function(){return this.wi?rsWiHass(this.hass,this.wi,this.work):this.hass;};
@@ -6956,8 +7335,14 @@ RocStudio.prototype.setWhatIf=function(p){
   Object.keys(n).forEach(function(k){if(n[k]===undefined)delete n[k];});
   if(rsJ(n)===rsJ(this.wi||{}))return;
   this.wi=Object.keys(n).length?n:null;
-  if(this._card&&this.hass)this._card.hass=this._canvasHass();
+  if(this._card){this._card._rocFilmTry=!!(this.wi&&this.wi.film);if(this.hass)this._card.hass=this._canvasHass();}
   this._wiDraw();
+};
+// 8.20.0: a value tried on the canvas while its slider moves; nothing of it is written
+RocStudio.prototype._tryOut=function(k,v){
+  if(k==='film'&&this.wi&&this.wi.film){this.setWhatIf({film:undefined});return;} // the button again: back to what is real
+  this.setWhatIf({film:'on',blind:undefined});
+  if(k==='filmLight'&&this._card&&this._card.shadowRoot)this._card.shadowRoot.querySelectorAll('.roc-film-s').forEach(function(x){x.style.setProperty('--fl',String(v/100));});
 };
 RocStudio.prototype._wiBuild=function(){
   const self=this;
@@ -6970,7 +7355,7 @@ RocStudio.prototype._wiDraw=function(){
   const wi=this.wi||{},on=Object.keys(wi);
   b.innerHTML='';b.appendChild(rsIcon('mdi:theme-light-dark'));
   // what is assumed is always named, also while the row is folded: the canvas is not the real state
-  b.appendChild(rsEl('span',{text:this.t('wi')+(on.length?': '+['sun','weather','blind','light'].filter(function(k){return wi[k]!==undefined;}).map(function(k){return self._wiName(k,wi[k]);}).join(', '):'')}));
+  b.appendChild(rsEl('span',{text:this.t('wi')+(on.length?': '+['sun','weather','blind','light','film'].filter(function(k){return wi[k]!==undefined;}).map(function(k){return self._wiName(k,wi[k]);}).join(', '):'')}));
   b.classList.toggle('on',on.length>0);b.setAttribute('aria-expanded',String(!!this._wiOpen));
   box.hidden=!this._wiOpen;
   const act=this._sr&&this._sr.activeElement,keep=act&&box.contains(act)?act.getAttribute('data-wi'):null;
@@ -6988,7 +7373,7 @@ RocStudio.prototype._wiDraw=function(){
   sel.appendChild(rsEl('option',{value:'',text:this.t('wi_real')}));
   RS_WI.weather.forEach(function(v){sel.appendChild(rsEl('option',{value:v,text:self._wiName('weather',v)}));});
   sel.value=wi.weather||'';row('weather',sel);
-  row('blind',seg('blind'));row('light',seg('light'));
+  row('blind',seg('blind'));row('light',seg('light'));if(wi.film||rsWiFilms(this.work).length)row('film',seg('film'));
   if(on.length)box.appendChild(rsEl('button',{type:'button',class:'btn sm','data-wi':'reset',onclick:function(){self.setWhatIf(null);}},[rsIcon('mdi:restore'),rsEl('span',{text:this.t('wi_reset')})]));
   if(keep){const f=box.querySelector('[data-wi="'+keep+'"]')||b;try{f.focus({preventScroll:true});}catch(_){}}
 };

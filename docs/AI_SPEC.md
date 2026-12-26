@@ -737,6 +737,7 @@ blindFilm {
   when!: cond | cond[];
   player: entity @8.19.0;
   image: url;
+  light: num = 50 @8.20.0;
 }
 coverPreset {
   position: num;

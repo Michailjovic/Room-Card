@@ -18,11 +18,11 @@ const RS_DOMAINS={blind:['cover'],glow:['light'],gauge:['sensor','number','input
   zone:['light','switch','cover','scene','script'],vacuum_widget:['vacuum']};
 const RS_ACT_FALLBACK=[['','— not set —'],['custom','Custom (YAML)']];
 function rsActTypes(ctx){
-  const l=(ctx.I&&Array.isArray(ctx.I.actTypes)&&ctx.I.actTypes.length)?ctx.I.actTypes:RS_ACT_FALLBACK;
-  // 8.0.0: a browser_mod popup is a type of its own (the card has always run it), before "none"
-  if(l.some(function(x){return x[0]==='browser-mod-popup';}))return l;
-  const i=l.findIndex(function(x){return x[0]==='none'||x[0]==='custom';});
-  const o=l.slice();o.splice(i<0?o.length:i,0,['browser-mod-popup','Popup (browser_mod)']);return o;
+  const l=((ctx.I&&Array.isArray(ctx.I.actTypes)&&ctx.I.actTypes.length)?ctx.I.actTypes:RS_ACT_FALLBACK).slice();
+  const ins=function(x){if(l.some(function(y){return y[0]===x[0];}))return;const i=l.findIndex(function(y){return y[0]==='none'||y[0]==='custom';});l.splice(i<0?l.length:i,0,x);};
+  ins(['browser-mod-popup','Popup (browser_mod)']); // 8.0.0: the card has always run it
+  ins(['when',ctx.t('act_when')]); // 8.20.0: condition / then / else
+  return l;
 }
 
 // the keys that make a section a panel for one part of the home (8.10.0 – 8.16.0)
@@ -283,7 +283,8 @@ function rsYamlWidget(ctx,value,onChange,rows){
 // ---- action builder (same types and keys as the editor's, ROC_ACT_TYPES) ----------------------
 function rsActType(ctx,a){
   if(a===undefined||a===null||a==='')return'';
-  if(typeof a!=='object'||Array.isArray(a)||'condition'in a)return'custom';
+  if(typeof a!=='object'||Array.isArray(a))return'custom';
+  if('condition'in a)return Object.keys(a).every(function(k){return k==='condition'||k==='then'||k==='else';})&&rsCoParse(a.condition)?'when':'custom'; // 8.20.0
   const t=a.action;
   if(t==='call-service')return(a.service||a.perform_action)?'perform-action':'custom';
   return rsActTypes(ctx).some(function(x){return x[0]===t;})?t:'custom';
@@ -316,7 +317,7 @@ function rsActionWidget(ctx,value,onChange,o){
   };
   const set=function(t,k,v){const n=base(t);n.action=t;if(v===undefined||v==='')delete n[k];else n[k]=v;commit(n);};
   const draw=function(t){
-    body.innerHTML='';
+    body.innerHTML='';let late=null;
     const a=A(),same=rsActType(ctx,cur)===t;
     if(t==='more-info'||t==='toggle')field(ctx.t('f_entity'),rsEntityInput(ctx,same?a.entity:(o&&o.entity)||'',null,function(v){set(t,'entity',v);}));
     else if(t==='lights'){field(ctx.t('f_entity'),rsEntityInput(ctx,same?a.entity:'',['light','switch'],function(v){set(t,'entity',v);}));const rw=rsSimpleWidget(ctx,'str',same?a.room:'',function(v){set(t,'room',v);},{choices:(ctx.choices&&ctx.choices('rooms'))||null});field(ctx.t('f_room'),rw);} // 7.4.0: a light, or a room's light controls
@@ -354,22 +355,32 @@ function rsActionWidget(ctx,value,onChange,o){
       const ti=rsSimpleWidget(ctx,'str',same?a.title:'',function(v){set(t,'title',v);});field(ctx.t('f_title'),ti);
       field(ctx.t('f_size'),opts(RS_NC_SIZES.map(function(x){return[x,x];}),same?a.size:'',function(v){set(t,'size',v);}));
       const ct=same?a.content:undefined;
-      field(ctx.t('f_content'),rsYamlWidget(ctx,ct,function(v){const n=base(t);if(v===undefined)delete n.content;else n.content=v;commit(n);ctx.rerender();},3));
+      const y=rsYamlWidget(ctx,ct,function(v){const n=base(t);if(v===undefined)delete n.content;else n.content=v;commit(n);ctx.rerender();},rsNcIsCard(ct)?10:3);
+      if(rsNcIsCard(ct))late=rsNest(ctx,ctx.t('f_content')+' · YAML','y:'+((o&&o.rel)||'')+t,0,y);else field(ctx.t('f_content'),y); // 8.20.0: the cards themselves first
+    }
+    else if(t==='when'){ // 8.20.0: one action or another, by a condition
+      const w=same?A():{condition:{entity:'',state:'on'},then:cur};
+      const wset=function(k,v){const n=JSON.parse(rsJ(rsActType(ctx,cur)==='when'?A():w));if(v===undefined){if(k==='condition')n[k]={};else delete n[k];}else n[k]=v;commit(n);};
+      field(ctx.t('cv_when'),rsCondWidget(ctx,w.condition,function(v){wset('condition',v);}));
+      field(ctx.t('co_then'),rsActionWidget(ctx,w.then,function(v){wset('then',v);},{entity:o&&o.entity,shared:true}));
+      field(ctx.t('cv_else'),rsActionWidget(ctx,w.else,function(v){wset('else',v);},{entity:o&&o.entity,shared:true}));
     }
     else if(t==='custom')field('YAML',rsYamlWidget(ctx,cur,function(v){commit(v);ctx.rerender();},3));
     // the cards of a popup anywhere in this action (then / else, perform-action browser_mod.popup…)
-    const ncs=[];rsNcWalkAction(A(),[],ncs,null);
+    const ncs=[];if(t!=='when')rsNcWalkAction(A(),[],ncs,null);
     const pop=t==='browser-mod-popup'&&same&&!rsNcIsCard(a.content)&&a.content===undefined;
     const ncb=rsNcBox(ctx,ncs,A(),function(v){commit(v);},pop?{add:function(n){const nn=base(t);nn.content=n;commit(nn);},addLabel:ctx.t('nc_choose')}:null);
     if(ncb)body.appendChild(ncb);
+    if(late)body.appendChild(late);
     // 8.5.0: anything longer than a tap on one entity can be shared with other places
-    if(ctx.shareAct&&same&&!(o&&o.shared)&&['browser-mod-popup','perform-action','url','custom'].indexOf(t)>=0&&rsIsObj(cur)&&(cur.condition!==undefined||cur.action!==undefined))
+    if(ctx.shareAct&&same&&!(o&&o.shared)&&['browser-mod-popup','perform-action','url','custom','when'].indexOf(t)>=0&&rsIsObj(cur)&&(cur.condition!==undefined||cur.action!==undefined))
       body.appendChild(rsEl('div',{class:'pf-links'},[rsEl('button',{type:'button',class:'pf-link','data-act':'sh-share',title:ctx.t('sh_share_h'),text:ctx.t('sh_share'),onclick:function(){ctx.shareAct(cur);}})]));
   };
   sel.addEventListener('change',function(){
     const t=sel.value;
     if(t===''){commit(undefined);draw('');return;}
     if(t==='custom'){draw('custom');return;}
+    if(t==='when'){const n={condition:{}};if(rsIsObj(cur)&&cur.action)n.then=JSON.parse(rsJ(cur));commit(n);draw(t);return;}
     const n=base(t);n.action=t;
     if((t==='more-info'||t==='toggle')&&!n.entity&&o&&o.entity)n.entity=o.entity;
     commit(n);draw(t);
@@ -383,8 +394,9 @@ function rsActionWidget(ctx,value,onChange,o){
 // `obj:X` and `list:X` keys whose schema X the registry knows get a sub-form / a list editor, so
 // sections and their tiles, the nav, light controls, the overview page, cover controls… are forms
 // too. Schemas built on conditions stay YAML (a form would not be simpler). Depth is capped.
-const RS_YAML_SCHEMAS=['cond','condVal','baseImageCond','filterCond','companion','ovSideCard'];
-const RS_MAX_DEPTH=4;
+const RS_YAML_SCHEMAS=['cond','condVal','companion','ovSideCard'];
+const RS_MAX_DEPTH=4;   // an empty object further down is not offered as a form
+const RS_MAX_DEEP=9;    // 8.20.0: …but one that holds something is, and so is any list (an appliance's programs, a room's controls)
 function rsFormSchema(name){const S=RocSchema.ROC_SCHEMA;return(name&&S[name]&&RS_YAML_SCHEMAS.indexOf(name)<0)?S[name]:null;}
 // a shared value shown as a placeholder: the card's placeholder sketch by name, long values cut
 function rsShort(ctx,v){
@@ -395,10 +407,10 @@ function rsShort(ctx,v){
 function rsIsObj(v){return!!v&&typeof v==='object'&&!Array.isArray(v);}
 function rsCount(v){return rsIsObj(v)?Object.keys(v).length:(Array.isArray(v)?v.length:0);}
 // a short name for a list item: its title / name / id / entity…
-function rsItemLabel(it,i){
+function rsItemLabel(it,i,ctx){
   if(it==null||it==='')return'#'+(i+1);
   if(typeof it!=='object')return String(it);
-  const v=it.title||it.name||it.id||it.entity||(it.pill&&(it.pill.entity||it.pill.text))||(it.card&&it.card.type)||it.type||(it.position!=null?String(it.position)+' %':'')||(it.value!=null?String(it.value):'');
+  const v=it.title||it.name||it.id||it.entity||(it.daylight!==undefined&&ctx?ctx.t('day_t'):'')||(it.condition&&ctx?rsCoLine(ctx,it.condition):'')||(it.pill&&(it.pill.entity||it.pill.text))||(it.card&&it.card.type)||it.type||(it.position!=null?String(it.position)+' %':'')||(it.value!=null?String(it.value):'');
   return v?String(v):'#'+(i+1);
 }
 function rsNest(ctx,label,openKey,count,body,extra){
@@ -422,6 +434,7 @@ function rsObjForm(ctx,name,obj,onChange,o){
     if(only&&cur[k]===undefined&&only.concat(RS_OVROW_ALL).indexOf(k)<0)return;
     grid.appendChild(rsKeyField(ctx,k,def,cur[k],function(v){set(k,v);},{depth:o.depth,rel:o.rel+'.'+k,item:cur,schema:name}));
   });
+  if(name==='blindFilm'&&ctx.tryOut)grid.insertBefore(rsEl('div',{class:'pf-field wide','data-key':'_film_try'},[rsEl('button',{type:'button',class:'btn sm','data-act':'film-try',onclick:function(){ctx.tryOut('film');}},[rsIcon('mdi:play'),rsEl('span',{text:ctx.t('film_try')})])]),grid.firstChild); // 8.20.0
   const other={};Object.keys(cur).forEach(function(k){if(!sch.keys[k]&&!(sch.hide&&sch.hide.indexOf(k)>=0))other[k]=cur[k];});
   if(Object.keys(other).length){
     const ob=rsFieldBox(ctx.t('other_keys'),'_other',true);
@@ -452,13 +465,13 @@ function rsListWidget(ctx,name,arr,onChange,o){
       btn('mdi:delete-outline','remove',ctx.t('remove'),function(){const n=cur.slice();n.splice(i,1);commit(n,true);}),
     ]);
     let body;
-    if(!rsIsObj(obj)||o.depth>=RS_MAX_DEPTH)body=rsYamlWidget(ctx,it,function(v){const n=cur.slice();n[i]=v;commit(n);},3);
+    if(!rsIsObj(obj)||o.depth>=RS_MAX_DEEP)body=rsYamlWidget(ctx,it,function(v){const n=cur.slice();n[i]=v;commit(n);},3);
     else body=rsObjForm(ctx,name,obj,function(v){
       let nv=v===undefined?{}:v;
       if(scalar&&Object.keys(nv).every(function(k){return k===sk;}))nv=nv[sk]!==undefined?nv[sk]:''; // still just the entity: stays a plain string
       const n=cur.slice();n[i]=nv;commit(n);
     },{depth:o.depth+1,rel:rel});
-    const row=rsNest(ctx,name==='ovRow'&&!obj.name&&obj.type&&obj.type!=='entity'?ctx.t('ovr_'+obj.type):rsItemLabel(obj,i),'n:'+rel,0,body,[tools]);
+    const row=rsNest(ctx,name==='ovRow'&&!obj.name&&obj.type&&obj.type!=='entity'?ctx.t('ovr_'+obj.type):rsItemLabel(obj,i,ctx),'n:'+rel,0,body,[tools]);
     row.classList.add('pf-item');
     ctx.pin(row,rel,true);
     box.appendChild(row);
@@ -481,6 +494,26 @@ function rsScalarList(ctx,a,arr,onChange,o){
   const add=rsSimpleWidget(ctx,a,undefined,function(nv){if(nv===undefined)return;commit(cur.concat([nv]),true);},{choices:o.choices,ph:ctx.t('add_value')});
   box.appendChild(rsEl('div',{class:'pf-srow add'},[add]));
   return box;
+}
+
+// ---- a slider (8.20.0): [min, max, step, unit, what the canvas shows while it moves] ----
+const RS_RANGE={'blindFilm.light':[0,100,5,' %','filmLight']};
+function rsRangeWidget(ctx,d,value,dflt,onChange,label){
+  const set=value!==undefined&&value!==null&&isFinite(Number(value)),v0=set?Number(value):dflt;
+  const out=rsEl('span',{class:'pf-day-v'}),r=rsEl('input',{type:'range',class:'pf-rng',min:String(d[0]),max:String(d[1]),step:String(d[2]),'aria-label':label});r.value=String(v0);
+  const back=rsEl('button',{type:'button',class:'pf-link','data-act':'range-default',text:ctx.t('dflt'),onclick:function(){r.value=String(dflt);show(false);onChange(undefined);}});
+  const show=function(on){out.textContent=Math.round(+r.value)+d[3];back.hidden=!on;};
+  show(set);
+  r.addEventListener('input',function(){show(true);if(ctx.tryOut)ctx.tryOut(d[4],+r.value);});
+  r.addEventListener('change',function(){onChange(+r.value);});
+  return rsEl('div',{class:'pf-range'},[r,out,back]);
+}
+// which keys a kind of blind does not read (they stay in the form while they are set)
+const RS_BLIND_OFF={roller:['slat_count','slat_gap','slat_width','gap_color','film'],venetian:['slat_count','film'],day_night:['slat_gap','slat_width','gap_color','film'],screen:['slat_count','slat_gap','slat_width']};
+const RS_BLIND_SHIFT=['shift_turns','shift_start','shift_snap','shift_legacy'];
+function rsBlindReads(item,k){
+  const t=item.blind_type||'roller';
+  return item[k]!==undefined||!((RS_BLIND_OFF[t]||[]).indexOf(k)>=0||(t!=='day_night'&&RS_BLIND_SHIFT.indexOf(k)>=0));
 }
 
 // ---- one field for a schema key ----------------------------------------------------------------
@@ -506,14 +539,14 @@ function rsKeyField(ctx,key,def,value,onChange,o){
   const wo={dflt:def.d,domains:kd||(key==='base_camera'?['camera']:(key==='entity'||/entity$/.test(key)?ctx.domains:null)),icon:iconKey,choices:choices,
     ph:inh!==undefined&&inh!==null&&typeof inh!=='object'?ctx.t('shared_ph',{v:rsShort(ctx,inh)}):(RS_AUTO_ENT[(o.schema||'')+'.'+key]?rsAutoPh(ctx,(o.schema||'')+'.'+key):null)};
   const yamlMode=ctx.yamlKeys&&ctx.yamlKeys.has(rel);
-  const canDeep=depth<RS_MAX_DEPTH;
+  const canDeep=depth<RS_MAX_DEPTH||(depth<RS_MAX_DEEP&&(rsIsObj(value)||!!listName));
   const asObj=!yamlMode&&canDeep&&objName&&(rsIsObj(value)||(value===undefined&&!simple));
   const asList=!yamlMode&&canDeep&&!isProf&&listName&&(Array.isArray(value)||(value===undefined&&!simple));
   const asSList=!yamlMode&&!isProf&&sList&&!listName&&(value===undefined?!simple:(Array.isArray(value)&&value.every(function(x){return x==null||typeof x!=='object';})));
   const isAct=t==='action';
   const lt=rsFieldText(ctx,key,o.schema||o.lschema);
   const label=lt.l;
-  const wide=isAct||asObj||asList||asSList||!simple||simple==='tmpl'||simple==='entity'||simple==='url'||iconKey||(hasStruct&&(Array.isArray(value)||(rsIsObj(value)&&!isProf)));
+  const wide=isAct||asObj||asList||asSList||!simple||simple==='tmpl'||simple==='entity'||simple==='url'||iconKey||key==='clip_path'||!!RS_RANGE[(o.schema||'')+'.'+key]||(hasStruct&&(Array.isArray(value)||(rsIsObj(value)&&!isProf)));
   const box=rsFieldBox(label,key,wide);
   if(lt.h){box.appendChild(rsEl('div',{class:'pf-hint',text:lt.h}));}
   const links=rsEl('div',{class:'pf-links'});
@@ -526,7 +559,7 @@ function rsKeyField(ctx,key,def,value,onChange,o){
     link(ctx.t('inh_copy'),function(){onChange(JSON.parse(rsJ(inh)));ctx.open.add('n:'+rel);ctx.rerender();},'inh-copy');
     return done(false);
   }
-  if(isAct){box.appendChild(rsActionWidget(ctx,value,onChange,{entity:o.item&&o.item.entity,shared:(o.schema||o.lschema)==='sharedAction'}));return done(false);}
+  if(isAct){box.appendChild(rsActionWidget(ctx,value,onChange,{rel:rel,entity:o.item&&o.item.entity,shared:(o.schema||o.lschema)==='sharedAction'}));return done(false);}
   const perProf=isProf&&rsIsObj(value)&&(('portrait'in value)||('landscape'in value));
   if(perProf){
     ['portrait','landscape'].forEach(function(p){
@@ -550,6 +583,19 @@ function rsKeyField(ctx,key,def,value,onChange,o){
     return done(true);
   }
   if(asSList){box.appendChild(rsScalarList(ctx,sList.slice(5),value,onChange,{choices:choices}));return done(false);}
+  // 8.20.0: conditions, and values that depend on one, are forms (43-conditions.js)
+  const cList=alts.indexOf('list:cond')>=0,cond=cList||alts.indexOf('cond')>=0,cVal=alts.indexOf('list:condVal')>=0&&Array.isArray(value),cSimple=alts.find(function(a){return rsIsSimple(a);});
+  if(cond||cVal){
+    const w=yamlMode?null:(cVal?rsCondValWidget(ctx,value,onChange,{simple:key==='opacity'?'num':cSimple,icon:key==='icon'}):rsCondWidget(ctx,value,onChange,{list:cList}));
+    if(w){
+      box.appendChild(w);
+      if(cVal&&cSimple)link(ctx.t('as_simple'),function(){onChange(undefined);ctx.rerender();},'as-simple');
+      link(ctx.t('as_yaml'),function(){ctx.yamlKeys.add(rel);ctx.rerender();},'as-yaml');
+      return done(false);
+    }
+    if(yamlMode)link(ctx.t('as_form'),function(){ctx.yamlKeys.delete(rel);ctx.rerender();},'as-form');
+    else if(cond)box.appendChild(rsEl('div',{class:'pf-hint',text:ctx.t('co_mixed')}));
+  }
   const structured=!simple||(value!==undefined&&value!==null&&typeof value==='object');
   if(structured){
     box.appendChild(rsYamlWidget(ctx,value,onChange,Array.isArray(value)&&value.length>2?4:3));
@@ -558,9 +604,11 @@ function rsKeyField(ctx,key,def,value,onChange,o){
     else if(alts.some(rsIsSimple)&&hasStruct)link(ctx.t('as_simple'),function(){onChange(undefined);ctx.rerender();},'as-simple');
     return done(false);
   }
+  if(RS_RANGE[(o.schema||'')+'.'+key]){box.appendChild(rsRangeWidget(ctx,RS_RANGE[(o.schema||'')+'.'+key],value,def.d,onChange,label));return done(false);} // 8.20.0
   // a value that can grow into an object: show / hide "More options…" as soon as it is set / cleared
   const grows=objName&&canDeep&&(simple==='bool'||simple==='entity');
   box.appendChild(rsSimpleWidget(ctx,simple,value,grows?function(v){onChange(v);if((value===undefined||value===false)!==(v===undefined||v===false))ctx.rerender();}:onChange,wo));
+  if(key==='clip_path'&&ctx.drawClip)box.appendChild(rsEl('button',{type:'button',class:'btn sm','data-act':'clip-draw',onclick:function(){ctx.drawClip();}},[rsIcon('mdi:vector-polygon'),rsEl('span',{text:ctx.t('clip_draw')})])); // 8.20.0
   if(isProf)link(ctx.t('per_profile'),function(){onChange({portrait:value,landscape:value});ctx.rerender();});
   if(alts.indexOf('list:condVal')>=0)link(ctx.t('as_conditions'),function(){onChange([{condition:{entity:'',state:'on'},value:value===undefined?'':value},{value:value===undefined?'':value}]);ctx.rerender();},'as-conditions');
   // a simple value that can grow into an object: `true` → {} (still on), an entity → {entity: …}
@@ -1078,7 +1126,7 @@ function rsBuildProps(ctx,target){
   let opened=false;
   groups:
   for(const g of spec.groups){
-    const keys=g[1].filter(function(k){return schemaKeys[k]&&!(schemaKeys[k].legacy&&item[k]===undefined);});
+    const keys=g[1].filter(function(k){return schemaKeys[k]&&!(schemaKeys[k].legacy&&item[k]===undefined)&&(target.type!=='blind'||rsBlindReads(item,k));});
     if(!keys.length)continue groups;
     if(keys.length===1)ctx.open.add('n:'+keys[0]); // 7.7.0: a group of one object opens it (no extra click)
     const sec=rsEl('details',{class:'pf-sec','data-sec':g[0]});
@@ -1096,7 +1144,7 @@ function rsBuildProps(ctx,target){
       shown.add(k);
       if(target.kind==='card'&&(k==='follow_wait'||k==='follow_hold')){if(k==='follow_hold'||item.follow_mode==='overview'||item[k]!==undefined)grid.appendChild(rsFollowSecs(ctx,k,item));return;} // 8.9.0
       const inh=ctx.shared&&schemaKeys[k].room?ctx.shared[k]:undefined;
-      grid.appendChild(rsKeyField(ctx,k,schemaKeys[k],item[k],function(v){ctx.set(k,v);if(k==='follow_mode'&&target.kind==='card')setTimeout(ctx.rerender,0);},{depth:0,rel:k,item:item,inherit:item[k]===undefined?inh:undefined,schema:spec.schema,lschema:spec.lschema}));
+      grid.appendChild(rsKeyField(ctx,k,schemaKeys[k],item[k],function(v){ctx.set(k,v);if((k==='follow_mode'&&target.kind==='card')||k==='blind_type')setTimeout(ctx.rerender,0);},{depth:0,rel:k,item:item,inherit:item[k]===undefined?inh:undefined,schema:spec.schema,lschema:target.type==='blind'&&item.blind_type==='screen'?'blindScreen':spec.lschema}));
       if(k==='room_entity'&&target.kind==='card')grid.appendChild(rsPresenceMap(ctx,item));
     });
     sec.appendChild(grid);

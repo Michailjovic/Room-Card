@@ -7,6 +7,7 @@ const RS_WI={
   weather:['sunny','partlycloudy','cloudy','fog','rainy','pouring','lightning-rainy','lightning','hail','snowy','snowy-rainy','windy'],
   blind:[['open',100],['half',50],['closed',0]],
   light:[['off','off'],['on','on']],
+  film:[['on','on']],
 };
 // the entities of a config by domain, embedded cards included
 function rsWiEntities(cfg){
@@ -16,6 +17,10 @@ function rsWiEntities(cfg){
   const lamps=function(o){((o&&o.light_controls&&o.light_controls.entities)||[]).forEach(function(e){const id=e&&typeof e==='object'?e.entity:e;if(typeof id==='string')out.light.add(id);});};
   lamps(cfg);(Array.isArray(cfg.rooms)?cfg.rooms:[]).forEach(lamps);
   return out;
+}
+function rsWiFilms(cfg){
+  const out=[],l=function(o){((o&&o.blinds)||[]).forEach(function(b){if(b&&b.film&&typeof b.entity==='string')out.push(b);});};
+  l(cfg);(Array.isArray(cfg.rooms)?cfg.rooms:[]).forEach(l);return out;
 }
 // Home Assistant's state object with the assumed states in it; `wi`: {sun, weather, blind, light}
 function rsWiHass(h,wi,cfg){
@@ -36,6 +41,8 @@ function rsWiHass(h,wi,cfg){
     const a=(s[id]&&s[id].attributes)||{};
     put(id,wi.light,wi.light==='on'&&id.indexOf('light.')===0?{brightness:a.brightness||255,color_temp_kelvin:a.color_temp_kelvin||(a.rgb_color?null:3000)}:{});
   });
+  // 8.20.0: the film runs — every screen that has one is down, and has been for a while
+  if(wi.film!==undefined)rsWiFilms(cfg).forEach(function(b){put(b.entity,'closed',{current_position:0});s[b.entity].last_changed=new Date(Date.now()-36e5).toISOString();});
   return Object.assign(Object.create(Object.getPrototypeOf(h)),h,{states:s});
 }
 RocStudio.prototype._canvasHass=function(){return this.wi?rsWiHass(this.hass,this.wi,this.work):this.hass;};
@@ -50,8 +57,14 @@ RocStudio.prototype.setWhatIf=function(p){
   Object.keys(n).forEach(function(k){if(n[k]===undefined)delete n[k];});
   if(rsJ(n)===rsJ(this.wi||{}))return;
   this.wi=Object.keys(n).length?n:null;
-  if(this._card&&this.hass)this._card.hass=this._canvasHass();
+  if(this._card){this._card._rocFilmTry=!!(this.wi&&this.wi.film);if(this.hass)this._card.hass=this._canvasHass();}
   this._wiDraw();
+};
+// 8.20.0: a value tried on the canvas while its slider moves; nothing of it is written
+RocStudio.prototype._tryOut=function(k,v){
+  if(k==='film'&&this.wi&&this.wi.film){this.setWhatIf({film:undefined});return;} // the button again: back to what is real
+  this.setWhatIf({film:'on',blind:undefined});
+  if(k==='filmLight'&&this._card&&this._card.shadowRoot)this._card.shadowRoot.querySelectorAll('.roc-film-s').forEach(function(x){x.style.setProperty('--fl',String(v/100));});
 };
 RocStudio.prototype._wiBuild=function(){
   const self=this;
@@ -64,7 +77,7 @@ RocStudio.prototype._wiDraw=function(){
   const wi=this.wi||{},on=Object.keys(wi);
   b.innerHTML='';b.appendChild(rsIcon('mdi:theme-light-dark'));
   // what is assumed is always named, also while the row is folded: the canvas is not the real state
-  b.appendChild(rsEl('span',{text:this.t('wi')+(on.length?': '+['sun','weather','blind','light'].filter(function(k){return wi[k]!==undefined;}).map(function(k){return self._wiName(k,wi[k]);}).join(', '):'')}));
+  b.appendChild(rsEl('span',{text:this.t('wi')+(on.length?': '+['sun','weather','blind','light','film'].filter(function(k){return wi[k]!==undefined;}).map(function(k){return self._wiName(k,wi[k]);}).join(', '):'')}));
   b.classList.toggle('on',on.length>0);b.setAttribute('aria-expanded',String(!!this._wiOpen));
   box.hidden=!this._wiOpen;
   const act=this._sr&&this._sr.activeElement,keep=act&&box.contains(act)?act.getAttribute('data-wi'):null;
@@ -82,7 +95,7 @@ RocStudio.prototype._wiDraw=function(){
   sel.appendChild(rsEl('option',{value:'',text:this.t('wi_real')}));
   RS_WI.weather.forEach(function(v){sel.appendChild(rsEl('option',{value:v,text:self._wiName('weather',v)}));});
   sel.value=wi.weather||'';row('weather',sel);
-  row('blind',seg('blind'));row('light',seg('light'));
+  row('blind',seg('blind'));row('light',seg('light'));if(wi.film||rsWiFilms(this.work).length)row('film',seg('film'));
   if(on.length)box.appendChild(rsEl('button',{type:'button',class:'btn sm','data-wi':'reset',onclick:function(){self.setWhatIf(null);}},[rsIcon('mdi:restore'),rsEl('span',{text:this.t('wi_reset')})]));
   if(keep){const f=box.querySelector('[data-wi="'+keep+'"]')||b;try{f.focus({preventScroll:true});}catch(_){}}
 };

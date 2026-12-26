@@ -556,17 +556,20 @@ blinds:
       when: { entity: media_player.projector, state: playing }
       player: media_player.projector   # optional (8.19.0): the picture of what plays, while it plays
       image: /local/my-film.webp      # optional: your own picture instead, may be animated
+      light: 50                       # optional (8.20.0): the light around the screen, 0 – 100 %
 ```
 
 - **`when`** — a [condition](#conditions), or a list where all must hold. With `travel` the film waits until the screen is all the way down.
 - **`player`** *(8.19.0)* — a media player. While it plays or is paused and has a picture, that picture is on the screen and lights the room;
   a cover or a poster is shown whole. Without a picture the drawn film runs, or `image`. It may be another player than the one in `when`: on
   Android TV the *Android TV Remote* integration knows best whether the projector is on, *Google Cast* knows what plays.
+- **`light`** *(8.20.0)* — how strongly the film lights the room, in percent; 50 when it is not set, 0 for none. In the studio it is a
+  slider, and the canvas shows the film while it moves.
 - **A projector that says only on and off** can still give itself away by its network traffic: a film loads all the time, a menu does not. A
   template binary sensor over the router's data rate for the projector (above 300 kB/s, on after 20 s, off after 5 min) works well; the
   long *off* delay bridges the gaps between two loads.
 - **`clip_path`** — a CSS `polygon(…)` in percent of the screen: only that part of it is seen, so what stands in front of it on the
-  photo stays in front. Works on every blind.
+  photo stays in front. Works on every blind. In the studio **Draw it on the photo** *(8.20.0)* lets you drag its corners.
 
 ### Cover control (roleta)
 

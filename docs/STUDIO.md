@@ -139,7 +139,7 @@ does** — the same colour marks its form in the inspector:
 | **Whole card** | Room strip | `nav:` — style, position, live minis, chips, cards |
 | | Section panels | each section; **+** adds one, blank or from a recipe. Under *Content*: a [panel](PANELS.md) for appliances, water, dehumidifiers, cleaning, the weather or a computer *(8.10.0 – 8.16.0)*, tiles, or one card |
 | | Heating | `heating:` — rooms, quick setting, quick mode, house panel, administration |
-| | Shared actions *(8.5.0)* | `actions:` — popups and actions used in many places |
+| | Shared actions *(8.5.0)* | `actions:` — popups and actions used in many places; each is a row of its own under it *(8.20.0)*, so a remote is one click away |
 | | Layout | rows, columns and regions per orientation; the image frame |
 | | Behaviour | following presence (and this device's sensor with browser_mod), the room in the address, the return to the overview *(8.5.0)*, haptics, the hold ring, zoom, parallax |
 | | All rooms (defaults) | what every room gets unless it has its own — the outline then shows *All rooms · on the image* |
@@ -190,9 +190,13 @@ with a short hint under it where the name alone does not say what it does:
   `weather_overlay: weather.home`) has **More options…**.
 - **Suggestions:** *Section* and *Group* fields list the ids in the card; `area_match` lists Home
   Assistant's areas. Any other value can still be typed.
-- **YAML** for conditions and embedded card configs. Invalid YAML is shown and not saved. Keys
-  that take one value or a list of conditions (`color`, `icon`, `label`…) have a link to switch
-  between the two.
+- **Conditions** *(8.20.0)* — when something shows, when a film runs, when a program counts as chosen: an entity, a test (*is*, *is not*,
+  a comparison, a range), a value, and with more of them whether all or at least one must hold. States are offered from the entity, more
+  of them are separated by commas, and an attribute can be tested instead of the state. *Holds now / Does not hold now* follows Home
+  Assistant live. A condition that mixes *and* with *or* stays YAML.
+- **A value that depends on a condition** (`color`, `icon`, `label`, an overlay's opacity and filter…) has a link to switch from one value
+  to *When … value, otherwise … value*.
+- **YAML** for embedded card configs and data of services. Invalid YAML is shown and not saved.
 - **Embedded cards in their own editors** (8.0.0). Under every field that holds a Lovelace card —
   an embedded card's `card`, a section's `content`, the room strip's cards, cards above / below the
   image, the overview's side and header cards, and **the content of a browser_mod popup in any
@@ -212,7 +216,8 @@ with a short hint under it where the name alone does not say what it does:
 - **On the canvas** (*Arrange*, 8.0.2) a click on an embedded card — the room strip's cards, the
   overview page's header and side cards, the cards above / below the image — opens it in its own
   editor straight away, with its form beside it. Hovering outlines it.
-- **Popup (browser_mod)** is an action type of its own: *Title*, *Size* and *Content (a card)*.
+- **Popup (browser_mod)** is an action type of its own: *Title*, *Size* and *Content (a card)*. Its cards come first, the YAML of the content is folded under them.
+- **Depending on a condition** *(8.20.0)* is one too: *When*, *Then* and *Otherwise*, each with an action of its own.
 - **Share this action** *(8.5.0)*, under a popup, a service call or a conditional action, moves it among the
   [shared actions](CONFIGURATION.md#shared-actions) and uses it here and everywhere the same one is written.
   The type *Shared action* then has links to edit it and to put a copy back.
@@ -226,6 +231,18 @@ config check finds are shown under the field they are about, as a dot in the out
 ring on the canvas; a collapsed part of the form with a problem inside gets a dot. The **ID** field
 renames the element (the selection follows); renaming a section or a group also updates what
 refers to it.
+
+### A projection screen
+
+*(8.20.0)* Select the screen under *Blinds*, then *Look*:
+
+- **Film on the screen** — when it runs, whose picture it shows, and **Light around the screen**, a slider. **Show it on the canvas** lowers
+  the screen and runs the film there, whatever the projector does; *What if* above the canvas names it and puts it back.
+- **Visible part › Draw it on the photo** — the canvas goes closer and shows the corners of the part that is seen. Drag a corner; the point in
+  the middle of an edge adds one, Delete or a double click removes one; **Whole area** starts over, **Done** or Esc ends it. Works on every
+  blind.
+
+The form of a blind offers only what its kind reads (no slats on a screen).
 
 ## Several at once
 

@@ -561,3 +561,41 @@ test('the content check measures touch targets on a phone and leads to the eleme
   expect(r.names).toEqual(['tiny']);expect(r.px[0]).toMatch(/^1[0-9] × \d+ px$/);
   expect(r.sel.id).toBe('tiny');expect(r.left).toBe(1); // the hidden frame is gone
 });
+
+// 8.20.0: the film's light is a slider with the film on the canvas; the visible part is drawn on the photo
+test('a projection screen: the light tried on the canvas, the visible part drawn by its corners',async({page})=>{
+  await page.goto(base+'/');await ready(page);await openFromCard(page);
+  await page.evaluate(async C=>{
+    const S=eval(C),c=JSON.parse(JSON.stringify(S.work));window.S=S;
+    c.rooms[0].blinds=[{id:'pl',entity:'cover.pl',top:'20%',left:'30%',width:'30%',height:'40%',blind_type:'screen',film:{when:{entity:'media_player.p',state:'on'}}}];
+    S._commit(c,'test');S._select('blind','pl','outline');S._propsOpen.add('look');S._propsOpen.add('n:film');S._syncProps(true);await new Promise(r=>setTimeout(r,300));
+  },CUR);
+  const look=()=>page.evaluate(()=>{const c=S._card.shadowRoot,x=c.querySelector('.roc-film-s');return{film:!!c.querySelector('.roc-film.on'),op:x&&x.style.getPropertyValue('--fl'),b:S._findItem('blind','pl').item,wi:S.wi,clip:!!S._cutS};});
+  expect((await look()).film).toBe(false);                       // the projector is off
+  await page.click(PF+' [data-act="film-try"]');await page.waitForTimeout(300);
+  expect((await look()).film).toBe(true);expect((await look()).b.film.light).toBe(undefined);
+  await page.evaluate(()=>{const r=S._propsPane.querySelector('.pf-range input');r.value='20';r.dispatchEvent(new Event('input'));});
+  expect((await look()).op).toBe('0.2');expect((await look()).b.film.light).toBe(undefined); // tried, not written
+  await page.evaluate(()=>S._propsPane.querySelector('.pf-range input').dispatchEvent(new Event('change')));await page.waitForTimeout(300);
+  expect((await look()).b.film.light).toBe(20);
+  expect(await page.evaluate(()=>getComputedStyle(S._card.shadowRoot.querySelector('.roc-film-s')).getPropertyValue('--fl'))).toBe('0.2');
+  expect(await page.locator(PF+' .pf-field[data-key="slat_count"]').count()).toBe(0); // no slats on a screen
+  // the corners
+  await page.click(PF+' [data-act="clip-draw"]');await page.waitForTimeout(400);
+  const pts=sel=>page.evaluate(s=>[...S._cutS.svg.querySelectorAll(s)].map(x=>{const r=x.getBoundingClientRect();return[r.x+r.width/2,r.y+r.height/2];}),sel);
+  const drag=async(a,dx,dy)=>{await page.mouse.move(a[0],a[1]);await page.mouse.down();await page.mouse.move(a[0]+dx,a[1]+dy,{steps:4});await page.mouse.up();await page.waitForTimeout(350);};
+  let v=await pts('.vx');expect(v.length).toBe(4);const h=v[2][1]-v[1][1];
+  await drag(v[2],0,-h/2);
+  expect((await look()).b.clip_path).toBe('polygon(0% 0%, 100% 0%, 100% 50%, 0% 100%)');
+  await drag((await pts('.md'))[0],0,h/4);
+  expect((await look()).b.clip_path).toBe('polygon(0% 0%, 50% 25%, 100% 0%, 100% 50%, 0% 100%)');
+  await page.keyboard.press('Delete');await page.waitForTimeout(200);
+  expect((await look()).b.clip_path).toBe('polygon(0% 0%, 100% 0%, 100% 50%, 0% 100%)');
+  await page.keyboard.press('Control+z');await page.waitForTimeout(200);
+  expect((await pts('.vx')).length).toBe(5);
+  await page.locator('[data-act="clip-all"]').click();await page.waitForTimeout(200);
+  expect((await look()).b.clip_path).toBe(undefined);
+  await page.keyboard.press('Escape');await page.waitForTimeout(200);
+  const e=await look();expect(e.clip).toBe(false);expect(e.wi).toEqual({film:'on'});
+  expect(await page.evaluate(()=>S._fbox.style.transform)).toBe('');
+});

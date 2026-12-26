@@ -109,11 +109,13 @@ function rocFmFill(f,film,art,still){
   im.onerror=function(){if(f.want===art&&f.on){f.bad=art;rocFmFill(f,film,'',still);}};
   im.src=art;
 }
+// 8.20.0: how strong the light around the screen is, 0 – 100 % (`film.light`, unset: 50)
+function rocFmLight(film){const v=parseFloat(film.light);return isFinite(v)?'--fl:'+Math.max(0,Math.min(100,v))/100+';':'';}
 // The film of one screen, on every state update of the room. `down`: the cloth is where it ends.
 function rocFilm(card,g,el){
   if(!el.isConnected)return; // 8.19.0: drawn before it is on the page: rocFilmWake calls again
   const S=card._hass.states,ent=S[g.entity];let f=el._rocFilm;
-  let left=0,on=!!ent&&(ent.state==='closed'||Number((ent.attributes||{}).current_position)===0)&&evalCond(g.film.when,S);
+  let left=0,on=!!ent&&(ent.state==='closed'||Number((ent.attributes||{}).current_position)===0)&&(card._rocFilmTry||evalCond(g.film.when,S)); // _rocFilmTry: the studio shows it
   if(on&&g.travel){const r=rocTravel(true,Date.parse(ent.last_changed||''),Date.now(),g.travel);left=r.left;if(left>.05)on=false;}
   clearTimeout(el._rocFilmT);
   if(!on&&left>.05)el._rocFilmT=setTimeout(function(){if(el.isConnected&&card._hass)rocFilm(card,g,el);},left*1000+300); // when it is down
@@ -134,7 +136,7 @@ function rocFilm(card,g,el){
   f=el._rocFilm={on:true,still:still,box:document.createElement('div'),pic:document.createElement('div'),spill:document.createElement('div')};
   f.box.className='roc-film';f.pic.className='roc-film-p';f.spill.className='roc-film-s'+(still?' still':'');f.box.appendChild(f.pic);el.appendChild(f.box);
   // the light it throws: around the screen, under everything that lies on the photo later than the screen
-  f.spill.style.cssText='top:'+el.style.top+';left:'+el.style.left+';width:'+el.style.width+';height:'+el.style.height+';z-index:'+el.style.zIndex+';';
+  f.spill.style.cssText='top:'+el.style.top+';left:'+el.style.left+';width:'+el.style.width+';height:'+el.style.height+';z-index:'+el.style.zIndex+';'+rocFmLight(g.film);
   el.parentNode.insertBefore(f.spill,el);
   rocFmFill(f,g.film,art,still);
   void f.box.offsetWidth;f.box.classList.add('on');f.spill.classList.add('on');
@@ -145,7 +147,7 @@ function rocFilmWake(card){
 }
 const ROC_FILM_CSS='.roc-film{position:absolute;inset:0 4px 5px;background:#0a0b0e;overflow:hidden;opacity:0;transition:opacity .8s ease;pointer-events:none;}.roc-film.on{opacity:1;}'
   +'.roc-film-p{position:absolute;left:0;width:100%;top:4%;aspect-ratio:2.4;max-height:96%;overflow:hidden;}.roc-film-p>svg,.roc-film-p>img{position:absolute;inset:0;width:100%;height:100%;display:block;overflow:visible;will-change:transform;}.roc-film-p>img{object-fit:cover;will-change:auto;}'
-  +'.roc-film-s{position:absolute;pointer-events:none;opacity:0;transition:opacity 1.2s ease;}.roc-film-s::before{content:"";position:absolute;inset:-38% -32% -60%;background:radial-gradient(closest-side,var(--fm,rgba(170,195,255,.28)),transparent);animation:roc-film-f 2.3s steps(6) infinite alternate;}.roc-film-s.on{opacity:1;}.roc-film-s.still::before{animation:none;}'
+  +'.roc-film-s{position:absolute;pointer-events:none;opacity:0;transition:opacity 1.2s ease;}.roc-film-s::before{content:"";position:absolute;inset:-38% -32% -60%;background:radial-gradient(closest-side,var(--fm,rgba(170,195,255,.28)),transparent);animation:roc-film-f 2.3s steps(6) infinite alternate;}.roc-film-s.on{opacity:var(--fl,.5);}.roc-film-s.still::before{animation:none;}'
   +'.roc-film-i{position:absolute;inset:0;opacity:0;transition:opacity .8s ease;overflow:hidden;background:#0a0b0e;}.roc-film-i.on{opacity:1;}.roc-film-i>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;animation:roc-film-z 40s ease-in-out infinite alternate;}'
   +'.roc-film-i.tall>img{object-fit:contain;animation:none;}.roc-film-i.tall>img.bg{object-fit:cover;filter:blur(18px) brightness(.45);transform:scale(1.15);}.roc-film-i.still>img{animation:none;}'
   +'.roc-film-s.art::before{background:var(--fma) center/cover;filter:blur(36px) saturate(1.3);opacity:.34;animation:none;-webkit-mask-image:radial-gradient(closest-side,#000,transparent);mask-image:radial-gradient(closest-side,#000,transparent);}'

@@ -171,7 +171,7 @@ test('the screen shows the picture of what the player plays',async({page})=>{
     set('off');document.body.appendChild(c);await wait(500);
     const S=c.shadowRoot,n=()=>S.querySelectorAll('.roc-film-p>svg').length>0?'drawn':[...S.querySelectorAll('.roc-film-i')].map(e=>e.className+' '+(e.lastChild.src===wide?'wide':e.lastChild.src===tall?'tall':'?')).join('|')||'none';
     const o={first:n()};
-    set('playing',{entity_picture:wide});await wait(1300);o.wide=n();o.light=S.querySelector('.roc-film-s').className;o.fit=getComputedStyle(S.querySelector('.roc-film-i>img')).objectFit;
+    set('playing',{entity_picture:wide});await wait(1300);o.wide=n();o.light=S.querySelector('.roc-film-s').className;o.glow=getComputedStyle(S.querySelector('.roc-film-s')).opacity;o.fit=getComputedStyle(S.querySelector('.roc-film-i>img')).objectFit;
     const e0=S.querySelector('.roc-film-i');set('paused',{entity_picture:wide});await wait(100);o.same=S.querySelector('.roc-film-i')===e0;
     set('off');await wait(1500);o.gap=n();set('playing',{entity_picture:wide});await wait(200);o.back=S.querySelector('.roc-film-i')===e0;
     set('playing',{entity_picture:tall});await wait(1300);o.tall=n();o.tfit=getComputedStyle(S.querySelector('.roc-film-i').lastChild).objectFit;
@@ -181,7 +181,7 @@ test('the screen shows the picture of what the player plays',async({page})=>{
     set('off');await wait(300);const pic0=S.querySelector('.roc-film-p');c.remove();await wait(9300);const old=pic0.firstElementChild;document.body.appendChild(c);await wait(300);
     o.returned=n();o.runs=S.querySelector('.roc-film-p').firstElementChild!==old;return o;
   });
-  expect(r.first).toBe('drawn');expect(r.wide).toBe('roc-film-i on wide');expect(r.light).toContain('art');expect(r.fit).toBe('cover');expect(r.same).toBe(true);
+  expect(r.first).toBe('drawn');expect(r.wide).toBe('roc-film-i on wide');expect(r.light).toContain('art');expect(Number(r.glow)).toBeCloseTo(.5,1);expect(r.fit).toBe('cover');expect(r.same).toBe(true);
   expect(r.gap).toBe('roc-film-i on wide');expect(r.back).toBe(true);expect(r.tall).toBe('roc-film-i tall on tall');expect(r.tfit).toBe('contain');
   expect(r.after).toBe('drawn');expect(r.dark).not.toContain('art');expect(r.bad).toBe('drawn');expect(r.off).toBe(0);expect(r.returned).toBe('drawn');expect(r.runs).toBe(true); // …and it goes on when the card comes back to the page
 });
