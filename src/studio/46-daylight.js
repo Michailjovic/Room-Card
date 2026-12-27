@@ -110,7 +110,10 @@ function rsRlField(ctx,card,onChange){
   const add=function(key,label,hint,w){const b=rsFieldBox(ctx.t(label),key,true);b.appendChild(w);if(hint)b.appendChild(rsEl('div',{class:'pf-hint',text:ctx.t(hint)}));g.appendChild(b);};
   if(ctx.drawClip)g.appendChild(rsEl('div',{class:'pf-field wide pf-tv-b'},[rsEl('button',{type:'button',class:'btn sm primary','data-act':'tv-corners',onclick:function(){ctx.drawClip();}},[rsIcon('mdi:vector-square'),rsEl('span',{text:ctx.t('tv_corners')})])]));
   add('entity','rl_entity','rl_entity_h',Array.isArray(card.entity)?rsYamlWidget(ctx,card.entity,function(v){set('entity',v);},3):rsEntityInput(ctx,card.entity,['light','switch'],function(v){set('entity',v);}));
-  add('radius','rl_radius',null,rsRangeWidget(ctx,RS_RANGE['roomLight.radius'],card.radius,12,function(v){set('radius',v);},ctx.t('rl_radius')));
+  const sh=rsEl('select',{class:'pf-in','aria-label':ctx.t('rl_shape'),onchange:function(){set('shape',sh.value||undefined);ctx.rerender();}});
+  [['','rl_corners'],['ellipse','rl_round']].forEach(function(o){sh.appendChild(rsEl('option',{value:o[0],text:ctx.t(o[1])}));});sh.value=card.shape==='ellipse'?'ellipse':'';
+  add('shape','rl_shape',null,sh);
+  if(card.shape!=='ellipse')add('radius','rl_radius',null,rsRangeWidget(ctx,RS_RANGE['roomLight.radius'],card.radius,12,function(v){set('radius',v);},ctx.t('rl_radius')));
   add('glow','rl_glow','rl_glow_h',rsRangeWidget(ctx,RS_RANGE['roomLight.glow'],card.glow,30,function(v){set('glow',v);},ctx.t('rl_glow')));
   f.appendChild(g);
   f.appendChild(rsEl('div',{class:'pf-links'},[rsEl('button',{type:'button',class:'pf-link','data-act':'as-yaml',text:ctx.t('as_yaml'),onclick:function(){ctx.yamlKeys.add('card');ctx.rerender();}})]));

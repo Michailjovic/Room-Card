@@ -55,7 +55,7 @@ valid_none:'The schema found nothing to report.',
   zoom_in:'Zoom',zoom_out:'Whole picture',zoom_hint:'Zoom in to place it exactly (Esc: back)', // 8.22.0
   // 8.24.0
   t_room_light:'Lit surface',d_room_light:'The shade or panel of a lamp on the photo: it shines in the lamp’s colour while the light is on.',rl_hint:'Drag the four corners onto the corners of the lamp’s surface.',
-  rl_entity:'Light',rl_entity_h:'A light or a group; the surface has its colour and brightness.',rl_radius:'Rounded corners',rl_glow:'Glow around it',rl_glow_h:'A faint one is enough; 0 turns it off.',wi_lit:'Surface',wi_lit_on:'lit surface',g_lc_room:'The whole room',g_lc_ctl:'Gestures, colours and moods',
+  rl_entity:'Light',rl_entity_h:'A light or a group; the surface has its colour and brightness.',rl_shape:'Shape',rl_corners:'With corners',rl_round:'Round',rl_radius:'Rounded corners',rl_glow:'Glow around it',rl_glow_h:'A faint one is enough; 0 turns it off.',wi_lit:'Surface',wi_lit_on:'lit surface',g_lc_room:'The whole room',g_lc_ctl:'Gestures, colours and moods',
   // 8.21.0
   t_tv_screen:'TV',d_tv_screen:'What the TV plays, on the TV of the photo, in its perspective.',tv_corners:'Set the corners on the photo',tv_hint:'Drag the four corners onto the corners of the TV’s screen.',tv_all:'Straight again',
   tv_player:'Picture of what plays',tv_player_h:'A media player or an image entity. With several, the one that plays is shown.',player_more:'Another source…',tv_when:'The TV is on when',tv_when_h:'Without a picture a drawn film runs on it. Empty: the player says whether it is on.',

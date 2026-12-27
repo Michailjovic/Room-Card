@@ -5,7 +5,7 @@
  * GENERATED FILE — assembled from src/ by `npm run assemble` (tools/assemble.js).
  * Edit the parts under src/ and re-assemble; CI fails when this file is out of date.
  */
-const ROC_VERSION='8.24.0';
+const ROC_VERSION='8.24.1';
 // 8.0.0: the user's time format from Home Assistant's profile (12 / 24 hours, else the language's);
 // set from every card's hass, read by the panels' clock times (rocTO)
 let ROC_TIME_FMT='';
@@ -8967,7 +8967,8 @@ const rocIsTv=function(el){return!!(el&&el.card&&el.card.type==='custom:'+ROC_TV
 // `custom:room-light`, a small card for `elements:` like the TV: the shade or the panel of a lamp, marked on the photo by its
 // four corners. While the light is on, the surface is painted in the light's colour, the whiter the brighter, with a very faint
 // glow around it. A sign that the light is on, not a picture of what it does to the room; no image to prepare, any lamp fits.
-// `entity`: a light, a group or a list · `corners`: [[x,y] ×4] in % of the element's box · `radius`: rounding, `glow`: 0–100
+// `entity`: a light, a group or a list · `corners`: [[x,y] ×4] in % of the element's box · `shape: ellipse`: a round lamp
+// inside those corners (8.24.1) · `radius`: rounding, `glow`: 0–100
 const ROC_RL_TAG='room-light';
 // several lights as one: on when any is; the mean brightness of those that are on, the colour of the brightest (pure)
 function rocRlState(ids,S,sim){
@@ -8978,6 +8979,12 @@ function rocRlState(ids,S,sim){
   const l=ids.map(one).filter(function(o){return o&&o.x.on;});if(!l.length)return{x:{on:false,b:0},rgb:[255,179,92]};
   const top=l.reduce(function(a,o){return o.x.b>a.x.b?o:a;});
   return{x:{on:true,b:l.reduce(function(a,o){return a+o.x.b;},0)/l.length},rgb:top.rgb};
+}
+// a circle seen in the perspective of the corners q, as a polygon (pure; the same mapping as rocTvMatrix)
+function rocRlRound(q,n){
+  const x=q.map(function(p){return p[0];}),y=q.map(function(p){return p[1];}),ax=x[1]-x[2],bx=x[3]-x[2],sx=x[0]-x[1]+x[2]-x[3],ay=y[1]-y[2],by=y[3]-y[2],sy=y[0]-y[1]+y[2]-y[3],d=ax*by-bx*ay,g=(sx*by-bx*sy)/d,k=(ax*sy-sx*ay)/d,o=[];
+  for(let i=0;i<n;i++){const a=i/n*2*Math.PI,u=.5+.5*Math.cos(a),v=.5+.5*Math.sin(a),w=1+g*u+k*v;o.push([(x[0]+(x[1]-x[0]+g*x[1])*u+(x[3]-x[0]+k*x[3])*v)/w,(y[0]+(y[1]-y[0]+g*y[1])*u+(y[3]-y[0]+k*y[3])*v)/w]);}
+  return o;
 }
 class RoomLight extends HTMLElement{
   static getStubConfig(){return{entity:''};}
@@ -9004,9 +9011,9 @@ class RoomLight extends HTMLElement{
   disconnectedCallback(){if(this._ro){this._ro.disconnect();this._ro=null;}}
   _shape(){
     const w=this.offsetWidth,h=this.offsetHeight,s=this._svg;if(!s||!this._cfg||!w||!h)return;
-    const q=(rocTvCorners(this._cfg.corners)||ROC_TV_BOX).map(function(p){return[p[0]/100*w,p[1]/100*h];}),d=Math.max(w,h),mn=Math.min(w,h),r=rocHcNum(this._cfg.radius);
+    const oval=this._cfg.shape==='ellipse',q0=(rocTvCorners(this._cfg.corners)||ROC_TV_BOX).map(function(p){return[p[0]/100*w,p[1]/100*h];}),q=oval?rocRlRound(q0,48):q0,d=Math.max(w,h),mn=Math.min(w,h),r=rocHcNum(this._cfg.radius);
     // the rounding is a round border of the surface's own colour, so the corners move in by half of it
-    const rr=rocLsClamp(isFinite(r)?r:12,0,50)/100*mn,cx=q.reduce(function(a,p){return a+p[0];},0)/4,cy=q.reduce(function(a,p){return a+p[1];},0)/4;
+    const rr=oval?0:rocLsClamp(isFinite(r)?r:12,0,50)/100*mn,cx=q.reduce(function(a,p){return a+p[0];},0)/q.length,cy=q.reduce(function(a,p){return a+p[1];},0)/q.length;
     const inn=q.map(function(p){const vx=cx-p[0],vy=cy-p[1];return[p[0]+Math.sign(vx)*Math.min(Math.abs(vx),rr/2),p[1]+Math.sign(vy)*Math.min(Math.abs(vy),rr/2)];}),str=function(l){return l.map(function(p){return p[0].toFixed(1)+','+p[1].toFixed(1);}).join(' ');};
     s.setAttribute('viewBox','0 0 '+w+' '+h);
     const a=s.querySelector('.s'),b=s.querySelector('.w');a.setAttribute('points',str(inn));a.setAttribute('stroke-width',rr.toFixed(1));b.setAttribute('points',str(q));b.setAttribute('stroke-width',(d*.12).toFixed(1));

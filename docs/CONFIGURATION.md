@@ -1054,6 +1054,7 @@ elements:
 
 - **`entity`** — a light, a group, or a list. A group has the mean brightness of its lit lights and the colour of the brightest one.
 - **`corners`** — as with [a TV](#a-tv-on-the-photo-v8210): top left, top right, bottom right, bottom left, in percent of the element's box.
+- **`shape: ellipse`** *(8.24.1)* — a round lamp, drawn inside those corners.
 - **`radius`** — how round the corners are, 0 – 50 %, 12 when it is not set. **`glow`** — 0 – 100 %, 30 when it is not set, 0 for none.
 
 While a light is being set in the strip, the surface changes with the finger. In the studio: *+ Add → Lit surface*, draw a box over the

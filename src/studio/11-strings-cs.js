@@ -45,7 +45,7 @@ ROC_STUDIO_STR.cs={
   zoom_in:'Zoom',zoom_out:'Celý obrázek',zoom_hint:'Přiblížit a usadit přesně (Esc: zpět)', // 8.22.0
   // 8.24.0
   t_room_light:'Svítící plocha',d_room_light:'Stínidlo nebo panel svítidla na fotce: svítí jeho barvou, když je světlo zapnuté.',rl_hint:'Přetáhni čtyři rohy na rohy svítící plochy svítidla.',
-  rl_entity:'Světlo',rl_entity_h:'Světlo nebo skupina; plocha má jeho barvu a jas.',rl_radius:'Zaoblení rohů',rl_glow:'Svit okolo',rl_glow_h:'Stačí slabý, 0 ho vypne.',wi_lit:'Plocha',wi_lit_on:'plocha svítí',g_lc_room:'Celá místnost',g_lc_ctl:'Gesta, barvy a nálady',
+  rl_entity:'Světlo',rl_entity_h:'Světlo nebo skupina; plocha má jeho barvu a jas.',rl_shape:'Tvar',rl_corners:'S rohy',rl_round:'Kulatý',rl_radius:'Zaoblení rohů',rl_glow:'Svit okolo',rl_glow_h:'Stačí slabý, 0 ho vypne.',wi_lit:'Plocha',wi_lit_on:'plocha svítí',g_lc_room:'Celá místnost',g_lc_ctl:'Gesta, barvy a nálady',
   // 8.21.0
   t_tv_screen:'Televize',d_tv_screen:'Co televize hraje, na televizi z fotky a v její perspektivě.',tv_corners:'Nastavit rohy na fotce',tv_hint:'Přetáhni čtyři rohy na rohy obrazovky televize.',tv_all:'Zase rovně',
   tv_player:'Obrázek toho, co hraje',tv_player_h:'Přehrávač médií nebo obrázková entita. Když jich je víc, ukáže se ta, která právě hraje.',player_more:'Další zdroj…',tv_when:'Televize je zapnutá, když',tv_when_h:'Když obrázek není, běží na ní kreslený film. Prázdné: řídí se přehrávačem.',

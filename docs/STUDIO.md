@@ -247,7 +247,7 @@ The form of a blind offers only what its kind reads (no slats on a screen).
 ### A lit surface
 
 *(8.24.0)* **+ Add → Lit surface**, draw a box over the lamp on the photo and drag the four corners onto the corners of its shade or panel. It
-shines on the canvas while you set it. In the form choose the light or the group, how round the corners are and how strong the glow is.
+shines on the canvas while you set it. In the form choose the light or the group, the shape (with corners, or round), how round the corners are and how strong the glow is.
 
 ### A TV
 

@@ -125,6 +125,9 @@ test('the lit surface: the colour of the light, off without it, and it follows t
   let a=await see();expect(a.o).toBeGreaterThan(.6);expect(a.g).toBeLessThan(.25);expect(a.c).toMatch(/^rgb\(255, 1/);expect(a.pe).toBe('none');
   await drag(page,0,-60,0);const b=await see();expect(b.o).toBeLessThan(a.o);await page.mouse.up(); // before Home Assistant heard of it
   await page.evaluate(()=>H.hass.callService('light','turn_off',{entity_id:'light.g'}));await wait(page,120);expect(await see()).toMatchObject({o:0,g:0});
+  // a round lamp: inside its corners, touching all four sides of a straight box
+  const rd=await page.evaluate(async()=>{const c=document.createElement('room-light');c.style.cssText='display:block;width:200px;height:100px';c.setConfig({entity:'light.a',shape:'ellipse'});document.body.appendChild(c);await new Promise(r=>setTimeout(r,60));const p=c.shadowRoot.querySelector('.s').getAttribute('points').split(' ').map(x=>x.split(',').map(Number)),X=p.map(q=>q[0]),Y=p.map(q=>q[1]);c.remove();return[p.length,Math.min(...X),Math.max(...X),Math.min(...Y),Math.max(...Y),p[6]];});
+  expect(rd.slice(0,5)).toEqual([48,0,200,0,100]);expect(Math.abs(rd[5][0]-170.7)).toBeLessThan(.2);
   expect(await page.evaluate(()=>{try{document.createElement('room-light').setConfig({corners:[[0,0],[100,100],[100,0],[0,100]]});return'ok';}catch(e){return'refused';}})).toBe('refused');expect(page._err).toEqual([]);
 });
 test('with a finger: the drags are not taken for a scroll, and the panel stays open after the hold',async({browser})=>{

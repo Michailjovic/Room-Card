@@ -1,5 +1,12 @@
 # Changelog
 
+## [8.24.1] - 2026-12-28
+
+Release notes: [`RELEASE_NOTES_v8.24.1.md`](docs/releases/RELEASE_NOTES_v8.24.1.md).
+
+### Added
+- **A lit surface can be round:** `shape: ellipse` on `custom:room-light`, for a round ceiling lamp. In the studio: *Shape*.
+
 ## [8.24.0] - 2026-12-27
 
 Release notes: [`RELEASE_NOTES_v8.24.0.md`](docs/releases/RELEASE_NOTES_v8.24.0.md).
