@@ -28,6 +28,8 @@ card's schema. If a key is not in the grammar, the card does not know it.
   `card: {type: custom:room-weather-window, entity: weather.x}` (part of this card, 8.1.0).
   What a TV on the photo plays is an element with `card: {type: custom:room-tv-screen, player: media_player.x | image.y | [several], when: <cond>,
   corners: [[x,y] ×4 from the top left clockwise, % of the box], image, light}` (8.21.0).
+  The shade of a lamp that shines while its light is on: `card: {type: custom:room-light, entity: light.x | group | [several], corners, radius, glow}`
+  (8.24.0), instead of an overlay image of a lit lamp.
 - **Layout:** two profiles, `portrait` and `landscape`, chosen by the shape of the space the card
   gets. Any element can override its keys per profile (`portrait: {top: "60%"}`). The `layout:`
   block places the image, nav strip, light controls and companion cards on a % grid.
@@ -851,6 +853,22 @@ lightControls {
   color_low: color;
   color_high: color;
   bg_off: color;
+  all: bool | lightAll @8.24.0;
+  adaptive: entity @8.24.0;
+  hold: "controls"|"more-info" = "controls" @8.24.0;
+  warmth: bool = true @8.24.0;
+  presets: str[] @8.24.0;
+  moods: lightMood[] @8.24.0;
+}
+lightAll {
+  entity: entity;
+  name: str;
+  icon: str;
+}
+lightMood (or a bare base string) {
+  base: "bright"|"cozy"|"film"|"night"|"colors";
+  name: str;
+  lights: map;
 }
 lightEntity (or a bare entity string) {
   entity: entity;

@@ -132,7 +132,7 @@ does** — the same colour marks its form in the inspector:
 | | ↳ *The photo follows the daylight* | *(8.2.0)* a switch, the weather entity, the blind, and sliders for the night and the day look |
 | | each kind of element | its elements; a long list folds by kind; search by id, entity, icon |
 | **‹Overview› · on the page** | Room tiles (with *Use the new overview*, 8.4.0) · Weather and the home · Header · Side cards · Dock and signals · Look | the parts of `overview:` |
-| **Around the image** | Light pills | the lights, their look, colour by the light in the room (`light_controls`) |
+| **Around the image** | Light pills | the lights, their look, the bulb of the whole room, Adaptive Lighting, presets and moods (`light_controls`) |
 | | Cards above / below | `cards_above`, `cards_below` |
 | | In the room strip | hidden, the room's mini, its chips |
 | | Tile on the overview | `overview_tile`: name, chips, focus, what a tap does |
@@ -243,6 +243,11 @@ refers to it.
   blind.
 
 The form of a blind offers only what its kind reads (no slats on a screen).
+
+### A lit surface
+
+*(8.24.0)* **+ Add → Lit surface**, draw a box over the lamp on the photo and drag the four corners onto the corners of its shade or panel. It
+shines on the canvas while you set it. In the form choose the light or the group, how round the corners are and how strong the glow is.
 
 ### A TV
 

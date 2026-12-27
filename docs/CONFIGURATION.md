@@ -35,7 +35,7 @@ them.
 | `labels` | list | `[]` | Value/template text labels |
 | `elements` | list | `[]` | Embedded HA cards |
 | `cards_above` / `cards_below` | list | `[]` | Companion HA cards stacked above/below the image |
-| `light_controls` | object | — | Strip of light sliders with a lux-tracking border |
+| `light_controls` | object | — | The strip of lights: on / off, brightness, warmth, colours and moods |
 | `glows` | list | `[]` | Light-spill layers blended onto the photo, driven by a light's colour and brightness |
 | `groups` | list | `[]` | Client-side element groups (toggle/show/hide) |
 | `rooms` | list | — | Multi-room definitions (see [Multi-room](#multi-room-one-card--whole-home)) |
@@ -1034,6 +1034,31 @@ elements:
 In the studio: *+ Add → TV*, draw a box over the TV, then drag its four corners onto the corners of the screen. The element's box follows
 them. A tap on the TV belongs to the room, so a zone over it works as before.
 
+### A lit surface on the photo (v8.24.0)
+
+The shade or the panel of a lamp on the photo, painted in the light's colour while the light is on: the brighter, the whiter, with a very
+faint glow around it. It says that the light is on and in which colour, and needs no overlay picture. `custom:room-light`, in the same file.
+
+```yaml
+elements:
+  - id: ceiling_light
+    top: "6.24%"
+    left: "45.5%"
+    width: "8.44%"
+    height: "5.41%"
+    card:
+      type: custom:room-light
+      entity: light.bedroom_group
+      corners: [[0, 0], [100, 0], [91.9, 100], [5.2, 100]]
+```
+
+- **`entity`** — a light, a group, or a list. A group has the mean brightness of its lit lights and the colour of the brightest one.
+- **`corners`** — as with [a TV](#a-tv-on-the-photo-v8210): top left, top right, bottom right, bottom left, in percent of the element's box.
+- **`radius`** — how round the corners are, 0 – 50 %, 12 when it is not set. **`glow`** — 0 – 100 %, 30 when it is not set, 0 for none.
+
+While a light is being set in the strip, the surface changes with the finger. In the studio: *+ Add → Lit surface*, draw a box over the
+lamp, then drag its corners. A tap on it belongs to the room. Thumbnails show it with `live: full`, as other embedded cards.
+
 ### Companion cards (above / below the image)
 
 Stack full HA cards above or below the room image — handy on mobile where positioned overlays
@@ -1105,15 +1130,66 @@ light_controls:
       icon: mdi:ceiling-light # optional; default bulb (lights) / power (switches)
 ```
 
-Each pill shows an **icon, the name and the brightness** (`45 %`, or *Off* / *On* as Home
-Assistant words it). The fill grows with the brightness **in the light's own colour** (lighter
-colours are drawn more transparent so the text stays readable), the border keeps the **lux ring**,
-and `bg_off` is the background while off. Gestures: **tap** toggles, a **horizontal drag** sets the
-brightness (drag to the left edge to turn off; only for lights that support brightness), a
-**long press** opens more-info, and a vertical swipe scrolls the page as usual. Keyboard: Enter /
-Space toggle, ← / → change the brightness by 10 %. When a pill gets narrower than ~120 px the name
-is hidden and only the icon and value remain. No external card needed — the
+A lit pill is filled in **the light's own colour**, as far as it is bright, with its name and brightness (`45 %`, or *Off* / *On* as Home
+Assistant words it) and a border in the same colour. The border of an unlit pill keeps the **lux ring**, and `bg_off` is its background.
+
+**Everything about a light is on its pill** *(8.24.0)*:
+
+| Gesture | What it does |
+|---|---|
+| **Tap** | on / off |
+| **Drag left / right** | brightness, from where it is now; all the way down turns the light off |
+| **Drag up / down** | the warmth of the white: **up is colder, down is warmer**. A scale with the kelvins appears beside the finger. Both directions work in one drag. Only for a light that is on and can change its white |
+| **Hold** | the light's own panel: white, colour, presets, effects, *Same for the others* |
+
+The lamp follows while the finger moves, at most twice a second. Over an unlit pill a vertical swipe still scrolls the page. Switches have
+the tap only, and hold opens more-info. Keyboard: Enter / Space on and off, ← → brightness, ↑ ↓ warmth, Shift + Enter the panel.
+
+- **`hold: more-info`** opens Home Assistant's dialog instead, as before 8.24.0. **`warmth: false`** turns the up / down drag off, so that
+  a swipe that starts on a lit pill scrolls the page.
+- **`presets`** — the colours in the panel, kelvins or colours: `presets: [2700, 4000, "#ff8a5c"]`. Left out: nine ready ones. **+** in the panel
+  adds the light's present colour.
+
+When a pill with an icon gets narrower than ~120 px the name is hidden and only the icon and value remain. No external card needed — the
 `material-slider-card` dependency disappears with this style.
+
+### The whole room and moods (v8.24.0)
+
+```yaml
+light_controls:
+  style: native
+  all: { entity: light.living_room_group }   # or just `all: true`
+  adaptive: switch.adaptive_lighting_home    # optional
+  entities: [light.panel_1, light.panel_2, light.panel_3]
+```
+
+`all` puts a **bulb** at the start of the strip, with the same gestures for the whole room: tap switches everything, a drag dims all the lit
+lights and keeps their ratio, up / down changes their warmth. With `entity` the tap switches that group in one command; without it the
+strip's own lights. `name` and `icon` are optional.
+
+![The panel of one light, and the moods of the room](../screenshots/light-control.webp)
+
+**Hold on the bulb opens the moods.** Five are built in: *Full* (everything at 100 % and cold), *Cosy*, *Film*, *Night* and *Colours*. **Save** keeps
+the present light as a mood of your own, **As it was** takes back the last changes one by one, **Automatic** hands the room back (below).
+Moods and colours of your own are saved into this card on the dashboard, so every tablet and phone has them; saving needs an administrator
+and a dashboard edited in the interface. Written by hand:
+
+```yaml
+  moods:
+    - bright                       # bright | cozy | film | night | colors
+    - name: Soldering
+      lights:
+        light.panel_1: { brightness: 100, kelvin: 6500 }
+        light.panel_2: { brightness: 40, color: "#ff8a5c" }
+        light.panel_3: "off"
+```
+
+The list replaces the built-in ones, so list those you want to keep. A light that is not in a mood stays as it is.
+
+**Adaptive Lighting.** `adaptive` is the main switch of the [Adaptive Lighting](https://github.com/basnijholt/adaptive-lighting) integration. The card
+does not change its settings. A tap only says *on*, so Adaptive Lighting chooses the brightness and the warmth, and the pill has a small
+**A**. Whatever you set by a drag, a colour or a mood is yours until you switch the light off; when you switch it on again, it is automatic
+again. *Automatic* in the panels gives it back at once. (This needs *Take over control* on in Adaptive Lighting, its default.)
 
 ![Room Card Studio — the room's light pills](../screenshots/studio-lights.webp)
 

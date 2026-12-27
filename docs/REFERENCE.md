@@ -19,7 +19,7 @@ every room. Every element type also accepts its own keys under `portrait:` / `la
 - **Card and rooms:** [`card`](#t-card) · [`room`](#t-room) · [`roomEntity`](#t-roomentity) · [`parallax`](#t-parallax)
 - **Layout:** [`layout`](#t-layout) · [`orientation`](#t-orientation) · [`layoutProfile`](#t-layoutprofile) · [`place`](#t-place) · [`region`](#t-region)
 - **Shared values:** [`cond`](#t-cond) · [`condVal`](#t-condval) · [`action`](#t-action) · [`transform`](#t-transform) · [`spin`](#t-spin) · [`gradStop`](#t-gradstop) · [`baseImageCond`](#t-baseimagecond) · [`filterCond`](#t-filtercond) · [`weather`](#t-weather) · [`brightnessModel`](#t-brightnessmodel) · [`bmSource`](#t-bmsource) · [`bmStop`](#t-bmstop) · [`companion`](#t-companion)
-- **Elements on the image:** [`overlay`](#t-overlay) · [`stateImage`](#t-stateimage) · [`overlayConds`](#t-overlayconds) · [`zone`](#t-zone) · [`slider`](#t-slider) · [`badge`](#t-badge) · [`icon`](#t-icon) · [`label`](#t-label) · [`gauge`](#t-gauge) · [`blind`](#t-blind) · [`coverControl`](#t-covercontrol) · [`blindFilm`](#t-blindfilm) · [`coverPreset`](#t-coverpreset) · [`element`](#t-element) · [`glow`](#t-glow) · [`sharedAction`](#t-sharedaction) · [`group`](#t-group) · [`vacuumWidget`](#t-vacuumwidget) · [`vacuumRef`](#t-vacuumref) · [`lightControls`](#t-lightcontrols) · [`lightEntity`](#t-lightentity)
+- **Elements on the image:** [`overlay`](#t-overlay) · [`stateImage`](#t-stateimage) · [`overlayConds`](#t-overlayconds) · [`zone`](#t-zone) · [`slider`](#t-slider) · [`badge`](#t-badge) · [`icon`](#t-icon) · [`label`](#t-label) · [`gauge`](#t-gauge) · [`blind`](#t-blind) · [`coverControl`](#t-covercontrol) · [`blindFilm`](#t-blindfilm) · [`coverPreset`](#t-coverpreset) · [`element`](#t-element) · [`glow`](#t-glow) · [`sharedAction`](#t-sharedaction) · [`group`](#t-group) · [`vacuumWidget`](#t-vacuumwidget) · [`vacuumRef`](#t-vacuumref) · [`lightControls`](#t-lightcontrols) · [`lightAll`](#t-lightall) · [`lightMood`](#t-lightmood) · [`lightEntity`](#t-lightentity)
 - **Navigation:** [`nav`](#t-nav) · [`navMini`](#t-navmini) · [`navStatus`](#t-navstatus) · [`navChip`](#t-navchip)
 - **Sections (cockpit tiles):** [`section`](#t-section) · [`tile`](#t-tile) · [`quick`](#t-quick) · [`airPanel`](#t-airpanel) · [`airRoom`](#t-airroom) · [`devControl`](#t-devcontrol) · [`waterPanel`](#t-waterpanel) · [`waterHeater`](#t-waterheater) · [`waterInfo`](#t-waterinfo) · [`waterBoiler`](#t-waterboiler) · [`applPanel`](#t-applpanel) · [`appliance`](#t-appliance) · [`applProgram`](#t-applprogram) · [`cleanPanel`](#t-cleanpanel) · [`cleanVacuum`](#t-cleanvacuum) · [`cleanPart`](#t-cleanpart) · [`weatherPanel`](#t-weatherpanel) · [`pcPanel`](#t-pcpanel) · [`pcScreen`](#t-pcscreen) · [`tileOverlay`](#t-tileoverlay)
 - **Overview page:** [`overview`](#t-overview) · [`ovSignals`](#t-ovsignals) · [`ovHeader`](#t-ovheader) · [`ovHeaderItem`](#t-ovheaderitem) · [`ovPill`](#t-ovpill) · [`ovSide`](#t-ovside) · [`ovSideCard`](#t-ovsidecard) · [`ovGrid`](#t-ovgrid) · [`ovWeather`](#t-ovweather) · [`ovStatus`](#t-ovstatus) · [`ovRow`](#t-ovrow) · [`ovAppl`](#t-ovappl) · [`ovPageDock`](#t-ovpagedock) · [`ovDockItem`](#t-ovdockitem) · [`ovDock`](#t-ovdock) · [`overviewTile`](#t-overviewtile) · [`ovChip`](#t-ovchip)
@@ -934,6 +934,36 @@ Guide: [CONFIGURATION.md](CONFIGURATION.md#light-controls-sliders-with-lux-ring)
 | `color_low` | colour |  |  |
 | `color_high` | colour |  |  |
 | `bg_off` | colour |  |  |
+| `all` | boolean **or** [`lightAll`](#t-lightall) |  | since 8.24.0 |
+| `adaptive` | entity id |  | since 8.24.0 |
+| `hold` | `controls` · `more-info` | `"controls"` | since 8.24.0 |
+| `warmth` | boolean | `true` | since 8.24.0 |
+| `presets` | list of string |  | since 8.24.0 |
+| `moods` | list of [`lightMood`](#t-lightmood) |  | since 8.24.0 |
+
+<a id="t-lightall"></a>
+
+### `light_controls.all:` — `lightAll`
+
+Guide: [CONFIGURATION.md](CONFIGURATION.md#the-whole-room-and-moods-v8240).
+
+| Key | Type | Default | Notes |
+|---|---|---|---|
+| `entity` | entity id |  |  |
+| `name` | string |  |  |
+| `icon` | string |  |  |
+
+<a id="t-lightmood"></a>
+
+### `light_controls.moods[]` — `lightMood`
+
+A bare `base` string is accepted as the short form (`- light.kitchen`). Guide: [CONFIGURATION.md](CONFIGURATION.md#the-whole-room-and-moods-v8240).
+
+| Key | Type | Default | Notes |
+|---|---|---|---|
+| `base` | `bright` · `cozy` · `film` · `night` · `colors` |  |  |
+| `name` | string |  |  |
+| `lights` | object |  |  |
 
 <a id="t-lightentity"></a>
 

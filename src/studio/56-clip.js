@@ -17,10 +17,11 @@ RocStudio.prototype._clipStart=function(id,quad){
   const self=this;this._cancelPlace();this._clipEnd();this._zoomEnd();
   if(this.mode!=='arrange')this._setMode('arrange');
   const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
-  svg.setAttribute('class','clip');svg.setAttribute('role','application');svg.setAttribute('aria-label',this.t(quad?'tv_hint':'clip_hint'));
-  this._cutS={id:String(id),type:quad?'element':'blind',quad:!!quad,svg:svg,v:-1,tmp:null,drag:null,wi:this.wi?Object.assign({},this.wi):null};
+  svg.setAttribute('class','clip');svg.setAttribute('role','application');svg.setAttribute('aria-label',this.t(quad?(rsIsRl((this._findItem('element',id)||{}).item)?'rl_hint':'tv_hint'):'clip_hint'));
+  const rl=!!quad&&rsIsRl((this._findItem('element',id)||{}).item);
+  this._cutS={id:String(id),type:quad?'element':'blind',rl:rl,quad:!!quad,svg:svg,v:-1,tmp:null,drag:null,wi:this.wi?Object.assign({},this.wi):null};
   // it is only seen while it is down
-  if(quad)this.setWhatIf({film:'on'});
+  if(rl)this.setWhatIf({lit:'on'});else if(quad)this.setWhatIf({film:'on'});
   else if(!(this.wi&&this.wi.film))this.setWhatIf({blind:'closed'});
   this._stage.appendChild(svg);
   svg.addEventListener('pointerdown',function(e){

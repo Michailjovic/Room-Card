@@ -41,6 +41,7 @@ const STUDIO='read by the studio (editing aids, import data), not drawn by the c
 const TEMPLATE='a Jinja template: rendered by Home Assistant over the WebSocket — lifecycle tier';
 const PORTRAIT='only in the portrait (phone) profile — e2e / design tiers';
 const DECIDE='PENDING: the card does not read it yet — implement or remove is an open decision (ROADMAP)';
+const LIGHTS='a gesture on the strip and the panels it opens — tests/lights.spec.js';
 const ALLOW={
   card:{type:HA,card_id:'identifies the card for the studio and the editor (cfgKey) — studio tier',grid_options:HA,view_layout:HA,card_mod:HA,
     lock_aspect:GEOM,aspect_ratio:GEOM,image_fit:GEOM,image_align:GEOM,
@@ -58,6 +59,7 @@ const ALLOW={
   vacuumWidget:{hold_action:GESTURE,double_tap_action:GESTURE},
   group:{grouping_code:'opening one group closes the others with the same code — render tier'},
   vacuumRef:{name:DECIDE},
+  lightControls:{adaptive:LIGHTS,hold:LIGHTS,warmth:LIGHTS,presets:LIGHTS,moods:LIGHTS},
   nav:{mobile_height:PORTRAIT,wheel:RUNTIME,follow_button:'needs presence follow (room_entity) — lifecycle tier',mini:MINI},
   navMini:{templates:MINI,camera_refresh:MINI},
   navChip:{template:DECIDE,icon:DECIDE,active_state:DECIDE,tap_action:DECIDE,hold_action:DECIDE},
@@ -157,7 +159,7 @@ const NEED={'filterCond.daylight':{night:DL.night,day:DL.day},'filterCond.night'
   'section.wide':{card:{type:'custom:zz-wide-card'}},
   'section.badge':{tiles:[{entity:'switch.s',name:'T',active_state:'on'}]},
   'tile.progress_always':{progress:'sensor.t2',active_state:'off'},'tile.image_ratio':{image:IMG3},'tile.overlays':{image:IMG3},
-  'lightControls.height':{style:'native'},'lightControls.lux_sensor':{style:'native'},'lightControls.bg_off':{style:'native'},
+  'lightControls.height':{style:'native'},'lightControls.all':{style:'native'},'lightControls.lux_sensor':{style:'native'},'lightControls.bg_off':{style:'native'},
   'lightControls.lux_max':{style:'native',lux_sensor:'sensor.lux'},'lightControls.color_low':{style:'native',lux_sensor:'sensor.lux'},
   'lightControls.color_high':{style:'native',lux_sensor:'sensor.lux'},
 };

@@ -188,7 +188,12 @@ const S={
   vacuumWidget:{keys:Object.assign({},PT,{size:{t:'len'},icon:{t:'str'},vacuums:{t:'list:vacuumRef'}},ACTS,VIS,COCKPIT,PROF_OVR)}, // 7.0.4: icon (documented, read, written by the studio) was missing
   vacuumRef:{keys:{entity:{t:'entity'},name:{t:'str'}}},
   lightControls:{keys:{entities:{t:'list:lightEntity'},style:{t:'enum:native'},columns:{t:'num'},height:{t:'prof:len'},
-    lux_sensor:{t:'entity'},lux_max:{t:'num'},color_low:{t:'color'},color_high:{t:'color'},bg_off:{t:'color'}}}, // 7.0.5: top / left were never read (the strip sits in its layout region)
+    lux_sensor:{t:'entity'},lux_max:{t:'num'},color_low:{t:'color'},color_high:{t:'color'},bg_off:{t:'color'},
+    all:{t:'bool|obj:lightAll',since:'8.24.0'},adaptive:{t:'entity',since:'8.24.0'},hold:{t:'enum:controls|more-info',d:'controls',since:'8.24.0'},warmth:{t:'bool',d:true,since:'8.24.0'},
+    presets:{t:'list:str',since:'8.24.0'},moods:{t:'list:lightMood',since:'8.24.0'}}}, // 7.0.5: top / left were never read (the strip sits in its layout region)
+  // 8.24.0: the bulb of the whole room, and a mood: a built-in one (`base`), the user's own lights, or both
+  lightAll:{keys:{entity:{t:'entity'},name:{t:'str'},icon:{t:'str'}}},
+  lightMood:{keys:{base:{t:'enum:bright|cozy|film|night|colors'},name:{t:'str'},lights:{t:'map'}},scalar:'base'},
   lightEntity:{keys:{entity:{t:'entity'},name:{t:'str'},icon:{t:'str'}},scalar:'entity'},
   // ---------------------------------------------------------------- nav
   nav:{keys:{style:{t:'enum:thumbnails|tabs|dots|none'},position:{t:'enum:top|bottom|left|right'},live:{t:'enum:off|composite|full|custom'},
@@ -358,6 +363,7 @@ function single(a,v,path,out){
     if(out){const it=a.slice(5);v.forEach((x,i)=>{
       const T=S[it];
       if(T&&T.scalar&&typeof x==='string')return;                 // short form: '- light.x'
+      if(it==='str'&&typeof x==='number')return;                  // 8.24.0: an unquoted number in a list of words (a preset of 2700 K)
       if(T)return isObj(x)?obj(it,x,path+'['+i+']',out):out.push({path:path+'['+i+']',level:'error',msg:'expected an object ('+it+')'});
       typeOk(it,x,path+'['+i+']',out);
     });}

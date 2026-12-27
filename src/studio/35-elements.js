@@ -37,6 +37,7 @@ function rsRecipe(kind){
 const RS_PRESETS={
   weather_window:{is:'element',after:'blind',key:'elements',icon:'mdi:weather-partly-cloudy',canvas:true,draw:'box',idp:'window_',def:{width:'20%',height:'35%',card:{type:'custom:room-weather-window'}}},
   tv_screen:{is:'element',after:'blind',key:'elements',icon:'mdi:television',canvas:true,draw:'box',idp:'tv_',def:{width:'16%',height:'16%',card:{type:'custom:room-tv-screen'}}}, // 8.21.0
+  room_light:{is:'element',after:'blind',key:'elements',icon:'mdi:wall-sconce-flat-variant',canvas:true,draw:'box',idp:'light_',def:{width:'12%',height:'8%',card:{type:'custom:room-light'}}}, // 8.24.0
 };
 const RS_TYPE_ORDER=['zone','icon','label','gauge','glow','blind','element','vacuum_widget','badge','overlay','group'];
 // 7.7.0: what an element does for the person at the wall → its colour in the studio. Controls are

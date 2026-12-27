@@ -1,5 +1,28 @@
 # Changelog
 
+## [8.24.0] - 2026-12-27
+
+Release notes: [`RELEASE_NOTES_v8.24.0.md`](docs/releases/RELEASE_NOTES_v8.24.0.md).
+
+### Added
+- **The built-in light strip as a light controller.** A drag up or down on a pill sets the warmth of the white (`warmth: false` turns it off),
+  with a scale at the finger; the lamp follows during the drag, at most twice a second. Holding a pill opens the light's own panel with white,
+  colour, presets (`presets`), effects and *Same for the others*.
+- **`light_controls.all`:** a bulb for the whole room with the same gestures. Holding it opens moods, five built in and the user's own
+  (`moods`), which are saved into the card on the dashboard, and *As it was*.
+- **`light_controls.adaptive`:** the switch of Adaptive Lighting. Automatic lights are marked, and *Automatic* gives a light back.
+- **`custom:room-light`:** a lit surface on the photo, the shade of a lamp marked by four corners, in the colour and brightness of its light.
+- **Studio:** *+ Add → Lit surface* with its corners and form; the bulb, Adaptive Lighting, presets and moods in the form of the light pills.
+
+### Changed
+- **A pill is filled in the real colour of its light** and has a border in it; the lux ring stays on the unlit ones. Lights have no icon
+  unless one is set.
+- **Holding a pill** opens the new panel instead of more-info (`hold: more-info` for the old way).
+- **A drag on a pill** changes the brightness from where it is instead of jumping to the finger.
+
+### Fixed
+- The strip of lights jumped out of its place while the light controller of the `lights` action was open on the same page.
+
 ## [8.23.1] - 2026-12-27
 
 Release notes: [`RELEASE_NOTES_v8.23.1.md`](docs/releases/RELEASE_NOTES_v8.23.1.md).

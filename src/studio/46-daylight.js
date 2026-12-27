@@ -3,6 +3,7 @@
 // entry (8.1.0) with sliders and leaves every other entry alone.
 const RS_WX_TYPE='custom:room-weather-window';
 function rsIsTv(it){return!!(it&&it.card&&it.card.type==='custom:room-tv-screen');} // 8.21.0
+function rsIsRl(it){return!!(it&&it.card&&it.card.type==='custom:room-light');} // 8.24.0: a lit surface
 function rsIsWx(it){return!!(it&&it.card&&it.card.type===RS_WX_TYPE);}
 // the sliders: function, range, step, value when the function is not there
 const RS_FILTER_SL=[['brightness',0.1,3,0.05,1],['saturate',0,2,0.05,1],['sepia',0,1,0.05,0]];
@@ -100,4 +101,28 @@ function rsTvField(ctx,card,onChange){
   f.appendChild(g);
   f.appendChild(rsEl('div',{class:'pf-links'},[rsEl('button',{type:'button',class:'pf-link','data-act':'as-yaml',text:ctx.t('as_yaml'),onclick:function(){ctx.yamlKeys.add('card');ctx.rerender();}})]));
   return f;
+}
+// 8.24.0: a lit surface on the photo — its corners, whose light it shows, how round it is, its glow
+function rsRlField(ctx,card,onChange){
+  let cur=card;
+  const f=rsEl('div',{class:'pf-field wide pf-tv','data-key':'card'}),g=rsEl('div',{class:'pf-grid pf-subgrid'});
+  const set=function(k,v){const n=Object.assign({},cur);if(v===undefined||v==='')delete n[k];else n[k]=v;cur=n;onChange(n);};
+  const add=function(key,label,hint,w){const b=rsFieldBox(ctx.t(label),key,true);b.appendChild(w);if(hint)b.appendChild(rsEl('div',{class:'pf-hint',text:ctx.t(hint)}));g.appendChild(b);};
+  if(ctx.drawClip)g.appendChild(rsEl('div',{class:'pf-field wide pf-tv-b'},[rsEl('button',{type:'button',class:'btn sm primary','data-act':'tv-corners',onclick:function(){ctx.drawClip();}},[rsIcon('mdi:vector-square'),rsEl('span',{text:ctx.t('tv_corners')})])]));
+  add('entity','rl_entity','rl_entity_h',Array.isArray(card.entity)?rsYamlWidget(ctx,card.entity,function(v){set('entity',v);},3):rsEntityInput(ctx,card.entity,['light','switch'],function(v){set('entity',v);}));
+  add('radius','rl_radius',null,rsRangeWidget(ctx,RS_RANGE['roomLight.radius'],card.radius,12,function(v){set('radius',v);},ctx.t('rl_radius')));
+  add('glow','rl_glow','rl_glow_h',rsRangeWidget(ctx,RS_RANGE['roomLight.glow'],card.glow,30,function(v){set('glow',v);},ctx.t('rl_glow')));
+  f.appendChild(g);
+  f.appendChild(rsEl('div',{class:'pf-links'},[rsEl('button',{type:'button',class:'pf-link','data-act':'as-yaml',text:ctx.t('as_yaml'),onclick:function(){ctx.yamlKeys.add('card');ctx.rerender();}})]));
+  return f;
+}
+// the light a new surface most likely shows: the bulb's group of the room's strip, else its only light
+function rsGuessRoomLight(self,c){
+  const r=(Array.isArray(c.rooms)&&!self.global&&c.rooms[self.roomIdx])||c,lc=r.light_controls||c.light_controls;if(!lc)return'';
+  if(lc.all&&typeof lc.all==='object'&&lc.all.entity)return lc.all.entity;
+  const l=(Array.isArray(lc.entities)?lc.entities:[]).map(function(e){return e&&typeof e==='object'?e.entity:e;}).filter(function(e){return/^light\./.test(String(e||''));});
+  if(l.length<2)return l[0]||'';
+  const S=(self.hass&&self.hass.states)||{}; // a group of exactly these lights, else the smallest that holds them all
+  return Object.keys(S).filter(function(id){const m=/^light\./.test(id)&&S[id].attributes&&S[id].attributes.entity_id;return Array.isArray(m)&&l.every(function(x){return m.indexOf(x)>=0;});})
+    .sort(function(a,b){return S[a].attributes.entity_id.length-S[b].attributes.entity_id.length;})[0]||'';
 }

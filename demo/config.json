@@ -1822,25 +1822,6 @@
    ],
    "overlays": [
     {
-     "id": "overlay_light",
-     "transition": "2.0s ease",
-     "image": "img/Rooms/Bedroom-overlay-SVETlo.webp",
-     "conditions": {
-      "opacity": [
-       {
-        "condition": {
-         "entity": "light.light_group_bedroom",
-         "state": "on"
-        },
-        "value": 1
-       },
-       {
-        "value": 0
-       }
-      ]
-     }
-    },
-    {
      "id": "overlay_tv",
      "transition": "2.0s ease",
      "conditions": {
@@ -2062,8 +2043,43 @@
     "lux_sensor": "sensor.presence_sensor_living_room_illuminance_3",
     "lux_max": 50,
     "columns": 3,
-    "height": "2.5%"
-   }
+    "height": {
+      "landscape": "32px",
+      "portrait": "44px"
+     },
+    "all": true
+   },
+   "elements": [
+    {
+     "id": "light_ceiling",
+     "top": "6.24%",
+     "left": "45.5%",
+     "width": "8.44%",
+     "height": "5.41%",
+     "card": {
+      "type": "custom:room-light",
+      "entity": "light.light_group_bedroom",
+      "corners": [
+       [
+        0,
+        0
+       ],
+       [
+        100,
+        0
+       ],
+       [
+        91.9,
+        100
+       ],
+       [
+        5.2,
+        100
+       ]
+      ]
+     }
+    }
+   ]
   },
   {
    "id": "kitchen",
@@ -2232,7 +2248,10 @@
     "lux_sensor": "sensor.presence_sensor_kitchen_illuminance_2",
     "lux_max": 30,
     "columns": 3,
-    "height": "2.5%"
+    "height": {
+      "landscape": "32px",
+      "portrait": "44px"
+     }
    }
   },
   {
@@ -2324,7 +2343,10 @@
     "style": "native",
     "lux_sensor": "sensor.presence_sensor_hall_illuminance_2",
     "lux_max": 50,
-    "height": "2.5%"
+    "height": {
+      "landscape": "32px",
+      "portrait": "44px"
+     }
    }
   },
   {
@@ -2605,7 +2627,10 @@
     "style": "native",
     "lux_sensor": "sensor.presence_sensor_bathroom_illuminance_2",
     "lux_max": 15,
-    "height": "2.5%"
+    "height": {
+      "landscape": "32px",
+      "portrait": "44px"
+     }
    }
   },
   {
@@ -2697,7 +2722,11 @@
     "style": "native",
     "lux_sensor": "sensor.presence_sensor_living_room_illuminance_3",
     "lux_max": 18,
-    "height": "2.5%"
+    "height": {
+      "landscape": "32px",
+      "portrait": "44px"
+     },
+    "all": true
    },
    "blinds": [
     {
@@ -2742,6 +2771,37 @@
         "color": "indigo",
         "name": "Closed"
        }
+      ]
+     }
+    }
+   ],
+   "elements": [
+    {
+     "id": "light_ceiling",
+     "top": "5.16%",
+     "left": "48.3%",
+     "width": "4.56%",
+     "height": "2.78%",
+     "card": {
+      "type": "custom:room-light",
+      "entity": "light.light_group_living_room",
+      "corners": [
+       [
+        0,
+        0
+       ],
+       [
+        100,
+        0
+       ],
+       [
+        93.2,
+        100
+       ],
+       [
+        1.4,
+        100
+       ]
       ]
      }
     }

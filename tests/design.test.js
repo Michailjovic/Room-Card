@@ -172,16 +172,16 @@ const mount=async(cfg,states,extra)=>{const el=w.document.createElement('room-ov
   const pe=(el,type,x,y)=>el.dispatchEvent(new w.MouseEvent(type,{bubbles:true,clientX:x,clientY:y||10,button:0}));
   calls.length=0;pe(P(1),'pointerdown',50);pe(P(1),'pointerup',50);
   t('pills: tap toggles',calls.length===1&&calls[0][0]==='homeassistant'&&calls[0][1]==='toggle'&&calls[0][2].entity_id==='light.b',calls);
-  P(0).getBoundingClientRect=()=>({left:0,top:0,width:200,height:30,right:200,bottom:30});
-  calls.length=0;pe(P(0),'pointerdown',20);pe(P(0),'pointermove',60);pe(P(0),'pointermove',150);pe(P(0),'pointerup',150);
+  Object.defineProperty(P(0),'clientWidth',{value:200});
+  calls.length=0;pe(P(0),'pointerdown',20);pe(P(0),'pointermove',60);pe(P(0),'pointermove',70);pe(P(0),'pointerup',70); // 8.24.0: from where the light is (50 %), not from where the finger is
   t('pills: horizontal drag sets brightness (75 %) and does not toggle',calls.length===1&&calls[0][0]==='light'&&calls[0][1]==='turn_on'&&calls[0][2].brightness_pct===75,calls);
-  calls.length=0;pe(P(0),'pointerdown',150);pe(P(0),'pointermove',100);pe(P(0),'pointermove',-30);pe(P(0),'pointerup',-30);
-  t('pills: drag to the left edge turns the light off',calls.length===1&&calls[0][1]==='turn_off',calls);
+  calls.length=0;pe(P(0),'pointerdown',150);pe(P(0),'pointermove',100);pe(P(0),'pointermove',-60);pe(P(0),'pointerup',-60);
+  t('pills: drag all the way down turns the light off',calls.length===1&&calls[0][1]==='turn_off',calls);
   P(2).getBoundingClientRect=()=>({left:0,top:0,width:200,height:30,right:200,bottom:30});
   calls.length=0;pe(P(2),'pointerdown',20);pe(P(2),'pointermove',120);pe(P(2),'pointerup',120);
   t('pills: on/off-only light ignores a drag (no dim, no accidental toggle)',calls.length===0,calls);
   calls.length=0;pe(P(1),'pointerdown',20,10);pe(P(1),'pointermove',22,60);pe(P(1),'pointerup',22,60);
-  t('pills: vertical swipe (page scroll) does nothing',calls.length===0,calls);
+  t('pills: vertical swipe (page scroll) over an unlit light does nothing',calls.length===0,calls);
   // ---- 8. v6.17.0 cover control uses the design tokens ---------------------------
   const cv=await mount({base_image:'/local/x.webp',layout:LY,blinds:[{id:'b',entity:'cover.x',top:'10%',left:'10%',width:'10%',height:'20%',control:{placement:'float'}}]},{'cover.x':st('open',{current_position:40})});
   const ccEl=cv.shadowRoot.querySelector('.roc-cc');

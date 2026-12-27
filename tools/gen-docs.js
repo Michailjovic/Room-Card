@@ -66,6 +66,8 @@ const CHAPTERS=[
     ['vacuumWidget','Vacuum status widget (`vacuum_widgets:` item)',CFG+'#vacuum-status-widget'],
     ['vacuumRef','A vacuum of the widget',CFG+'#vacuum-status-widget'],
     ['lightControls','`light_controls:`',CFG+'#light-controls-sliders-with-lux-ring'],
+    ['lightAll','`light_controls.all:`',CFG+'#the-whole-room-and-moods-v8240'],
+    ['lightMood','`light_controls.moods[]`',CFG+'#the-whole-room-and-moods-v8240'],
     ['lightEntity','A light control entity',CFG+'#light-controls-sliders-with-lux-ring'],
   ]],
   ['Navigation',[

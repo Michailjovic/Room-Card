@@ -28,6 +28,7 @@ const spot=(p,x,y)=>p.evaluate(([a,b])=>{let r=document.getElementById('shot-tap
 const at=async(p,sel,n)=>{const b=await p.locator(sel).nth(n||0).boundingBox();if(!b)throw new Error('nothing to tap: '+sel);return[b.x+b.width/2,b.y+b.height/2];};
 const tap=(sel,n)=>async p=>{const[x,y]=await at(p,sel,n);await spot(p,x,y);await p.waitForTimeout(180);await p.mouse.click(x,y);};
 const drag=(from,to)=>async p=>{const a=typeof from==='string'?await at(p,from):from;await p.mouse.move(a[0],a[1]);await p.mouse.down();for(let i=1;i<=14;i++){await p.mouse.move(a[0]+(to[0]-a[0])*i/14,a[1]+(to[1]-a[1])*i/14);await p.waitForTimeout(70);}await p.mouse.up();};
+const hold=(sel,n)=>async p=>{const[x,y]=await at(p,sel,n);await p.mouse.move(x,y);await p.mouse.down();await p.waitForTimeout(650);await p.mouse.up();await p.waitForTimeout(350);};
 const theme=(t,turn)=>p=>p.evaluate(([n,r])=>{const c=JSON.parse(JSON.stringify(__demo.card._config)),f=c.rooms.find(x=>x.floorplan).floorplan;f.theme=n;f.rotate={landscape:r,portrait:0};f.layers=Object.assign({},f.layers,{cleaning:false,media:false});__demo.card.setConfig(c);__demo.push();},[t,turn]);
 
 // the Studio's map: numbered frames over its parts
@@ -60,6 +61,7 @@ const SHOTS={
   sections:{size:LAND,run:[open('media')]},
   floorplan:{size:LAND,run:[page('floorplan')]},
   heating:{size:LAND,run:[page('floorplan'),wait(600),act({action:'heating',entity:'climate.versatile_living_room',view:'controller'})]},
+  'light-control':{size:LAND,run:[page('bedroom'),wait(1500)],sheet:[2,1,726],steps:[[hold('[data-lcp="1"]'),wait(900)],[tap('[data-ls="close"]'),hold('[data-lca]'),tap('[data-ls="mood"]',2),wait(1200)]]},
   lights:{size:LAND,run:[page('living_room')],sheet:[2,1,726],steps:[[lights(false),wait(2400)],[lights(true),wait(2400)]]},
   'floorplan-themes':{size:[1467,880],clip:[0,90,1467,712],run:[page('floorplan')],sheet:[2,2,726],steps:[['night',270],['clay',270],['blueprint',270],['neon',270]].map(([t,r])=>[theme(t,r),page('floorplan'),wait(1500)])},
   studio:{size:STUDIO,scale:1,run:[studio(),tap('.ol-el[data-type="blind"]')]},

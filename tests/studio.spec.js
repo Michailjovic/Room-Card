@@ -600,6 +600,22 @@ test('a projection screen: the light tried on the canvas, the visible part drawn
   expect(await page.evaluate(()=>S._fbox.style.transform)).toBe('');
 });
 
+// 8.24.0: a lit surface — added over a lamp, lit while its corners are set, its glow followed by the slider, and the strip's form
+test('a lit surface on the photo: added with its corners, seen while it is set, and the strip has its bulb in the form',async({page})=>{
+  await page.goto(base+'/');await ready(page);await openFromCard(page);
+  await page.evaluate(C=>{window.S=eval(C);S.add('room_light');},CUR);await page.waitForTimeout(200);
+  const c=await page.evaluate(()=>{const r=S._card.shadowRoot.querySelector('.content').getBoundingClientRect();return[r.x,r.y,r.width,r.height];}),P=(x,y)=>[c[0]+c[2]*x,c[1]+c[3]*y];
+  await page.mouse.move(...P(.4,.1));await page.mouse.down();await page.mouse.move(...P(.6,.2),{steps:4});await page.mouse.up();await page.waitForTimeout(700);
+  const it=()=>page.evaluate(()=>(S.work.rooms?S.work.rooms[S.roomIdx]:S.work).elements.slice(-1)[0]),see=()=>page.evaluate(()=>{const e=S._card.shadowRoot.querySelector('.content room-light').shadowRoot;return[+e.querySelector('.s').style.opacity,+e.querySelector('g').style.opacity];});
+  expect((await it()).card.type).toBe('custom:room-light');expect(await page.evaluate(()=>[S._cutS.quad,S.wi.lit])).toEqual([true,'on']);expect((await see())[0]).toBeGreaterThan(.8);
+  const v=await page.evaluate(()=>[...S._cutS.svg.querySelectorAll('.vx')].map(x=>{const r=x.getBoundingClientRect();return[r.x+r.width/2,r.y+r.height/2];}));
+  await page.mouse.move(...v[2]);await page.mouse.down();await page.mouse.move(v[2][0]-40,v[2][1],{steps:3});await page.mouse.up();await page.waitForTimeout(300);
+  const e1=await it();expect(e1.card.corners.length).toBe(4);expect(e1.card.corners[2][0]).toBeLessThan(97);expect(e1.card.corners[1][0]).toBe(100);
+  await page.evaluate(()=>S._clipEnd());await page.waitForTimeout(600);
+  const g=await page.evaluate(()=>{const r=S._sr.querySelector('.pf-field[data-key="glow"] input[type=range]');r.value='100';r.dispatchEvent(new Event('input',{bubbles:true}));return S.wi&&S.wi.lit;});expect(g).toBe('on');expect((await see())[1]).toBeGreaterThan(.6);
+  await page.evaluate(()=>{const r=S._sr.querySelector('.pf-field[data-key="glow"] input[type=range]');r.dispatchEvent(new Event('change',{bubbles:true}));});expect((await it()).card.glow).toBe(100);
+  await page.evaluate(()=>S.selectCard('lights'));await page.waitForTimeout(200);expect(await page.evaluate(()=>['all','adaptive','hold','warmth','presets','moods'].map(k=>!!S._sr.querySelector('[data-key="'+k+'"]')))).toEqual([true,true,true,true,true,true]);
+});
 // 8.21.0: a TV on the photo — added, its corners dragged, the element's box follows them; a fold is refused
 test('a TV on the photo: added with its corners, and what it plays laid into them',async({page})=>{
   await page.goto(base+'/');await ready(page);await openFromCard(page);

@@ -105,7 +105,8 @@ function light(id,svc,d){const o=states[id];if(!o)return;const m=o.attributes.en
   if(Array.isArray(m)){const t=svc==='toggle'?(o.state==='on'?'turn_off':'turn_on'):svc;m.forEach(e=>light(e,t,d));return;}
   const want=svc==='toggle'?(o.state==='on'?'off':'on'):(svc==='turn_off'?'off':'on');
   const a={};if(want==='on'){a.brightness=d.brightness!=null?d.brightness:(d.brightness_pct!=null?Math.round(d.brightness_pct*2.55):(o.attributes.brightness||200));
-    if(d.rgb_color)a.rgb_color=d.rgb_color;if(d.color_temp_kelvin)a.color_temp_kelvin=d.color_temp_kelvin;a.color_mode=a.rgb_color?'rgb':'brightness';}else a.brightness=null;
+    if(d.rgb_color)a.rgb_color=d.rgb_color;if(d.color_temp_kelvin)a.color_temp_kelvin=d.color_temp_kelvin;if(d.effect)a.effect=d.effect;
+    if(d.rgb_color){a.color_mode='hs';a.color_temp_kelvin=null;a.effect=null;}else if(d.color_temp_kelvin){a.color_mode='color_temp';a.rgb_color=null;a.effect=null;}}else a.brightness=null;
   put(id,want,a);}
 function callService(domain,service,data,target){data=data||{};const L=ids(data,target);
   switch(domain){

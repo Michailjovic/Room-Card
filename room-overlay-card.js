@@ -5,7 +5,7 @@
  * GENERATED FILE — assembled from src/ by `npm run assemble` (tools/assemble.js).
  * Edit the parts under src/ and re-assemble; CI fails when this file is out of date.
  */
-const ROC_VERSION='8.23.1';
+const ROC_VERSION='8.24.0';
 // 8.0.0: the user's time format from Home Assistant's profile (12 / 24 hours, else the language's);
 // set from every card's hass, read by the panels' clock times (rocTO)
 let ROC_TIME_FMT='';
@@ -3114,8 +3114,8 @@ function rocLcResolve(cAll,a){
   return{entities:ents,names:names,name:a.name||(room&&((room.overview_tile&&room.overview_tile.name)||room.name))||''};
 }
 const ROC_LC_CSS='.roc-lc-bd{position:absolute;inset:0;z-index:410;background:rgba(0,0,0,.4);}.roc-lc-bd.lc-lite{background:rgba(0,0,0,.12);}'
-  +'.roc-lc{position:absolute;z-index:411;top:0;right:0;bottom:0;width:min(380px,92%);box-sizing:border-box;overflow-y:auto;background:var(--card-background-color,#1c1f24);color:var(--primary-text-color,#f2f3f5);border-radius:14px 0 0 14px;box-shadow:0 8px 30px rgba(0,0,0,.5);padding:16px 18px 18px;display:flex;flex-direction:column;gap:14px;font:14px/1.4 var(--paper-font-body1_-_font-family,system-ui,sans-serif);}'
-  +'.roc-lc.lc-bottom{top:auto;left:0;width:auto;max-height:88%;border-radius:14px 14px 0 0;}'
+  +'.roc-lc[role=dialog]{position:absolute;z-index:411;top:0;right:0;bottom:0;width:min(380px,92%);box-sizing:border-box;overflow-y:auto;background:var(--card-background-color,#1c1f24);color:var(--primary-text-color,#f2f3f5);border-radius:14px 0 0 14px;box-shadow:0 8px 30px rgba(0,0,0,.5);padding:16px 18px 18px;display:flex;flex-direction:column;gap:14px;font:14px/1.4 var(--paper-font-body1_-_font-family,system-ui,sans-serif);}'
+  +'.roc-lc[role=dialog].lc-bottom{top:auto;left:0;width:auto;max-height:88%;border-radius:14px 14px 0 0;}'
   +'.lc-hd{display:flex;align-items:flex-start;gap:10px}.lc-hd>div{flex:1;min-width:0}.lc-room{font-size:18px;font-weight:600}.lc-sum{font-size:13px;color:var(--secondary-text-color,#9aa3ad)}'
   +'.lc-x{background:none;border:0;color:inherit;width:40px;height:40px;border-radius:50%;cursor:pointer;font-size:22px;line-height:1}'
   +'.lc-all{min-height:44px;border-radius:12px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);color:inherit;font:inherit;font-weight:600;cursor:pointer}.lc-all.on{background:rgba(255,190,90,.16);border-color:#ffbe5a;color:#ffe0b0}'
@@ -3133,7 +3133,7 @@ const ROC_LC_COLORS=[[255,183,107],[255,110,80],[255,60,120],[170,90,255],[70,14
 function rocLcOpen(card,a){
   if(!card||!card._hass||!a)return;
   const R=rocLcResolve(card._config,a);if(!R.entities.length)return;
-  rocLcClose(card);if(card._heat)rocHcClose(card);if(card._hp)rocHpClose(card);if(card._xp)rocXpClose(card);if(card._hs)rocHsClose(card);if(card._ad)rocAdClose(card);
+  rocLcClose(card);if(card._heat)rocHcClose(card);if(card._hp)rocHpClose(card);if(card._xp)rocXpClose(card);if(card._hs)rocHsClose(card);if(card._ad)rocAdClose(card);if(card._ls)rocLsClose(card);
   card._lc={ents:R.entities,names:R.names,name:R.name};
   if(!card._lcKey){card._lcKey=function(e){if(e.key==='Escape'&&card._lc)rocLcClose(card);};document.addEventListener('keydown',card._lcKey);}
   rocLcMount(card);rocLcUpdate(card);
@@ -7966,6 +7966,491 @@ function rocNeedsPctWidth(items,key){
   return false;
 }
 
+// ---- The light strip that does it all (v8.24.0) -------------------------------------------------------
+// The built-in pills (`light_controls.style: native`) as the room's light controller. A pill is filled in the light's own
+// colour as far as it is bright. Tap: on / off, with nothing else sent, so Adaptive Lighting (or the lamp's own memory) says
+// how. Drag left / right: brightness. Drag up / down: colder / warmer white, with a scale at the finger. Hold: the light's own
+// panel (82-light-sheet.js). `all`: a bulb at the start of the strip, the same gestures for the whole room, hold: moods.
+//
+// Adaptive Lighting (`adaptive: switch.x`) is only ever told what the user did, never set up. Its rules (1.35): a light.turn_on
+// with values on a light that is on takes the light over by itself, off gives it back; a light that is being switched ON by a
+// drag would be overwritten a moment later, so it is taken over just before.
+const ROC_LS_STR={
+  en:{room:'Whole room',on:'on',off:'Off',color:'colour',colder:'colder',warmer:'warmer',hint_l:'Tap: on / off. Left, right: brightness. Up, down: colder, warmer white. Hold: details.',hint_ln:'Tap: on / off. Left, right: brightness. Hold: details.',
+    hint_a:'The whole room. Tap: on / off. Drag: brightness and warmth. Hold: moods.',auto:'Automatic',white:'White',colour:'Colour',bright:'Brightness',presets:'Presets',add_preset:'Save this colour',others:'Same for the others',
+    more:'More…',effect:'Effect',no_effect:'No effect',close:'Close',cold_l:'cold',warm_l:'warm',more_l:'brighter',undo:'As it was',save:'Save',save_t:'Save as a mood',name_ph:'Name of the mood',mine:'My mood {n}',saved:'Saved',saving:'Saving…',
+    m_bright:'Full',m_cozy:'Cosy',m_film:'Film',m_night:'Night',m_colors:'Colours',
+    e_admin:'Only an administrator can save it.',e_yaml:'This dashboard is written in YAML, so it cannot be saved from here.',e_card:'The card was not found on the dashboard. Reload the page and try again.',e_err:'Not saved: {e}'},
+  cs:{room:'Celá místnost',on:'zap.',off:'Vyp.',color:'barva',colder:'studenější',warmer:'teplejší',hint_l:'Klepnutí: zapnout / vypnout. Do stran: jas. Nahoru a dolů: studenější a teplejší bílá. Podržení: podrobnosti.',hint_ln:'Klepnutí: zapnout / vypnout. Do stran: jas. Podržení: podrobnosti.',
+    hint_a:'Celá místnost. Klepnutí: zapnout / vypnout. Tah: jas a teplota. Podržení: nálady.',auto:'Automaticky',white:'Bílá',colour:'Barva',bright:'Jas',presets:'Předvolby',add_preset:'Uložit tuhle barvu',others:'Stejně i ostatní',
+    more:'Víc…',effect:'Efekt',no_effect:'Bez efektu',close:'Zavřít',cold_l:'studená',warm_l:'teplá',more_l:'víc světla',undo:'Jak to bylo',save:'Uložit',save_t:'Uložit jako náladu',name_ph:'Název nálady',mine:'Moje {n}',saved:'Uloženo',saving:'Ukládám…',
+    m_bright:'Naplno',m_cozy:'Pohoda',m_film:'Film',m_night:'Noční',m_colors:'Barvy',
+    e_admin:'Uložit ji může jen správce.',e_yaml:'Dashboard je psaný v YAML, odsud ho uložit nejde.',e_card:'Karta se na dashboardu nenašla. Načti stránku znovu a zkus to ještě jednou.',e_err:'Neuloženo: {e}'},
+};
+function rocLsT(lang,k,v){const t=ROC_LS_STR[lang]||ROC_LS_STR.en;let s=t[k]!=null?t[k]:(ROC_LS_STR.en[k]!=null?ROC_LS_STR.en[k]:k);if(v)for(const x in v)s=s.split('{'+x+'}').join(v[x]);return s;}
+const rocLsClamp=function(v,a,b){return Math.max(a,Math.min(b,v));};
+const ROC_LS_DEAD=26,ROC_LS_KPX=26,ROC_LS_PEND=4500; // px a drag must go up or down before it means warmth · kelvin per px · ms a sent value is shown while the light has not answered
+// the bulb of the strip: null | {entity, name, icon}. true → the strip's own lights
+function rocLsAll(lc){
+  const a=lc&&lc.all;if(!a||(lc&&lc.style!=='native'))return null;
+  return typeof a==='string'?{entity:a}:a===true?{}:typeof a==='object'?{entity:a.entity,name:a.name,icon:a.icon}:null;
+}
+// the strip's lights (not its switches)
+function rocLsLights(lc){return lcNormEnts(lc).map(function(e){return e.entity;}).filter(lcUsesSlider);}
+// ---- a light as {on, b 0–1, k kelvin | rgb, fx} (pure) ----
+function rocLsRead(st){
+  const a=(st&&st.attributes)||{},on=!!st&&st.state==='on',b=typeof a.brightness==='number'?a.brightness/255:(on?1:0);
+  const rgb=Array.isArray(a.rgb_color)&&a.rgb_color.length===3?a.rgb_color:null,k=rocHcNum(a.color_temp_kelvin),white=a.color_mode?a.color_mode==='color_temp'||a.color_mode==='white':isFinite(k);
+  return{on:on,b:on?b:0,k:isFinite(k)&&white?k:null,rgb:rgb&&!white?rgb:null,fx:a.effect&&!/^(none|off)$/i.test(a.effect)?a.effect:null};
+}
+function rocLsRgb(x,st){
+  if(x.rgb)return x.rgb;
+  if(x.k){const a=(st&&st.attributes)||{};return Array.isArray(a.rgb_color)&&a.color_temp_kelvin===x.k?a.rgb_color:kelvinToRgb(x.k);}
+  return st&&st.state==='on'?lcLightRgb(st):[255,179,92];
+}
+const rocLsHex=function(c){return'#'+c.map(function(v){return('0'+Math.round(rocLsClamp(v,0,255)).toString(16)).slice(-2);}).join('');};
+function rocLsHsv(h,s){return[5,3,1].map(function(n){const k=(n+h/60)%6;return Math.round(255*(1-s*Math.max(0,Math.min(k,4-k,1))));});}
+function rocLsHs(c){const mx=Math.max(c[0],c[1],c[2]),mn=Math.min(c[0],c[1],c[2]),d=mx-mn;let h=0;if(d)h=mx===c[0]?(c[1]-c[2])/d%6:mx===c[1]?(c[2]-c[0])/d+2:(c[0]-c[1])/d+4;return[(h*60+360)%360,mx?d/mx:0];}
+// what the strip shows of a light: the value just sent, until the light reports it
+function rocLsNow(card,id){
+  const st=card._hass&&card._hass.states[id],p=card._lsPend&&card._lsPend[id],real=rocLsRead(st);
+  if(!p)return real;
+  const near=p.x.on===real.on&&(!real.on||(Math.abs(p.x.b-real.b)<.0075&&(!p.x.k||(real.k&&Math.abs(real.k-p.x.k)<75))&&(!p.x.rgb||(!!real.rgb&&p.x.rgb.every(function(v,i){return Math.abs(v-real.rgb[i])<14;})))));
+  const flip=real.on!==p.seen&&real.on!==p.x.on;p.seen=real.on; // switched the other way meanwhile, by someone else
+  if(!p.drag&&(near||flip||Date.now()>p.until)){delete card._lsPend[id];return real;}
+  return p.x;
+}
+function rocLsShow(card,id,x,drag){
+  const P=card._lsPend=card._lsPend||{};P[id]={x:x,until:Date.now()+ROC_LS_PEND,drag:!!drag,seen:rocLsRead(card._hass.states[id]).on};
+  if(!drag){clearTimeout(card._lsT);card._lsT=setTimeout(function(){if(card.isConnected){rocLsPaint(card);}},ROC_LS_PEND+60);} // the light never answered: show what it says
+}
+// does Adaptive Lighting hold this light now
+function rocLsAdaptive(card){const lc=card._lcCfg,id=lc&&lc.adaptive,st=id&&card._hass&&card._hass.states[id];return st&&st.state==='on'?st:null;}
+function rocLsIsAuto(card,id){
+  const st=rocLsAdaptive(card);if(!st||!Array.isArray(st.attributes.manual_control))return false;
+  return rocLsNow(card,id).on&&!(card._lsPend&&card._lsPend[id])&&st.attributes.manual_control.indexOf(id)<0;
+}
+// ---- sending ----
+function rocLsCall(card,d,s,data){try{const p=card._hass.callService(d,s,data);return Promise.resolve(p).catch(function(e){console.warn('[room-overlay-card] '+d+'.'+s,e);});}catch(e){console.warn('[room-overlay-card] '+d+'.'+s,e);return Promise.resolve();}}
+const rocLsIds=function(l){return l.length===1?l[0]:l;};
+// the values of x as light.turn_on takes them, and only what this light can do (pure)
+function rocLsData(x,caps,what){
+  const d={},w=what||'bc';
+  if(w.indexOf('b')>=0&&caps.dim)d.brightness_pct=Math.max(1,Math.round(x.b*100));
+  if(w.indexOf('c')>=0){
+    if(x.rgb&&caps.col)d.rgb_color=x.rgb.map(Math.round);
+    else if(x.k&&caps.ct)d.color_temp_kelvin=Math.round(rocLsClamp(x.k,caps.kmin,caps.kmax));
+    else if(x.k&&caps.col&&!caps.ct)d.rgb_color=kelvinToRgb(x.k);
+    if(x.fx)d.effect=x.fx;
+  }
+  return d;
+}
+// set: {id: x}; what: 'b' brightness, 'c' colour, 'bc' both. Lights that get the same go in one call.
+function rocLsSend(card,set,what,o){
+  const S=card._hass.states,off=[],groups={},take=[],al=rocLsAdaptive(card),w=what||'bc';
+  Object.keys(set).forEach(function(id){
+    const x=set[id],st=S[id];if(!st||st.state==='unavailable')return;
+    if(!(o&&o.live))rocLsShow(card,id,x,false);
+    if(!x.on){if(st.state!=='off')off.push(id);return;}
+    if(!lcUsesSlider(id)){groups['sw']=(groups['sw']||[]).concat(id);return;}
+    const d=rocLsData(x,rocLcCaps(st),w),k=JSON.stringify(d);
+    (groups[k]=groups[k]||[]).push(id);
+    if(al&&st.state!=='on'&&Object.keys(d).length)take.push(id);
+  });
+  if(off.length)rocLsCall(card,'homeassistant','turn_off',{entity_id:rocLsIds(off)});
+  const go=function(){Object.keys(groups).forEach(function(k){
+    if(k==='sw')rocLsCall(card,'homeassistant','turn_on',{entity_id:rocLsIds(groups[k])});
+    else rocLsCall(card,'light','turn_on',Object.assign({entity_id:rocLsIds(groups[k])},JSON.parse(k)));
+  });};
+  if(take.length)rocLsCall(card,'adaptive_lighting','set_manual_control',{entity_id:card._lcCfg.adaptive,lights:take,manual_control:w==='b'?'brightness':true}).then(go);
+  else go();
+}
+// back to automatic: a light that is on is given back, one that is off is just switched on
+function rocLsAuto(card,ids){
+  const S=card._hass.states,al=rocLsAdaptive(card),on=ids.filter(function(id){return S[id]&&S[id].state==='on';}),off=ids.filter(function(id){return S[id]&&S[id].state==='off';});
+  ids.forEach(function(id){if(card._lsPend)delete card._lsPend[id];});
+  if(al&&on.length)rocLsCall(card,'adaptive_lighting','set_manual_control',{entity_id:card._lcCfg.adaptive,lights:on,manual_control:false});
+  if(off.length)rocLsCall(card,'light','turn_on',{entity_id:rocLsIds(off)});
+}
+// ---- as it was: every change made here can be taken back, the last twenty of them ----
+function rocLsKeep(card,ids){
+  const U=card._lsUndo=card._lsUndo||[],e={at:Date.now(),l:{}};
+  ids.forEach(function(id){if(card._hass.states[id]&&lcUsesSlider(id))e.l[id]=Object.assign({auto:rocLsIsAuto(card,id)},rocLsNow(card,id));});
+  U.push(e);if(U.length>20)U.shift();
+}
+function rocLsUndoLast(card){
+  const e=(card._lsUndo||[]).pop();if(!e)return false;
+  const set={},auto=[];
+  Object.keys(e.l).forEach(function(id){const x=e.l[id],n=rocLsNow(card,id);
+    if(x.auto&&x.on){auto.push(id);return;}
+    if(x.on===n.on&&(!x.on||(Math.abs(x.b-n.b)<.01&&x.k===n.k&&String(x.rgb)===String(n.rgb))))return;
+    set[id]=x;});
+  if(Object.keys(set).length)rocLsSend(card,set);
+  if(auto.length)rocLsAuto(card,auto);
+  return true;
+}
+// ---- a change by a drag (pure): from x0, dx and dy in px, `w` the px of the whole brightness, `m` {h, v} the axes that count ----
+function rocLsDrag(x0,dx,dy,w,m,caps,k0){
+  const x={on:x0.on,b:x0.b,k:x0.k,rgb:x0.rgb,fx:null};
+  if(!m.h&&!m.v){if(Math.abs(dx)>=Math.abs(dy))m.h=1;else if(caps.ct||caps.col)m.v=Math.abs(dy)>ROC_LS_DEAD?1:0;} // the first direction counts at once…
+  else if(!m.h&&Math.abs(dx)>22)m.h=2;                                             // …the other only when it is meant
+  if(!m.v&&(caps.ct||caps.col)&&m.warm!==false&&Math.abs(dy)>ROC_LS_DEAD)m.v=1;
+  if(m.warm===false)m.v=0;
+  if(m.h){const d=m.h===2?dx-Math.sign(dx)*Math.min(Math.abs(dx),22):dx;x.b=rocLsClamp(x0.b+d/Math.max(60,w),0,1);}
+  if(m.v){const d=dy-Math.sign(dy)*Math.min(Math.abs(dy),ROC_LS_DEAD);x.rgb=null;x.k=Math.round(rocLsClamp((x0.k||k0||3000)-d*ROC_LS_KPX,caps.kmin,caps.kmax)/50)*50;}
+  x.on=x.b>=.01;return x;
+}
+// ---- the scale at the finger ----
+function rocLsHint(card,ev,x,caps,scale){
+  const wr=card.shadowRoot&&card.shadowRoot.querySelector('.wrap');if(!wr)return;
+  let h=card._lsHint;
+  if(!h||!h.isConnected){h=card._lsHint=document.createElement('div');h.className='roc-ls-hint';h.setAttribute('aria-hidden','true');h.innerHTML='<i></i><b></b>';wr.appendChild(h);}
+  const r=wr.getBoundingClientRect(),z=r.width/(wr.offsetWidth||r.width)||1,px=(ev.clientX-r.left)/z,py=(ev.clientY-r.top)/z,left=px>wr.offsetWidth-200,vh=Math.min(wr.offsetHeight,((window.innerHeight||r.bottom)-r.top)/z),lang=rocHcLang(card._hass);
+  h.classList.toggle('l',left);h.classList.toggle('bare',!scale);h.classList.add('on');
+  h.style.left=rocLsClamp(px+(left?-74:40),6,wr.offsetWidth-44)+'px';h.style.top=rocLsClamp(py-75,Math.max(6,-r.top/z+6),Math.max(6,vh-160))+'px';
+  if(scale)h.firstChild.style.top=((caps.kmax-(x.k||3000))/Math.max(1,caps.kmax-caps.kmin)*100).toFixed(1)+'%';
+  h.lastChild.innerHTML=rocHcEsc(x.on?Math.round(x.b*100)+' %':rocLsT(lang,'off'))+(scale?'<br>'+rocHcEsc(x.k?x.k.toLocaleString(lang)+' K':rocLsT(lang,'color')):'');
+}
+function rocLsUnhint(card){if(card._lsHint)card._lsHint.classList.remove('on');}
+// ---- gestures: tap, hold, drag; `h`: {ids() , w() px of the whole brightness, tap(), hold(), warm()} ----
+function rocLsWire(card,el,h){
+  let p=null;
+  const end=function(ev,ok){
+    const q=p;if(!q)return;clearTimeout(q.t);p=null;el.classList.remove('dragging');rocLsUnhint(card);
+    if(!card._hass)return;
+    if(q.on){rocLsSend(card,q.set,q.what);rocLsPaint(card);}
+    else if(ok&&!q.held)h.tap();
+  };
+  el.addEventListener('pointerdown',function(ev){
+    if((ev.button!=null&&ev.button>0)||!card._hass)return;
+    ev.stopPropagation();if(p&&ev.isPrimary===false)return;if(p)clearTimeout(p.t);
+    const q=p={id:ev.pointerId,x:ev.clientX,y:ev.clientY,m:{warm:h.warm()},from:{},set:null,on:false};
+    if(ev.pointerType!=='touch')try{el.setPointerCapture(ev.pointerId);}catch(_){} // let go anywhere, it is still this pill's (a finger is by itself)
+    h.ids().forEach(function(id){q.from[id]=rocLsNow(card,id);});
+    q.t=setTimeout(function(){
+      if(p!==q||q.on)return;q.held=true;
+      if(card._config.haptic!==false)try{window.dispatchEvent(new CustomEvent('haptic',{detail:'medium'}));}catch(_){}
+      h.hold();
+    },Number(card._config&&card._config.hold_delay)||450);
+  });
+  el.addEventListener('pointermove',function(ev){
+    const q=p;if(!q||ev.pointerId!==q.id||q.held)return;
+    const dx=ev.clientX-q.x,dy=ev.clientY-q.y,S=card._hass.states;
+    if(!q.on){
+      if(Math.hypot(dx,dy)<7)return;
+      clearTimeout(q.t);
+      const ids=Object.keys(q.from).filter(function(id){return S[id]&&rocLcCaps(S[id]).dim&&S[id].state!=='unavailable';}),ver=Math.abs(dy)>Math.abs(dx);
+      if(!ids.length||(ver&&!ids.some(function(id){const c=rocLcCaps(S[id]);return q.from[id].on&&(c.ct||c.col)&&q.m.warm!==false;}))){p=null;try{el.releasePointerCapture(q.id);}catch(_){}return;} // nothing to set this way (an unlit light has no warmth): the page scrolls
+      q.on=true;q.ids=ids;el.classList.add('dragging');rocLsKeep(card,ids);
+      try{el.setPointerCapture(q.id);}catch(_){}
+    }
+    ev.preventDefault();ev.stopPropagation();
+    const al=rocLsAdaptive(card),k0=al&&rocHcNum(al.attributes.color_temp_kelvin)||3000,w=h.w();
+    // several at once keep their ratio: the brightest is moved, the others follow it
+    const top=q.ids.reduce(function(a,id){return q.from[id].b>q.from[a].b?id:a;},q.ids[0]),b0=q.from[top].b;
+    const c0=rocLcCaps(S[top]),lead=rocLsDrag(q.from[top],dx,dy,w,q.m,c0,k0),set={};
+    q.ids.forEach(function(id){
+      if(id===top){set[id]=lead;return;}
+      const f=q.from[id],c=rocLcCaps(S[id]),x=rocLsDrag(f,0,dy,w,{h:0,v:q.m.v,warm:q.m.v?undefined:false},c,k0);
+      x.b=b0>.01?rocLsClamp(f.b*lead.b/b0,0,1):lead.b;x.on=x.b>=.01;set[id]=x;
+    });
+    q.set=set;q.what=(q.m.h||!q.from[top].on?'b':'')+(q.m.v?'c':'')||'b';
+    if(b0<=.01&&q.m.v)q.what='bc';
+    q.ids.forEach(function(id){rocLsShow(card,id,set[id],true);});
+    rocLsPaint(card);rocLsHint(card,ev,lead,c0,!!q.m.v);
+    // the lamp follows while the finger moves, at most twice a second
+    const now=Date.now();if(!q.sent)q.sent=now;
+    if(now-q.sent>550&&q.ids.some(function(id){return set[id].on;})){q.sent=now;const live={};q.ids.forEach(function(id){if(set[id].on)live[id]=set[id];});rocLsSend(card,live,q.what,{live:true});}
+  });
+  el.addEventListener('pointerup',function(ev){if(!p||ev.pointerId!==p.id)return;ev.stopPropagation();end(ev,true);});
+  el.addEventListener('pointercancel',function(ev){if(p&&ev.pointerId===p.id)end(ev,false);});
+  el.addEventListener('contextmenu',function(ev){ev.preventDefault();});
+  el.addEventListener('click',function(ev){ev.stopPropagation();}); // never the room's tap_action
+  el.addEventListener('keydown',function(ev){
+    if(!card._hass)return;
+    if((ev.key==='Enter'&&ev.shiftKey)||ev.key==='ContextMenu'){ev.preventDefault();h.hold();return;}
+    if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();h.tap();return;}
+    const d={ArrowRight:[.1,0],ArrowLeft:[-.1,0],ArrowUp:[0,1],ArrowDown:[0,-1]}[ev.key];if(!d)return;
+    const S=card._hass.states,ids=h.ids().filter(function(id){const c=rocLcCaps(S[id]);return d[1]?(c.ct||c.col)&&h.warm()!==false&&rocLsNow(card,id).on:c.dim;});if(!ids.length)return;
+    ev.preventDefault();const set={},m=Math.max.apply(null,ids.map(function(id){return rocLsNow(card,id).b;})),t=rocLsClamp(m+d[0],0,1);
+    rocLsKeep(card,ids);
+    ids.forEach(function(id){const f=rocLsNow(card,id),c=rocLcCaps(S[id]),x=Object.assign({},f,{fx:null});
+      if(d[1]){x.k=rocLsClamp((f.k||3000)+d[1]*200,c.kmin,c.kmax);x.rgb=null;}else{x.b=m>.01?rocLsClamp(f.b*t/m,0,1):t;x.on=x.b>=.01;}set[id]=x;});
+    rocLsSend(card,set,d[1]?'c':'b');rocLsPaint(card);
+  });
+}
+// ---- the look ----
+// A lit pill: from a hint of the light's colour to the full colour at the edge of the brightness, the border in that colour.
+function rocLsFill(rgb){const c=rgb.map(Math.round).join(',');return'linear-gradient(90deg,rgba('+c+',.14),rgba('+c+',.62) calc(100% - 5px),rgb('+c+') calc(100% - 3px))';}
+const ROC_LS_A='<svg class="roc-lcp-a" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20 12 4l7 16M8 14h8"/></svg>';
+// everything here that shows the lights: the pills, the bulb, the lit surfaces of the photo, the open panel
+function rocLsPaint(card){
+  if(!card._hass||!card.shadowRoot)return;
+  const S=card._hass.states,lc=card._lcCfg,lang=rocHcLang(card._hass),ring=lc&&lc.lux_sensor?lcBorderColor(S[lc.lux_sensor]&&S[lc.lux_sensor].state,lc):'var(--roc-border-c)';
+  (card._lcPills||[]).forEach(function(p){
+    const st=S[p.entity],un=!st||st.state==='unavailable'||st.state==='unknown',light=lcUsesSlider(p.entity),dim=light&&(lcIsDimmable(st)||rocLcCaps(st).dim);
+    const x=light?rocLsNow(card,p.entity):{on:!un&&st.state!=='off',b:1},on=!un&&x.on,pct=on?(dim?Math.max(1,Math.round(x.b*100)):100):0,rgb=light?rocLsRgb(x,st):[255,179,92],auto=on&&light&&rocLsIsAuto(card,p.entity);
+    p.el.classList.toggle('on',on);p.el.classList.toggle('unavailable',un);
+    p.el.style.setProperty('--lcp-col',lcFillCss(rgb));p.el.style.setProperty('--lcp-solid','rgb('+rgb.join(',')+')');
+    setSt(p.el,'borderColor',on?'rgba('+rgb.map(Math.round).join(',')+',.75)':ring);
+    if(p.fill){setSt(p.fill,'width',pct+'%');const bg=rocLsFill(rgb);if(p._bg!==bg){p._bg=bg;p.fill.style.background=bg;}setSt(p.fill,'boxShadow',on?'0 0 18px rgba('+rgb.map(Math.round).join(',')+',.45)':'none');}
+    const txt=un?'—':(on&&dim?pct+' %':rocFmtState(card._hass,light&&st.state!==(on?'on':'off')?Object.assign({},st,{state:on?'on':'off'}):st,{})),key=txt+(auto?'|a':'');
+    if(p.val&&p._txt!==key){p._txt=key;p.val.innerHTML=(auto?ROC_LS_A:'')+'<span>'+rocHcEsc(txt)+'</span>';}
+    const lab=p.name+', '+txt+(auto?', '+rocLsT(lang,'auto'):'')+(on&&light&&x.k?', '+x.k+' K':'');if(p._lab!==lab){p._lab=lab;p.el.setAttribute('aria-label',lab);}
+    const c=light?rocLcCaps(st):null,free=!!c&&c.dim&&(c.ct||c.col)&&(lc&&lc.warmth)!==false;setSt(p.el,'touchAction',free&&on?'none':'pan-y');
+    if(light&&!p.tip){p.tip=1;p.el.title=rocLsT(lang,free?'hint_l':'hint_ln');}
+    if(p.icon&&!p.cfg.icon){
+      const ic=light?(on?'mdi:lightbulb':'mdi:lightbulb-outline'):(on?'mdi:power':'mdi:power-off');
+      if(p.icon.getAttribute('icon')!==ic)p.icon.setAttribute('icon',ic);
+    }
+  });
+  const A=card._lcAll;
+  if(A){
+    const ids=A.ids(),l=ids.map(function(id){return{id:id,x:rocLsNow(card,id)};}).filter(function(o){return o.x.on;}),m=l.reduce(function(a,o){return!a||o.x.b>a.x.b?o:a;},null);
+    const gr=A.cfg.entity&&S[A.cfg.entity],on=l.length>0||(!ids.length&&!!gr&&gr.state==='on'),c=m?rocLsRgb(m.x,S[m.id]).map(Math.round).join(','):'255,179,92';
+    A.el.classList.toggle('on',on);A.el.setAttribute('aria-pressed',String(on));setSt(A.el,'borderColor',on?'rgba('+c+',.75)':ring);setSt(A.el,'color',on?'rgb('+c+')':'');setSt(A.el,'touchAction',on&&(lc&&lc.warmth)!==false?'none':'pan-y');
+    setSt(A.el,'boxShadow',on?'inset 0 0 14px rgba('+c+',.35)':'');
+  }
+  if(card._lsPend){const P=card._lsPend;for(const k in card._cardEls){const e=card._cardEls[k];if(e&&typeof e.rocSim==='function')e.rocSim(P);}}
+  if(card._ls)rocLsSync(card);
+}
+// the strip's pills and its bulb, once they are in the page
+function rocLsMount(card,pills){
+  const lc=card._lcCfg||{},warm=function(){return lc.warmth!==false;};card._lsPend={};card._lsHint=null;card._lcAll=null;
+  pills.forEach(function(rec){
+    const id=rec.entity,light=lcUsesSlider(id);
+    rocLsWire(card,rec.el,{ids:function(){return light?[id]:[];},w:function(){return rec.el.clientWidth;},warm:warm,
+      tap:function(){if(light)rocLsKeep(card,[id]);if(card._lsPend)delete card._lsPend[id];card._exec({action:'toggle',entity:id});},
+      hold:function(){if(!light||lc.hold==='more-info')card._exec({action:'more-info',entity:id});else rocLsOpen(card,id);}});
+  });
+  const a=rocLsAll(lc),el=a&&card.shadowRoot.querySelector('[data-lca]');
+  if(el){
+    const ids=function(){return rocLsLights(lc).filter(function(id){const s=card._hass&&card._hass.states[id];return s&&s.state!=='unavailable';});};
+    card._lcAll={el:el,cfg:a,ids:ids};
+    rocLsWire(card,el,{ids:ids,w:function(){const f=pills[0]&&pills[0].el.clientWidth;return(f||120)*1.5;},warm:warm,
+      tap:function(){
+        const S=card._hass.states,L=ids(),t=a.entity&&S[a.entity]?[a.entity]:L,on=L.some(function(id){return rocLsNow(card,id).on;})||(!!a.entity&&!!S[a.entity]&&S[a.entity].state==='on');if(!t.length)return;
+        rocLsKeep(card,L);L.forEach(function(id){delete card._lsPend[id];});
+        if(card._config.haptic!==false)try{window.dispatchEvent(new CustomEvent('haptic',{detail:'light'}));}catch(_){}
+        rocLsCall(card,'homeassistant',on?'turn_off':'turn_on',{entity_id:rocLsIds(t)});
+      },
+      hold:function(){if(lc.hold==='more-info'&&a.entity)card._exec({action:'more-info',entity:a.entity});else rocLsOpen(card,null);}});
+    el.setAttribute('aria-label',a.name||rocLsT(rocHcLang(card._hass),'room'));el.title=rocLsT(rocHcLang(card._hass),'hint_a');
+  }
+  const R=RocLsAgain;if(R&&R.key===cfgKey(card._config)&&Date.now()-R.at<8000&&!card._config._roc_mini){RocLsAgain=null;setTimeout(function(){if(card.isConnected&&card._hass)rocLsOpen(card,R.id,R.msg);},60);}
+}
+let RocLsAgain=null; // a panel open while the dashboard was saved opens again in the card Home Assistant builds anew
+// ---- Hold on a light: its white, colour and presets · hold on the bulb: moods (v8.24.0) ----------------
+// A low panel over the photo (the photo stays in sight: it shows what is being set). Presets and moods of the user's own are
+// saved into the card's configuration on the dashboard, so that every tablet and phone has them; that needs an administrator.
+//   presets: [2700, 4000, "#ff8a5c"]                          kelvin or a colour; without the key ROC_LS_PRESETS
+//   moods:   [bright, film, {name: Reading, lights: {light.a: {brightness: 80, kelvin: 4000}, light.b: off}}]
+const ROC_LS_PRESETS=[2700,3000,4000,6500,'#ff8a5c','#ff4d94','#b066ff','#4d8dff','#4de0a6'];
+const ROC_LS_BASES=['bright','cozy','film','night','colors'];
+// one of the built-in moods for these lights, in their order (pure): {id: x}
+function rocLsBase(base,ids,S){
+  const o={},n=ids.length,mid=Math.floor((n-1)/2),col=ids.every(function(id){return rocLcCaps(S[id]).col;});
+  if(base==='colors'&&!col)return null;
+  ids.forEach(function(id,i){
+    const c=rocLcCaps(S[id]),w=function(b,k){return{on:true,b:b,k:rocLsClamp(k,c.kmin,c.kmax),rgb:null,fx:null};},r=function(b,h,s){return{on:true,b:b,k:null,rgb:rocLsHsv(h,s),fx:null};},no={on:false,b:0,k:null,rgb:null,fx:null},side=i<mid?0:i>mid?1:-1;
+    o[id]=base==='bright'?w(1,6500):base==='cozy'?w(side<0&&n>1?.2:.45,2700):base==='night'?(i===mid?w(.02,2700):no)
+      :base==='film'?(side<0&&n>1?no:c.col?(side<1?r(.18,18,.8):r(.18,215,.75)):w(.1,2700)):[r(.6,330,.75),r(.45,275,.75),r(.6,215,.8)][i%3];
+  });
+  return ROC_LS_BASES.indexOf(base)>=0?o:null;
+}
+// a light in the configuration ↔ {on, b, k | rgb} (pure)
+function rocLsSpec(v,st){
+  if(v===false||v===null||v===undefined||v==='off'||v===0)return{on:false,b:0,k:null,rgb:null,fx:null};
+  if(v===true||v==='on'||v==='auto')return{on:true,b:1,k:null,rgb:null,fx:null,auto:true};
+  if(typeof v!=='object')v={brightness:v};
+  const b=rocHcNum(v.brightness),k=rocHcNum(v.kelvin),c=v.color?parseCssColor(String(v.color)):null,x=rocLsRead(st);
+  return{on:!(b===0),b:isFinite(b)?rocLsClamp(b/100,0,1):(x.b||1),k:c?null:isFinite(k)?k:null,rgb:c?c.slice(0,3):null,fx:v.effect||null};
+}
+function rocLsUnspec(x){
+  if(!x.on)return'off';
+  const o={brightness:Math.max(1,Math.round(x.b*100))};if(x.rgb)o.color=rocLsHex(x.rgb);else if(x.k)o.kelvin=x.k;if(x.fx)o.effect=x.fx;return o;
+}
+function rocLsMoods(lc,ids,S,lang){
+  const src=Array.isArray(lc&&lc.moods)?lc.moods:ROC_LS_BASES;
+  return src.map(function(m){
+    const o=typeof m==='string'?{base:m}:(m&&typeof m==='object'?m:{});
+    const set=o.base?rocLsBase(o.base,ids,S):{};if(!set)return null;
+    if(o.lights&&typeof o.lights==='object')Object.keys(o.lights).forEach(function(id){if(S[id])set[id]=rocLsSpec(o.lights[id],S[id]);});
+    if(!Object.keys(set).length)return null;
+    return{name:o.name||rocLsT(lang,'m_'+o.base),set:set};
+  }).filter(Boolean);
+}
+function rocLsPresets(lc){
+  return(Array.isArray(lc&&lc.presets)?lc.presets:ROC_LS_PRESETS).map(function(v){
+    const n=typeof v==='number'?v:/^\d{4,5}$/.test(String(v))?+v:NaN;if(isFinite(n))return{k:n,css:'rgb('+kelvinToRgb(n).join(',')+')',v:n};
+    const c=parseCssColor(String(v));return c?{rgb:c.slice(0,3),css:'rgb('+c.slice(0,3).join(',')+')',v:v}:null;}).filter(Boolean);
+}
+// ---- into the dashboard: the light_controls this strip comes from ----
+// Only that one key of this one card is changed, in the configuration as it is on the server now. Throws what to tell the user.
+async function rocLsSave(card,mut){
+  const T=function(k,v){return rocLsT(rocHcLang(card._hass),k,v);},H=card._hass;
+  if(!H.user||!H.user.is_admin)throw new Error(T('e_admin'));
+  let host=card;while(host&&!(host!==card&&host.lovelace&&host.lovelace.config))host=host.assignedSlot||host.parentNode||host.host;
+  const ll=host&&host.lovelace;
+  if(ll&&((ll.mode&&ll.mode!=='storage')||(ll.rawConfig||ll.config).strategy))throw new Error(T('e_yaml'));
+  const url=ll?(ll.urlPath==null?null:ll.urlPath):(function(){const m=String(location.pathname).split('/')[1]||'';return m==='lovelace'||!m?null:m;})();
+  const conf=await H.callWS({type:'lovelace/config',url_path:url}),nc=rocClone(conf),want=JSON.stringify(card._rocRaw),same=[],key=[];
+  const walk=function(v){
+    if(!v||typeof v!=='object')return;
+    if(v.type==='custom:room-overlay-card'){if(JSON.stringify(v)===want)same.push(v);if(cfgKey(v)===cfgKey(card._config))key.push(v);return;}
+    for(const k in v)walk(v[k]);
+  };
+  walk(nc.views);
+  const c=same.length===1?same[0]:!same.length&&key.length===1?key[0]:null;if(!c)throw new Error(T('e_card'));
+  const cur=(card._config.rooms||[])[card._roomIdx],r=cur&&Array.isArray(c.rooms)?c.rooms.find(function(x){return x&&String(x.id)===String(cur.id);})||null:null;
+  const own=r&&r.light_controls?r:c.light_controls?c:null;if(!own)throw new Error(T('e_card'));
+  mut(own.light_controls);
+  if(ll&&typeof ll.saveConfig==='function')await ll.saveConfig(nc);
+  else await H.callWS({type:'lovelace/config/save',url_path:url,config:nc});
+}
+function rocLsStore(card,mut,msg){
+  const L=card._ls,T=function(k,v){return rocLsT(rocHcLang(card._hass),k,v);},old=JSON.stringify([card._lcCfg.moods,card._lcCfg.presets]);
+  mut(card._lcCfg); // here at once
+  rocLsNote(card,T('saving'));RocLsAgain={key:cfgKey(card._config),id:L&&L.id,msg:msg||T('saved'),at:Date.now()};
+  return rocLsSave(card,mut).then(function(){rocLsNote(card,msg||T('saved'));},function(e){
+    RocLsAgain=null;const o=JSON.parse(old,function(k,v){return v;});[['moods',o[0]],['presets',o[1]]].forEach(function(p){if(p[1]==null)delete card._lcCfg[p[0]];else card._lcCfg[p[0]]=p[1];});
+    const m=(e&&e.message)||String(e);rocLsRender(card);rocLsNote(card,[T('e_admin'),T('e_yaml'),T('e_card')].indexOf(m)>=0?m:T('e_err',{e:m}));
+  });
+}
+function rocLsNote(card,t){const L=card._ls,n=L&&L.el&&L.el.querySelector('[data-ls-note]');if(!n)return;n.textContent=t;clearTimeout(L.nt);L.nt=setTimeout(function(){n.textContent='';},6000);}
+// ---- the panel ----
+const ROC_LS_CSS='.roc-ls-bd{position:absolute;inset:0;z-index:410;background:transparent;}'
+  +'.roc-ls{position:absolute;z-index:411;left:0;right:0;bottom:8px;margin:0 auto;width:min(860px,calc(100% - 16px));max-height:calc(100% - 16px);overflow-y:auto;box-sizing:border-box;background:rgba(14,17,22,.95);border:1px solid rgba(255,255,255,.14);border-radius:16px;box-shadow:0 8px 30px rgba(0,0,0,.5);color:#f1f3f6;padding:14px;font:15px/1.4 var(--paper-font-body1_-_font-family,Roboto,system-ui,sans-serif);user-select:none;-webkit-user-select:none;}'
+  +'.roc-ls *{box-sizing:border-box;min-width:0}.roc-ls button,.roc-ls input,.roc-ls select{font:inherit;color:inherit}.roc-ls button{cursor:pointer}.roc-ls :focus-visible{outline:2px solid #ffb35c;outline-offset:2px}'
+  +'.ls-h{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px}.ls-h strong{font-size:18px;font-weight:600;margin-right:auto}.ls-h strong small{font-size:14px;font-weight:400;color:#a3abb8;margin-left:10px;font-variant-numeric:tabular-nums}'
+  +'.ls-p{min-height:44px;padding:0 16px;border-radius:22px;border:1px solid rgba(255,255,255,.14);background:#1a1f27}.ls-p[aria-pressed=true]{background:#ffb35c;border-color:#ffb35c;color:#1b1206;font-weight:500}.ls-p:disabled{opacity:.4;cursor:default}'
+  +'.ls-x{width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,.14);background:#1a1f27;font-size:20px!important;line-height:1;padding:0}'
+  +'.ls-2{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:18px}.ls-pad{position:relative;height:190px;border-radius:14px;touch-action:none;cursor:crosshair}'
+  +'.ls-pad i{position:absolute;width:30px;height:30px;margin:-15px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 2px rgba(0,0,0,.55);pointer-events:none}.ls-pad em{position:absolute;font-style:normal;font-size:13px;font-weight:500;color:#fff;text-shadow:0 1px 3px #000,0 0 6px #000;pointer-events:none}'
+  +'.ls-br{position:relative;height:36px;border-radius:18px;touch-action:none;cursor:ew-resize;border:1px solid rgba(255,255,255,.14)}.ls-pad+.ls-br{margin-top:10px}.ls-br i{position:absolute;top:4px;width:8px;height:26px;margin-left:-4px;border-radius:4px;background:#fff;box-shadow:0 0 0 2px rgba(0,0,0,.6);pointer-events:none}'
+  +'.ls-l{font-size:14px;color:#a3abb8;margin:0 0 8px}.ls-d{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 14px}.ls-d button{width:44px;height:44px;border-radius:50%;border:2px solid rgba(255,255,255,.25);padding:0}.ls-d .add{background:none;border-style:dashed;font-size:22px!important;line-height:1}'
+  +'.ls-r{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.ls-r select{min-height:44px;border-radius:22px;border:1px solid rgba(255,255,255,.14);background:#1a1f27;padding:0 12px;max-width:100%}.ls-n{font-size:14px;color:#ffd7a3;min-height:0}.ls-n:not(:empty){margin-top:10px}'
+  +'.ls-m{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:10px}.ls-m>button{background:#1a1f27;border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:10px;text-align:left;font-weight:500}'
+  +'.ls-m .g{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:5px;height:64px;margin-bottom:8px}.ls-m .g i{position:relative;border-radius:8px;background:#05070a;border:1px solid rgba(255,255,255,.12);overflow:hidden}.ls-m .g u{position:absolute;left:0;right:0;bottom:0;border-radius:7px}'
+  +'.ls-m .add{border-style:dashed;color:#a3abb8}.ls-m .add .g{display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:400}.ls-f{display:flex;gap:8px;margin-top:12px}.ls-f input{flex:1;min-height:44px;border-radius:22px;border:1px solid rgba(255,255,255,.2);background:#0c0f13;padding:0 16px;user-select:text;-webkit-user-select:text}'
+  +'.roc-ls.nar{padding:12px}.nar .ls-h{padding-right:52px;position:relative}.nar .ls-h strong{flex:1 0 100%;line-height:44px}.nar .ls-x{position:absolute;right:0;top:0}.nar .ls-p{padding:0 13px}.nar .ls-2{grid-template-columns:1fr;gap:12px}.nar .ls-pad{height:150px}.nar .ls-m{grid-template-columns:repeat(3,minmax(0,1fr))}.nar .ls-m .g{height:48px}';
+function rocLsOpen(card,id,msg){
+  const wrap=card.shadowRoot&&card.shadowRoot.querySelector('.wrap'),lc=card._lcCfg;if(!wrap||!card._hass||!lc||card._config._roc_mini||card._config._roc_ghost)return;
+  if(id&&!card._hass.states[id])return;
+  rocLsClose(card);if(card._heat)rocHcClose(card);if(card._hp)rocHpClose(card);if(card._xp)rocXpClose(card);if(card._hs)rocHsClose(card);if(card._ad)rocAdClose(card);if(card._lc)rocLcClose(card);
+  const L=card._ls={id:id||null,tab:null,lang:rocHcLang(card._hass)};
+  const bd=document.createElement('div');bd.className='roc-ls-bd';
+  // the finger that held the pill is still down when the panel opens; its release ends as a click on whatever is there now — only a press that began here counts
+  const own=function(e){return e.detail===0||L.press;};bd.addEventListener('pointerdown',function(){L.press=true;});bd.addEventListener('click',function(e){if(own(e))rocLsClose(card);});
+  const el=document.createElement('div');el.className='roc-ls'+(wrap.clientWidth&&wrap.clientWidth<640?' nar':'');el.setAttribute('role','dialog');
+  L.el=el;L.bd=bd;
+  rocPanelAttach(card,wrap,bd,el);
+  if(!card._lsKey){card._lsKey=function(e){if(e.key==='Escape'&&card._ls){e.stopPropagation();rocLsClose(card);}};document.addEventListener('keydown',card._lsKey);}
+  el.addEventListener('pointerdown',function(e){L.press=true;e.stopPropagation();});el.addEventListener('click',function(e){if(!own(e)){e.stopImmediatePropagation();e.preventDefault();}e.stopPropagation();});
+  rocLsRender(card);if(msg)rocLsNote(card,msg);
+  const f=el.querySelector('.ls-x');if(f)try{f.focus({preventScroll:true});}catch(_){}
+}
+function rocLsClose(card){
+  const L=card&&card._ls;if(!L)return;card._ls=null;clearTimeout(L.nt);
+  if(L.el)L.el.remove();if(L.bd)L.bd.remove();
+  if(card._lsKey){document.removeEventListener('keydown',card._lsKey);card._lsKey=null;}
+}
+function rocLsRender(card){const L=card._ls;if(!L||!L.el)return;if(L.id)rocLsLamp(card);else rocLsRoom(card);rocLsSync(card);}
+const rocLsHead=function(name,mid,T){return'<style>'+ROC_LS_CSS+'</style><div class="ls-h"><strong>'+rocHcEsc(name)+'<small data-ls-v></small></strong>'+mid+'<button class="ls-x" type="button" data-ls="close" aria-label="'+rocHcEsc(T('close'))+'">×</button></div>';};
+function rocLsName(card,id){const e=lcNormEnts(card._lcCfg).find(function(x){return x.entity===id;}),s=card._hass.states[id];return(e&&e.name)||(s&&s.attributes.friendly_name)||id;}
+// ---- one light ----
+function rocLsLamp(card){
+  const L=card._ls,id=L.id,st=card._hass.states[id],c=rocLcCaps(st),x=rocLsNow(card,id),lc=card._lcCfg,T=function(k,v){return rocLsT(L.lang,k,v);},E=rocHcEsc;
+  if(!L.tab)L.tab=c.col&&(x.rgb||!c.ct)?'colour':'white';
+  const w=L.tab==='white',btn=function(k,a,t,on){return'<button class="ls-p" type="button" data-ls="'+k+'"'+(a?' data-v="'+E(a)+'"':'')+(on===undefined?'':' aria-pressed="'+on+'"')+'>'+E(t)+'</button>';};
+  const fxs=Array.isArray(st.attributes.effect_list)?st.attributes.effect_list.filter(function(f){return!/^(none|off)$/i.test(f);}):[],oth=rocLsLights(lc).filter(function(i){return i!==id;}),adm=!!(card._hass.user&&card._hass.user.is_admin);
+  const pre=c.ct||c.col?rocLsPresets(lc).filter(function(p){return p.k?c.ct||c.col:c.col;}):[];L.pre=pre;
+  L.el.setAttribute('aria-label',rocLsName(card,id));
+  L.el.innerHTML=rocLsHead(rocLsName(card,id),btn('auto','',T('auto'),false)+(c.ct&&c.col?btn('tab','white',T('white'),w)+btn('tab','colour',T('colour'),!w):''),T)
+    +'<div class="ls-2"><div>'
+    +(c.ct||c.col?'<div class="ls-pad" data-ls-pad role="application" tabindex="0" aria-label="'+E(w?T('bright')+' × '+T('white'):T('colour'))+'" style="background:'+(w?'linear-gradient(90deg,#000,transparent),linear-gradient(#cfe0ff,#fff 45%,#ffb35c)':'linear-gradient(transparent,#fff),linear-gradient(90deg,#f00,#ff0,#0f0,#0ff,#00f,#f0f,#f00)')+'"><i></i>'
+      +(w?'<em style="left:12px;top:8px">'+E(T('cold_l'))+'</em><em style="left:12px;bottom:8px">'+E(T('warm_l'))+'</em><em style="right:12px;bottom:8px">'+E(T('more_l'))+'</em>':'')+'</div>':'')
+    +(c.dim&&(!w||!(c.ct||c.col))?'<div class="ls-br" data-ls-br role="slider" tabindex="0" aria-label="'+E(T('bright'))+'" aria-valuemin="1" aria-valuemax="100"><i></i></div>':'')
+    +'</div><div>'
+    +(pre.length?'<p class="ls-l">'+E(T('presets'))+'</p><div class="ls-d">'+pre.map(function(p,i){return'<button type="button" data-ls="pre" data-v="'+i+'" aria-label="'+E(p.k?p.k+' K':p.v)+'" title="'+E(p.k?p.k+' K':p.v)+'" style="background:'+p.css+'"></button>';}).join('')
+      +(adm?'<button type="button" class="add" data-ls="addpre" aria-label="'+E(T('add_preset'))+'" title="'+E(T('add_preset'))+'">+</button>':'')+'</div>':'')
+    +'<div class="ls-r">'+(fxs.length?'<select data-ls-fx aria-label="'+E(T('effect'))+'"><option value="">'+E(T('no_effect'))+'</option>'+fxs.map(function(f){return'<option'+(x.fx===f?' selected':'')+'>'+E(f)+'</option>';}).join('')+'</select>':'')
+    +(oth.length?btn('others','',T('others')):'')+btn('more','',T('more'))+'</div></div></div><div class="ls-n" data-ls-note role="status"></div>';
+  rocLsActs(card);
+  const pad=L.el.querySelector('[data-ls-pad]'),br=L.el.querySelector('[data-ls-br]'),k0=c.kmin,k1=c.kmax;
+  const from=function(){const o=Object.assign({},rocLsNow(card,id),{on:true,fx:null});if(!(o.b>.01))o.b=.5;return o;};
+  if(pad)rocLsSlide(card,id,pad,w?'bc':'c',function(px,py){const o=from();
+    if(w){o.b=rocLsClamp(px,.01,1);o.k=Math.round((k1-py*(k1-k0))/50)*50;o.rgb=null;}else{o.rgb=rocLsHsv(px*359,1-py*.95);o.k=null;}return o;},w?[.05,.05]:[.03,.06],function(){const o=rocLsNow(card,id);
+      if(w)return[o.b,(k1-(o.k||3000))/Math.max(1,k1-k0)];const h=rocLsHs(o.rgb||[255,0,0]);return[h[0]/359,(1-h[1])/.95];});
+  if(br)rocLsSlide(card,id,br,'b',function(px){const o=from();o.b=rocLsClamp(px,.01,1);return o;},[.05,0],function(){return[rocLsNow(card,id).b,0];});
+  const fx=L.el.querySelector('[data-ls-fx]');if(fx)fx.addEventListener('change',function(){rocLsKeep(card,[id]);
+    const o=from();if(fx.value){o.fx=fx.value;rocLsCall(card,'light','turn_on',{entity_id:id,effect:fx.value});}
+    else{const s={};s[id]=Object.assign(o,o.k||o.rgb?{}:{k:3000});rocLsSend(card,s);}});
+}
+// a pad or a bar: sent twice a second while it is dragged and once at the end; arrows move it by `step`
+function rocLsSlide(card,id,el,what,at,step,pos){
+  let d=null;
+  const pick=function(e){const r=el.getBoundingClientRect();return at(rocLsClamp((e.clientX-r.left)/r.width,0,1),rocLsClamp((e.clientY-r.top)/r.height,0,1));};
+  const mv=function(e){d.x=pick(e);rocLsShow(card,id,d.x,true);rocLsPaint(card);const n=Date.now();if(n-d.at>550){d.at=n;const s={};s[id]=d.x;rocLsSend(card,s,what,{live:true});}};
+  const off0=function(){return rocLsNow(card,id).on?what:'bc';};
+  el.addEventListener('pointerdown',function(e){if(e.button>0||d)return;e.preventDefault();rocLsKeep(card,[id]);what=off0()==='bc'?'bc':what;d={id:e.pointerId,at:Date.now(),x:null};try{el.setPointerCapture(e.pointerId);}catch(_){}mv(e);});
+  el.addEventListener('pointermove',function(e){if(d&&e.pointerId===d.id)mv(e);});
+  ['pointerup','pointercancel'].forEach(function(t){el.addEventListener(t,function(e){if(!d||e.pointerId!==d.id)return;const s={};s[id]=d.x;d=null;rocLsSend(card,s,what);rocLsPaint(card);});});
+  el.addEventListener('keydown',function(e){const k={ArrowRight:[1,0],ArrowLeft:[-1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(!k)return;e.preventDefault();
+    const p=pos(),s={};rocLsKeep(card,[id]);s[id]=at(rocLsClamp(p[0]+k[0]*step[0],0,1),rocLsClamp(p[1]+k[1]*step[1],0,1));rocLsSend(card,s,off0());rocLsPaint(card);});
+}
+// ---- the whole room ----
+function rocLsRoom(card){
+  const L=card._ls,lc=card._lcCfg,S=card._hass.states,T=function(k,v){return rocLsT(L.lang,k,v);},E=rocHcEsc,ids=rocLsLights(lc).filter(function(id){return S[id];}),adm=!!(card._hass.user&&card._hass.user.is_admin);
+  const a=rocLsAll(lc)||{},name=a.name||T('room');L.moods=rocLsMoods(lc,ids,S,L.lang);L.el.setAttribute('aria-label',name);
+  const bars=function(set){return'<span class="g">'+ids.map(function(id){const x=set[id]||{on:false,b:0},c=x.on?rocLsRgb(x,null).map(Math.round).join(','):'';return'<i>'+(x.on?'<u style="height:'+Math.max(10,x.b*100).toFixed(0)+'%;background:linear-gradient(rgb('+c+'),rgba('+c+',.45));box-shadow:0 0 12px rgba('+c+',.6)"></u>':'')+'</i>';}).join('')+'</span>';};
+  L.el.innerHTML=rocLsHead(name,'<button class="ls-p" type="button" data-ls="auto" aria-pressed="false">'+E(T('auto'))+'</button><button class="ls-p" type="button" data-ls="undo">'+E(T('undo'))+'</button>',T)
+    +'<div class="ls-m">'+L.moods.map(function(m,i){return'<button type="button" data-ls="mood" data-v="'+i+'">'+bars(m.set)+E(m.name)+'</button>';}).join('')
+    +(adm?'<button type="button" class="add" data-ls="addmood"><span class="g">+</span>'+E(T('save'))+'</button>':'')+'</div><div data-ls-form></div><div class="ls-n" data-ls-note role="status"></div>';
+  rocLsActs(card);
+}
+function rocLsActs(card){
+  const L=card._ls,el=L.el;if(L.wired)return;L.wired=true;
+  const T=function(k,v){return rocLsT(L.lang,k,v);};
+  el.addEventListener('click',function(e){
+    const b=e.target.closest&&e.target.closest('[data-ls]');if(!b||!card._ls)return;
+    const k=b.getAttribute('data-ls'),v=b.getAttribute('data-v'),id=L.id,S=card._hass.states,lc=card._lcCfg,all=rocLsLights(lc).filter(function(i){return S[i]&&S[i].state!=='unavailable';}),ids=id?[id]:all;
+    if(k==='close')rocLsClose(card);
+    else if(k==='tab'){L.tab=v;rocLsRender(card);}
+    else if(k==='auto'){rocLsKeep(card,ids);rocLsAuto(card,ids);if(id){L.tab='white';rocLsRender(card);}rocLsPaint(card);}
+    else if(k==='pre'){const p=L.pre[+v],x=Object.assign({},rocLsNow(card,id),{on:true,fx:null,k:p.k||null,rgb:p.rgb||null}),was=rocLsNow(card,id).on;if(!(x.b>.01))x.b=.5;
+      rocLsKeep(card,[id]);const s={};s[id]=x;rocLsSend(card,s,was?'c':'bc');const c=rocLcCaps(S[id]);if(c.ct&&c.col)L.tab=p.k?'white':'colour';rocLsRender(card);rocLsPaint(card);}
+    else if(k==='addpre'){const x=rocLsNow(card,id),st=S[id],val=x.rgb?rocLsHex(x.rgb):x.k||rocLsHex(rocLsRgb(x,st));
+      rocLsStore(card,function(c){c.presets=(Array.isArray(c.presets)?c.presets:ROC_LS_PRESETS).filter(function(p){return String(p)!==String(val);}).concat([val]);});rocLsRender(card);rocLsNote(card,T('saving'));}
+    else if(k==='others'){const x=rocLsNow(card,id),s={};all.forEach(function(i){if(i!==id)s[i]=Object.assign({},x);});rocLsKeep(card,all);rocLsSend(card,s);rocLsPaint(card);}
+    else if(k==='more')card._exec({action:'more-info',entity:id});
+    else if(k==='undo'){if(rocLsUndoLast(card))rocLsPaint(card);}
+    else if(k==='mood'){const set={},auto=[];const m=L.moods[+v];if(!m)return;rocLsKeep(card,all);
+      Object.keys(m.set).forEach(function(i){if(m.set[i].auto)auto.push(i);else set[i]=m.set[i];});rocLsSend(card,set);if(auto.length)rocLsAuto(card,auto);rocLsPaint(card);}
+    else if(k==='addmood'){const f=el.querySelector('[data-ls-form]'),n=(Array.isArray(lc.moods)?lc.moods:[]).filter(function(m){return m&&m.lights;}).length+1;
+      f.innerHTML='<div class="ls-f"><input type="text" maxlength="24" value="'+rocHcEsc(T('mine',{n:n}))+'" aria-label="'+rocHcEsc(T('name_ph'))+'"><button class="ls-p" type="button" data-ls="savemood">'+rocHcEsc(T('save'))+'</button></div>';
+      const i=f.querySelector('input');i.focus();i.select();i.addEventListener('keydown',function(ev){ev.stopPropagation();if(ev.key==='Enter')f.querySelector('button').click();if(ev.key==='Escape')f.innerHTML='';});}
+    else if(k==='savemood'){const i=el.querySelector('[data-ls-form] input'),name=(i&&i.value.trim())||T('mine',{n:1}),lights={};all.forEach(function(x){lights[x]=rocLsUnspec(rocLsNow(card,x));});
+      rocLsStore(card,function(c){const l=(Array.isArray(c.moods)?c.moods:ROC_LS_BASES).slice(),o={name:name,lights:lights},at=l.findIndex(function(m){return m&&typeof m==='object'&&m.name===name;});if(at>=0)l[at]=Object.assign({},l[at],o);else l.push(o);c.moods=l;});
+      rocLsRender(card);rocLsNote(card,T('saving'));}
+  });
+}
+// the open panel follows the lights
+function rocLsSync(card){
+  const L=card._ls;if(!L||!L.el)return;
+  if(!L.el.isConnected){const w=card.shadowRoot&&card.shadowRoot.querySelector('.wrap');if(!w)return;rocPanelAttach(card,w,L.bd,L.el);} // the card was drawn anew under it
+  const q=function(s){return L.el.querySelector(s);},S=card._hass.states,T=function(k){return rocLsT(L.lang,k);},lc=card._lcCfg;
+  const ids=L.id?[L.id]:rocLsLights(lc).filter(function(i){return S[i];}),lit=ids.filter(function(i){return rocLsNow(card,i).on;});
+  const au=q('[data-ls="auto"]');if(au)au.setAttribute('aria-pressed',String(lit.length>0&&lit.every(function(i){return rocLsIsAuto(card,i);})));
+  const un=q('[data-ls="undo"]');if(un)un.disabled=!(card._lsUndo&&card._lsUndo.length);
+  if(!L.id)return;
+  const st=S[L.id],x=rocLsNow(card,L.id),c=rocLcCaps(st),v=q('[data-ls-v]'),pad=q('[data-ls-pad]>i'),br=q('[data-ls-br]'),rgb=rocLsRgb(x,st).map(Math.round),css='rgb('+rgb.join(',')+')';
+  if(v)v.textContent=x.on?(c.dim?Math.max(1,Math.round(x.b*100))+' %':T('on'))+(x.k?' · '+x.k.toLocaleString(L.lang)+' K':x.rgb?' · '+T('color'):''):T('off');
+  if(pad){const w=L.tab==='white';pad.style.background=css;
+    if(w){pad.style.left=x.b*100+'%';pad.style.top=rocLsClamp((c.kmax-(x.k||3000))/Math.max(1,c.kmax-c.kmin),0,1)*100+'%';pad.style.opacity=x.on&&!x.rgb?1:0;}
+    else{const h=rocLsHs(x.rgb||[255,0,0]);pad.style.left=h[0]/359*100+'%';pad.style.top=rocLsClamp((1-h[1])/.95,0,1)*100+'%';pad.style.opacity=x.on&&x.rgb?1:0;}}
+  if(br){br.style.background='linear-gradient(90deg,#000,'+css+')';br.firstChild.style.left=rocLsClamp(x.b*100,2,98)+'%';br.setAttribute('aria-valuenow',String(Math.round(x.b*100)));}
+}
 // ---- Live mini-room nav (nav.live: full / custom, Phase 2) ----------------
 // Builds the stripped/scoped config for ONE persistent mini <room-overlay-card>
 // instance living inside a nav thumbnail. Pure function (no `this`) — smoke-
@@ -8478,6 +8963,71 @@ class RoomTvScreen extends HTMLElement{
 }
 if(!customElements.get(ROC_TV_TAG))customElements.define(ROC_TV_TAG,RoomTvScreen);
 const rocIsTv=function(el){return!!(el&&el.card&&el.card.type==='custom:'+ROC_TV_TAG);};
+// ---- A lit surface on the photo (v8.24.0) ----------------------------------------------------------------
+// `custom:room-light`, a small card for `elements:` like the TV: the shade or the panel of a lamp, marked on the photo by its
+// four corners. While the light is on, the surface is painted in the light's colour, the whiter the brighter, with a very faint
+// glow around it. A sign that the light is on, not a picture of what it does to the room; no image to prepare, any lamp fits.
+// `entity`: a light, a group or a list · `corners`: [[x,y] ×4] in % of the element's box · `radius`: rounding, `glow`: 0–100
+const ROC_RL_TAG='room-light';
+// several lights as one: on when any is; the mean brightness of those that are on, the colour of the brightest (pure)
+function rocRlState(ids,S,sim){
+  const one=function(id){const p=sim&&sim[id],st=S[id];if(p&&(p.drag||Date.now()<p.until))return{x:p.x,rgb:rocLsRgb(p.x,null)};
+    const m=st&&st.attributes&&st.attributes.entity_id;
+    if(Array.isArray(m)&&m.some(function(i){return S[i]&&!(S[i].attributes&&S[i].attributes.entity_id);}))return rocRlState(m.filter(function(i){return S[i];}),S,sim); // a group: from its lights, so that it is right also while one is under the finger
+    const x=rocLsRead(st);return{x:x,rgb:st?lcLightRgb(st):[255,179,92]};};
+  const l=ids.map(one).filter(function(o){return o&&o.x.on;});if(!l.length)return{x:{on:false,b:0},rgb:[255,179,92]};
+  const top=l.reduce(function(a,o){return o.x.b>a.x.b?o:a;});
+  return{x:{on:true,b:l.reduce(function(a,o){return a+o.x.b;},0)/l.length},rgb:top.rgb};
+}
+class RoomLight extends HTMLElement{
+  static getStubConfig(){return{entity:''};}
+  setConfig(c){
+    if(!c||typeof c!=='object')throw new Error('room-light: configuration is missing');
+    if(c.corners!==undefined&&!rocTvCorners(c.corners))throw new Error('room-light: `corners` are four [x, y] pairs in %, from the top left clockwise');
+    this._cfg=c;this._shape();this._sync();
+  }
+  set hass(h){this._hass=h;this._sync();}
+  get hass(){return this._hass;}
+  rocSim(p){this._sim=p;this._sync();} // the light strip: what is being set right now
+  getCardSize(){return 1;}
+  connectedCallback(){
+    if(!this._svg){
+      const sr=this.attachShadow({mode:'open'});
+      sr.innerHTML='<style>:host{display:block;position:relative;aspect-ratio:16/9;pointer-events:none;}svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;}g,polygon{transition:opacity .45s ease;}stop{transition:stop-color .45s ease;}'
+        +'.now g,.now polygon,.now stop{transition:none;}@media(prefers-reduced-motion:reduce){g,polygon,stop{transition:none;}}</style>'
+        +'<svg aria-hidden="true"><defs><radialGradient id="g" cx=".5" cy=".5" r=".75"><stop offset=".2"/><stop offset="1"/></radialGradient></defs><g opacity="0"><polygon class="w"/></g><polygon class="s" fill="url(#g)" stroke="url(#g)" stroke-linejoin="round" opacity="0"/></svg>';
+      this._svg=sr.querySelector('svg');
+    }
+    if(!this._ro&&typeof ResizeObserver!=='undefined'){const self=this;this._ro=new ResizeObserver(function(){self._shape();});this._ro.observe(this);}
+    this._shape();this._sync();
+  }
+  disconnectedCallback(){if(this._ro){this._ro.disconnect();this._ro=null;}}
+  _shape(){
+    const w=this.offsetWidth,h=this.offsetHeight,s=this._svg;if(!s||!this._cfg||!w||!h)return;
+    const q=(rocTvCorners(this._cfg.corners)||ROC_TV_BOX).map(function(p){return[p[0]/100*w,p[1]/100*h];}),d=Math.max(w,h),mn=Math.min(w,h),r=rocHcNum(this._cfg.radius);
+    // the rounding is a round border of the surface's own colour, so the corners move in by half of it
+    const rr=rocLsClamp(isFinite(r)?r:12,0,50)/100*mn,cx=q.reduce(function(a,p){return a+p[0];},0)/4,cy=q.reduce(function(a,p){return a+p[1];},0)/4;
+    const inn=q.map(function(p){const vx=cx-p[0],vy=cy-p[1];return[p[0]+Math.sign(vx)*Math.min(Math.abs(vx),rr/2),p[1]+Math.sign(vy)*Math.min(Math.abs(vy),rr/2)];}),str=function(l){return l.map(function(p){return p[0].toFixed(1)+','+p[1].toFixed(1);}).join(' ');};
+    s.setAttribute('viewBox','0 0 '+w+' '+h);
+    const a=s.querySelector('.s'),b=s.querySelector('.w');a.setAttribute('points',str(inn));a.setAttribute('stroke-width',rr.toFixed(1));b.setAttribute('points',str(q));b.setAttribute('stroke-width',(d*.12).toFixed(1));
+    b.parentNode.style.filter='blur('+(d*.18).toFixed(1)+'px)';
+  }
+  _sync(){
+    const s=this._svg;if(!s||!this._cfg||!this._hass||!this.isConnected)return;
+    const e=this._cfg.entity,ids=(Array.isArray(e)?e:[e]).filter(Boolean).map(String),sim=this._sim;
+    let o=rocRlState(ids,this._hass.states||{},sim);
+    if(this._hass._rocLit&&!o.x.on)o={x:{on:true,b:.7},rgb:[255,196,128]}; // the studio shows it
+    const b=o.x.b,c=o.rgb.map(Math.round),g=rocHcNum(this._cfg.glow),gl=(isFinite(g)?rocLsClamp(g,0,100):30)/30,mix=function(t){return'rgb('+c.map(function(v){return Math.round(v+(255-v)*t);}).join(',')+')';};
+    const key=[o.x.on,b.toFixed(3),c,gl].join('|');if(key===this._k)return;this._k=key;
+    s.classList.toggle('now',!!(sim&&Object.keys(sim).some(function(k){return sim[k].drag;})));
+    if(o.x.on){const st=s.querySelectorAll('stop');st[0].style.stopColor=mix(.15+.6*b);st[1].style.stopColor=mix(.35*b);const w=s.querySelector('.w');w.setAttribute('fill',mix(0));w.setAttribute('stroke',mix(0));}
+    s.querySelector('.s').style.opacity=o.x.on?(.35+.65*Math.sqrt(b)).toFixed(3):'0';
+    s.querySelector('g').style.opacity=o.x.on?Math.min(1,(.06+.3*b)*gl).toFixed(3):'0';
+  }
+}
+if(!customElements.get(ROC_RL_TAG))customElements.define(ROC_RL_TAG,RoomLight);
+const rocIsLight=function(el){return!!(el&&el.card&&el.card.type==='custom:'+ROC_RL_TAG);};
+const rocIsPic=function(el){return rocIsTv(el)||rocIsLight(el);}; // part of the picture: it draws beyond its box and a tap on it belongs to the room
 // ---- Cover control (roleta) ------------------------------------------------
 const CC_COLORS={red:'#f44336',pink:'#e91e63',purple:'#926bc7','deep-purple':'#674fa1',indigo:'#4e5cb5',blue:'#2196f3','light-blue':'#03a9f4',cyan:'#00bcd4',teal:'#009688',green:'#4caf50','light-green':'#8bc34a',lime:'#cddc39',yellow:'#ffeb3b',amber:'#ffc107',orange:'#ff9800','deep-orange':'#ff5722',brown:'#795548',grey:'#9e9e9e',gray:'#9e9e9e','blue-grey':'#607d8b','blue-gray':'#607d8b',black:'#000000',white:'#ffffff'};
 function ccColor(x){if(!x)return'';const k=String(x).trim().toLowerCase();return CC_COLORS[k]||x;}
@@ -8625,7 +9175,7 @@ class RoomOverlayCard extends HTMLElement{
     this._groupState={};this._grpPanelEls={};
     this._sectionOpen=null;this._secCfgRef=null;this._secCache=[];this._secPanelEls={};this._secBadgeEls={};this._secTileEls={};this._secCardEls={};this._secVisMap={};this._secKeyHandler=null;
     this._selectedTM=null;this._tmKeyHandler=null;
-    this._lcEls=[];this._lcCfg=null;this._lcPrevCol=null;this._lcToggles=[];
+    this._lcEls=[];this._lcCfg=null;this._lcPrevCol=null;this._lcToggles=[];this._lcPills=[];this._lcAll=null;this._ls=null;this._lsPend={};this._lsUndo=[];
     this._bcontEls={};this._wxEl=null;this._camTimer=null;
     this._tmplUnsubs=[];this._tmplVals={};this._tmplVis={};this._relTimer=null;this._relNeeded=false;
     this._gdH=null;this._gdV=null;this._tier=null;this._vt=null;this._profile=null;this._profFlipped=false;this._lp=null;this._winHandler=null;this._wrapRo=null;this._bodyRo=null;
@@ -8849,8 +9399,9 @@ class RoomOverlayCard extends HTMLElement{
     const lc=cfg.light_controls;
     if(lc&&lc.style==='native'&&Array.isArray(lc.entities))lc.entities.forEach(function(x){
       const id=x&&typeof x==='object'?x.entity:x;
-      if(typeof id==='string'){add(id,'brightness');add(id,'rgb_color');add(id,'color_temp_kelvin');}
+      if(typeof id==='string'){add(id,'brightness');add(id,'rgb_color');add(id,'color_temp_kelvin');add(id,'effect');}
     });
+    if(lc&&lc.style==='native'&&lc.adaptive)add(lc.adaptive,'manual_control');
     return out;
   }
 
@@ -10811,13 +11362,14 @@ class RoomOverlayCard extends HTMLElement{
     const _lcBgOff=(c.light_controls&&c.light_controls.bg_off)||LC_DEF_BG;
     const _lcNative=!!(c.light_controls&&c.light_controls.style==='native');
     const _lcHass=this._hass;
-    const _lcHtml=_lcEnts.length?'<div class="roc-lc'+(_lcNative?' roc-lc-native':'')+'" style="'+escA('display:grid;grid-template-columns:repeat('+_lcCols+',minmax(0,1fr));gap:6px;padding:6px 6px 0;')+'">'+_lcEnts.map(function(e,i){
+    const _lcAll=rocLsAll(c.light_controls);
+    const _lcStrip=_lcEnts.length?'<div class="roc-lc'+(_lcNative?' roc-lc-native':'')+'" style="'+escA('display:grid;grid-template-columns:repeat('+_lcCols+',minmax(0,1fr));gap:6px;padding:6px 6px 0;')+'">'+_lcEnts.map(function(e,i){
       if(_lcNative){
         const _st=_lcHass&&_lcHass.states[e.entity];
         const _nm=e.name||(_st&&_st.attributes&&_st.attributes.friendly_name)||e.entity;
         const _ic=e.icon||(lcUsesSlider(e.entity)?'mdi:lightbulb-outline':'mdi:power');
         // the cell is the size container the name-hiding @container rule queries
-        return'<div class="roc-lcp-cell"><div class="roc-lcp" data-lcp="'+i+'" tabindex="0" role="button" aria-label="'+escA(_nm)+'" style="'+escA('height:'+_lcHgt+'px;--lcp-h:'+_lcHgt+'px;--lcp-bg:'+(_lcBgOff)+';')+'">'
+        return'<div class="roc-lcp-cell"><div class="roc-lcp'+(lcUsesSlider(e.entity)&&!e.icon?' noic':'')+'" data-lcp="'+i+'" tabindex="0" role="button" aria-label="'+escA(_nm)+'" style="'+escA('height:'+_lcHgt+'px;--lcp-h:'+_lcHgt+'px;--lcp-bg:'+(_lcBgOff)+';')+'">'
           +'<div class="roc-lcp-fill" data-lcp-fill></div>'
           +'<span class="roc-lcp-ic"><ha-icon data-lcp-icon icon="'+escA(_ic)+'"></ha-icon></span>'
           +'<span class="roc-lcp-nm">'+escA(_nm)+'</span>'
@@ -10831,6 +11383,8 @@ class RoomOverlayCard extends HTMLElement{
         +(e.name?'<span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">'+escA(e.name)+'</span>':'')
         +'</button>';
     }).join('')+'</div>':'';
+    // 8.24.0: the bulb of the whole room at the start of the strip
+    const _lcHtml=_lcAll&&_lcStrip?'<div class="roc-lcw"><button type="button" class="roc-lca" data-lca style="'+escA('height:'+_lcHgt+'px;--lcp-h:'+_lcHgt+'px;--lcp-bg:'+_lcBgOff+';')+'"><ha-icon icon="'+escA(_lcAll.icon||'mdi:lightbulb-group-outline')+'"></ha-icon></button>'+_lcStrip+'</div>':_lcStrip;
 
     // ---- Cover controls (roleta) — build tap-reveal overlays -------------
     // Minis strip `control:` from every blind already (rocBuildMiniConfig),
@@ -11005,7 +11559,7 @@ class RoomOverlayCard extends HTMLElement{
       _navOld=this._navStash.el;_navScroll=this._navStash.scroll||[0,0];this._navRestore=this._navStash;this._navStash=null;
     }
     this._navKey=_navKey;
-    this.shadowRoot.innerHTML='<style>:host{display:block;--roc-active-c:var(--roc-active,#ffb35c);--roc-cold-c:var(--roc-cold,#6cb8ff);--roc-alert-c:var(--roc-alert,#ff7a6e);--roc-surface-c:var(--roc-surface,rgba(20,22,26,.85));--roc-border-c:var(--roc-border,rgba(255,255,255,.08));--roc-text-c:var(--roc-text,#f2f3f5);--roc-text-2-c:var(--roc-text-2,#9aa3ad);--roc-chip-bg-c:var(--roc-chip-bg,rgba(10,12,15,.55));}@keyframes roc-pulse{0%,100%{opacity:1}50%{opacity:.25}}@keyframes roc-glow{0%,100%{opacity:1;filter:drop-shadow(0 0 0px var(--roc-ac,transparent))}50%{opacity:.7;filter:drop-shadow(0 0 8px var(--roc-ac,rgba(255,0,0,.6)))}}@keyframes roc-blink{0%,49.9%{opacity:1}50%,100%{opacity:0}}@keyframes roc-gw-flicker{0%,100%{opacity:1}8%{opacity:.72}14%{opacity:.96}22%{opacity:.62}30%{opacity:1}44%{opacity:.8}52%{opacity:.98}66%{opacity:.7}78%{opacity:.93}90%{opacity:.78}}@keyframes roc-gw-pulse{0%,100%{opacity:1}50%{opacity:.62}}@keyframes roc-tf-spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}@keyframes roc-tf-spin-x{from{transform:rotateX(0deg)}to{transform:rotateX(360deg)}}@keyframes roc-tf-spin-y{from{transform:rotateY(0deg)}to{transform:rotateY(360deg)}}.glow{pointer-events:none;will-change:opacity;}.glow-fx{pointer-events:none;}.glow-edit{pointer-events:auto;box-sizing:border-box;overflow:visible;-webkit-tap-highlight-color:transparent;}.glow-tag{position:absolute;top:-10px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,0.75);color:#ffd67a;font:600 10px/1.5 monospace;padding:1px 6px;border-radius:6px;white-space:nowrap;pointer-events:none;}@keyframes roc-vac-drive{0%,100%{transform:translateX(0) rotate(0deg)}25%{transform:translateX(-9%) rotate(-7deg)}75%{transform:translateX(9%) rotate(7deg)}}@keyframes roc-vac-ripple{0%{transform:scale(.55);opacity:.9}100%{transform:scale(1.5);opacity:0}}@keyframes roc-vac-duo{0%,40%{background:#f5a623;box-shadow:0 3px 8px rgba(0,0,0,.4),0 0 10px rgba(245,166,35,.6)}50%,90%{background:#03a9f4;box-shadow:0 3px 8px rgba(0,0,0,.4),0 0 10px rgba(3,169,244,.6)}100%{background:#f5a623;box-shadow:0 3px 8px rgba(0,0,0,.4),0 0 10px rgba(245,166,35,.6)}}@keyframes roc-vac-mop{0%,100%{transform:translateX(0)}30%{transform:translateX(-11%)}70%{transform:translateX(11%)}}@keyframes roc-vac-duo-icon{0%,100%{transform:translateX(0) rotate(0deg)}10%{transform:translateX(-9%) rotate(-7deg)}30%{transform:translateX(9%) rotate(7deg)}40%,50%{transform:translateX(0) rotate(0deg)}65%{transform:translateX(-11%) rotate(0deg)}85%{transform:translateX(11%) rotate(0deg)}}@keyframes roc-border-pulse{0%,100%{box-shadow:inset 0 0 0 2px var(--roc-ac,rgba(255,0,0,.8)),inset 0 0 8px var(--roc-ac,rgba(255,0,0,.3))}50%{box-shadow:inset 0 0 0 2px transparent,inset 0 0 0 transparent}}@keyframes roc-border-blink{0%,49.9%{box-shadow:inset 0 0 0 2px var(--roc-ac,rgba(255,0,0,.8))}50%,100%{box-shadow:none}}@keyframes roc-rain{from{background-position:0 0,0 0}to{background-position:-60px 240px,-30px 120px}}@keyframes roc-snow{0%{background-position:0 0,40px 60px,20px 30px}100%{background-position:90px 280px,-50px 340px,110px 240px}}@keyframes roc-snow-heavy{0%{background-position:0 0,30px 40px,15px 20px}100%{background-position:70px 220px,-40px 250px,70px 160px}}@keyframes roc-fog{0%{background-position:0 0,0 0}100%{background-position:340px 0,-260px 0}}@keyframes roc-flash{0%,91.5%,94.2%,100%{opacity:0}92%,92.6%{opacity:.85}93.4%{opacity:.35}}.wx{transition:opacity 1.5s ease;}.wx-rain{background-image:repeating-linear-gradient(var(--roc-rain-angle,105deg),rgba(255,255,255,0.16) 0px,rgba(255,255,255,0.16) 1px,transparent 1px,transparent 26px),repeating-linear-gradient(calc(var(--roc-rain-angle,105deg) - 5deg),rgba(255,255,255,0.10) 0px,rgba(255,255,255,0.10) 1px,transparent 1px,transparent 17px);background-size:60px 240px,30px 120px;animation:roc-rain 0.55s linear infinite;}.wx-rain.wx-heavy{background-size:42px 200px,22px 100px;animation-duration:0.32s;}.wx-snow{background-image:radial-gradient(circle at 50% 50%,rgba(255,255,255,0.95) 0 2.2px,rgba(255,255,255,0.35) 3px,transparent 4.2px),radial-gradient(circle at 50% 50%,rgba(255,255,255,0.85) 0 1.7px,rgba(255,255,255,0.3) 2.4px,transparent 3.4px),radial-gradient(circle at 50% 50%,rgba(255,255,255,0.65) 0 1.2px,transparent 2.4px);background-size:90px 140px,90px 140px,90px 105px;animation:roc-snow 9s linear infinite;}.wx-snow.wx-heavy{background-image:radial-gradient(circle at 50% 50%,rgba(255,255,255,0.95) 0 2.6px,rgba(255,255,255,0.4) 3.6px,transparent 5px),radial-gradient(circle at 50% 50%,rgba(255,255,255,0.85) 0 2px,rgba(255,255,255,0.32) 2.8px,transparent 4px),radial-gradient(circle at 50% 50%,rgba(255,255,255,0.65) 0 1.4px,transparent 2.8px);background-size:70px 110px,70px 105px,55px 70px;animation:roc-snow-heavy 5.5s linear infinite;}.wx-fog{background-image:radial-gradient(ellipse 60% 40% at 30% 55%,rgba(255,255,255,0.22) 0%,transparent 70%),radial-gradient(ellipse 70% 45% at 75% 40%,rgba(255,255,255,0.16) 0%,transparent 70%);background-size:340px 100%,420px 100%;background-repeat:repeat-x;animation:roc-fog 60s linear infinite;}.wx-lightning::after{content:"";position:absolute;inset:0;background:rgba(255,255,255,0.95);opacity:0;animation:roc-flash 7s linear infinite;pointer-events:none;}@keyframes roc-holdfill{to{stroke-dashoffset:0;}}@keyframes roc-holdpop{0%{transform:rotate(-90deg) scale(1);}45%{transform:rotate(-90deg) scale(1.18);}100%{transform:rotate(-90deg) scale(1);}}[data-roc-na="1"]{filter:grayscale(1) brightness(.55);}.roc-hold{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px 0 0 -23px;z-index:300;pointer-events:none;filter:drop-shadow(0 1px 3px rgba(0,0,0,0.55));}.roc-hold svg{width:100%;height:100%;transform:rotate(-90deg);}.roc-hold circle{fill:none;stroke-width:3;}.roc-hold-trk{stroke:rgba(255,255,255,0.22);}.roc-hold-bar{stroke:var(--roc-hold-color,var(--primary-color,#03a9f4));stroke-linecap:round;stroke-dasharray:100.53;stroke-dashoffset:100.53;animation:roc-holdfill var(--roc-hold-dur,500ms) linear forwards;}.roc-hold.done svg{animation:roc-holdpop 0.3s ease;}.roc-hold.done .roc-hold-bar{stroke-dashoffset:0;stroke:var(--roc-hold-done-color,#37d67a);}.roc-gd{position:absolute;background:var(--primary-color,#03a9f4);z-index:998;display:none;pointer-events:none;}.roc-gd-h{left:0;right:0;height:1px;}.roc-gd-v{top:0;bottom:0;width:1px;}.zone,.badge,.ico,.lbl,.gauge,.elcont{transition:opacity .25s ease,visibility .25s ease,transform .25s ease;}ha-card{overflow:hidden;padding:0!important;background:transparent;border-radius:'+br+';display:block;transition:none;}.roc-reg{box-sizing:border-box;}.roc-regtag{position:absolute;top:2px;left:2px;z-index:400;background:rgba(190,45,45,0.85);color:#fff;font:bold 10px monospace;padding:1px 5px;border-radius:4px;pointer-events:none;}.roc-ccdock{display:flex;gap:8px;width:100%;height:100%;padding:6px;box-sizing:border-box;}.roc-ccdock.ccd-h{flex-direction:column;}.wrap{position:relative;width:100%;height:100%;overflow:hidden;}.content{position:absolute;inset:0;overflow:hidden;}.layer{position:absolute;inset:0;background-size:cover;background-position:center;pointer-events:none;}.roc-settle .layer,.roc-settle .glow{transition:none!important;}.zone{position:absolute;outline:none;}.zone:focus-visible,.ico:focus-visible,.lbl:focus-visible,.gauge:focus-visible{outline:2px solid var(--primary-color,#03a9f4);outline-offset:2px;}.zlabel{position:absolute;top:2px;left:4px;font-size:10px;color:red;font-weight:bold;pointer-events:none;text-shadow:0 0 3px white;white-space:nowrap;}.badge{position:absolute;z-index:100;display:flex;align-items:center;gap:8px;background:rgba(0,0,0,0.6);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);border:1px solid rgba(255,255,255,0.2);border-radius:12px;padding:4px 10px;white-space:nowrap;user-select:none;}.blabel{font-size:12px;color:white;font-weight:500;}.elcont{position:absolute;pointer-events:auto;}.elcont>*:not(.roc-rh){width:100%!important;height:100%!important;display:block;}.vw{display:flex;align-items:center;justify-content:center;border-radius:50%;user-select:none;transition:transform .15s ease;transform:translateZ(0);}.vw:active{transform:scale(.92) translateZ(0);}.vw-bg{position:absolute;inset:0;border-radius:50%;background:rgba(255,255,255,.16);box-shadow:0 3px 8px rgba(0,0,0,.4);transition:background .6s ease,box-shadow .6s ease;}.vw-bg::before{content:"";position:absolute;inset:3px;border-radius:50%;background:rgba(25,25,28,.62);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);border:1px solid rgba(255,255,255,.16);box-shadow:inset 0 1px 1px rgba(255,255,255,.14),inset 0 -2px 4px rgba(0,0,0,.25);transform:translateZ(0);}.vw-rest .vw-bg{background:rgba(255,255,255,.16);}.vw-rest .vw-icon{opacity:.7;}.vw-dry .vw-bg{background:#f5a623;box-shadow:0 3px 8px rgba(0,0,0,.4),0 0 10px rgba(245,166,35,.55);}.vw-dry .vw-icon{animation:roc-vac-drive 1.1s ease-in-out infinite;}.vw-wet .vw-bg{background:#03a9f4;box-shadow:0 3px 8px rgba(0,0,0,.4),0 0 10px rgba(3,169,244,.55);}.vw-wet .vw-bg::after{content:"";position:absolute;inset:0;border-radius:50%;border:2px solid rgba(3,169,244,.65);animation:roc-vac-ripple 1.6s ease-out infinite;}.vw-wet .vw-icon{animation:roc-vac-mop 1.8s ease-in-out infinite;}.vw-both .vw-bg{animation:roc-vac-duo 2.4s ease-in-out infinite;}.vw-both .vw-icon{animation:roc-vac-duo-icon 2.4s ease-in-out infinite;}.vw-active .vw-bg{background:rgba(3,169,244,.55);--roc-ac:rgba(3,169,244,.55);animation:roc-glow 2.2s ease-in-out infinite;box-shadow:0 3px 8px rgba(0,0,0,.4),0 0 10px rgba(3,169,244,.4);}.vw-error .vw-bg{background:#e74c3c;box-shadow:0 3px 8px rgba(0,0,0,.4),0 0 12px rgba(231,76,60,.65);}.vw-error .vw-icon{animation:roc-blink 1s step-end infinite;}.vw-count{position:absolute;top:-4px;right:-4px;min-width:16px;height:16px;padding:0 3px;border-radius:8px;background:#e74c3c;color:#fff;font:bold 10px/16px sans-serif;text-align:center;z-index:3;pointer-events:none;box-shadow:0 0 0 2px rgba(0,0,0,.6);}.ico.ico-ring{display:none;position:absolute;inset:-3px;border-radius:50%;z-index:3;pointer-events:none;background:conic-gradient(var(--roc-active-c) 0 var(--p,0%),rgba(255,255,255,.14) var(--p,0%) 100%);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 3px));mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 3px));}.ico-badge{position:absolute;top:-4px;right:-4px;z-index:4;min-width:18px;height:18px;padding:0 5px;box-sizing:border-box;border-radius:9px;background:var(--roc-active-c);color:#1a1206;font-size:11px;font-weight:700;line-height:18px;text-align:center;pointer-events:none;}.ico-badge:empty{display:none;}.roc-lcp-cell{min-width:0;container-type:inline-size;}.roc-lcp{position:relative;box-sizing:border-box;width:100%;border-radius:999px;border:2px solid var(--roc-border-c);background:var(--lcp-bg,#16191d);overflow:hidden;display:flex;align-items:center;gap:8px;padding:0 12px 0 3px;color:var(--roc-text-c);font-size:13px;line-height:1;cursor:pointer;touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;transition:border-color .6s ease-in-out;}.roc-lcp.unavailable{opacity:.5;}.roc-lcp-fill{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--lcp-col,rgba(255,179,92,.55));transition:width .3s ease,background-color .4s ease;pointer-events:none;}.roc-lcp.dragging .roc-lcp-fill{transition:none;}.roc-lcp-ic{position:relative;flex:none;width:calc(min(var(--lcp-h,30px) - 8px,34px));height:calc(min(var(--lcp-h,30px) - 8px,34px));border-radius:50%;display:flex;align-items:center;justify-content:center;border:1px solid rgba(255,255,255,.18);color:var(--roc-text-2-c);box-sizing:border-box;--mdc-icon-size:calc(min(var(--lcp-h,30px) - 8px,34px) * .6);}.roc-lcp.on .roc-lcp-ic{background:var(--lcp-solid,#ffb35c);border-color:transparent;color:#1a1206;}.roc-lcp-nm{position:relative;flex:1;min-width:0;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}.roc-lcp-val{position:relative;flex:none;font-variant-numeric:tabular-nums;color:var(--roc-text-2-c);}.roc-lcp.on .roc-lcp-val{color:var(--roc-text-c);font-weight:500;}.roc-lcp:focus-visible{outline:2px solid var(--roc-text-c);outline-offset:2px;}@container (max-width:120px){.roc-lcp-nm{display:none;}.roc-lcp{justify-content:space-between;}}.roc-navchip{background:var(--roc-chip-bg-c);border-radius:4px;padding:1px 5px;}.roc-nav.roc-dim .roc-thumb:not([data-act]){opacity:.8;}.roc-nav.roc-dim .roc-thumb:hover{opacity:1;}.ico-chip{box-shadow:0 3px 8px rgba(0,0,0,.4);}.ico.ico-chip::before{content:"";position:absolute;inset:0;border-radius:50%;background:rgba(255,255,255,.16);}.ico.ico-chip::after{content:"";position:absolute;inset:3px;border-radius:50%;background:rgba(25,25,28,.62);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);border:1px solid rgba(255,255,255,.16);box-shadow:inset 0 1px 1px rgba(255,255,255,.14),inset 0 -2px 4px rgba(0,0,0,.25);}'+CC_CSS+ROC_CLOTH_CSS+ROC_FILM_CSS+'.roc-panel-backdrop{position:absolute;inset:0;z-index:400;background:rgba(0,0,0,0.45);opacity:0;visibility:hidden;transition:opacity .25s ease,visibility .25s ease;}@media (prefers-reduced-motion:reduce){*:not(.roc-hold):not(.roc-hold *){animation:none!important;}.roc-panel,.roc-panel-backdrop,.content{transition:none!important;}.roc-panel.pl-sheet-right,.roc-panel.pl-sheet-bottom{transform:none!important;}}.roc-panel-backdrop.open{opacity:1;visibility:visible;}.roc-panel{position:absolute;z-index:401;background:var(--card-background-color,#1c1c1c);color:var(--primary-text-color,#fff);box-shadow:0 8px 30px rgba(0,0,0,0.5);display:flex;flex-direction:column;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .25s ease,visibility .25s ease,transform .25s ease;}.roc-panel.open{opacity:1;visibility:visible;pointer-events:auto;}.roc-panel.roc-pm[data-section-panel]{position:fixed;inset:0;width:auto;height:auto;max-height:none;border-radius:0;transform:translateY(14px);padding-bottom:env(safe-area-inset-bottom,0px);}.roc-panel.roc-pm.open[data-section-panel]{transform:none;}.roc-panel-backdrop.roc-pm{position:fixed;}.roc-panel.pl-sheet-right{top:0;right:0;bottom:0;width:min(var(--roc-panel-size,420px),92%);border-radius:12px 0 0 12px;transform:translateX(14px);}.roc-panel.pl-sheet-right.open{transform:translateX(0);}.roc-panel.pl-sheet-bottom{left:0;right:0;bottom:0;max-height:min(var(--roc-panel-size,80%),86%);border-radius:12px 12px 0 0;transform:translateY(14px);}.roc-panel.pl-sheet-bottom.open{transform:translateY(0);}.roc-panel.pl-full{inset:0;border-radius:0;}.roc-panel.pl-dialog{top:50%;left:50%;width:min(var(--roc-panel-size,620px),92%);max-height:80%;border-radius:12px;transform:translate(-50%,-46%);}.roc-panel.pl-dialog.open{transform:translate(-50%,-50%);}.roc-panel-hd{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--divider-color,rgba(255,255,255,0.12));flex:none;}.roc-panel-hd>ha-icon{--mdc-icon-size:22px;color:var(--primary-color,#03a9f4);flex:none;}.roc-panel-hd-txt{flex:1;min-width:0;}.roc-panel-title{font-size:15px;font-weight:600;display:flex;align-items:center;gap:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}.roc-panel-subtitle{font-size:12px;color:var(--secondary-text-color);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}.roc-panel-badge{min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:var(--roc-active-c);color:#1a1206;font-size:11px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;flex:none;}.roc-panel-badge:empty{display:none;}.roc-panel-close{background:none;border:none;color:var(--primary-text-color,#fff);cursor:pointer;padding:4px;flex:none;border-radius:50%;display:flex;-webkit-tap-highlight-color:transparent;}.roc-panel-body{flex:1;overflow-y:auto;padding:14px 16px;display:grid;gap:10px;grid-template-columns:repeat(var(--roc-panel-cols,2),minmax(0,1fr));align-content:start;}@media (max-width:640px){.roc-panel:not(.roc-cols-set) .roc-panel-body{grid-template-columns:1fr;}}.roc-panel-empty,.roc-panel-notice{grid-column:1/-1;font-size:13px;color:var(--secondary-text-color);text-align:center;padding:22px 8px;}.roc-panel-notice{border:1px dashed var(--divider-color,rgba(255,255,255,0.2));border-radius:8px;}.roc-panel-notice a{color:var(--primary-color,#03a9f4);}.roc-tile{position:relative;display:flex;gap:10px;align-items:center;background:var(--secondary-background-color,rgba(255,255,255,0.06));border-radius:10px;padding:10px;cursor:pointer;-webkit-tap-highlight-color:transparent;text-align:left;}.roc-tile.unavailable{opacity:0.55;}.roc-tile:not([data-tappable]){cursor:default;}.roc-tile-icon-wrap{flex:none;width:38px;height:38px;border-radius:50%;background:rgba(127,127,127,0.16);display:flex;align-items:center;justify-content:center;}.roc-tile-icon-wrap ha-icon{--mdc-icon-size:20px;color:var(--roc-icon-color,inherit);}.roc-tile-img{flex-direction:column;align-items:stretch;}.roc-tile-img-stage{position:relative;width:100%;aspect-ratio:4/3;border-radius:8px;overflow:hidden;background:rgba(127,127,127,0.12);flex:none;}.roc-tile-img-base{position:absolute;inset:0;background-size:cover;background-position:center;}.roc-tile-ov{position:absolute;inset:0;background-size:cover;background-position:center;pointer-events:none;}.roc-tile-icon.tia-spin{animation:roc-tf-spin 2.2s linear infinite;}.roc-tile-icon.tia-pulse{animation:roc-pulse 2s ease-in-out infinite;}.roc-tile-icon.tia-blink{animation:roc-blink 1s step-end infinite;}.roc-tile-body{min-width:0;flex:1;}.roc-tile-name{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}.roc-tile-state{font-size:12px;color:var(--secondary-text-color);min-height:14px;}.roc-tile-state.ts-run{color:var(--roc-active-c);font-weight:500;}.roc-tile.is-active{box-shadow:inset 0 0 0 1px var(--roc-active-c);}.roc-tile.is-active .roc-tile-progress-bar{background:var(--roc-active-c);}.roc-tile-state.ts-done{color:#37d67a;}.roc-tile-value{font-size:12px;margin-top:2px;}.roc-tile-value:empty{display:none;}.roc-tile-progress{height:4px;border-radius:2px;background:rgba(127,127,127,0.25);margin-top:6px;overflow:hidden;}.roc-tile-progress-bar{height:100%;background:var(--primary-color,#03a9f4);width:0%;transition:width .5s ease;}.roc-tile-quick{display:flex;flex-direction:column;gap:4px;flex:none;}.roc-tile-img .roc-tile-quick{flex-direction:row;flex-wrap:wrap;justify-content:center;margin-top:2px;}.roc-tile-quick button{background:rgba(127,127,127,0.18);border:none;border-radius:50%;width:26px;height:26px;display:flex;align-items:center;justify-content:center;color:inherit;cursor:pointer;--mdc-icon-size:15px;}.roc-card-tile-host{border-radius:10px;overflow:hidden;grid-column:1/-1;}'+(_ovAny||_fpAny?ROC_OV_CSS+ROC_OV2_CSS+ROC_DK_CSS+ROC_ME_CSS+ROC_NS_CSS+ROC_SC_CSS+ROC_HG_CSS:'')+(_fpAny?ROC_FP_CSS+ROC_FPD_CSS:'')+(_ovAny&&rocSigAny(cAll)?ROC_SIG_CSS:'')+'</style>'+(this._rocExtraCss?'<style class="roc-xcss">'+this._rocExtraCss+'</style>':'')+'<ha-card style="'+escA('height:'+_rootH+';')+'"><div class="roc-grid" style="'+escA(''+rocGridCss(_lp,(cAll.layout&&cAll.layout.gap)||'')+'')+'">'+_regPre+'<div class="wrap"'+_wrapAspect+'><div class="content"'+(_ovOn||_fpOn?' style="position:absolute;inset:0;"':'')+'><div class="layer base" style="'+escA(''+(c.base_image?'background-image:url(\''+escUrl(c.base_image)+'\');':'')+'transition:filter '+(c.filter_transition??'2s ease')+';will-change:filter,transform;transform:translateZ(0);')+'"></div>'+_ovHtml+glowHtml+ovHtml+wxHtml+grpHtml+zHtml+bHtml+icoHtml+vwHtml+glowEditHtml+lblHtml+gaugeHtml+_ccPop+(tm?'<div class="tm-info" style="position:absolute;top:6px;left:6px;z-index:200;background:rgba(0,0,0,0.72);color:#fff;border:1px solid rgba(255,255,255,0.3);border-radius:6px;padding:4px 8px;font-size:11px;font-weight:bold;font-family:monospace;line-height:1.35;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);user-select:none;pointer-events:none;">&#128208; '+Math.round(this._vpW())+'&#215;'+Math.round(this._vpH())+'<br><span style="font-weight:normal;opacity:0.85;">profile: '+_rt+'</span></div><button class="tm-flip" style="'+escA('position:absolute;top:6px;right:6px;z-index:200;background:'+(this._testFlipped?'rgba(220,80,0,0.9)':'rgba(0,0,0,0.72)')+';color:#fff;border:1px solid rgba(255,255,255,0.35);border-radius:6px;padding:4px 12px;font-size:11px;font-weight:bold;cursor:pointer;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);user-select:none;letter-spacing:0.04em;')+'">&#8644; '+(this._testFlipped?'FLIPPED':'FLIP')+'</button>'+(c._roc_studio?'':'<button class="tm-prof" style="'+escA('position:absolute;top:6px;right:96px;z-index:200;background:'+(this._profFlipped?'rgba(30,90,160,0.92)':'rgba(0,0,0,0.72)')+';color:#fff;border:1px solid rgba(255,255,255,0.35);border-radius:6px;padding:4px 12px;font-size:11px;font-weight:bold;cursor:pointer;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);user-select:none;letter-spacing:0.04em;')+'">&#8645; '+_rt.toUpperCase()+'</button>')+''+(c._roc_preview||c._roc_studio?'':'<button class="tm-studio" title="Open the full-screen Room Card Studio" style="position:absolute;top:38px;right:96px;z-index:200;background:rgba(40,70,140,0.88);color:#fff;border:1px solid rgba(255,255,255,0.35);border-radius:6px;padding:4px 12px;font-size:11px;font-weight:bold;cursor:pointer;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);user-select:none;letter-spacing:0.04em;">&#9998; Studio</button><button class="tm-save" style="position:absolute;top:38px;right:6px;z-index:200;background:rgba(20,100,20,0.82);color:#fff;border:1px solid rgba(255,255,255,0.35);border-radius:6px;padding:4px 12px;font-size:11px;font-weight:bold;cursor:pointer;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);user-select:none;letter-spacing:0.04em;">&#128190; Save</button>'):'')+'</div>'+secPanelHtml+'</div>'+(tm?'<div class="roc-regtag">image</div>':'')+'</div>'+_regPost+'</div></ha-card>';
+    this.shadowRoot.innerHTML='<style>:host{display:block;--roc-active-c:var(--roc-active,#ffb35c);--roc-cold-c:var(--roc-cold,#6cb8ff);--roc-alert-c:var(--roc-alert,#ff7a6e);--roc-surface-c:var(--roc-surface,rgba(20,22,26,.85));--roc-border-c:var(--roc-border,rgba(255,255,255,.08));--roc-text-c:var(--roc-text,#f2f3f5);--roc-text-2-c:var(--roc-text-2,#9aa3ad);--roc-chip-bg-c:var(--roc-chip-bg,rgba(10,12,15,.55));}@keyframes roc-pulse{0%,100%{opacity:1}50%{opacity:.25}}@keyframes roc-glow{0%,100%{opacity:1;filter:drop-shadow(0 0 0px var(--roc-ac,transparent))}50%{opacity:.7;filter:drop-shadow(0 0 8px var(--roc-ac,rgba(255,0,0,.6)))}}@keyframes roc-blink{0%,49.9%{opacity:1}50%,100%{opacity:0}}@keyframes roc-gw-flicker{0%,100%{opacity:1}8%{opacity:.72}14%{opacity:.96}22%{opacity:.62}30%{opacity:1}44%{opacity:.8}52%{opacity:.98}66%{opacity:.7}78%{opacity:.93}90%{opacity:.78}}@keyframes roc-gw-pulse{0%,100%{opacity:1}50%{opacity:.62}}@keyframes roc-tf-spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}@keyframes roc-tf-spin-x{from{transform:rotateX(0deg)}to{transform:rotateX(360deg)}}@keyframes roc-tf-spin-y{from{transform:rotateY(0deg)}to{transform:rotateY(360deg)}}.glow{pointer-events:none;will-change:opacity;}.glow-fx{pointer-events:none;}.glow-edit{pointer-events:auto;box-sizing:border-box;overflow:visible;-webkit-tap-highlight-color:transparent;}.glow-tag{position:absolute;top:-10px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,0.75);color:#ffd67a;font:600 10px/1.5 monospace;padding:1px 6px;border-radius:6px;white-space:nowrap;pointer-events:none;}@keyframes roc-vac-drive{0%,100%{transform:translateX(0) rotate(0deg)}25%{transform:translateX(-9%) rotate(-7deg)}75%{transform:translateX(9%) rotate(7deg)}}@keyframes roc-vac-ripple{0%{transform:scale(.55);opacity:.9}100%{transform:scale(1.5);opacity:0}}@keyframes roc-vac-duo{0%,40%{background:#f5a623;box-shadow:0 3px 8px rgba(0,0,0,.4),0 0 10px rgba(245,166,35,.6)}50%,90%{background:#03a9f4;box-shadow:0 3px 8px rgba(0,0,0,.4),0 0 10px rgba(3,169,244,.6)}100%{background:#f5a623;box-shadow:0 3px 8px rgba(0,0,0,.4),0 0 10px rgba(245,166,35,.6)}}@keyframes roc-vac-mop{0%,100%{transform:translateX(0)}30%{transform:translateX(-11%)}70%{transform:translateX(11%)}}@keyframes roc-vac-duo-icon{0%,100%{transform:translateX(0) rotate(0deg)}10%{transform:translateX(-9%) rotate(-7deg)}30%{transform:translateX(9%) rotate(7deg)}40%,50%{transform:translateX(0) rotate(0deg)}65%{transform:translateX(-11%) rotate(0deg)}85%{transform:translateX(11%) rotate(0deg)}}@keyframes roc-border-pulse{0%,100%{box-shadow:inset 0 0 0 2px var(--roc-ac,rgba(255,0,0,.8)),inset 0 0 8px var(--roc-ac,rgba(255,0,0,.3))}50%{box-shadow:inset 0 0 0 2px transparent,inset 0 0 0 transparent}}@keyframes roc-border-blink{0%,49.9%{box-shadow:inset 0 0 0 2px var(--roc-ac,rgba(255,0,0,.8))}50%,100%{box-shadow:none}}@keyframes roc-rain{from{background-position:0 0,0 0}to{background-position:-60px 240px,-30px 120px}}@keyframes roc-snow{0%{background-position:0 0,40px 60px,20px 30px}100%{background-position:90px 280px,-50px 340px,110px 240px}}@keyframes roc-snow-heavy{0%{background-position:0 0,30px 40px,15px 20px}100%{background-position:70px 220px,-40px 250px,70px 160px}}@keyframes roc-fog{0%{background-position:0 0,0 0}100%{background-position:340px 0,-260px 0}}@keyframes roc-flash{0%,91.5%,94.2%,100%{opacity:0}92%,92.6%{opacity:.85}93.4%{opacity:.35}}.wx{transition:opacity 1.5s ease;}.wx-rain{background-image:repeating-linear-gradient(var(--roc-rain-angle,105deg),rgba(255,255,255,0.16) 0px,rgba(255,255,255,0.16) 1px,transparent 1px,transparent 26px),repeating-linear-gradient(calc(var(--roc-rain-angle,105deg) - 5deg),rgba(255,255,255,0.10) 0px,rgba(255,255,255,0.10) 1px,transparent 1px,transparent 17px);background-size:60px 240px,30px 120px;animation:roc-rain 0.55s linear infinite;}.wx-rain.wx-heavy{background-size:42px 200px,22px 100px;animation-duration:0.32s;}.wx-snow{background-image:radial-gradient(circle at 50% 50%,rgba(255,255,255,0.95) 0 2.2px,rgba(255,255,255,0.35) 3px,transparent 4.2px),radial-gradient(circle at 50% 50%,rgba(255,255,255,0.85) 0 1.7px,rgba(255,255,255,0.3) 2.4px,transparent 3.4px),radial-gradient(circle at 50% 50%,rgba(255,255,255,0.65) 0 1.2px,transparent 2.4px);background-size:90px 140px,90px 140px,90px 105px;animation:roc-snow 9s linear infinite;}.wx-snow.wx-heavy{background-image:radial-gradient(circle at 50% 50%,rgba(255,255,255,0.95) 0 2.6px,rgba(255,255,255,0.4) 3.6px,transparent 5px),radial-gradient(circle at 50% 50%,rgba(255,255,255,0.85) 0 2px,rgba(255,255,255,0.32) 2.8px,transparent 4px),radial-gradient(circle at 50% 50%,rgba(255,255,255,0.65) 0 1.4px,transparent 2.8px);background-size:70px 110px,70px 105px,55px 70px;animation:roc-snow-heavy 5.5s linear infinite;}.wx-fog{background-image:radial-gradient(ellipse 60% 40% at 30% 55%,rgba(255,255,255,0.22) 0%,transparent 70%),radial-gradient(ellipse 70% 45% at 75% 40%,rgba(255,255,255,0.16) 0%,transparent 70%);background-size:340px 100%,420px 100%;background-repeat:repeat-x;animation:roc-fog 60s linear infinite;}.wx-lightning::after{content:"";position:absolute;inset:0;background:rgba(255,255,255,0.95);opacity:0;animation:roc-flash 7s linear infinite;pointer-events:none;}@keyframes roc-holdfill{to{stroke-dashoffset:0;}}@keyframes roc-holdpop{0%{transform:rotate(-90deg) scale(1);}45%{transform:rotate(-90deg) scale(1.18);}100%{transform:rotate(-90deg) scale(1);}}[data-roc-na="1"]{filter:grayscale(1) brightness(.55);}.roc-hold{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px 0 0 -23px;z-index:300;pointer-events:none;filter:drop-shadow(0 1px 3px rgba(0,0,0,0.55));}.roc-hold svg{width:100%;height:100%;transform:rotate(-90deg);}.roc-hold circle{fill:none;stroke-width:3;}.roc-hold-trk{stroke:rgba(255,255,255,0.22);}.roc-hold-bar{stroke:var(--roc-hold-color,var(--primary-color,#03a9f4));stroke-linecap:round;stroke-dasharray:100.53;stroke-dashoffset:100.53;animation:roc-holdfill var(--roc-hold-dur,500ms) linear forwards;}.roc-hold.done svg{animation:roc-holdpop 0.3s ease;}.roc-hold.done .roc-hold-bar{stroke-dashoffset:0;stroke:var(--roc-hold-done-color,#37d67a);}.roc-gd{position:absolute;background:var(--primary-color,#03a9f4);z-index:998;display:none;pointer-events:none;}.roc-gd-h{left:0;right:0;height:1px;}.roc-gd-v{top:0;bottom:0;width:1px;}.zone,.badge,.ico,.lbl,.gauge,.elcont{transition:opacity .25s ease,visibility .25s ease,transform .25s ease;}ha-card{overflow:hidden;padding:0!important;background:transparent;border-radius:'+br+';display:block;transition:none;}.roc-reg{box-sizing:border-box;}.roc-regtag{position:absolute;top:2px;left:2px;z-index:400;background:rgba(190,45,45,0.85);color:#fff;font:bold 10px monospace;padding:1px 5px;border-radius:4px;pointer-events:none;}.roc-ccdock{display:flex;gap:8px;width:100%;height:100%;padding:6px;box-sizing:border-box;}.roc-ccdock.ccd-h{flex-direction:column;}.wrap{position:relative;width:100%;height:100%;overflow:hidden;}.content{position:absolute;inset:0;overflow:hidden;}.layer{position:absolute;inset:0;background-size:cover;background-position:center;pointer-events:none;}.roc-settle .layer,.roc-settle .glow{transition:none!important;}.zone{position:absolute;outline:none;}.zone:focus-visible,.ico:focus-visible,.lbl:focus-visible,.gauge:focus-visible{outline:2px solid var(--primary-color,#03a9f4);outline-offset:2px;}.zlabel{position:absolute;top:2px;left:4px;font-size:10px;color:red;font-weight:bold;pointer-events:none;text-shadow:0 0 3px white;white-space:nowrap;}.badge{position:absolute;z-index:100;display:flex;align-items:center;gap:8px;background:rgba(0,0,0,0.6);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);border:1px solid rgba(255,255,255,0.2);border-radius:12px;padding:4px 10px;white-space:nowrap;user-select:none;}.blabel{font-size:12px;color:white;font-weight:500;}.elcont{position:absolute;pointer-events:auto;}.elcont>*:not(.roc-rh){width:100%!important;height:100%!important;display:block;}.vw{display:flex;align-items:center;justify-content:center;border-radius:50%;user-select:none;transition:transform .15s ease;transform:translateZ(0);}.vw:active{transform:scale(.92) translateZ(0);}.vw-bg{position:absolute;inset:0;border-radius:50%;background:rgba(255,255,255,.16);box-shadow:0 3px 8px rgba(0,0,0,.4);transition:background .6s ease,box-shadow .6s ease;}.vw-bg::before{content:"";position:absolute;inset:3px;border-radius:50%;background:rgba(25,25,28,.62);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);border:1px solid rgba(255,255,255,.16);box-shadow:inset 0 1px 1px rgba(255,255,255,.14),inset 0 -2px 4px rgba(0,0,0,.25);transform:translateZ(0);}.vw-rest .vw-bg{background:rgba(255,255,255,.16);}.vw-rest .vw-icon{opacity:.7;}.vw-dry .vw-bg{background:#f5a623;box-shadow:0 3px 8px rgba(0,0,0,.4),0 0 10px rgba(245,166,35,.55);}.vw-dry .vw-icon{animation:roc-vac-drive 1.1s ease-in-out infinite;}.vw-wet .vw-bg{background:#03a9f4;box-shadow:0 3px 8px rgba(0,0,0,.4),0 0 10px rgba(3,169,244,.55);}.vw-wet .vw-bg::after{content:"";position:absolute;inset:0;border-radius:50%;border:2px solid rgba(3,169,244,.65);animation:roc-vac-ripple 1.6s ease-out infinite;}.vw-wet .vw-icon{animation:roc-vac-mop 1.8s ease-in-out infinite;}.vw-both .vw-bg{animation:roc-vac-duo 2.4s ease-in-out infinite;}.vw-both .vw-icon{animation:roc-vac-duo-icon 2.4s ease-in-out infinite;}.vw-active .vw-bg{background:rgba(3,169,244,.55);--roc-ac:rgba(3,169,244,.55);animation:roc-glow 2.2s ease-in-out infinite;box-shadow:0 3px 8px rgba(0,0,0,.4),0 0 10px rgba(3,169,244,.4);}.vw-error .vw-bg{background:#e74c3c;box-shadow:0 3px 8px rgba(0,0,0,.4),0 0 12px rgba(231,76,60,.65);}.vw-error .vw-icon{animation:roc-blink 1s step-end infinite;}.vw-count{position:absolute;top:-4px;right:-4px;min-width:16px;height:16px;padding:0 3px;border-radius:8px;background:#e74c3c;color:#fff;font:bold 10px/16px sans-serif;text-align:center;z-index:3;pointer-events:none;box-shadow:0 0 0 2px rgba(0,0,0,.6);}.ico.ico-ring{display:none;position:absolute;inset:-3px;border-radius:50%;z-index:3;pointer-events:none;background:conic-gradient(var(--roc-active-c) 0 var(--p,0%),rgba(255,255,255,.14) var(--p,0%) 100%);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 3px));mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 3px));}.ico-badge{position:absolute;top:-4px;right:-4px;z-index:4;min-width:18px;height:18px;padding:0 5px;box-sizing:border-box;border-radius:9px;background:var(--roc-active-c);color:#1a1206;font-size:11px;font-weight:700;line-height:18px;text-align:center;pointer-events:none;}.ico-badge:empty{display:none;}.roc-lcw{display:flex;gap:6px;padding:6px 6px 0;}.roc-lcw>.roc-lc{flex:1;min-width:0;padding:0!important;}.roc-lca{flex:none;width:clamp(40px,calc(var(--lcp-h,30px) * 1.3),60px);box-sizing:border-box;padding:0;border-radius:999px;border:2px solid var(--roc-border-c);background:var(--lcp-bg,#16191d);color:var(--roc-text-2-c);display:flex;align-items:center;justify-content:center;cursor:pointer;touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;transition:border-color .6s ease-in-out,color .4s ease;--mdc-icon-size:clamp(14px,calc(var(--lcp-h,30px) * .6),24px);}.roc-lca ha-icon{pointer-events:none;}.roc-lcp-cell{min-width:0;container-type:inline-size;}.roc-lcp{position:relative;box-sizing:border-box;width:100%;border-radius:999px;border:2px solid var(--roc-border-c);background:var(--lcp-bg,#16191d);overflow:hidden;display:flex;align-items:center;gap:8px;padding:0 14px 0 3px;color:var(--roc-text-c);font-size:clamp(11px,calc(var(--lcp-h,30px) * .46),15px);line-height:1;cursor:pointer;touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;transition:border-color .6s ease-in-out;}.roc-lcp.noic{padding-left:14px;}.roc-lcp.noic .roc-lcp-ic{display:none;}.roc-lcp.unavailable{opacity:.5;}.roc-lcp-fill{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:999px;transition:width .3s ease;pointer-events:none;}.roc-lcp.dragging .roc-lcp-fill,.roc-lca.dragging~.roc-lc .roc-lcp-fill{transition:none;}.roc-lcp-ic{position:relative;flex:none;width:calc(min(var(--lcp-h,30px) - 8px,34px));height:calc(min(var(--lcp-h,30px) - 8px,34px));border-radius:50%;display:flex;align-items:center;justify-content:center;border:1px solid rgba(255,255,255,.18);color:var(--roc-text-2-c);box-sizing:border-box;--mdc-icon-size:calc(min(var(--lcp-h,30px) - 8px,34px) * .6);}.roc-lcp.on .roc-lcp-ic{background:var(--lcp-solid,#ffb35c);border-color:transparent;color:#1a1206;}.roc-lcp-nm{position:relative;flex:1;min-width:0;font-weight:500;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}.roc-lcp-val{position:relative;flex:none;display:inline-flex;align-items:center;gap:5px;font-variant-numeric:tabular-nums;color:var(--roc-text-2-c);white-space:nowrap;}.roc-lcp.on .roc-lcp-val{color:var(--roc-text-c);font-weight:500;}.roc-lcp.on .roc-lcp-nm,.roc-lcp.on .roc-lcp-val{text-shadow:0 1px 3px #000,0 0 8px rgba(0,0,0,.7);}.roc-lcp-a{width:.95em;height:.95em;flex:none;opacity:.9;filter:drop-shadow(0 1px 2px #000);}.roc-lcp:focus-visible,.roc-lca:focus-visible{outline:2px solid var(--roc-text-c);outline-offset:2px;}@container (max-width:120px){.roc-lcp:not(.noic) .roc-lcp-nm{display:none;}.roc-lcp:not(.noic){justify-content:space-between;}.roc-lcp.noic{padding:0 9px;gap:4px;}.roc-lcp{font-size:clamp(11px,calc(var(--lcp-h,30px) * .42),13px);}}@container (max-width:72px){.roc-lcp .roc-lcp-nm{display:none;}.roc-lcp{justify-content:center;}}.roc-ls-hint{position:absolute;z-index:620;width:34px;height:150px;border-radius:17px;border:2px solid rgba(255,255,255,.9);background:linear-gradient(#cfe0ff,#fff 45%,#ffb35c);box-shadow:0 4px 20px rgba(0,0,0,.6);box-sizing:border-box;pointer-events:none;opacity:0;transition:opacity .15s ease;}.roc-ls-hint.on{opacity:1;}.roc-ls-hint.bare{background:none;border-color:transparent;box-shadow:none;}.roc-ls-hint.bare i{display:none;}.roc-ls-hint i{position:absolute;left:-7px;right:-7px;height:6px;margin-top:-3px;border-radius:3px;background:#fff;box-shadow:0 0 0 2px #000;}.roc-ls-hint b{position:absolute;left:44px;top:50%;transform:translateY(-50%);background:rgba(0,0,0,.85);color:#fff;border-radius:12px;padding:6px 12px;font-size:18px;line-height:1.25;white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:600;}.roc-ls-hint.l b{left:auto;right:44px;}.roc-navchip{background:var(--roc-chip-bg-c);border-radius:4px;padding:1px 5px;}.roc-nav.roc-dim .roc-thumb:not([data-act]){opacity:.8;}.roc-nav.roc-dim .roc-thumb:hover{opacity:1;}.ico-chip{box-shadow:0 3px 8px rgba(0,0,0,.4);}.ico.ico-chip::before{content:"";position:absolute;inset:0;border-radius:50%;background:rgba(255,255,255,.16);}.ico.ico-chip::after{content:"";position:absolute;inset:3px;border-radius:50%;background:rgba(25,25,28,.62);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);border:1px solid rgba(255,255,255,.16);box-shadow:inset 0 1px 1px rgba(255,255,255,.14),inset 0 -2px 4px rgba(0,0,0,.25);}'+CC_CSS+ROC_CLOTH_CSS+ROC_FILM_CSS+'.roc-panel-backdrop{position:absolute;inset:0;z-index:400;background:rgba(0,0,0,0.45);opacity:0;visibility:hidden;transition:opacity .25s ease,visibility .25s ease;}@media (prefers-reduced-motion:reduce){*:not(.roc-hold):not(.roc-hold *){animation:none!important;}.roc-panel,.roc-panel-backdrop,.content{transition:none!important;}.roc-panel.pl-sheet-right,.roc-panel.pl-sheet-bottom{transform:none!important;}}.roc-panel-backdrop.open{opacity:1;visibility:visible;}.roc-panel{position:absolute;z-index:401;background:var(--card-background-color,#1c1c1c);color:var(--primary-text-color,#fff);box-shadow:0 8px 30px rgba(0,0,0,0.5);display:flex;flex-direction:column;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .25s ease,visibility .25s ease,transform .25s ease;}.roc-panel.open{opacity:1;visibility:visible;pointer-events:auto;}.roc-panel.roc-pm[data-section-panel]{position:fixed;inset:0;width:auto;height:auto;max-height:none;border-radius:0;transform:translateY(14px);padding-bottom:env(safe-area-inset-bottom,0px);}.roc-panel.roc-pm.open[data-section-panel]{transform:none;}.roc-panel-backdrop.roc-pm{position:fixed;}.roc-panel.pl-sheet-right{top:0;right:0;bottom:0;width:min(var(--roc-panel-size,420px),92%);border-radius:12px 0 0 12px;transform:translateX(14px);}.roc-panel.pl-sheet-right.open{transform:translateX(0);}.roc-panel.pl-sheet-bottom{left:0;right:0;bottom:0;max-height:min(var(--roc-panel-size,80%),86%);border-radius:12px 12px 0 0;transform:translateY(14px);}.roc-panel.pl-sheet-bottom.open{transform:translateY(0);}.roc-panel.pl-full{inset:0;border-radius:0;}.roc-panel.pl-dialog{top:50%;left:50%;width:min(var(--roc-panel-size,620px),92%);max-height:80%;border-radius:12px;transform:translate(-50%,-46%);}.roc-panel.pl-dialog.open{transform:translate(-50%,-50%);}.roc-panel-hd{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--divider-color,rgba(255,255,255,0.12));flex:none;}.roc-panel-hd>ha-icon{--mdc-icon-size:22px;color:var(--primary-color,#03a9f4);flex:none;}.roc-panel-hd-txt{flex:1;min-width:0;}.roc-panel-title{font-size:15px;font-weight:600;display:flex;align-items:center;gap:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}.roc-panel-subtitle{font-size:12px;color:var(--secondary-text-color);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}.roc-panel-badge{min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:var(--roc-active-c);color:#1a1206;font-size:11px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;flex:none;}.roc-panel-badge:empty{display:none;}.roc-panel-close{background:none;border:none;color:var(--primary-text-color,#fff);cursor:pointer;padding:4px;flex:none;border-radius:50%;display:flex;-webkit-tap-highlight-color:transparent;}.roc-panel-body{flex:1;overflow-y:auto;padding:14px 16px;display:grid;gap:10px;grid-template-columns:repeat(var(--roc-panel-cols,2),minmax(0,1fr));align-content:start;}@media (max-width:640px){.roc-panel:not(.roc-cols-set) .roc-panel-body{grid-template-columns:1fr;}}.roc-panel-empty,.roc-panel-notice{grid-column:1/-1;font-size:13px;color:var(--secondary-text-color);text-align:center;padding:22px 8px;}.roc-panel-notice{border:1px dashed var(--divider-color,rgba(255,255,255,0.2));border-radius:8px;}.roc-panel-notice a{color:var(--primary-color,#03a9f4);}.roc-tile{position:relative;display:flex;gap:10px;align-items:center;background:var(--secondary-background-color,rgba(255,255,255,0.06));border-radius:10px;padding:10px;cursor:pointer;-webkit-tap-highlight-color:transparent;text-align:left;}.roc-tile.unavailable{opacity:0.55;}.roc-tile:not([data-tappable]){cursor:default;}.roc-tile-icon-wrap{flex:none;width:38px;height:38px;border-radius:50%;background:rgba(127,127,127,0.16);display:flex;align-items:center;justify-content:center;}.roc-tile-icon-wrap ha-icon{--mdc-icon-size:20px;color:var(--roc-icon-color,inherit);}.roc-tile-img{flex-direction:column;align-items:stretch;}.roc-tile-img-stage{position:relative;width:100%;aspect-ratio:4/3;border-radius:8px;overflow:hidden;background:rgba(127,127,127,0.12);flex:none;}.roc-tile-img-base{position:absolute;inset:0;background-size:cover;background-position:center;}.roc-tile-ov{position:absolute;inset:0;background-size:cover;background-position:center;pointer-events:none;}.roc-tile-icon.tia-spin{animation:roc-tf-spin 2.2s linear infinite;}.roc-tile-icon.tia-pulse{animation:roc-pulse 2s ease-in-out infinite;}.roc-tile-icon.tia-blink{animation:roc-blink 1s step-end infinite;}.roc-tile-body{min-width:0;flex:1;}.roc-tile-name{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}.roc-tile-state{font-size:12px;color:var(--secondary-text-color);min-height:14px;}.roc-tile-state.ts-run{color:var(--roc-active-c);font-weight:500;}.roc-tile.is-active{box-shadow:inset 0 0 0 1px var(--roc-active-c);}.roc-tile.is-active .roc-tile-progress-bar{background:var(--roc-active-c);}.roc-tile-state.ts-done{color:#37d67a;}.roc-tile-value{font-size:12px;margin-top:2px;}.roc-tile-value:empty{display:none;}.roc-tile-progress{height:4px;border-radius:2px;background:rgba(127,127,127,0.25);margin-top:6px;overflow:hidden;}.roc-tile-progress-bar{height:100%;background:var(--primary-color,#03a9f4);width:0%;transition:width .5s ease;}.roc-tile-quick{display:flex;flex-direction:column;gap:4px;flex:none;}.roc-tile-img .roc-tile-quick{flex-direction:row;flex-wrap:wrap;justify-content:center;margin-top:2px;}.roc-tile-quick button{background:rgba(127,127,127,0.18);border:none;border-radius:50%;width:26px;height:26px;display:flex;align-items:center;justify-content:center;color:inherit;cursor:pointer;--mdc-icon-size:15px;}.roc-card-tile-host{border-radius:10px;overflow:hidden;grid-column:1/-1;}'+(_ovAny||_fpAny?ROC_OV_CSS+ROC_OV2_CSS+ROC_DK_CSS+ROC_ME_CSS+ROC_NS_CSS+ROC_SC_CSS+ROC_HG_CSS:'')+(_fpAny?ROC_FP_CSS+ROC_FPD_CSS:'')+(_ovAny&&rocSigAny(cAll)?ROC_SIG_CSS:'')+'</style>'+(this._rocExtraCss?'<style class="roc-xcss">'+this._rocExtraCss+'</style>':'')+'<ha-card style="'+escA('height:'+_rootH+';')+'"><div class="roc-grid" style="'+escA(''+rocGridCss(_lp,(cAll.layout&&cAll.layout.gap)||'')+'')+'">'+_regPre+'<div class="wrap"'+_wrapAspect+'><div class="content"'+(_ovOn||_fpOn?' style="position:absolute;inset:0;"':'')+'><div class="layer base" style="'+escA(''+(c.base_image?'background-image:url(\''+escUrl(c.base_image)+'\');':'')+'transition:filter '+(c.filter_transition??'2s ease')+';will-change:filter,transform;transform:translateZ(0);')+'"></div>'+_ovHtml+glowHtml+ovHtml+wxHtml+grpHtml+zHtml+bHtml+icoHtml+vwHtml+glowEditHtml+lblHtml+gaugeHtml+_ccPop+(tm?'<div class="tm-info" style="position:absolute;top:6px;left:6px;z-index:200;background:rgba(0,0,0,0.72);color:#fff;border:1px solid rgba(255,255,255,0.3);border-radius:6px;padding:4px 8px;font-size:11px;font-weight:bold;font-family:monospace;line-height:1.35;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);user-select:none;pointer-events:none;">&#128208; '+Math.round(this._vpW())+'&#215;'+Math.round(this._vpH())+'<br><span style="font-weight:normal;opacity:0.85;">profile: '+_rt+'</span></div><button class="tm-flip" style="'+escA('position:absolute;top:6px;right:6px;z-index:200;background:'+(this._testFlipped?'rgba(220,80,0,0.9)':'rgba(0,0,0,0.72)')+';color:#fff;border:1px solid rgba(255,255,255,0.35);border-radius:6px;padding:4px 12px;font-size:11px;font-weight:bold;cursor:pointer;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);user-select:none;letter-spacing:0.04em;')+'">&#8644; '+(this._testFlipped?'FLIPPED':'FLIP')+'</button>'+(c._roc_studio?'':'<button class="tm-prof" style="'+escA('position:absolute;top:6px;right:96px;z-index:200;background:'+(this._profFlipped?'rgba(30,90,160,0.92)':'rgba(0,0,0,0.72)')+';color:#fff;border:1px solid rgba(255,255,255,0.35);border-radius:6px;padding:4px 12px;font-size:11px;font-weight:bold;cursor:pointer;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);user-select:none;letter-spacing:0.04em;')+'">&#8645; '+_rt.toUpperCase()+'</button>')+''+(c._roc_preview||c._roc_studio?'':'<button class="tm-studio" title="Open the full-screen Room Card Studio" style="position:absolute;top:38px;right:96px;z-index:200;background:rgba(40,70,140,0.88);color:#fff;border:1px solid rgba(255,255,255,0.35);border-radius:6px;padding:4px 12px;font-size:11px;font-weight:bold;cursor:pointer;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);user-select:none;letter-spacing:0.04em;">&#9998; Studio</button><button class="tm-save" style="position:absolute;top:38px;right:6px;z-index:200;background:rgba(20,100,20,0.82);color:#fff;border:1px solid rgba(255,255,255,0.35);border-radius:6px;padding:4px 12px;font-size:11px;font-weight:bold;cursor:pointer;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);user-select:none;letter-spacing:0.04em;">&#128190; Save</button>'):'')+'</div>'+secPanelHtml+'</div>'+(tm?'<div class="roc-regtag">image</div>':'')+'</div>'+_regPost+'</div></ha-card>';
 
     // Structural refs the layout engine measures every pass — cached here
     // (see _elWrap/_elContent/_elCard) instead of re-queried per call.
@@ -11209,10 +11763,10 @@ navSelf._navChipInto(chipCont,chCfg,r);
       _lcEnts.forEach(function(e,i){
         const el=lcSelf.shadowRoot.querySelector('[data-lcp="'+i+'"]');
         if(!el)return;
-        const rec={el:el,entity:e.entity,cfg:e,fill:el.querySelector('[data-lcp-fill]'),val:el.querySelector('[data-lcp-val]'),icon:el.querySelector('[data-lcp-icon]'),userUntil:0};
-        lcSelf._lcPills.push(rec);
-        lcSelf._wireLcPill(rec);
+        const _nst=lcSelf._hass&&lcSelf._hass.states[e.entity];
+        lcSelf._lcPills.push({el:el,entity:e.entity,cfg:e,name:e.name||(_nst&&_nst.attributes&&_nst.attributes.friendly_name)||e.entity,fill:el.querySelector('[data-lcp-fill]'),val:el.querySelector('[data-lcp-val]'),icon:el.querySelector('[data-lcp-icon]')});
       });
+      if(_lcNative)rocLsMount(this,this._lcPills); // 8.24.0: gestures, the bulb
       // Match toggle-pill height to the ACTUAL rendered slider height — material-
       // slider-card renders its own box, so a shared px value can still differ
       // visually. Measuring the mounted slider guarantees parity. Retried because
@@ -11372,7 +11926,7 @@ navSelf._navChipInto(chipCont,chCfg,r);
       if(tm)cont.title='[element] '+el.id;
       // 8.1.0: the weather window is part of the picture — a tap or a swipe on it belongs to the room
       if(rocIsWx(el)){cont.style.setProperty('--roc-window-radius','0');if(!tm)cont.style.pointerEvents='none';}
-      if(rocIsTv(el)){cont.style.overflow='visible';if(!tm)cont.style.pointerEvents='none';} // 8.21.0: a TV: its light falls beside it
+      if(rocIsPic(el)){cont.style.overflow='visible';if(!tm)cont.style.pointerEvents='none';} // 8.21.0: a TV, 8.24.0: a lit surface: its light falls beside it
       const self=this,elId=el.id;
       const wrap=this._haCard(el.card,function(cardEl){
         if(self._renderGen!==_gen)return; // stale render
@@ -11825,6 +12379,7 @@ navSelf._navChipInto(chipCont,chCfg,r);
     // re-run the whole update pass.
     const _ex=this._extractEntities(c);
     if(c.light_controls&&c.light_controls.lux_sensor)_ex.ids.add(c.light_controls.lux_sensor);
+    if(c.light_controls&&c.light_controls.style==='native'){const _al=c.light_controls.adaptive,_ab=rocLsAll(c.light_controls);if(_al)_ex.ids.add(_al);if(_ab&&_ab.entity)_ex.ids.add(_ab.entity);}
     for(const _b of(c.blinds||[]))if(_b&&_b.entity&&_b.control)_ex.ids.add(_b.entity);
     for(const _b of(c.blinds||[]))if(_b&&_b.film)rocFmSrc(_b.film).forEach(function(id){_ex.ids.add(id);}); // 8.19.0: the picture of what plays
     // Cockpit sections are deliberately cross-room (COCKPIT_PLAN.md kap.4): a
@@ -12260,7 +12815,7 @@ navSelf._navChipInto(chipCont,chCfg,r);
     if(this._heat)rocHcClose(this); // …and so does the heating controller (7.2.0)
     if(this._hp)rocHpClose(this); // …and the house panel (7.3.0)
     if(this._ap)rocApClose(this);
-    if(this._lc)rocLcClose(this);if(this._xp)rocXpClose(this);
+    if(this._lc)rocLcClose(this);if(this._ls)rocLsClose(this);if(this._xp)rocXpClose(this);
     if(this._hs)rocHsClose(this);if(this._ad)rocAdClose(this);
     this._roomIdx=idx;
     this._rememberRoom(); // record the room the user switched to (for the editor)
@@ -12719,7 +13274,7 @@ navSelf._navChipInto(chipCont,chCfg,r);
       // lives for the length of a swipe, and it used to build every card of that room (an animated
       // weather card, say) and every section's card a second time, in the middle of the finger's move.
       // The weather window (8.1.0) stays: it is part of the picture, and its textures are painted already.
-      const wx=function(l){return Array.isArray(l)?l.filter(function(e){return rocIsWx(e)||rocIsTv(e);}):undefined;};
+      const wx=function(l){return Array.isArray(l)?l.filter(function(e){return rocIsWx(e)||rocIsPic(e);}):undefined;};
       const gcfg=rocClone(Object.assign({},cAll,{nav:Object.assign({},cAll.nav||{},{style:'none',cards:[]}), // the real card owns the nav strip
         heating:undefined,cards_above:undefined,cards_below:undefined,light_controls:undefined,elements:wx(cAll.elements),
         sections:Array.isArray(cAll.sections)?cAll.sections.map(function(d){return d?Object.assign({},d,{card:undefined,content:undefined}):d;}):cAll.sections,
@@ -13035,67 +13590,6 @@ navSelf._navChipInto(chipCont,chCfg,r);
   // Native light pill gestures (v6.17.0). Pointer events only; touch-action:
   // pan-y on the pill lets a vertical page scroll through untouched.
   //  tap → toggle · horizontal drag → brightness (dimmable lights) · hold → more-info
-  _wireLcPill(rec){
-    const self=this,el=rec.el;
-    let sx=0,sy=0,pid=null,dragging=false,moved=false,held=false,holdT=null,pct=0;
-    const dimmable=function(){return lcIsDimmable(self._hass&&self._hass.states[rec.entity]);};
-    const pctAt=function(x){const r=el.getBoundingClientRect();return r.width>0?Math.max(0,Math.min(100,Math.round((x-r.left)/r.width*100))):0;};
-    const paint=function(p){if(rec.fill)rec.fill.style.width=p+'%';if(rec.val)rec.val.textContent=p>0?p+' %':'';el.classList.toggle('on',p>0);};
-    const reset=function(){clearTimeout(holdT);holdT=null;pid=null;dragging=false;el.classList.remove('dragging');};
-    el.addEventListener('pointerdown',function(ev){
-      if(ev.button!=null&&ev.button>0)return;
-      ev.stopPropagation();
-      pid=ev.pointerId;sx=ev.clientX;sy=ev.clientY;dragging=false;moved=false;held=false;
-      clearTimeout(holdT);
-      holdT=setTimeout(function(){
-        if(pid===null||dragging||moved)return;
-        held=true;
-        self._exec({action:'more-info',entity:rec.entity});
-      },Number(self._config&&self._config.hold_delay)||500);
-    });
-    el.addEventListener('pointermove',function(ev){
-      if(pid===null||ev.pointerId!==pid)return;
-      const dx=ev.clientX-sx,dy=ev.clientY-sy;
-      if(!dragging){
-        if(Math.abs(dy)>10&&Math.abs(dy)>Math.abs(dx)){moved=true;reset();return;} // page scroll
-        if(Math.abs(dx)>8&&Math.abs(dx)>=Math.abs(dy)){
-          moved=true;clearTimeout(holdT);
-          if(!dimmable())return;
-          dragging=true;el.classList.add('dragging');
-          try{el.setPointerCapture(pid);}catch(_){}
-        }
-      }
-      if(dragging){ev.preventDefault();ev.stopPropagation();pct=pctAt(ev.clientX);paint(pct);}
-    });
-    el.addEventListener('pointerup',function(ev){
-      if(pid===null||ev.pointerId!==pid)return;
-      ev.stopPropagation();
-      const wasDrag=dragging,wasMoved=moved,wasHeld=held;
-      reset();
-      if(!self._hass)return;
-      if(wasDrag){
-        rec.userUntil=Date.now()+1500; // ignore the stale state for a moment so the fill doesn't jump back
-        if(pct<1)self._hass.callService('light','turn_off',{entity_id:rec.entity});
-        else self._hass.callService('light','turn_on',{entity_id:rec.entity,brightness_pct:pct});
-        return;
-      }
-      if(!wasMoved&&!wasHeld)self._exec({action:'toggle',entity:rec.entity});
-    });
-    el.addEventListener('pointercancel',reset);
-    el.addEventListener('click',function(ev){ev.stopPropagation();}); // never reach the room tap_action
-    el.addEventListener('keydown',function(ev){
-      if(!self._hass)return;
-      if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();self._exec({action:'toggle',entity:rec.entity});return;}
-      if((ev.key==='ArrowRight'||ev.key==='ArrowLeft')&&dimmable()){
-        ev.preventDefault();
-        const cur=lcPillPct(self._hass.states[rec.entity]);
-        const nx=Math.max(0,Math.min(100,cur+(ev.key==='ArrowRight'?10:-10)));
-        rec.userUntil=Date.now()+1500;paint(nx);
-        if(nx<1)self._hass.callService('light','turn_off',{entity_id:rec.entity});
-        else self._hass.callService('light','turn_on',{entity_id:rec.entity,brightness_pct:nx});
-      }
-    });
-  }
   _syncLcToggleHeights(){
     if(!this._lcToggles||!this._lcToggles.length||!this.shadowRoot)return;
     const host=this.shadowRoot.querySelector('.roc-lc [data-lc-card]');
@@ -13555,33 +14049,7 @@ navSelf._navChipInto(chipCont,chCfg,r);
         if(t._on!==on){t._on=on;try{t.el.style.color=on?'#fff':'var(--secondary-text-color)';}catch(_){}if(t.icon)try{t.icon.setAttribute('icon',on?'mdi:power':'mdi:power-off');}catch(_){}}
       }
     }
-    // Native light pills (v6.17.0) — fill = brightness in the light's colour,
-    // lux ring on the border, HA-formatted value when off.
-    if(this._lcPills&&this._lcPills.length){
-      const _pcol=(this._lcCfg&&this._lcCfg.lux_sensor)?lcBorderColor(s[this._lcCfg.lux_sensor]?.state,this._lcCfg):'var(--roc-border-c)';
-      const _now=Date.now();
-      for(const p of this._lcPills){
-        const st=s[p.entity];
-        setSt(p.el,'borderColor',_pcol);
-        if(p.userUntil>_now||p.el.classList.contains('dragging'))continue;
-        const unavail=!st||st.state==='unavailable'||st.state==='unknown';
-        const on=!unavail&&st.state!=='off';
-        const pct=lcIsDimmable(st)?lcPillPct(st):(on?100:0);
-        const rgb=lcLightRgb(st);
-        p.el.classList.toggle('on',on);
-        p.el.classList.toggle('unavailable',unavail);
-        p.el.style.setProperty('--lcp-col',lcFillCss(rgb));
-        p.el.style.setProperty('--lcp-solid','rgb('+rgb.join(',')+')');
-        if(p.fill)setSt(p.fill,'width',pct+'%');
-        const txt=unavail?'—':(on&&lcIsDimmable(st)?pct+' %':rocFmtState(this._hass,st,{}));
-        if(p.val&&p.val.textContent!==txt)p.val.textContent=txt;
-        if(p.icon&&!p.cfg.icon){
-          const dom=String(p.entity).split('.')[0];
-          const ic=dom==='light'?(on?'mdi:lightbulb':'mdi:lightbulb-outline'):(on?'mdi:power':'mdi:power-off');
-          if(p.icon.getAttribute('icon')!==ic)p.icon.setAttribute('icon',ic);
-        }
-      }
-    }
+    if(this._lcPills&&this._lcPills.length)rocLsPaint(this); // native light pills, their bulb and panel (6.17.0, 8.24.0)
     // Cover controls (roleta) — reflect live position + motion state
     if(this._ccEls&&this._ccCfgs&&this._ccCfgs.length){
       for(const cc of this._ccCfgs){
@@ -13831,7 +14299,7 @@ navSelf._navChipInto(chipCont,chCfg,r);
     if(this._hgT){clearTimeout(this._hgT);this._hgT=null;} // 8.3.0: the heater guard; the next update starts it again
     if(this._heat)rocHcClose(this);
     if(this._hp)rocHpClose(this);if(this._ap)rocApClose(this);
-    if(this._lc)rocLcClose(this);if(this._xp)rocXpClose(this);
+    if(this._lc)rocLcClose(this);if(this._ls)rocLsClose(this);if(this._xp)rocXpClose(this);
     if(this._hs)rocHsClose(this);if(this._ad)rocAdClose(this);
     if(this._hlHandler)window.removeEventListener('roc-highlight',this._hlHandler); // kept — revived on reconnect
     if(this._camTimer){clearInterval(this._camTimer);this._camTimer=null;}

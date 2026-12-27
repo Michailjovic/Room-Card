@@ -49,7 +49,7 @@
  */
 (function(){
 'use strict';
-const ROC_STUDIO_VERSION='8.23.1';
+const ROC_STUDIO_VERSION='8.24.0';
 // The schema registry (src/schema/roc-schema.js) is bundled here for the validation status. Its
 // UMD footer exports to `module.exports` when `module` exists — this wrapper provides one, so the
 // registry stays private to the studio instead of becoming window globals.
@@ -244,7 +244,12 @@ const S={
   vacuumWidget:{keys:Object.assign({},PT,{size:{t:'len'},icon:{t:'str'},vacuums:{t:'list:vacuumRef'}},ACTS,VIS,COCKPIT,PROF_OVR)}, // 7.0.4: icon (documented, read, written by the studio) was missing
   vacuumRef:{keys:{entity:{t:'entity'},name:{t:'str'}}},
   lightControls:{keys:{entities:{t:'list:lightEntity'},style:{t:'enum:native'},columns:{t:'num'},height:{t:'prof:len'},
-    lux_sensor:{t:'entity'},lux_max:{t:'num'},color_low:{t:'color'},color_high:{t:'color'},bg_off:{t:'color'}}}, // 7.0.5: top / left were never read (the strip sits in its layout region)
+    lux_sensor:{t:'entity'},lux_max:{t:'num'},color_low:{t:'color'},color_high:{t:'color'},bg_off:{t:'color'},
+    all:{t:'bool|obj:lightAll',since:'8.24.0'},adaptive:{t:'entity',since:'8.24.0'},hold:{t:'enum:controls|more-info',d:'controls',since:'8.24.0'},warmth:{t:'bool',d:true,since:'8.24.0'},
+    presets:{t:'list:str',since:'8.24.0'},moods:{t:'list:lightMood',since:'8.24.0'}}}, // 7.0.5: top / left were never read (the strip sits in its layout region)
+  // 8.24.0: the bulb of the whole room, and a mood: a built-in one (`base`), the user's own lights, or both
+  lightAll:{keys:{entity:{t:'entity'},name:{t:'str'},icon:{t:'str'}}},
+  lightMood:{keys:{base:{t:'enum:bright|cozy|film|night|colors'},name:{t:'str'},lights:{t:'map'}},scalar:'base'},
   lightEntity:{keys:{entity:{t:'entity'},name:{t:'str'},icon:{t:'str'}},scalar:'entity'},
   // ---------------------------------------------------------------- nav
   nav:{keys:{style:{t:'enum:thumbnails|tabs|dots|none'},position:{t:'enum:top|bottom|left|right'},live:{t:'enum:off|composite|full|custom'},
@@ -414,6 +419,7 @@ function single(a,v,path,out){
     if(out){const it=a.slice(5);v.forEach((x,i)=>{
       const T=S[it];
       if(T&&T.scalar&&typeof x==='string')return;                 // short form: '- light.x'
+      if(it==='str'&&typeof x==='number')return;                  // 8.24.0: an unquoted number in a list of words (a preset of 2700 K)
       if(T)return isObj(x)?obj(it,x,path+'['+i+']',out):out.push({path:path+'['+i+']',level:'error',msg:'expected an object ('+it+')'});
       typeOk(it,x,path+'['+i+']',out);
     });}
@@ -575,6 +581,9 @@ valid_none:'The schema found nothing to report.',
   wi_light:'Lights',wi_light_off:'off',wi_light_on:'on',t_element:'Embedded card',
   t_vacuum_widget:'Vacuum widget',t_badge:'Badge',t_overlay:'Overlay image',t_group:'Group',
   zoom_in:'Zoom',zoom_out:'Whole picture',zoom_hint:'Zoom in to place it exactly (Esc: back)', // 8.22.0
+  // 8.24.0
+  t_room_light:'Lit surface',d_room_light:'The shade or panel of a lamp on the photo: it shines in the lamp’s colour while the light is on.',rl_hint:'Drag the four corners onto the corners of the lamp’s surface.',
+  rl_entity:'Light',rl_entity_h:'A light or a group; the surface has its colour and brightness.',rl_radius:'Rounded corners',rl_glow:'Glow around it',rl_glow_h:'A faint one is enough; 0 turns it off.',wi_lit:'Surface',wi_lit_on:'lit surface',g_lc_room:'The whole room',g_lc_ctl:'Gestures, colours and moods',
   // 8.21.0
   t_tv_screen:'TV',d_tv_screen:'What the TV plays, on the TV of the photo, in its perspective.',tv_corners:'Set the corners on the photo',tv_hint:'Drag the four corners onto the corners of the TV’s screen.',tv_all:'Straight again',
   tv_player:'Picture of what plays',tv_player_h:'A media player or an image entity. With several, the one that plays is shown.',player_more:'Another source…',tv_when:'The TV is on when',tv_when_h:'Without a picture a drawn film runs on it. Empty: the player says whether it is on.',
@@ -840,6 +849,9 @@ ROC_STUDIO_STR.cs={
   wi_light:'Světla',wi_light_off:'zhasnutá',wi_light_on:'rozsvícená',t_element:'Vložená karta',
   t_vacuum_widget:'Vysavač',t_badge:'Odznak',t_overlay:'Překryvný obrázek',t_group:'Skupina',
   zoom_in:'Zoom',zoom_out:'Celý obrázek',zoom_hint:'Přiblížit a usadit přesně (Esc: zpět)', // 8.22.0
+  // 8.24.0
+  t_room_light:'Svítící plocha',d_room_light:'Stínidlo nebo panel svítidla na fotce: svítí jeho barvou, když je světlo zapnuté.',rl_hint:'Přetáhni čtyři rohy na rohy svítící plochy svítidla.',
+  rl_entity:'Světlo',rl_entity_h:'Světlo nebo skupina; plocha má jeho barvu a jas.',rl_radius:'Zaoblení rohů',rl_glow:'Svit okolo',rl_glow_h:'Stačí slabý, 0 ho vypne.',wi_lit:'Plocha',wi_lit_on:'plocha svítí',g_lc_room:'Celá místnost',g_lc_ctl:'Gesta, barvy a nálady',
   // 8.21.0
   t_tv_screen:'Televize',d_tv_screen:'Co televize hraje, na televizi z fotky a v její perspektivě.',tv_corners:'Nastavit rohy na fotce',tv_hint:'Přetáhni čtyři rohy na rohy obrazovky televize.',tv_all:'Zase rovně',
   tv_player:'Obrázek toho, co hraje',tv_player_h:'Přehrávač médií nebo obrázková entita. Když jich je víc, ukáže se ta, která právě hraje.',player_more:'Další zdroj…',tv_when:'Televize je zapnutá, když',tv_when_h:'Když obrázek není, běží na ní kreslený film. Prázdné: řídí se přehrávačem.',
@@ -1061,6 +1073,9 @@ en:{
   'hcLog.cooking':'Cooking|Sensors that say someone cooks (they explain a peak)','hcLog.overload':'Overload|Sensors of an overloaded supply',
   'hcLog.phases':'Main supply phases|The three phase currents','hcLog.boiler_phases':'Heater phases|The heater\'s three phase currents',
   'hcLog.breaker':'Main breaker (A)','hcLog.boiler_amps':'Heater current (A)|Its full power per phase','hcLog.days':'Days',
+  'lightControls.all':'Bulb for the whole room|At the start of the strip: tap on / off, drag, hold for moods','lightControls.adaptive':'Adaptive Lighting|Its main switch. The strip then marks what is automatic and can give a light back','lightControls.hold':'Hold opens','lightControls.warmth':'Up / down sets the warmth',
+  'lightControls.presets':'Colours to pick from|Kelvin (2700) or a colour (#ff8a5c). Empty = nine ready ones','lightControls.moods':'Moods|Empty = the built-in ones. Your own are easiest to save from the bulb on the card',
+  'lightAll.entity':'Group|Switched as one; empty = the lights of the strip','lightAll.name':'Name','lightAll.icon':'Icon','lightMood.base':'Built-in mood','lightMood.name':'Name','lightMood.lights':'Lights|light.x: {brightness: 40, kelvin: 2700} or {brightness: 40, color: "#ff8a5c"} or "off"',
   'lightControls.entities':'Lights','lightControls.lux_sensor':'Lux sensor|The pills\' colour follows the light in the room','lightControls.lux_max':'Lux for full',
   'lightControls.color_low':'Colour in the dark','lightControls.color_high':'Colour in full light','lightControls.bg_off':'Background when off',
   idle_return:'Return to the overview (s)|After so many seconds without a touch; empty = never. Can differ for portrait and landscape',idle_room:'Return to another room|Empty = the overview page','sharedAction.do':'Action','sharedAction.id':'Id|Places that use it follow a rename','sharedAction.name':'Name',actions:'Shared actions',
@@ -1235,6 +1250,9 @@ cs:{
   'appliance.autostart':'Spustí se zavřením dvířek|Dělá to tvoje automatizace podle zvoleného režimu','appliance.info':'Řádky vedle obrázku','appliance.controls':'Další volby|Teplota, odstředění…','appliance.more':'Tlačítko pro víc|Co otevře',
   'applProgram.name':'Název','applProgram.option':'Volba v selectu','applProgram.length':'Délka (min)|Prázdné = co říká spotřebič','applProgram.heat':'Ohřev hotový za (min)|Od startu: tolik musí být v levném proudu. Prázdné = celý program','applProgram.note':'Odkud délka je','applProgram.action':'Zvolit pomocí|Místo selectu, třeba skript s teplotou','applProgram.active':'Zvolený, když|Když to samotná volba nepozná',
   // light pills
+  'lightControls.all':'Žárovka pro celou místnost|Na začátku pruhu: klepnutí zapne / vypne, tah nastaví, podržení otevře nálady','lightControls.adaptive':'Adaptive Lighting|Jeho hlavní přepínač. Pruh pak označí, co je automatické, a umí světlo vrátit','lightControls.hold':'Podržení otevře','lightControls.warmth':'Nahoru / dolů mění teplotu bílé',
+  'lightControls.presets':'Předvolby barev|Kelviny (2700) nebo barva (#ff8a5c). Prázdné = devět hotových','lightControls.moods':'Nálady|Prázdné = vestavěné. Vlastní se nejsnáz uloží přímo na kartě podržením žárovky',
+  'lightAll.entity':'Skupina|Přepíná se najednou; prázdné = světla z pruhu','lightAll.name':'Název','lightAll.icon':'Ikona','lightMood.base':'Vestavěná nálada','lightMood.name':'Název','lightMood.lights':'Světla|light.x: {brightness: 40, kelvin: 2700} nebo {brightness: 40, color: "#ff8a5c"} nebo "off"',
   'lightControls.entities':'Světla','lightControls.style':'Styl','lightControls.lux_sensor':'Luxmetr|Barva pilulek sleduje světlo v místnosti',
   'lightControls.lux_max':'Luxů pro plné světlo','lightControls.color_low':'Barva ve tmě','lightControls.color_high':'Barva v plném světle','lightControls.bg_off':'Pozadí, když nesvítí',
   lux_sensor:'Luxmetr',lux_max:'Luxů pro plné světlo',color_low:'Barva ve tmě',color_high:'Barva v plném světle',bg_off:'Pozadí, když nesvítí',light:'Světlo',
@@ -1729,6 +1747,7 @@ function rsRecipe(kind){
 const RS_PRESETS={
   weather_window:{is:'element',after:'blind',key:'elements',icon:'mdi:weather-partly-cloudy',canvas:true,draw:'box',idp:'window_',def:{width:'20%',height:'35%',card:{type:'custom:room-weather-window'}}},
   tv_screen:{is:'element',after:'blind',key:'elements',icon:'mdi:television',canvas:true,draw:'box',idp:'tv_',def:{width:'16%',height:'16%',card:{type:'custom:room-tv-screen'}}}, // 8.21.0
+  room_light:{is:'element',after:'blind',key:'elements',icon:'mdi:wall-sconce-flat-variant',canvas:true,draw:'box',idp:'light_',def:{width:'12%',height:'8%',card:{type:'custom:room-light'}}}, // 8.24.0
 };
 const RS_TYPE_ORDER=['zone','icon','label','gauge','glow','blind','element','vacuum_widget','badge','overlay','group'];
 // 7.7.0: what an element does for the person at the wall → its colour in the studio. Controls are
@@ -2475,7 +2494,7 @@ function rsScalarList(ctx,a,arr,onChange,o){
 }
 
 // ---- a slider (8.20.0): [min, max, step, unit, what the canvas shows while it moves] ----
-const RS_RANGE={'blindFilm.light':[0,100,5,' %','filmLight']};
+const RS_RANGE={'blindFilm.light':[0,100,5,' %','filmLight'],'roomLight.radius':[0,50,1,' %','rlRadius'],'roomLight.glow':[0,100,5,' %','rlGlow']};
 function rsRangeWidget(ctx,d,value,dflt,onChange,label){
   const set=value!==undefined&&value!==null&&isFinite(Number(value)),v0=set?Number(value):dflt;
   const out=rsEl('span',{class:'pf-day-v'}),r=rsEl('input',{type:'range',class:'pf-rng',min:String(d[0]),max:String(d[1]),step:String(d[2]),'aria-label':label});r.value=String(v0);
@@ -2502,6 +2521,7 @@ function rsKeyField(ctx,key,def,value,onChange,o){
   o=o||{};const depth=o.depth||0,rel=o.rel||key;
   if(key==='card'&&o.lschema==='element'&&rsIsWx({card:value})&&!(ctx.yamlKeys&&ctx.yamlKeys.has(rel)))return ctx.pin(rsWxField(ctx,value,onChange),rel,false); // 8.2.0
   if(key==='card'&&o.lschema==='element'&&rsIsTv({card:value})&&!(ctx.yamlKeys&&ctx.yamlKeys.has(rel)))return ctx.pin(rsTvField(ctx,value,onChange),rel,false); // 8.21.0
+  if(key==='card'&&o.lschema==='element'&&rsIsRl({card:value})&&!(ctx.yamlKeys&&ctx.yamlKeys.has(rel)))return ctx.pin(rsRlField(ctx,value,onChange),rel,false); // 8.24.0
   const t=String(def.t);
   const isProf=t.indexOf('prof:')===0;
   const inner=isProf?t.slice(5):t;
@@ -2608,7 +2628,7 @@ function rsKeyField(ctx,key,def,value,onChange,o){
 //       sectionAct(act)}
 // root._rsRefresh(findings) re-pins the validation messages without rebuilding the form.
 // Entity pickers that suggest only the domains a key can use (schema.key)
-const RS_KEY_DOMAINS={'ovWeather.entity':['weather'],'.weather_overlay':['weather'],'hcRoom.climate':['climate'],'hcStrategy.flow':['input_number','number','sensor'],'hcStrategy.journal':['calendar'],'hcStrategy.outdoor':['sensor'],'hcStrategy.energy':['sensor'],'hcStrategy.forecast':['weather'],'hcBlocked.entity':['select','binary_sensor','input_boolean','switch'],'hcStratRoom.climate':['climate'],'hcStratRoom.flowmeter':['input_number','number','sensor'],'heating.central_mode':['select'],'heating.water_heater':['water_heater'],'heating.boiler':['binary_sensor','switch'],'hcTariff.entity':['binary_sensor','switch','input_boolean','sensor'],'hcSupply.entity':['sensor'],'fpRoom.lights':['light','switch'],'fpLight.entity':['light','switch'],'fpRoom.climate':['climate'],'fpRoom.temperature':['sensor'],'fpRoom.humidity':['sensor'],'fpSource.anyvac':['sensor'],'fpRoom.media':['media_player'],'fpPage.presence':['sensor','person','device_tracker','input_select'],'floorplan.presence':['sensor','person','device_tracker','input_select'],'ovSignals.presence':['sensor','person','device_tracker','input_select'],'fpOpening.entity':['binary_sensor'],'fpOpening.cover':['cover'],'fpVacuum.entity':['sensor','vacuum']};
+const RS_KEY_DOMAINS={'lightControls.adaptive':['switch'],'lightAll.entity':['light'],'ovWeather.entity':['weather'],'.weather_overlay':['weather'],'hcRoom.climate':['climate'],'hcStrategy.flow':['input_number','number','sensor'],'hcStrategy.journal':['calendar'],'hcStrategy.outdoor':['sensor'],'hcStrategy.energy':['sensor'],'hcStrategy.forecast':['weather'],'hcBlocked.entity':['select','binary_sensor','input_boolean','switch'],'hcStratRoom.climate':['climate'],'hcStratRoom.flowmeter':['input_number','number','sensor'],'heating.central_mode':['select'],'heating.water_heater':['water_heater'],'heating.boiler':['binary_sensor','switch'],'hcTariff.entity':['binary_sensor','switch','input_boolean','sensor'],'hcSupply.entity':['sensor'],'fpRoom.lights':['light','switch'],'fpLight.entity':['light','switch'],'fpRoom.climate':['climate'],'fpRoom.temperature':['sensor'],'fpRoom.humidity':['sensor'],'fpSource.anyvac':['sensor'],'fpRoom.media':['media_player'],'fpPage.presence':['sensor','person','device_tracker','input_select'],'floorplan.presence':['sensor','person','device_tracker','input_select'],'ovSignals.presence':['sensor','person','device_tracker','input_select'],'fpOpening.entity':['binary_sensor'],'fpOpening.cover':['cover'],'fpVacuum.entity':['sensor','vacuum']};
 // Keys the card fills by itself when left empty (7.3.0): the placeholder names what it found
 const RS_AUTO_ENT={
   'heating.central_mode':function(id,st,e){const o=st.attributes&&st.attributes.options;return e.platform==='versatile_thermostat'&&id.indexOf('select.')===0&&Array.isArray(o)&&o.indexOf('Auto')>=0&&o.indexOf('Stopped')>=0;},
@@ -2650,7 +2670,7 @@ const RS_SUBS={
     ['hc_rooms',['rooms']],['hc_quick',['quick','step','range','durations','evening','morning']],['hc_simple',['simple','normal','guard','away']],
     ['hc_house',['central_mode','water_heater','boiler','heater_alert','tariff','supply']],['hc_admin',['admin','failure_detection','log']],['hc_strategy',['strategy']]]},
   lights:{owner:'room',key:'light_controls',schema:'lightControls',icon:'mdi:tune-vertical',title:'lc_form',fn:'ctl',groups:[
-    ['lc_lights',['entities']],['look',['style','columns','height','color_low','color_high','bg_off']],['lc_lux',['lux_sensor','lux_max']]]},
+    ['lc_lights',['entities']],['look',['style','columns','height','color_low','color_high','bg_off']],['lc_room',['all','adaptive']],['lc_ctl',['hold','warmth','presets','moods']],['lc_lux',['lux_sensor','lux_max']]]},
   // the overview page's own settings, one outline row per part (7.7.0)
   ovpage:{owner:'room',key:'overview',schema:'overview',icon:'mdi:view-dashboard-outline',title:'ov_page',fn:'nav',groups:[
     ['ov_grid',['grid']],['ov_status',['weather','status']],['ov_header',['header']],['ov_sides',['left','right']],['ov_dock',['dock','signals']],['ov_look',['background','transition','transition_duration','gap','padding']]]},
@@ -2678,7 +2698,7 @@ const RS_GROUP_ICON={main:'mdi:information-outline',shows:'mdi:link-variant',loo
   behaviour:'mdi:cog-outline',nav_chips:'mdi:label-outline',nav_status:'mdi:home-heart',nav_cards:'mdi:card-bulleted-outline',nav_mini:'mdi:image-outline',
   ov_grid:'mdi:view-grid-outline',ov_status:'mdi:format-list-bulleted',ov_header:'mdi:page-layout-header',ov_sides:'mdi:page-layout-sidebar-left',ov_dock:'mdi:dock-bottom',ov_look:'mdi:palette-outline',
   hc_rooms:'mdi:door',hc_quick:'mdi:thermometer',hc_simple:'mdi:gesture-tap-button',hc_house:'mdi:home-thermometer-outline',hc_admin:'mdi:shield-account-outline',hc_strategy:'mdi:compass-outline',
-  lc_lights:'mdi:lightbulb-outline',lc_lux:'mdi:brightness-6',panel:'mdi:dock-window',content:'mdi:view-grid-outline',floorplan:'mdi:floor-plan',room_nav:'mdi:view-carousel-outline',
+  lc_lights:'mdi:lightbulb-outline',lc_room:'mdi:lightbulb-group-outline',lc_ctl:'mdi:gesture-tap-hold',lc_lux:'mdi:brightness-6',panel:'mdi:dock-window',content:'mdi:view-grid-outline',floorplan:'mdi:floor-plan',room_nav:'mdi:view-carousel-outline',
   fp_states:'mdi:link-variant',fp_shows:'mdi:palette-outline',fp_actions:'mdi:gesture-tap',fp_geom:'mdi:vector-square',fp_clean:'mdi:robot-vacuum'};
 function rsElementGroups(order){
   const isIn=function(l){return function(k){return l.indexOf(k)>=0;};};
@@ -2710,7 +2730,7 @@ function rsFormSpec(ctx,target){
   if(target.kind==='element'){
     const T=RS_TYPES[target.type];
     const keys=(S[RS_SCHEMA_OF[target.type]]||{keys:{}}).keys;
-    const wx=target.type!=='element'?null:rsIsWx(item)?'weather_window':rsIsTv(item)?'tv_screen':null; // 8.2.0: the weather window by its own name
+    const wx=target.type!=='element'?null:rsIsWx(item)?'weather_window':rsIsTv(item)?'tv_screen':rsIsRl(item)?'room_light':null; // 8.2.0: the weather window by its own name
     return{keys:keys,title:String(item.id),icon:wx?RS_PRESETS[wx].icon:T.icon,type:ctx.t(wx?'t_'+wx:'t_'+target.type),idRow:true,rest:'element',fn:RS_TYPE_FN[target.type],
       crumb:[place,ctx.t('ol_onimg_s'),ctx.t('fn_'+RS_TYPE_FN[target.type])],desc:ctx.t(wx?'d_'+wx:'d_'+target.type),lschema:RS_SCHEMA_OF[target.type],
       groups:rsElementGroups(Object.keys(keys))};
@@ -3234,6 +3254,7 @@ function rsNavPlace(c,pos){
 // entry (8.1.0) with sliders and leaves every other entry alone.
 const RS_WX_TYPE='custom:room-weather-window';
 function rsIsTv(it){return!!(it&&it.card&&it.card.type==='custom:room-tv-screen');} // 8.21.0
+function rsIsRl(it){return!!(it&&it.card&&it.card.type==='custom:room-light');} // 8.24.0: a lit surface
 function rsIsWx(it){return!!(it&&it.card&&it.card.type===RS_WX_TYPE);}
 // the sliders: function, range, step, value when the function is not there
 const RS_FILTER_SL=[['brightness',0.1,3,0.05,1],['saturate',0,2,0.05,1],['sepia',0,1,0.05,0]];
@@ -3331,6 +3352,30 @@ function rsTvField(ctx,card,onChange){
   f.appendChild(g);
   f.appendChild(rsEl('div',{class:'pf-links'},[rsEl('button',{type:'button',class:'pf-link','data-act':'as-yaml',text:ctx.t('as_yaml'),onclick:function(){ctx.yamlKeys.add('card');ctx.rerender();}})]));
   return f;
+}
+// 8.24.0: a lit surface on the photo — its corners, whose light it shows, how round it is, its glow
+function rsRlField(ctx,card,onChange){
+  let cur=card;
+  const f=rsEl('div',{class:'pf-field wide pf-tv','data-key':'card'}),g=rsEl('div',{class:'pf-grid pf-subgrid'});
+  const set=function(k,v){const n=Object.assign({},cur);if(v===undefined||v==='')delete n[k];else n[k]=v;cur=n;onChange(n);};
+  const add=function(key,label,hint,w){const b=rsFieldBox(ctx.t(label),key,true);b.appendChild(w);if(hint)b.appendChild(rsEl('div',{class:'pf-hint',text:ctx.t(hint)}));g.appendChild(b);};
+  if(ctx.drawClip)g.appendChild(rsEl('div',{class:'pf-field wide pf-tv-b'},[rsEl('button',{type:'button',class:'btn sm primary','data-act':'tv-corners',onclick:function(){ctx.drawClip();}},[rsIcon('mdi:vector-square'),rsEl('span',{text:ctx.t('tv_corners')})])]));
+  add('entity','rl_entity','rl_entity_h',Array.isArray(card.entity)?rsYamlWidget(ctx,card.entity,function(v){set('entity',v);},3):rsEntityInput(ctx,card.entity,['light','switch'],function(v){set('entity',v);}));
+  add('radius','rl_radius',null,rsRangeWidget(ctx,RS_RANGE['roomLight.radius'],card.radius,12,function(v){set('radius',v);},ctx.t('rl_radius')));
+  add('glow','rl_glow','rl_glow_h',rsRangeWidget(ctx,RS_RANGE['roomLight.glow'],card.glow,30,function(v){set('glow',v);},ctx.t('rl_glow')));
+  f.appendChild(g);
+  f.appendChild(rsEl('div',{class:'pf-links'},[rsEl('button',{type:'button',class:'pf-link','data-act':'as-yaml',text:ctx.t('as_yaml'),onclick:function(){ctx.yamlKeys.add('card');ctx.rerender();}})]));
+  return f;
+}
+// the light a new surface most likely shows: the bulb's group of the room's strip, else its only light
+function rsGuessRoomLight(self,c){
+  const r=(Array.isArray(c.rooms)&&!self.global&&c.rooms[self.roomIdx])||c,lc=r.light_controls||c.light_controls;if(!lc)return'';
+  if(lc.all&&typeof lc.all==='object'&&lc.all.entity)return lc.all.entity;
+  const l=(Array.isArray(lc.entities)?lc.entities:[]).map(function(e){return e&&typeof e==='object'?e.entity:e;}).filter(function(e){return/^light\./.test(String(e||''));});
+  if(l.length<2)return l[0]||'';
+  const S=(self.hass&&self.hass.states)||{}; // a group of exactly these lights, else the smallest that holds them all
+  return Object.keys(S).filter(function(id){const m=/^light\./.test(id)&&S[id].attributes&&S[id].attributes.entity_id;return Array.isArray(m)&&l.every(function(x){return m.indexOf(x)>=0;});})
+    .sort(function(a,b){return S[a].attributes.entity_id.length-S[b].attributes.entity_id.length;})[0]||'';
 }
 // ---- Embedded cards in their own editors (8.0.0) -------------------------------------------
 // Every Lovelace card Room Card holds — an embedded card's `card`, a section's `content` / `card`,
@@ -4954,7 +4999,8 @@ class RocStudio{
     list.push(it);
     this._commit(c,'studio');
     this._select(P?P.is:type,it.id,'studio');
-    if(type==='tv_screen')this._clipStart(it.id,true); // 8.21.0: straight to its corners
+    if(type==='room_light'){const w=rsGuessRoomLight(this,c);if(w){const c2=JSON.parse(rsJ(this.work)),i2=rsListForNew(c2,this.roomIdx,this.global,T.key).find(function(x){return x&&x.id===it.id;});if(i2){i2.card.entity=w;this._commit(c2,'studio');}}}
+    if(type==='tv_screen'||type==='room_light')this._clipStart(it.id,true); // 8.21.0: straight to its corners
     if(type==='weather_window')this._zoomStart(); // 8.22.0
   }
   _renderSelBar(){
@@ -4972,7 +5018,7 @@ class RocStudio{
       return;
     }
     if(this._cutS){
-      b.appendChild(rsEl('span',{class:'hint',text:this.t(this._cutS.quad?'tv_hint':'clip_hint')}));
+      b.appendChild(rsEl('span',{class:'hint',text:this.t(this._cutS.rl?'rl_hint':this._cutS.quad?'tv_hint':'clip_hint')}));
       b.appendChild(rsEl('button',{class:'btn sm',type:'button','data-act':'clip-all',onclick:function(){self._clipAll();}},[this.t(this._cutS.quad?'tv_all':'clip_all')]));
       b.appendChild(rsEl('button',{class:'btn sm primary',type:'button','data-act':'clip-done',onclick:function(){self._clipEnd();}},[this.t('clip_done')]));
       return;
@@ -5206,7 +5252,7 @@ class RocStudio{
       tryFilter:function(f){const c=self._card;if(c&&c._baseEl){c._baseEl.style.transition='none';c._baseEl.style.filter=f;if(c._rocCloth)c._rocCloth(f);}},
       // 8.20.0: the film on the canvas while its light is being set; drawing the visible part of a blind
       tryOut:function(k,v){self._tryOut(k,v);},
-      drawClip:tg.kind==='element'&&(tg.type==='blind'||rsIsTv(item))?function(){self._clipStart(tg.id,tg.type!=='blind');}:null,
+      drawClip:tg.kind==='element'&&(tg.type==='blind'||rsIsTv(item)||rsIsRl(item))?function(){self._clipStart(tg.id,tg.type!=='blind');}:null,
       openPart:function(k){self.selectCard(k);self._propsOpen.add('image');self._syncProps(true);},
     };
   }
@@ -5629,7 +5675,7 @@ class RocStudio{
       if(!open){shown+=items.length;return;}
       items.forEach(function(it){
         const cur=self._isSel(type,it.id);
-        const sub=rsIsWx(it)?self.t('t_weather_window'):rsIsTv(it)?self.t('t_tv_screen'):(it.entity||(it.card&&it.card.entity)||it.icon||'');
+        const sub=rsIsWx(it)?self.t('t_weather_window'):rsIsTv(it)?self.t('t_tv_screen'):rsIsRl(it)?self.t('t_room_light'):(it.entity||(it.card&&it.card.entity)||it.icon||'');
         box.appendChild(rsEl('button',{class:'ol-item ol-el fn-'+RS_TYPE_FN[type]+(hid?' hid':''),type:'button','data-type':type,'data-id':String(it.id),'aria-current':String(cur),onclick:function(e){if(e.shiftKey||e.ctrlKey||e.metaKey)self._toggleSel(type,String(it.id),'outline');else self._select(type,String(it.id),'outline');}},
           [rsEl('span',{class:'nm',text:String(it.id==null?'':it.id)}),sub?rsEl('span',{class:'sub',text:String(sub)}):null]));
       });
@@ -7242,10 +7288,11 @@ RocStudio.prototype._clipStart=function(id,quad){
   const self=this;this._cancelPlace();this._clipEnd();this._zoomEnd();
   if(this.mode!=='arrange')this._setMode('arrange');
   const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
-  svg.setAttribute('class','clip');svg.setAttribute('role','application');svg.setAttribute('aria-label',this.t(quad?'tv_hint':'clip_hint'));
-  this._cutS={id:String(id),type:quad?'element':'blind',quad:!!quad,svg:svg,v:-1,tmp:null,drag:null,wi:this.wi?Object.assign({},this.wi):null};
+  svg.setAttribute('class','clip');svg.setAttribute('role','application');svg.setAttribute('aria-label',this.t(quad?(rsIsRl((this._findItem('element',id)||{}).item)?'rl_hint':'tv_hint'):'clip_hint'));
+  const rl=!!quad&&rsIsRl((this._findItem('element',id)||{}).item);
+  this._cutS={id:String(id),type:quad?'element':'blind',rl:rl,quad:!!quad,svg:svg,v:-1,tmp:null,drag:null,wi:this.wi?Object.assign({},this.wi):null};
   // it is only seen while it is down
-  if(quad)this.setWhatIf({film:'on'});
+  if(rl)this.setWhatIf({lit:'on'});else if(quad)this.setWhatIf({film:'on'});
   else if(!(this.wi&&this.wi.film))this.setWhatIf({blind:'closed'});
   this._stage.appendChild(svg);
   svg.addEventListener('pointerdown',function(e){
@@ -7420,6 +7467,7 @@ const RS_WI={
   blind:[['open',100],['half',50],['closed',0]],
   light:[['off','off'],['on','on']],
   film:[['on','on']],
+  lit:[['on','on']], // 8.24.0: the lit surfaces shine, for as long as their corners or glow are being set
 };
 // the entities of a config by domain, embedded cards included
 function rsWiEntities(cfg){
@@ -7457,7 +7505,7 @@ function rsWiHass(h,wi,cfg){
   });
   // 8.20.0: the film runs — every screen that has one is down, and has been for a while
   if(wi.film!==undefined)rsWiFilms(cfg).forEach(function(b){put(b.entity,'closed',{current_position:0});s[b.entity].last_changed=new Date(Date.now()-36e5).toISOString();});
-  return Object.assign(Object.create(Object.getPrototypeOf(h)),h,{states:s},wi.film!==undefined?{_rocFilm:true}:null);
+  return Object.assign(Object.create(Object.getPrototypeOf(h)),h,{states:s},wi.film!==undefined?{_rocFilm:true}:null,wi.lit!==undefined?{_rocLit:true}:null);
 }
 RocStudio.prototype._canvasHass=function(){return this.wi?rsWiHass(this.hass,this.wi,this.work):this.hass;};
 RocStudio.prototype._wiName=function(k,v){
@@ -7476,6 +7524,11 @@ RocStudio.prototype.setWhatIf=function(p){
 };
 // 8.20.0: a value tried on the canvas while its slider moves; nothing of it is written
 RocStudio.prototype._tryOut=function(k,v){
+  if(k==='rlGlow'||k==='rlRadius'){ // 8.24.0: a lit surface, with the value of its slider
+    const s=this.sel,f=s&&this._findItem(s.type,s.id),el=f&&this._card&&this._card._cardEls[s.id];this.setWhatIf({lit:'on'});
+    if(el&&rsIsRl(f.item)){const c=Object.assign({},f.item.card);c[k==='rlGlow'?'glow':'radius']=v;el.setConfig(c);}
+    return;
+  }
   if(k==='film'&&this.wi&&this.wi.film){this.setWhatIf({film:undefined});return;} // the button again: back to what is real
   this.setWhatIf({film:'on',blind:undefined});
   if(k==='filmLight'&&this._card&&this._card.shadowRoot)[this._card.shadowRoot].concat([...this._card.shadowRoot.querySelectorAll('room-tv-screen')].map(function(x){return x.shadowRoot;})).flatMap(function(x){return x?[...x.querySelectorAll('.roc-film-s')]:[];}).forEach(function(x){x.style.setProperty('--fl',String(v/100));});
@@ -7491,7 +7544,7 @@ RocStudio.prototype._wiDraw=function(){
   const wi=this.wi||{},on=Object.keys(wi);
   b.innerHTML='';b.appendChild(rsIcon('mdi:theme-light-dark'));
   // what is assumed is always named, also while the row is folded: the canvas is not the real state
-  b.appendChild(rsEl('span',{text:this.t('wi')+(on.length?': '+['sun','weather','blind','light','film'].filter(function(k){return wi[k]!==undefined;}).map(function(k){return self._wiName(k,wi[k]);}).join(', '):'')}));
+  b.appendChild(rsEl('span',{text:this.t('wi')+(on.length?': '+['sun','weather','blind','light','film','lit'].filter(function(k){return wi[k]!==undefined;}).map(function(k){return self._wiName(k,wi[k]);}).join(', '):'')}));
   b.classList.toggle('on',on.length>0);b.setAttribute('aria-expanded',String(!!this._wiOpen));
   box.hidden=!this._wiOpen;
   const act=this._sr&&this._sr.activeElement,keep=act&&box.contains(act)?act.getAttribute('data-wi'):null;
