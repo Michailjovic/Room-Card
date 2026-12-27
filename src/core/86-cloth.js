@@ -54,6 +54,41 @@ function rocCloth(card,filter,c){
       else{if(!el._k)paint([.4,.42,.46]);rocClothPhoto(url).then(function(px){if(el._url===url)paint(px?rocClothLight(px,rocClothBox(g)):[1,1,1]);});}
     }
     setSt(el,'filter',filter||'none');
+    rocClothTint(fill,el,card._tints&&card._tints[g.id],c.filter_transition||'0.5s ease');
   });
 }
-const ROC_CLOTH_CSS='.roc-cloth{position:absolute;inset:0;pointer-events:none;}';
+// ---- the colour of the lamps on what hangs in the room (v8.24.2) ----
+// A glow over the whole photo with `blend: color` gives the room the colour of its light. Blinds and a screen lie above the
+// glows (so that a film and the view from the window keep their colours), so they are coloured here by the same rule.
+// → {rgb, op} at the middle of the box g, or null (pure; vis: is this glow shown)
+function rocTintAt(glows,g,S,vis){
+  let best=null;const p=function(v,d){const n=parseFloat(v);return/%\s*$/.test(String(v))&&isFinite(n)?n/100:d;},b=rocClothBox(g),bx=b.l+b.w/2,by=b.t+b.h/2;
+  (glows||[]).forEach(function(w){
+    if(!w||w.blend!=='color'||!w.entity||(vis&&!vis(w)))return;
+    const st=S[w.entity];if(!st||/^(off|unavailable|unknown)$/.test(st.state))return;
+    const br=st.attributes&&st.attributes.brightness;if(br!=null&&br<(w.min_brightness||0))return;
+    const W=p(w.width,p(w.size,.25)),H=p(w.height,p(w.size,.25)),d=Math.hypot((bx-p(w.left,.5))/(W/2),(by-p(w.top,.5))/(H/2))*100;
+    const L=GLOW_STOPS[w.falloff]||GLOW_STOPS.soft;let k=0;
+    for(let i=0;i<L.length-1;i++)if(d>=L[i][0]&&d<=L[i+1][0]){k=L[i][1]+(L[i+1][1]-L[i][1])*(d-L[i][0])/(L[i+1][0]-L[i][0]);break;}
+    const op=Math.max(0,Math.min(1,(w.intensity==null?.7:Number(w.intensity))*(br==null?1:br/255)))*k;
+    if(op>.01&&(!best||op>best.op))best={rgb:glowRgb(w,st),op:op};
+  });
+  return best;
+}
+// a colour as `mix-blend-mode: color` would make it: the hue of the light, the lightness it had (pure)
+function rocTintCol(css,t){
+  const c=t&&parseCssColor(String(css));if(!c)return css;
+  const lum=function(q){return q[0]*.3+q[1]*.59+q[2]*.11;},l0=lum(c),dl=l0-lum(t.rgb);let q=t.rgb.map(function(v){return v+dl;});
+  const l=lum(q),mn=Math.min.apply(null,q),mx=Math.max.apply(null,q);
+  if(mn<0)q=q.map(function(v){return l+(v-l)*l/(l-mn);});if(mx>255)q=q.map(function(v){return l+(v-l)*(255-l)/(mx-l);});
+  const a=/rgba\([^)]*,\s*([\d.]+)\s*\)/.exec(String(css));
+  return'rgba('+c.map(function(v,i){return Math.round(v+(q[i]-v)*t.op);}).join(',')+','+(a?a[1]:1)+')';
+}
+// the slats of a blind in the light of the room: `css` is its fill, in which g._slat is the slats' own colour
+function rocSlat(g,css,t){return t&&g._slat&&typeof css==='string'?css.split(g._slat).join(rocTintCol(g._slat,t)):css;}
+function rocClothTint(fill,cloth,t,tr){
+  let e=fill._rocClothT;if(!t&&!e)return;
+  if(!e||e.parentNode!==fill){e=fill._rocClothT=document.createElement('div');e.className='roc-cloth-t';e.style.transition='opacity '+tr+',background-color '+tr;fill.insertBefore(e,cloth.nextSibling);}
+  if(t)setSt(e,'backgroundColor','rgb('+t.rgb.map(Math.round).join(',')+')');setSt(e,'opacity',t?t.op.toFixed(3):'0');
+}
+const ROC_CLOTH_CSS='.roc-cloth-t{position:absolute;inset:0;pointer-events:none;mix-blend-mode:color;opacity:0;}'+'.roc-cloth{position:absolute;inset:0;pointer-events:none;}';

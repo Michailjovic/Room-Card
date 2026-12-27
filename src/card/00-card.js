@@ -4820,6 +4820,9 @@ navSelf._navChipInto(chipCont,chCfg,r);
       if(el.textContent!==text)el.textContent=text;
       if(lbl.color_gradient){const _lv=rocNumVal(rawVal);if(!isNaN(_lv))setSt(el,'color',lerpColorGradient(this._sortedLblGrads[lbl.id]||lbl.color_gradient,_lv,!!this._sortedLblGrads[lbl.id]));}else if(lbl.color)setSt(el,'color',Array.isArray(lbl.color)?resolveVal(lbl.color,s,'white'):lbl.color);
     }
+    // 8.24.2: a room coloured by its light (a glow with `blend: color`) colours its blinds and screens too
+    const _tg=(c.glows||[]).filter(function(g){return g&&g.blend==='color';}).map(g=>tApply(g,this._tier)),_tv=g=>(!g.group||(this._groupState[g.group]??true))&&(g.visible_template!==undefined?(this._tmplVis['gw:'+g.id]??true):rocVisOk(g,s));
+    this._tints={};if(_tg.length)for(const g of(this._blindGaugeCfgs||[]))this._tints[g.id]=rocTintAt(_tg,g,s,_tv);
     const _allGaugesUp=[...(c.gauges||[]),...(this._blindGaugeCfgs||[])];
     for(const g of _allGaugesUp){
       const el=this._gaugeEls[g.id];if(!el)continue;
@@ -4851,8 +4854,8 @@ navSelf._navChipInto(chipCont,chCfg,r);
       let pct=rawPct;
       if(g.top_offset)pct=rocApplyTopOffset(rawPct*100,g.top_offset)/100;
       const fill=this._gaugeFills[g.id];
-      if(fill&&_noPos&&g.travel&&!g._dayNight){if(g.color)setSt(fill,'background',g.color);rocTravelRun(fill,g,ent);} // 8.17.0
-      else if(fill){if(g._dayNight){const _nDN=g._slat_count||6;const _perDN=el.offsetHeight/_nDN;if(_perDN>0){const _swDN=_perDN/2;const _scDN=g._slat_color;const _gradDN='repeating-linear-gradient(to bottom,'+_scDN+' 0px,'+_scDN+' '+_swDN+'px,transparent '+_swDN+'px,transparent '+_perDN+'px)';const _offDN=g.shift_legacy?(pct>=1?(_perDN/2):pct*_nDN*(_perDN/2)):rocDayNightShift(rawPct,g.shift_start,(g.shift_turns!==undefined?g.shift_turns:_nDN/2),g.shift_snap!==false)*_perDN;fill.style.height=(Math.round(pct*1000)/10)+'%';fill.style.backgroundImage=_gradDN+','+_gradDN;fill.style.backgroundPositionY=(-_offDN)+'px,0px';fill.style.backgroundRepeat='repeat';fill.style.backgroundSize='100% '+_perDN+'px';fill.style.backgroundColor='transparent';}}
+      if(fill&&_noPos&&g.travel&&!g._dayNight){if(g.color)setSt(fill,'background',rocSlat(g,g.color,this._tints[g.id]));rocTravelRun(fill,g,ent);} // 8.17.0
+      else if(fill){if(g._dayNight){const _nDN=g._slat_count||6;const _perDN=el.offsetHeight/_nDN;if(_perDN>0){const _swDN=_perDN/2;const _scDN=rocSlat(g,g._slat_color,this._tints[g.id]);const _gradDN='repeating-linear-gradient(to bottom,'+_scDN+' 0px,'+_scDN+' '+_swDN+'px,transparent '+_swDN+'px,transparent '+_perDN+'px)';const _offDN=g.shift_legacy?(pct>=1?(_perDN/2):pct*_nDN*(_perDN/2)):rocDayNightShift(rawPct,g.shift_start,(g.shift_turns!==undefined?g.shift_turns:_nDN/2),g.shift_snap!==false)*_perDN;fill.style.height=(Math.round(pct*1000)/10)+'%';fill.style.backgroundImage=_gradDN+','+_gradDN;fill.style.backgroundPositionY=(-_offDN)+'px,0px';fill.style.backgroundRepeat='repeat';fill.style.backgroundSize='100% '+_perDN+'px';fill.style.backgroundColor='transparent';}}
       else if((g.orientation||'vertical')==='radial'){
         const meta=this._radialMeta[g.id];
         if(meta){
@@ -4864,7 +4867,7 @@ navSelf._navChipInto(chipCont,chCfg,r);
           if(_rc&&fill.getAttribute('stroke')!==_rc)fill.setAttribute('stroke',_rc);
         }
       }
-      else{const _go=g.orientation||'vertical';const _pv=(Math.round(pct*1000)/10)+'%';if(_go==='horizontal'||_go==='right')setSt(fill,'width',_pv);else setSt(fill,'height',_pv);if(g.color_gradient)setSt(fill,'background',lerpColorGradient(this._sortedGrads[g.id]||g.color_gradient,val,!!this._sortedGrads[g.id]));else if(g.color)setSt(fill,'background',Array.isArray(g.color)?resolveVal(g.color,s,'white'):g.color);}}
+      else{const _go=g.orientation||'vertical';const _pv=(Math.round(pct*1000)/10)+'%';if(_go==='horizontal'||_go==='right')setSt(fill,'width',_pv);else setSt(fill,'height',_pv);if(g.color_gradient)setSt(fill,'background',lerpColorGradient(this._sortedGrads[g.id]||g.color_gradient,val,!!this._sortedGrads[g.id]));else if(g.color)setSt(fill,'background',Array.isArray(g.color)?resolveVal(g.color,s,'white'):rocSlat(g,g.color,this._tints[g.id]));}}
     }
     rocCloth(this,this._photoFilter,c); // 8.21.0: the cloth of a projection screen is lit like the photo
     // Light-controls lux ring — cheap: one HSL computation, applied only on change

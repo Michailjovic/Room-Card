@@ -141,6 +141,18 @@ test('with a finger: the drags are not taken for a scroll, and the panel stays o
   const m=await page.evaluate(()=>{const r=H.card.shadowRoot.querySelector('[data-ls="mood"]').getBoundingClientRect();return[r.x+r.width/2,r.y+r.height/2];});await page.touchscreen.tap(...m);await wait(page,300);expect((await calls(page)).pop()[2].brightness_pct).toBe(100);
   expect(page._err).toEqual([]);await cx.close();
 });
+test('a room in the colour of its light: the empty screen and the blinds take it, the film does not',async({page})=>{
+  await open(page,{},{glows:[{id:'g',entity:'light.a',top:'10%',left:'50%',width:'500%',height:'500%',shape:'ellipse',blend:'color',intensity:1}],
+    blinds:[{id:'pl',entity:'cover.p',blind_type:'screen',top:'20%',left:'30%',width:'40%',height:'30%',film:{when:{entity:'switch.m',state:'on'}}},{id:'ro',entity:'cover.r',blind_type:'roller',slat_color:'rgba(200,200,200,0.9)',top:'60%',left:'10%',width:'20%',height:'20%'}]});
+  const put=(rgb,b,film)=>page.evaluate(async([rgb,b,film])=>{const st=(id,s,a)=>H.S[id]={entity_id:id,state:s,attributes:a||{},last_changed:'2026-01-01T00:00:00Z',last_updated:'2026-01-01T00:00:00Z'};st('cover.p','closed',{current_position:0});st('cover.r','closed',{current_position:0});st('switch.m',film?'on':'off');
+    st('light.a',b?'on':'off',b?{brightness:b,rgb_color:rgb,color_mode:'hs',supported_color_modes:['hs']}:{supported_color_modes:['hs']});H.S=Object.assign({},H.S);H.hass=Object.assign({},H.hass,{states:H.S});H.card.hass=H.hass;await new Promise(r=>setTimeout(r,400));
+    const R=H.card.shadowRoot,t=R.querySelector('.roc-cloth-t'),f=R.querySelector('[data-gauge="__bl_ro"]').firstElementChild,l=t&&t.parentNode?[...t.parentNode.parentNode.querySelectorAll('.roc-cloth-t,.roc-film')].map(e=>e.className.split(' ')[0]):[];
+    return{t:t?[t.style.backgroundColor,+t.style.opacity]:null,r:f.style.background||f.style.backgroundColor,l,c:H.card._tints};},[rgb,b,film]);
+  let a=await put([40,90,255],255);expect(a.t[0]).toBe('rgb(40, 90, 255)');expect(a.t[1]).toBeGreaterThan(.7);const q=/rgba\((\d+), (\d+), (\d+), 0\.9\)/.exec(a.r).slice(1).map(Number);expect(q[2]).toBeGreaterThan(q[0]+30);expect(Math.abs(q[0]*.3+q[1]*.59+q[2]*.11-200)).toBeLessThan(3); // bluer, as light as before
+  a=await put([40,90,255],60);expect(a.t[1]).toBeLessThan(.25);
+  a=await put([40,90,255],255,true);expect(a.l).toEqual(['roc-cloth-t','roc-film']); // the film lies over the colour
+  a=await put(null,0);expect(a.t[1]).toBe(0);expect(a.r).toMatch(/200, 200, 200/);expect(page._err).toEqual([]);
+});
 test('without the new keys: a strip as before, no bulb, no Adaptive Lighting; hold may stay more-info',async({page})=>{
   await open(page,{all:undefined,adaptive:undefined,hold:'more-info',warmth:false,entities:['light.a',{entity:'switch.m',name:'Mirror'}]});
   expect(await page.evaluate(()=>[!!H.card.shadowRoot.querySelector('[data-lca]'),getComputedStyle(H.card.shadowRoot.querySelector('[data-lcp="1"] .roc-lcp-ic')).display,!!H.card.shadowRoot.querySelector('.roc-lcp-a')])).toEqual([false,'flex',false]);

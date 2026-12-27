@@ -5,7 +5,7 @@
  * GENERATED FILE — assembled from src/ by `npm run assemble` (tools/assemble.js).
  * Edit the parts under src/ and re-assemble; CI fails when this file is out of date.
  */
-const ROC_VERSION='8.24.1';
+const ROC_VERSION='8.24.2';
 // 8.0.0: the user's time format from Home Assistant's profile (12 / 24 hours, else the language's);
 // set from every card's hass, read by the panels' clock times (rocTO)
 let ROC_TIME_FMT='';
@@ -7978,12 +7978,12 @@ function rocNeedsPctWidth(items,key){
 const ROC_LS_STR={
   en:{room:'Whole room',on:'on',off:'Off',color:'colour',colder:'colder',warmer:'warmer',hint_l:'Tap: on / off. Left, right: brightness. Up, down: colder, warmer white. Hold: details.',hint_ln:'Tap: on / off. Left, right: brightness. Hold: details.',
     hint_a:'The whole room. Tap: on / off. Drag: brightness and warmth. Hold: moods.',auto:'Automatic',white:'White',colour:'Colour',bright:'Brightness',presets:'Presets',add_preset:'Save this colour',others:'Same for the others',
-    more:'More…',effect:'Effect',no_effect:'No effect',close:'Close',cold_l:'cold',warm_l:'warm',more_l:'brighter',undo:'As it was',save:'Save',save_t:'Save as a mood',name_ph:'Name of the mood',mine:'My mood {n}',saved:'Saved',saving:'Saving…',
+    more:'More…',effect:'Effect',no_effect:'No effect',close:'Close',cold_l:'cold',warm_l:'warm',more_l:'brighter',undo:'Undo',save:'Save',save_t:'Save as a mood',name_ph:'Name of the mood',mine:'My mood {n}',saved:'Saved',saving:'Saving…',
     m_bright:'Full',m_cozy:'Cosy',m_film:'Film',m_night:'Night',m_colors:'Colours',
     e_admin:'Only an administrator can save it.',e_yaml:'This dashboard is written in YAML, so it cannot be saved from here.',e_card:'The card was not found on the dashboard. Reload the page and try again.',e_err:'Not saved: {e}'},
   cs:{room:'Celá místnost',on:'zap.',off:'Vyp.',color:'barva',colder:'studenější',warmer:'teplejší',hint_l:'Klepnutí: zapnout / vypnout. Do stran: jas. Nahoru a dolů: studenější a teplejší bílá. Podržení: podrobnosti.',hint_ln:'Klepnutí: zapnout / vypnout. Do stran: jas. Podržení: podrobnosti.',
     hint_a:'Celá místnost. Klepnutí: zapnout / vypnout. Tah: jas a teplota. Podržení: nálady.',auto:'Automaticky',white:'Bílá',colour:'Barva',bright:'Jas',presets:'Předvolby',add_preset:'Uložit tuhle barvu',others:'Stejně i ostatní',
-    more:'Víc…',effect:'Efekt',no_effect:'Bez efektu',close:'Zavřít',cold_l:'studená',warm_l:'teplá',more_l:'víc světla',undo:'Jak to bylo',save:'Uložit',save_t:'Uložit jako náladu',name_ph:'Název nálady',mine:'Moje {n}',saved:'Uloženo',saving:'Ukládám…',
+    more:'Víc…',effect:'Efekt',no_effect:'Bez efektu',close:'Zavřít',cold_l:'studená',warm_l:'teplá',more_l:'víc světla',undo:'Zpět',save:'Uložit',save_t:'Uložit jako náladu',name_ph:'Název nálady',mine:'Moje {n}',saved:'Uloženo',saving:'Ukládám…',
     m_bright:'Naplno',m_cozy:'Pohoda',m_film:'Film',m_night:'Noční',m_colors:'Barvy',
     e_admin:'Uložit ji může jen správce.',e_yaml:'Dashboard je psaný v YAML, odsud ho uložit nejde.',e_card:'Karta se na dashboardu nenašla. Načti stránku znovu a zkus to ještě jednou.',e_err:'Neuloženo: {e}'},
 };
@@ -8601,7 +8601,7 @@ function blindToGaugeConfig(b){
   const sw=b.slat_width??7,sg=b.slat_gap??sw;
   const sc=b.slat_color||'rgba(0,0,0,0.9)';
   const z=b.z_index??6;
-  const base={id:'__bl_'+b.id,entity:b.entity,min:b.min??0,max:b.max??100,
+  const base={id:'__bl_'+b.id,entity:b.entity,_slat:sc,min:b.min??0,max:b.max??100,
     top:b.top,left:b.left,width:b.width,height:b.height,z_index:z,
     orientation:'top',background:b.background||'transparent',border_radius:b.border_radius||'0'};
   if(b.attribute!==undefined){base.attribute=b.attribute;if(b.attribute==='current_position'&&/^cover\./.test(String(b.entity||'')))base._cover=true;} // 8.17.0: …also when the studio wrote the attribute
@@ -8887,9 +8887,44 @@ function rocCloth(card,filter,c){
       else{if(!el._k)paint([.4,.42,.46]);rocClothPhoto(url).then(function(px){if(el._url===url)paint(px?rocClothLight(px,rocClothBox(g)):[1,1,1]);});}
     }
     setSt(el,'filter',filter||'none');
+    rocClothTint(fill,el,card._tints&&card._tints[g.id],c.filter_transition||'0.5s ease');
   });
 }
-const ROC_CLOTH_CSS='.roc-cloth{position:absolute;inset:0;pointer-events:none;}';
+// ---- the colour of the lamps on what hangs in the room (v8.24.2) ----
+// A glow over the whole photo with `blend: color` gives the room the colour of its light. Blinds and a screen lie above the
+// glows (so that a film and the view from the window keep their colours), so they are coloured here by the same rule.
+// → {rgb, op} at the middle of the box g, or null (pure; vis: is this glow shown)
+function rocTintAt(glows,g,S,vis){
+  let best=null;const p=function(v,d){const n=parseFloat(v);return/%\s*$/.test(String(v))&&isFinite(n)?n/100:d;},b=rocClothBox(g),bx=b.l+b.w/2,by=b.t+b.h/2;
+  (glows||[]).forEach(function(w){
+    if(!w||w.blend!=='color'||!w.entity||(vis&&!vis(w)))return;
+    const st=S[w.entity];if(!st||/^(off|unavailable|unknown)$/.test(st.state))return;
+    const br=st.attributes&&st.attributes.brightness;if(br!=null&&br<(w.min_brightness||0))return;
+    const W=p(w.width,p(w.size,.25)),H=p(w.height,p(w.size,.25)),d=Math.hypot((bx-p(w.left,.5))/(W/2),(by-p(w.top,.5))/(H/2))*100;
+    const L=GLOW_STOPS[w.falloff]||GLOW_STOPS.soft;let k=0;
+    for(let i=0;i<L.length-1;i++)if(d>=L[i][0]&&d<=L[i+1][0]){k=L[i][1]+(L[i+1][1]-L[i][1])*(d-L[i][0])/(L[i+1][0]-L[i][0]);break;}
+    const op=Math.max(0,Math.min(1,(w.intensity==null?.7:Number(w.intensity))*(br==null?1:br/255)))*k;
+    if(op>.01&&(!best||op>best.op))best={rgb:glowRgb(w,st),op:op};
+  });
+  return best;
+}
+// a colour as `mix-blend-mode: color` would make it: the hue of the light, the lightness it had (pure)
+function rocTintCol(css,t){
+  const c=t&&parseCssColor(String(css));if(!c)return css;
+  const lum=function(q){return q[0]*.3+q[1]*.59+q[2]*.11;},l0=lum(c),dl=l0-lum(t.rgb);let q=t.rgb.map(function(v){return v+dl;});
+  const l=lum(q),mn=Math.min.apply(null,q),mx=Math.max.apply(null,q);
+  if(mn<0)q=q.map(function(v){return l+(v-l)*l/(l-mn);});if(mx>255)q=q.map(function(v){return l+(v-l)*(255-l)/(mx-l);});
+  const a=/rgba\([^)]*,\s*([\d.]+)\s*\)/.exec(String(css));
+  return'rgba('+c.map(function(v,i){return Math.round(v+(q[i]-v)*t.op);}).join(',')+','+(a?a[1]:1)+')';
+}
+// the slats of a blind in the light of the room: `css` is its fill, in which g._slat is the slats' own colour
+function rocSlat(g,css,t){return t&&g._slat&&typeof css==='string'?css.split(g._slat).join(rocTintCol(g._slat,t)):css;}
+function rocClothTint(fill,cloth,t,tr){
+  let e=fill._rocClothT;if(!t&&!e)return;
+  if(!e||e.parentNode!==fill){e=fill._rocClothT=document.createElement('div');e.className='roc-cloth-t';e.style.transition='opacity '+tr+',background-color '+tr;fill.insertBefore(e,cloth.nextSibling);}
+  if(t)setSt(e,'backgroundColor','rgb('+t.rgb.map(Math.round).join(',')+')');setSt(e,'opacity',t?t.op.toFixed(3):'0');
+}
+const ROC_CLOTH_CSS='.roc-cloth-t{position:absolute;inset:0;pointer-events:none;mix-blend-mode:color;opacity:0;}'+'.roc-cloth{position:absolute;inset:0;pointer-events:none;}';
 // ---- A TV on the photo (v8.21.0) ----------------------------------------------------------------------
 // `custom:room-tv-screen`, a small card of its own that goes into `elements:` like the weather window: what the TV
 // plays, on the TV of the photo. The TV hardly ever faces the camera, so the picture is laid into its four corners with a
@@ -13989,6 +14024,9 @@ navSelf._navChipInto(chipCont,chCfg,r);
       if(el.textContent!==text)el.textContent=text;
       if(lbl.color_gradient){const _lv=rocNumVal(rawVal);if(!isNaN(_lv))setSt(el,'color',lerpColorGradient(this._sortedLblGrads[lbl.id]||lbl.color_gradient,_lv,!!this._sortedLblGrads[lbl.id]));}else if(lbl.color)setSt(el,'color',Array.isArray(lbl.color)?resolveVal(lbl.color,s,'white'):lbl.color);
     }
+    // 8.24.2: a room coloured by its light (a glow with `blend: color`) colours its blinds and screens too
+    const _tg=(c.glows||[]).filter(function(g){return g&&g.blend==='color';}).map(g=>tApply(g,this._tier)),_tv=g=>(!g.group||(this._groupState[g.group]??true))&&(g.visible_template!==undefined?(this._tmplVis['gw:'+g.id]??true):rocVisOk(g,s));
+    this._tints={};if(_tg.length)for(const g of(this._blindGaugeCfgs||[]))this._tints[g.id]=rocTintAt(_tg,g,s,_tv);
     const _allGaugesUp=[...(c.gauges||[]),...(this._blindGaugeCfgs||[])];
     for(const g of _allGaugesUp){
       const el=this._gaugeEls[g.id];if(!el)continue;
@@ -14020,8 +14058,8 @@ navSelf._navChipInto(chipCont,chCfg,r);
       let pct=rawPct;
       if(g.top_offset)pct=rocApplyTopOffset(rawPct*100,g.top_offset)/100;
       const fill=this._gaugeFills[g.id];
-      if(fill&&_noPos&&g.travel&&!g._dayNight){if(g.color)setSt(fill,'background',g.color);rocTravelRun(fill,g,ent);} // 8.17.0
-      else if(fill){if(g._dayNight){const _nDN=g._slat_count||6;const _perDN=el.offsetHeight/_nDN;if(_perDN>0){const _swDN=_perDN/2;const _scDN=g._slat_color;const _gradDN='repeating-linear-gradient(to bottom,'+_scDN+' 0px,'+_scDN+' '+_swDN+'px,transparent '+_swDN+'px,transparent '+_perDN+'px)';const _offDN=g.shift_legacy?(pct>=1?(_perDN/2):pct*_nDN*(_perDN/2)):rocDayNightShift(rawPct,g.shift_start,(g.shift_turns!==undefined?g.shift_turns:_nDN/2),g.shift_snap!==false)*_perDN;fill.style.height=(Math.round(pct*1000)/10)+'%';fill.style.backgroundImage=_gradDN+','+_gradDN;fill.style.backgroundPositionY=(-_offDN)+'px,0px';fill.style.backgroundRepeat='repeat';fill.style.backgroundSize='100% '+_perDN+'px';fill.style.backgroundColor='transparent';}}
+      if(fill&&_noPos&&g.travel&&!g._dayNight){if(g.color)setSt(fill,'background',rocSlat(g,g.color,this._tints[g.id]));rocTravelRun(fill,g,ent);} // 8.17.0
+      else if(fill){if(g._dayNight){const _nDN=g._slat_count||6;const _perDN=el.offsetHeight/_nDN;if(_perDN>0){const _swDN=_perDN/2;const _scDN=rocSlat(g,g._slat_color,this._tints[g.id]);const _gradDN='repeating-linear-gradient(to bottom,'+_scDN+' 0px,'+_scDN+' '+_swDN+'px,transparent '+_swDN+'px,transparent '+_perDN+'px)';const _offDN=g.shift_legacy?(pct>=1?(_perDN/2):pct*_nDN*(_perDN/2)):rocDayNightShift(rawPct,g.shift_start,(g.shift_turns!==undefined?g.shift_turns:_nDN/2),g.shift_snap!==false)*_perDN;fill.style.height=(Math.round(pct*1000)/10)+'%';fill.style.backgroundImage=_gradDN+','+_gradDN;fill.style.backgroundPositionY=(-_offDN)+'px,0px';fill.style.backgroundRepeat='repeat';fill.style.backgroundSize='100% '+_perDN+'px';fill.style.backgroundColor='transparent';}}
       else if((g.orientation||'vertical')==='radial'){
         const meta=this._radialMeta[g.id];
         if(meta){
@@ -14033,7 +14071,7 @@ navSelf._navChipInto(chipCont,chCfg,r);
           if(_rc&&fill.getAttribute('stroke')!==_rc)fill.setAttribute('stroke',_rc);
         }
       }
-      else{const _go=g.orientation||'vertical';const _pv=(Math.round(pct*1000)/10)+'%';if(_go==='horizontal'||_go==='right')setSt(fill,'width',_pv);else setSt(fill,'height',_pv);if(g.color_gradient)setSt(fill,'background',lerpColorGradient(this._sortedGrads[g.id]||g.color_gradient,val,!!this._sortedGrads[g.id]));else if(g.color)setSt(fill,'background',Array.isArray(g.color)?resolveVal(g.color,s,'white'):g.color);}}
+      else{const _go=g.orientation||'vertical';const _pv=(Math.round(pct*1000)/10)+'%';if(_go==='horizontal'||_go==='right')setSt(fill,'width',_pv);else setSt(fill,'height',_pv);if(g.color_gradient)setSt(fill,'background',lerpColorGradient(this._sortedGrads[g.id]||g.color_gradient,val,!!this._sortedGrads[g.id]));else if(g.color)setSt(fill,'background',Array.isArray(g.color)?resolveVal(g.color,s,'white'):rocSlat(g,g.color,this._tints[g.id]));}}
     }
     rocCloth(this,this._photoFilter,c); // 8.21.0: the cloth of a projection screen is lit like the photo
     // Light-controls lux ring — cheap: one HSL computation, applied only on change

@@ -1,6 +1,6 @@
 # Room Overlay Card — Roadmap
 
-Current release: **8.24.1** (2026-12-28). Verified against Home Assistant 2026.11.3, installed from
+Current release: **8.24.2** (2026-12-28). Verified against Home Assistant 2026.11.3, installed from
 its Marketplace.
 
 The full record of every release is [`CHANGELOG.md`](CHANGELOG.md). Finished plans live in
@@ -81,6 +81,7 @@ author through the betas; 8.0.0 adds the embedded cards' own editors.
 - ✅ **8.23.0** — a TV and a projection screen take the picture from several sources, image entities too.
 - ✅ **8.24.0** — the light strip as the room's light controller (warmth, colours, moods, Adaptive Lighting) and lit surfaces on the photo.
 - ✅ **8.24.1** — round lit surfaces.
+- ✅ **8.24.2** — blinds and the projection screen in the colour of the room's light.
 
 ## 🎯 Next — 8.x
 - **A walk through the studio together** — is everything where one looks for it; the map in the

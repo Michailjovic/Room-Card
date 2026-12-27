@@ -10,12 +10,12 @@
 const ROC_LS_STR={
   en:{room:'Whole room',on:'on',off:'Off',color:'colour',colder:'colder',warmer:'warmer',hint_l:'Tap: on / off. Left, right: brightness. Up, down: colder, warmer white. Hold: details.',hint_ln:'Tap: on / off. Left, right: brightness. Hold: details.',
     hint_a:'The whole room. Tap: on / off. Drag: brightness and warmth. Hold: moods.',auto:'Automatic',white:'White',colour:'Colour',bright:'Brightness',presets:'Presets',add_preset:'Save this colour',others:'Same for the others',
-    more:'More…',effect:'Effect',no_effect:'No effect',close:'Close',cold_l:'cold',warm_l:'warm',more_l:'brighter',undo:'As it was',save:'Save',save_t:'Save as a mood',name_ph:'Name of the mood',mine:'My mood {n}',saved:'Saved',saving:'Saving…',
+    more:'More…',effect:'Effect',no_effect:'No effect',close:'Close',cold_l:'cold',warm_l:'warm',more_l:'brighter',undo:'Undo',save:'Save',save_t:'Save as a mood',name_ph:'Name of the mood',mine:'My mood {n}',saved:'Saved',saving:'Saving…',
     m_bright:'Full',m_cozy:'Cosy',m_film:'Film',m_night:'Night',m_colors:'Colours',
     e_admin:'Only an administrator can save it.',e_yaml:'This dashboard is written in YAML, so it cannot be saved from here.',e_card:'The card was not found on the dashboard. Reload the page and try again.',e_err:'Not saved: {e}'},
   cs:{room:'Celá místnost',on:'zap.',off:'Vyp.',color:'barva',colder:'studenější',warmer:'teplejší',hint_l:'Klepnutí: zapnout / vypnout. Do stran: jas. Nahoru a dolů: studenější a teplejší bílá. Podržení: podrobnosti.',hint_ln:'Klepnutí: zapnout / vypnout. Do stran: jas. Podržení: podrobnosti.',
     hint_a:'Celá místnost. Klepnutí: zapnout / vypnout. Tah: jas a teplota. Podržení: nálady.',auto:'Automaticky',white:'Bílá',colour:'Barva',bright:'Jas',presets:'Předvolby',add_preset:'Uložit tuhle barvu',others:'Stejně i ostatní',
-    more:'Víc…',effect:'Efekt',no_effect:'Bez efektu',close:'Zavřít',cold_l:'studená',warm_l:'teplá',more_l:'víc světla',undo:'Jak to bylo',save:'Uložit',save_t:'Uložit jako náladu',name_ph:'Název nálady',mine:'Moje {n}',saved:'Uloženo',saving:'Ukládám…',
+    more:'Víc…',effect:'Efekt',no_effect:'Bez efektu',close:'Zavřít',cold_l:'studená',warm_l:'teplá',more_l:'víc světla',undo:'Zpět',save:'Uložit',save_t:'Uložit jako náladu',name_ph:'Název nálady',mine:'Moje {n}',saved:'Uloženo',saving:'Ukládám…',
     m_bright:'Naplno',m_cozy:'Pohoda',m_film:'Film',m_night:'Noční',m_colors:'Barvy',
     e_admin:'Uložit ji může jen správce.',e_yaml:'Dashboard je psaný v YAML, odsud ho uložit nejde.',e_card:'Karta se na dashboardu nenašla. Načti stránku znovu a zkus to ještě jednou.',e_err:'Neuloženo: {e}'},
 };

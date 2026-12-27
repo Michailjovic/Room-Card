@@ -1171,7 +1171,7 @@ strip's own lights. `name` and `icon` are optional.
 ![The panel of one light, and the moods of the room](../screenshots/light-control.webp)
 
 **Hold on the bulb opens the moods.** Five are built in: *Full* (everything at 100 % and cold), *Cosy*, *Film*, *Night* and *Colours*. **Save** keeps
-the present light as a mood of your own, **As it was** takes back the last changes one by one, **Automatic** hands the room back (below).
+the present light as a mood of your own, **Undo** takes back the last changes one by one, **Automatic** hands the room back (below).
 Moods and colours of your own are saved into this card on the dashboard, so every tablet and phone has them; saving needs an administrator
 and a dashboard edited in the interface. Written by hand:
 
@@ -1263,6 +1263,28 @@ reports neither — a plain `switch` therefore glows warm at full `intensity`. O
 **Layering.** `z_index: 2` puts the glow above the base photo but below overlay layers (which
 start at 1 and are usually 1…n), so a foreground curtain PNG still covers the light. Raise
 `z_index` above your overlays if you want the light to spill over them.
+
+#### A room in the colour of its light
+
+One large glow with `blend: color` gives the whole photo the colour of its light and leaves its brightness to `filter_conditions`:
+
+```yaml
+glows:
+  - id: room_colour
+    entity: light.living_room_group
+    top: 6.5%              # the lamp on the photo
+    left: 50.6%
+    width: 500%
+    height: 500%
+    shape: ellipse
+    blend: color
+    intensity: 1.6         # above 1 a dimmed light still colours the room
+    transition: 2s ease
+```
+
+With `intensity: 1` the colour fades as the light is dimmed, with 2.5 it is full from about 40 % of brightness. Overlay pictures with a higher
+`z_index` than the glow keep their own colours (an oven that is lit inside, for example). The TV and the view from the window keep theirs.
+Blinds and an empty projection screen are coloured with the room *(8.24.2)*, the film on the screen is not.
 
 **Why no blur.** The soft edge comes entirely from gradient stops — the card never puts a CSS
 `filter` on a blended layer, because stacking `filter` over `backdrop-filter`/`mix-blend-mode` is

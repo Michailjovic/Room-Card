@@ -148,7 +148,7 @@ function blindToGaugeConfig(b){
   const sw=b.slat_width??7,sg=b.slat_gap??sw;
   const sc=b.slat_color||'rgba(0,0,0,0.9)';
   const z=b.z_index??6;
-  const base={id:'__bl_'+b.id,entity:b.entity,min:b.min??0,max:b.max??100,
+  const base={id:'__bl_'+b.id,entity:b.entity,_slat:sc,min:b.min??0,max:b.max??100,
     top:b.top,left:b.left,width:b.width,height:b.height,z_index:z,
     orientation:'top',background:b.background||'transparent',border_radius:b.border_radius||'0'};
   if(b.attribute!==undefined){base.attribute=b.attribute;if(b.attribute==='current_position'&&/^cover\./.test(String(b.entity||'')))base._cover=true;} // 8.17.0: …also when the studio wrote the attribute

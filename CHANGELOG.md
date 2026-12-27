@@ -1,5 +1,16 @@
 # Changelog
 
+## [8.24.2] - 2026-12-28
+
+Release notes: [`RELEASE_NOTES_v8.24.2.md`](docs/releases/RELEASE_NOTES_v8.24.2.md).
+
+### Added
+- **A room in the colour of its light:** when a glow with `blend: color` colours the photo, blinds and the empty projection screen take the
+  same colour. The film on the screen, the TV and the view from the window keep theirs. The guide has a recipe for it.
+
+### Changed
+- The button *As it was* in the panel of the whole room is now called *Undo*.
+
 ## [8.24.1] - 2026-12-28
 
 Release notes: [`RELEASE_NOTES_v8.24.1.md`](docs/releases/RELEASE_NOTES_v8.24.1.md).
