@@ -52,6 +52,10 @@ valid_none:'The schema found nothing to report.',
   wi_sun:'Sun',wi_sun_night:'night',wi_sun_dusk:'dusk',wi_sun_day:'day',wi_weather:'Weather',wi_blind:'Blinds',wi_blind_open:'open',wi_blind_half:'half',wi_blind_closed:'closed',
   wi_light:'Lights',wi_light_off:'off',wi_light_on:'on',t_element:'Embedded card',
   t_vacuum_widget:'Vacuum widget',t_badge:'Badge',t_overlay:'Overlay image',t_group:'Group',
+  // 8.21.0
+  t_tv_screen:'TV',d_tv_screen:'What the TV plays, on the TV of the photo, in its perspective.',tv_corners:'Set the corners on the photo',tv_hint:'Drag the four corners onto the corners of the TV’s screen.',tv_all:'Straight again',
+  tv_player:'Picture of what plays',tv_player_h:'A media player with a picture of what it plays',tv_when:'The TV is on when',tv_when_h:'Without a picture a drawn film runs on it. Empty: the player says whether it is on.',
+  tv_image:'Picture instead of the drawn film',tv_light:'Light around the TV',tv_light_h:'How strongly it lights the wall; 0 turns the light off',
   // 8.20.0
   co_mode:'Which of them must hold',co_all:'All of these hold',co_any:'At least one of these holds',co_op:'Test',co_is:'is',co_not:'is not',co_between:'between',co_above:'more than',co_below:'less than',
   co_val:'State; more of them with commas',co_num:'Number',co_attr:'Attribute',co_attr_add:'Test an attribute instead of the state',co_add:'Add a condition',co_yes:'Holds now',co_no:'Does not hold now',

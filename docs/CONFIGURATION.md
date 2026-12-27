@@ -547,6 +547,9 @@ blinds:
 - **Relays that give only a pulse** do not remember where the screen is. Keep the last command in an `input_boolean` (an automation on
   the two relays turning on), and use it as the template cover's state. Then it is right whichever button was pressed.
 
+- **The cloth is lit like the room** *(8.21.0)*: it takes the light of the wall around it on the photo, and the filter the photo has right now
+  (`filter_conditions`, the daylight, `brightness_model`). `slat_color` is the colour of the cloth in full light.
+
 #### A film on the screen
 
 *(8.18.0)* While `when` holds and the screen is down, a film runs on it: short shots drawn by the card, whose light falls into the room.
@@ -999,6 +1002,35 @@ changes; from then on the graphics chip only moves the finished pictures. While 
 (a closed blind) or another room is shown, it stops. A tap or a swipe on it belongs to the room.
 Devices set to reduced motion get a still picture. The amount of cloud comes from the entity's
 `cloud_coverage` when it reports one, the speed of the clouds from `wind_speed`.
+
+### A TV on the photo (v8.21.0)
+
+What the TV plays, on the TV of the photo. The picture is laid into the four corners of its screen, so it is right also when the TV
+is seen from the side. A card of its own again, `custom:room-tv-screen`, in the same file.
+
+```yaml
+elements:
+  - id: tv
+    top: "26.2%"
+    left: "11.2%"
+    width: "10%"
+    height: "22.2%"
+    card:
+      type: custom:room-tv-screen
+      player: media_player.tv_youtube                 # the picture of what plays
+      when: { entity: media_player.tv, state: "on" }  # the TV is on
+      corners: [[13.7, 0], [100, 15.5], [87.4, 92.5], [0, 100]]
+      light: 50
+```
+
+- **`player`** — while it plays or is paused and has a picture, the picture is on the TV.
+- **`when`** — a [condition](#conditions), or a list where all must hold: the TV is on. Without a picture a drawn film runs then, or `image`.
+  Left out, the player itself says whether the TV is on.
+- **`corners`** — top left, top right, bottom right, bottom left, each `[x, y]` in percent of the element's box. Left out: straight.
+- **`image`** — your own picture instead of the drawn film. **`light`** — the light around the TV, 0 – 100 %, 50 when it is not set.
+
+In the studio: *+ Add → TV*, draw a box over the TV, then drag its four corners onto the corners of the screen. The element's box follows
+them. A tap on the TV belongs to the room, so a zone over it works as before.
 
 ### Companion cards (above / below the image)
 

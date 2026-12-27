@@ -2,6 +2,7 @@
 // `filter_conditions` stays the one place the photo's filters live. This form edits its `daylight`
 // entry (8.1.0) with sliders and leaves every other entry alone.
 const RS_WX_TYPE='custom:room-weather-window';
+function rsIsTv(it){return!!(it&&it.card&&it.card.type==='custom:room-tv-screen');} // 8.21.0
 function rsIsWx(it){return!!(it&&it.card&&it.card.type===RS_WX_TYPE);}
 // the sliders: function, range, step, value when the function is not there
 const RS_FILTER_SL=[['brightness',0.1,3,0.05,1],['saturate',0,2,0.05,1],['sepia',0,1,0.05,0]];
@@ -80,5 +81,23 @@ function rsWxField(ctx,card,onChange,item){
   f.appendChild(rsEntityInput(ctx,card.entity,['weather'],function(v){const n=Object.assign({},card);if(v)n.entity=v;else delete n.entity;onChange(n);},rsGuessWeather(ctx,{})));
   f.appendChild(rsEl('div',{class:'pf-hint',text:ctx.t('wx_h')}));
   f.appendChild(rsEl('div',{class:'pf-links'},[rsEl('button',{type:'button',class:'pf-link','data-act':'to-daylight',text:ctx.t('wx_day'),onclick:function(){ctx.openPart('image');}})]));
+  return f;
+}
+// 8.21.0: a TV on the photo — `card` as a form: its corners, whose picture it shows, when it is on, its light
+function rsTvField(ctx,card,onChange){
+  let cur=card;
+  const f=rsEl('div',{class:'pf-field wide pf-tv','data-key':'card'}),g=rsEl('div',{class:'pf-grid pf-subgrid'});
+  const set=function(k,v){const n=Object.assign({},cur);if(v===undefined||v==='')delete n[k];else n[k]=v;cur=n;onChange(n);};
+  const add=function(key,label,hint,w){const b=rsFieldBox(ctx.t(label),key,true);b.appendChild(w);if(hint)b.appendChild(rsEl('div',{class:'pf-hint',text:ctx.t(hint)}));g.appendChild(b);};
+  const btns=[];
+  if(ctx.drawClip)btns.push(rsEl('button',{type:'button',class:'btn sm primary','data-act':'tv-corners',onclick:function(){ctx.drawClip();}},[rsIcon('mdi:vector-square'),rsEl('span',{text:ctx.t('tv_corners')})]));
+  if(ctx.tryOut)btns.push(rsEl('button',{type:'button',class:'btn sm','data-act':'film-try',onclick:function(){ctx.tryOut('film');}},[rsIcon('mdi:play'),rsEl('span',{text:ctx.t('film_try')})]));
+  g.appendChild(rsEl('div',{class:'pf-field wide pf-tv-b'},btns));
+  add('player','tv_player','tv_player_h',rsEntityInput(ctx,card.player,['media_player'],function(v){set('player',v);}));
+  add('when','tv_when','tv_when_h',rsCondWidget(ctx,card.when,function(v){set('when',v);},{list:true})||rsYamlWidget(ctx,card.when,function(v){set('when',v);},3));
+  add('image','tv_image',null,rsSimpleWidget(ctx,'url',card.image,function(v){set('image',v);}));
+  add('light','tv_light','tv_light_h',rsRangeWidget(ctx,RS_RANGE['blindFilm.light'],card.light,50,function(v){set('light',v);},ctx.t('tv_light')));
+  f.appendChild(g);
+  f.appendChild(rsEl('div',{class:'pf-links'},[rsEl('button',{type:'button',class:'pf-link','data-act':'as-yaml',text:ctx.t('as_yaml'),onclick:function(){ctx.yamlKeys.add('card');ctx.rerender();}})]));
   return f;
 }

@@ -101,8 +101,8 @@ function makeHACard(cfg,onReady){
   const wrap=document.createElement('div');
   wrap.style.cssText='width:100%;height:100%;display:block;';
   // our own card needs no helpers: it is there with the first frame of the room
-  if(cfg.type==='custom:'+ROC_WX_TAG)try{
-    const el=document.createElement(ROC_WX_TAG);el.setConfig(cfg);
+  if(cfg.type==='custom:'+ROC_WX_TAG||cfg.type==='custom:'+ROC_TV_TAG)try{
+    const el=document.createElement(cfg.type.slice(7));el.setConfig(cfg);
     el.style.width='100%';el.style.height='100%';wrap.appendChild(el);
     if(onReady)onReady(el);
     return wrap;

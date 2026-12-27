@@ -41,6 +41,8 @@
         "core/80-light-controls.js",
         "core/85-nav-live-blinds.js",
         "core/86-film.js",
+        "core/86-cloth.js",
+        "core/87-tv.js",
         "core/90-cover-badges-cards.js",
         "card/00-card.js",
         "editor/00-yaml-filters.js",

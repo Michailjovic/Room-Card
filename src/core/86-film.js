@@ -84,12 +84,14 @@ function rocFmArt(film,S){
   const p=film.player&&S[film.player];
   return p&&/^(playing|paused|buffering)$/.test(p.state)&&(p.attributes||{}).entity_picture||'';
 }
+// YouTube's hqdefault and its like are 4:3 with black bars above and below a wide picture: cut, not shown whole (pure)
+function rocFmBars(url){return/\/\/i\d?\.ytimg\.com\/vi[^?]*\/(hq|sd)?(default|0)\.(jpg|webp)/.test(url);}
 // what is on the screen: the picture of what plays, or `image`, or the drawn shots. The next picture loads first and then
 // fades in over what is there; one that does not load is left out.
 function rocFmFill(f,film,art,still){
   f.want=art;clearTimeout(f.lt);
   if(!art){
-    f.art='';f.spill.classList.remove('art');
+    f.art='';f.spill.classList.remove('art');f.box.classList.toggle('full',!!film.image);
     if(film.image){clearTimeout(f.t);const im=new Image();im.alt='';im.draggable=false;im.src=film.image;f.pic.textContent='';f.pic.appendChild(im);f.spill.style.setProperty('--fm','rgba(170,195,255,.28)');}
     else if(still)rocFmShot(f,0,true);else rocFmRun(f);
     return;
@@ -97,8 +99,8 @@ function rocFmFill(f,film,art,still){
   const im=new Image();im.alt='';im.draggable=false;
   im.onload=function(){
     if(f.want!==art||!f.on)return;
-    clearTimeout(f.t);f.art=art;
-    const w=document.createElement('div'),old=[].slice.call(f.pic.children),tall=im.naturalWidth<im.naturalHeight*1.4; // a cover, a poster: whole, over itself out of focus
+    clearTimeout(f.t);f.art=art;f.box.classList.add('full');
+    const w=document.createElement('div'),old=[].slice.call(f.pic.children),tall=im.naturalWidth<im.naturalHeight*(f.tv?1.25:1.4)&&!rocFmBars(art); // a cover, a poster: whole, over itself out of focus
     w.className='roc-film-i'+(tall?' tall':'')+(still?' still':'');
     if(tall){const bg=im.cloneNode();bg.className='bg';w.appendChild(bg);}
     w.appendChild(im);f.pic.appendChild(w);
@@ -114,31 +116,41 @@ function rocFmLight(film){const v=parseFloat(film.light);return isFinite(v)?'--f
 // The film of one screen, on every state update of the room. `down`: the cloth is where it ends.
 function rocFilm(card,g,el){
   if(!el.isConnected)return; // 8.19.0: drawn before it is on the page: rocFilmWake calls again
-  const S=card._hass.states,ent=S[g.entity];let f=el._rocFilm;
+  const S=card._hass.states,ent=S[g.entity];
   let left=0,on=!!ent&&(ent.state==='closed'||Number((ent.attributes||{}).current_position)===0)&&(card._rocFilmTry||evalCond(g.film.when,S)); // _rocFilmTry: the studio shows it
   if(on&&g.travel){const r=rocTravel(true,Date.parse(ent.last_changed||''),Date.now(),g.travel);left=r.left;if(left>.05)on=false;}
   clearTimeout(el._rocFilmT);
   if(!on&&left>.05)el._rocFilmT=setTimeout(function(){if(el.isConnected&&card._hass)rocFilm(card,g,el);},left*1000+300); // when it is down
-  const art=on?rocFmArt(g.film,S):'';
+  const mini=!!(card._config&&(card._config._roc_mini||card._config._roc_ghost));
+  rocFmDrive(el,g.film,on,on?rocFmArt(g.film,S):'',function(){return rocReducedMotion()||(mini&&el.getBoundingClientRect().width<110);}, // a stamp in the strip stands still, a tile of the overview does not
+    function(){if(el.isConnected&&card._hass)rocFilm(card,g,el);},function(f){
+      el.appendChild(f.box);
+      // the light it throws: around the screen, under everything that lies on the photo later than the screen
+      f.spill.style.cssText='top:'+el.style.top+';left:'+el.style.left+';width:'+el.style.width+';height:'+el.style.height+';z-index:'+el.style.zIndex+';'+rocFmLight(g.film);
+      el.parentNode.insertBefore(f.spill,el);
+    });
+}
+// What runs on one surface (a projection screen, a TV), kept on `h`: started, changed to another picture, ended.
+// still(): no motion · again(): look once more (a picture that was gone for a moment) · put(f): where it goes
+function rocFmDrive(h,film,on,art,still,again,put){
+  let f=h._rocFilm;
   if(on&&f&&f.on){ // it runs: has what plays changed?
-    if(art){f.gone=0;if(art!==f.want&&art!==f.bad)rocFmFill(f,g.film,art,f.still);return;}
+    if(art){f.gone=0;if(art!==f.want&&art!==f.bad)rocFmFill(f,film,art,f.still);return;}
     if(!f.want){if(f.halt)rocFmRun(f);return;}
     // a player loses its picture for a moment between two videos: the film comes back only after 6 s without one
     const at=Date.now();if(!f.gone)f.gone=at;clearTimeout(f.lt);
-    if(at-f.gone<6000)f.lt=setTimeout(function(){if(el.isConnected&&card._hass&&f.on)rocFilm(card,g,el);},6050-(at-f.gone));
-    else{f.gone=0;f.bad='';rocFmFill(f,g.film,'',f.still);}
+    if(at-f.gone<6000)f.lt=setTimeout(function(){if(f.on)again();},6050-(at-f.gone));
+    else{f.gone=0;f.bad='';rocFmFill(f,film,'',f.still);}
     return;
   }
   if(on===!!(f&&f.on))return;
-  if(!on){f.on=false;f.box.classList.remove('on');f.spill.classList.remove('on');clearTimeout(f.t);clearTimeout(f.lt);f.t=setTimeout(function(){f.box.remove();f.spill.remove();if(el._rocFilm===f)el._rocFilm=null;},900);return;}
+  if(!on){f.on=false;f.box.classList.remove('on');f.spill.classList.remove('on');clearTimeout(f.t);clearTimeout(f.lt);f.t=setTimeout(function(){f.box.remove();f.spill.remove();if(h._rocFilm===f)h._rocFilm=null;},900);return;}
   if(f){f.box.remove();f.spill.remove();clearTimeout(f.t);clearTimeout(f.lt);}
-  const mini=!!(card._config&&(card._config._roc_mini||card._config._roc_ghost)),still=rocReducedMotion()||(mini&&el.getBoundingClientRect().width<110); // a stamp in the strip stands still, a tile of the overview does not
-  f=el._rocFilm={on:true,still:still,box:document.createElement('div'),pic:document.createElement('div'),spill:document.createElement('div')};
-  f.box.className='roc-film';f.pic.className='roc-film-p';f.spill.className='roc-film-s'+(still?' still':'');f.box.appendChild(f.pic);el.appendChild(f.box);
-  // the light it throws: around the screen, under everything that lies on the photo later than the screen
-  f.spill.style.cssText='top:'+el.style.top+';left:'+el.style.left+';width:'+el.style.width+';height:'+el.style.height+';z-index:'+el.style.zIndex+';'+rocFmLight(g.film);
-  el.parentNode.insertBefore(f.spill,el);
-  rocFmFill(f,g.film,art,still);
+  const st=still();
+  f=h._rocFilm={on:true,still:st,tv:!!h._rocTv,box:document.createElement('div'),pic:document.createElement('div'),spill:document.createElement('div')};
+  f.box.className='roc-film';f.pic.className='roc-film-p';f.spill.className='roc-film-s'+(st?' still':'');f.box.appendChild(f.pic);
+  put(f);
+  rocFmFill(f,film,art,st);
   void f.box.offsetWidth;f.box.classList.add('on');f.spill.classList.add('on');
 }
 // the card came (back) to the page

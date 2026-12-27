@@ -80,6 +80,7 @@ select.room{height:32px;border-radius:8px;border:1px solid var(--rs-line);backgr
 .clip{position:absolute;inset:0;width:100%;height:100%;z-index:30;touch-action:none;cursor:crosshair;}
 .clip .bx{fill:none;stroke:rgba(255,255,255,.55);stroke-width:1;stroke-dasharray:5 4;}.clip .pg{fill:rgba(3,169,244,.12);stroke:var(--rs-acc);stroke-width:2;}
 .clip .vx{fill:#fff;stroke:var(--rs-acc);stroke-width:2.5;cursor:grab;}.clip .vx.on{fill:var(--rs-acc);stroke:#fff;}.clip .md{fill:var(--rs-acc);opacity:.85;cursor:copy;}
+.pf-tv-b{flex-direction:row!important;flex-wrap:wrap;gap:8px!important;}
 .pf-range{display:flex;align-items:center;gap:10px;}.pf-range .pf-rng{flex:1;min-width:0;}.pf-range .pf-day-v{min-width:44px;text-align:right;margin:0;}
 .pf-co,.pf-co-l,.pf-cv,.pf-cv-i{display:flex;flex-direction:column;gap:6px;min-width:0;}
 .pf-co-r{display:flex;flex-direction:column;gap:4px;border:1px solid var(--rs-line);border-radius:8px;padding:8px;min-width:0;}

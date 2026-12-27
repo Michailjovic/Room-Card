@@ -1,5 +1,22 @@
 # Changelog
 
+## [8.21.0] - 2026-12-27
+
+Release notes: [`RELEASE_NOTES_v8.21.0.md`](docs/releases/RELEASE_NOTES_v8.21.0.md).
+
+### Added
+- **A TV on the photo**: `custom:room-tv-screen`, an element like the weather window. It shows the picture of what a media player plays, laid
+  into the four corners of the TV in its perspective; without a picture the drawn film runs while the TV is on. Its light falls on the wall.
+- **Studio: + Add → TV.** Draw a box, then drag four corners onto the TV on the photo. The player, when the TV is on and the light are in its form.
+
+### Changed
+- **The cloth of a projection screen is lit like the room.** It was one light grey and shone at night. It now takes the light of the wall
+  around it on the photo and follows the photo's filter: dark at night, lighter with a lamp or by day. The film keeps its own light.
+- A YouTube thumbnail with black bars above and below is cut to the picture, on the projection screen too.
+
+### Fixed
+- **Studio:** after *Whole area* or *Done* while drawing corners, Esc could reach the page and ask to close the studio.
+
 ## [8.20.0] - 2026-12-27
 
 Release notes: [`RELEASE_NOTES_v8.20.0.md`](docs/releases/RELEASE_NOTES_v8.20.0.md).

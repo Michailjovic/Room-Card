@@ -244,6 +244,12 @@ refers to it.
 
 The form of a blind offers only what its kind reads (no slats on a screen).
 
+### A TV
+
+*(8.21.0)* **+ Add → TV**, draw a box over the TV on the photo. The canvas goes closer: drag the four corners onto the corners of the screen and
+press **Done**. In the form choose the player whose picture it shows and when the TV is on; **Set the corners on the photo** opens the corners
+again. The film runs on the canvas while you set them, whatever the TV does.
+
 ## Several at once
 
 Since v6.43.0:

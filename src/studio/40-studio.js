@@ -451,6 +451,7 @@ class RocStudio{
     this.hidden.forEach(function(t){const q=RS_LAYER_SEL[t];if(q)css+=q.map(function(x){return'.content '+x;}).join(',')+'{display:none!important;}';});
     this.locked.forEach(function(t){const q=RS_LAYER_SEL[t];if(q)css+=q.map(function(x){return'.content '+x+',.content '+x+' *';}).join(',')+'{pointer-events:none!important;}';});
     css+=this._markCss();
+    if(this._cutS)css+='.content .roc-rh{display:none!important;}.content *{outline-color:transparent!important;}.content .zone{visibility:hidden!important;}'; // 8.21.0: corners are being set: nothing else in the way
     card._rocExtraCss=css;
     const sr=card.shadowRoot;if(!sr)return;
     let st=sr.querySelector('style.roc-xcss');
@@ -827,6 +828,7 @@ class RocStudio{
     list.push(it);
     this._commit(c,'studio');
     this._select(P?P.is:type,it.id,'studio');
+    if(type==='tv_screen')this._clipStart(it.id,true); // 8.21.0: straight to its corners
   }
   _renderSelBar(){
     const self=this,b=this._selBar;if(!b)return;
@@ -842,8 +844,8 @@ class RocStudio{
       return;
     }
     if(this._cutS){
-      b.appendChild(rsEl('span',{class:'hint',text:this.t('clip_hint')}));
-      b.appendChild(rsEl('button',{class:'btn sm',type:'button','data-act':'clip-all',onclick:function(){self._clipAll();}},[this.t('clip_all')]));
+      b.appendChild(rsEl('span',{class:'hint',text:this.t(this._cutS.quad?'tv_hint':'clip_hint')}));
+      b.appendChild(rsEl('button',{class:'btn sm',type:'button','data-act':'clip-all',onclick:function(){self._clipAll();}},[this.t(this._cutS.quad?'tv_all':'clip_all')]));
       b.appendChild(rsEl('button',{class:'btn sm primary',type:'button','data-act':'clip-done',onclick:function(){self._clipEnd();}},[this.t('clip_done')]));
       return;
     }
@@ -1072,10 +1074,10 @@ class RocStudio{
       focusNest:function(k){self._focusNest=k;},
       // 8.2.0: the daylight form — the canvas at night / by day with the lamps out, a filter tried on
       whatIf:function(k){self.setWhatIf(k==='night'?{sun:'night',light:'off'}:{sun:'day',weather:'sunny',blind:'open',light:'off'});},
-      tryFilter:function(f){const c=self._card;if(c&&c._baseEl){c._baseEl.style.transition='none';c._baseEl.style.filter=f;}},
+      tryFilter:function(f){const c=self._card;if(c&&c._baseEl){c._baseEl.style.transition='none';c._baseEl.style.filter=f;if(c._rocCloth)c._rocCloth(f);}},
       // 8.20.0: the film on the canvas while its light is being set; drawing the visible part of a blind
       tryOut:function(k,v){self._tryOut(k,v);},
-      drawClip:tg.kind==='element'&&tg.type==='blind'?function(){self._clipStart(tg.id);}:null,
+      drawClip:tg.kind==='element'&&(tg.type==='blind'||rsIsTv(item))?function(){self._clipStart(tg.id,tg.type!=='blind');}:null,
       openPart:function(k){self.selectCard(k);self._propsOpen.add('image');self._syncProps(true);},
     };
   }
@@ -1498,7 +1500,7 @@ class RocStudio{
       if(!open){shown+=items.length;return;}
       items.forEach(function(it){
         const cur=self._isSel(type,it.id);
-        const sub=rsIsWx(it)?self.t('t_weather_window'):(it.entity||(it.card&&it.card.entity)||it.icon||'');
+        const sub=rsIsWx(it)?self.t('t_weather_window'):rsIsTv(it)?self.t('t_tv_screen'):(it.entity||(it.card&&it.card.entity)||it.icon||'');
         box.appendChild(rsEl('button',{class:'ol-item ol-el fn-'+RS_TYPE_FN[type]+(hid?' hid':''),type:'button','data-type':type,'data-id':String(it.id),'aria-current':String(cur),onclick:function(e){if(e.shiftKey||e.ctrlKey||e.metaKey)self._toggleSel(type,String(it.id),'outline');else self._select(type,String(it.id),'outline');}},
           [rsEl('span',{class:'nm',text:String(it.id==null?'':it.id)}),sub?rsEl('span',{class:'sub',text:String(sub)}):null]));
       });

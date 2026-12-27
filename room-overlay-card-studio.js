@@ -49,7 +49,7 @@
  */
 (function(){
 'use strict';
-const ROC_STUDIO_VERSION='8.20.0';
+const ROC_STUDIO_VERSION='8.21.0';
 // The schema registry (src/schema/roc-schema.js) is bundled here for the validation status. Its
 // UMD footer exports to `module.exports` when `module` exists — this wrapper provides one, so the
 // registry stays private to the studio instead of becoming window globals.
@@ -574,6 +574,10 @@ valid_none:'The schema found nothing to report.',
   wi_sun:'Sun',wi_sun_night:'night',wi_sun_dusk:'dusk',wi_sun_day:'day',wi_weather:'Weather',wi_blind:'Blinds',wi_blind_open:'open',wi_blind_half:'half',wi_blind_closed:'closed',
   wi_light:'Lights',wi_light_off:'off',wi_light_on:'on',t_element:'Embedded card',
   t_vacuum_widget:'Vacuum widget',t_badge:'Badge',t_overlay:'Overlay image',t_group:'Group',
+  // 8.21.0
+  t_tv_screen:'TV',d_tv_screen:'What the TV plays, on the TV of the photo, in its perspective.',tv_corners:'Set the corners on the photo',tv_hint:'Drag the four corners onto the corners of the TV’s screen.',tv_all:'Straight again',
+  tv_player:'Picture of what plays',tv_player_h:'A media player with a picture of what it plays',tv_when:'The TV is on when',tv_when_h:'Without a picture a drawn film runs on it. Empty: the player says whether it is on.',
+  tv_image:'Picture instead of the drawn film',tv_light:'Light around the TV',tv_light_h:'How strongly it lights the wall; 0 turns the light off',
   // 8.20.0
   co_mode:'Which of them must hold',co_all:'All of these hold',co_any:'At least one of these holds',co_op:'Test',co_is:'is',co_not:'is not',co_between:'between',co_above:'more than',co_below:'less than',
   co_val:'State; more of them with commas',co_num:'Number',co_attr:'Attribute',co_attr_add:'Test an attribute instead of the state',co_add:'Add a condition',co_yes:'Holds now',co_no:'Does not hold now',
@@ -834,6 +838,10 @@ ROC_STUDIO_STR.cs={
   wi_sun:'Slunce',wi_sun_night:'noc',wi_sun_dusk:'soumrak',wi_sun_day:'den',wi_weather:'Počasí',wi_blind:'Rolety',wi_blind_open:'otevřené',wi_blind_half:'napůl',wi_blind_closed:'zavřené',
   wi_light:'Světla',wi_light_off:'zhasnutá',wi_light_on:'rozsvícená',t_element:'Vložená karta',
   t_vacuum_widget:'Vysavač',t_badge:'Odznak',t_overlay:'Překryvný obrázek',t_group:'Skupina',
+  // 8.21.0
+  t_tv_screen:'Televize',d_tv_screen:'Co televize hraje, na televizi z fotky a v její perspektivě.',tv_corners:'Nastavit rohy na fotce',tv_hint:'Přetáhni čtyři rohy na rohy obrazovky televize.',tv_all:'Zase rovně',
+  tv_player:'Obrázek toho, co hraje',tv_player_h:'Přehrávač médií, který hlásí obrázek přehrávaného',tv_when:'Televize je zapnutá, když',tv_when_h:'Když obrázek není, běží na ní kreslený film. Prázdné: řídí se přehrávačem.',
+  tv_image:'Obrázek místo kresleného filmu',tv_light:'Světlo kolem televize',tv_light_h:'Jak silně osvětluje stěnu; 0 světlo vypne',
   // 8.20.0
   co_mode:'Které z nich musí platit',co_all:'Platí všechny',co_any:'Platí aspoň jedna',co_op:'Porovnání',co_is:'je',co_not:'není',co_between:'v rozmezí',co_above:'víc než',co_below:'míň než',
   co_val:'Stav, víc jich odděl čárkou',co_num:'Číslo',co_attr:'Atribut',co_attr_add:'Porovnat atribut místo stavu',co_add:'Přidat podmínku',co_yes:'Teď platí',co_no:'Teď neplatí',
@@ -1350,6 +1358,7 @@ select.room{height:32px;border-radius:8px;border:1px solid var(--rs-line);backgr
 .clip{position:absolute;inset:0;width:100%;height:100%;z-index:30;touch-action:none;cursor:crosshair;}
 .clip .bx{fill:none;stroke:rgba(255,255,255,.55);stroke-width:1;stroke-dasharray:5 4;}.clip .pg{fill:rgba(3,169,244,.12);stroke:var(--rs-acc);stroke-width:2;}
 .clip .vx{fill:#fff;stroke:var(--rs-acc);stroke-width:2.5;cursor:grab;}.clip .vx.on{fill:var(--rs-acc);stroke:#fff;}.clip .md{fill:var(--rs-acc);opacity:.85;cursor:copy;}
+.pf-tv-b{flex-direction:row!important;flex-wrap:wrap;gap:8px!important;}
 .pf-range{display:flex;align-items:center;gap:10px;}.pf-range .pf-rng{flex:1;min-width:0;}.pf-range .pf-day-v{min-width:44px;text-align:right;margin:0;}
 .pf-co,.pf-co-l,.pf-cv,.pf-cv-i{display:flex;flex-direction:column;gap:6px;min-width:0;}
 .pf-co-r{display:flex;flex-direction:column;gap:4px;border:1px solid var(--rs-line);border-radius:8px;padding:8px;min-width:0;}
@@ -1717,6 +1726,7 @@ function rsRecipe(kind){
 // "+ Add" entries that are one of the types above with its content filled in (8.1.0)
 const RS_PRESETS={
   weather_window:{is:'element',after:'blind',key:'elements',icon:'mdi:weather-partly-cloudy',canvas:true,draw:'box',idp:'window_',def:{width:'20%',height:'35%',card:{type:'custom:room-weather-window'}}},
+  tv_screen:{is:'element',after:'blind',key:'elements',icon:'mdi:television',canvas:true,draw:'box',idp:'tv_',def:{width:'16%',height:'16%',card:{type:'custom:room-tv-screen'}}}, // 8.21.0
 };
 const RS_TYPE_ORDER=['zone','icon','label','gauge','glow','blind','element','vacuum_widget','badge','overlay','group'];
 // 7.7.0: what an element does for the person at the wall → its colour in the studio. Controls are
@@ -2477,6 +2487,7 @@ function rsBlindReads(item,k){
 function rsKeyField(ctx,key,def,value,onChange,o){
   o=o||{};const depth=o.depth||0,rel=o.rel||key;
   if(key==='card'&&o.lschema==='element'&&rsIsWx({card:value})&&!(ctx.yamlKeys&&ctx.yamlKeys.has(rel)))return ctx.pin(rsWxField(ctx,value,onChange),rel,false); // 8.2.0
+  if(key==='card'&&o.lschema==='element'&&rsIsTv({card:value})&&!(ctx.yamlKeys&&ctx.yamlKeys.has(rel)))return ctx.pin(rsTvField(ctx,value,onChange),rel,false); // 8.21.0
   const t=String(def.t);
   const isProf=t.indexOf('prof:')===0;
   const inner=isProf?t.slice(5):t;
@@ -2684,9 +2695,9 @@ function rsFormSpec(ctx,target){
   if(target.kind==='element'){
     const T=RS_TYPES[target.type];
     const keys=(S[RS_SCHEMA_OF[target.type]]||{keys:{}}).keys;
-    const wx=target.type==='element'&&rsIsWx(item); // 8.2.0: the weather window by its own name
-    return{keys:keys,title:String(item.id),icon:wx?RS_PRESETS.weather_window.icon:T.icon,type:ctx.t(wx?'t_weather_window':'t_'+target.type),idRow:true,rest:'element',fn:RS_TYPE_FN[target.type],
-      crumb:[place,ctx.t('ol_onimg_s'),ctx.t('fn_'+RS_TYPE_FN[target.type])],desc:ctx.t(wx?'d_weather_window':'d_'+target.type),lschema:RS_SCHEMA_OF[target.type],
+    const wx=target.type!=='element'?null:rsIsWx(item)?'weather_window':rsIsTv(item)?'tv_screen':null; // 8.2.0: the weather window by its own name
+    return{keys:keys,title:String(item.id),icon:wx?RS_PRESETS[wx].icon:T.icon,type:ctx.t(wx?'t_'+wx:'t_'+target.type),idRow:true,rest:'element',fn:RS_TYPE_FN[target.type],
+      crumb:[place,ctx.t('ol_onimg_s'),ctx.t('fn_'+RS_TYPE_FN[target.type])],desc:ctx.t(wx?'d_'+wx:'d_'+target.type),lschema:RS_SCHEMA_OF[target.type],
       groups:rsElementGroups(Object.keys(keys))};
   }
   if(target.kind==='room'&&item.floorplan&&!item.overview){
@@ -3207,6 +3218,7 @@ function rsNavPlace(c,pos){
 // `filter_conditions` stays the one place the photo's filters live. This form edits its `daylight`
 // entry (8.1.0) with sliders and leaves every other entry alone.
 const RS_WX_TYPE='custom:room-weather-window';
+function rsIsTv(it){return!!(it&&it.card&&it.card.type==='custom:room-tv-screen');} // 8.21.0
 function rsIsWx(it){return!!(it&&it.card&&it.card.type===RS_WX_TYPE);}
 // the sliders: function, range, step, value when the function is not there
 const RS_FILTER_SL=[['brightness',0.1,3,0.05,1],['saturate',0,2,0.05,1],['sepia',0,1,0.05,0]];
@@ -3285,6 +3297,24 @@ function rsWxField(ctx,card,onChange,item){
   f.appendChild(rsEntityInput(ctx,card.entity,['weather'],function(v){const n=Object.assign({},card);if(v)n.entity=v;else delete n.entity;onChange(n);},rsGuessWeather(ctx,{})));
   f.appendChild(rsEl('div',{class:'pf-hint',text:ctx.t('wx_h')}));
   f.appendChild(rsEl('div',{class:'pf-links'},[rsEl('button',{type:'button',class:'pf-link','data-act':'to-daylight',text:ctx.t('wx_day'),onclick:function(){ctx.openPart('image');}})]));
+  return f;
+}
+// 8.21.0: a TV on the photo — `card` as a form: its corners, whose picture it shows, when it is on, its light
+function rsTvField(ctx,card,onChange){
+  let cur=card;
+  const f=rsEl('div',{class:'pf-field wide pf-tv','data-key':'card'}),g=rsEl('div',{class:'pf-grid pf-subgrid'});
+  const set=function(k,v){const n=Object.assign({},cur);if(v===undefined||v==='')delete n[k];else n[k]=v;cur=n;onChange(n);};
+  const add=function(key,label,hint,w){const b=rsFieldBox(ctx.t(label),key,true);b.appendChild(w);if(hint)b.appendChild(rsEl('div',{class:'pf-hint',text:ctx.t(hint)}));g.appendChild(b);};
+  const btns=[];
+  if(ctx.drawClip)btns.push(rsEl('button',{type:'button',class:'btn sm primary','data-act':'tv-corners',onclick:function(){ctx.drawClip();}},[rsIcon('mdi:vector-square'),rsEl('span',{text:ctx.t('tv_corners')})]));
+  if(ctx.tryOut)btns.push(rsEl('button',{type:'button',class:'btn sm','data-act':'film-try',onclick:function(){ctx.tryOut('film');}},[rsIcon('mdi:play'),rsEl('span',{text:ctx.t('film_try')})]));
+  g.appendChild(rsEl('div',{class:'pf-field wide pf-tv-b'},btns));
+  add('player','tv_player','tv_player_h',rsEntityInput(ctx,card.player,['media_player'],function(v){set('player',v);}));
+  add('when','tv_when','tv_when_h',rsCondWidget(ctx,card.when,function(v){set('when',v);},{list:true})||rsYamlWidget(ctx,card.when,function(v){set('when',v);},3));
+  add('image','tv_image',null,rsSimpleWidget(ctx,'url',card.image,function(v){set('image',v);}));
+  add('light','tv_light','tv_light_h',rsRangeWidget(ctx,RS_RANGE['blindFilm.light'],card.light,50,function(v){set('light',v);},ctx.t('tv_light')));
+  f.appendChild(g);
+  f.appendChild(rsEl('div',{class:'pf-links'},[rsEl('button',{type:'button',class:'pf-link','data-act':'as-yaml',text:ctx.t('as_yaml'),onclick:function(){ctx.yamlKeys.add('card');ctx.rerender();}})]));
   return f;
 }
 // ---- Embedded cards in their own editors (8.0.0) -------------------------------------------
@@ -4530,6 +4560,7 @@ class RocStudio{
     this.hidden.forEach(function(t){const q=RS_LAYER_SEL[t];if(q)css+=q.map(function(x){return'.content '+x;}).join(',')+'{display:none!important;}';});
     this.locked.forEach(function(t){const q=RS_LAYER_SEL[t];if(q)css+=q.map(function(x){return'.content '+x+',.content '+x+' *';}).join(',')+'{pointer-events:none!important;}';});
     css+=this._markCss();
+    if(this._cutS)css+='.content .roc-rh{display:none!important;}.content *{outline-color:transparent!important;}.content .zone{visibility:hidden!important;}'; // 8.21.0: corners are being set: nothing else in the way
     card._rocExtraCss=css;
     const sr=card.shadowRoot;if(!sr)return;
     let st=sr.querySelector('style.roc-xcss');
@@ -4906,6 +4937,7 @@ class RocStudio{
     list.push(it);
     this._commit(c,'studio');
     this._select(P?P.is:type,it.id,'studio');
+    if(type==='tv_screen')this._clipStart(it.id,true); // 8.21.0: straight to its corners
   }
   _renderSelBar(){
     const self=this,b=this._selBar;if(!b)return;
@@ -4921,8 +4953,8 @@ class RocStudio{
       return;
     }
     if(this._cutS){
-      b.appendChild(rsEl('span',{class:'hint',text:this.t('clip_hint')}));
-      b.appendChild(rsEl('button',{class:'btn sm',type:'button','data-act':'clip-all',onclick:function(){self._clipAll();}},[this.t('clip_all')]));
+      b.appendChild(rsEl('span',{class:'hint',text:this.t(this._cutS.quad?'tv_hint':'clip_hint')}));
+      b.appendChild(rsEl('button',{class:'btn sm',type:'button','data-act':'clip-all',onclick:function(){self._clipAll();}},[this.t(this._cutS.quad?'tv_all':'clip_all')]));
       b.appendChild(rsEl('button',{class:'btn sm primary',type:'button','data-act':'clip-done',onclick:function(){self._clipEnd();}},[this.t('clip_done')]));
       return;
     }
@@ -5151,10 +5183,10 @@ class RocStudio{
       focusNest:function(k){self._focusNest=k;},
       // 8.2.0: the daylight form — the canvas at night / by day with the lamps out, a filter tried on
       whatIf:function(k){self.setWhatIf(k==='night'?{sun:'night',light:'off'}:{sun:'day',weather:'sunny',blind:'open',light:'off'});},
-      tryFilter:function(f){const c=self._card;if(c&&c._baseEl){c._baseEl.style.transition='none';c._baseEl.style.filter=f;}},
+      tryFilter:function(f){const c=self._card;if(c&&c._baseEl){c._baseEl.style.transition='none';c._baseEl.style.filter=f;if(c._rocCloth)c._rocCloth(f);}},
       // 8.20.0: the film on the canvas while its light is being set; drawing the visible part of a blind
       tryOut:function(k,v){self._tryOut(k,v);},
-      drawClip:tg.kind==='element'&&tg.type==='blind'?function(){self._clipStart(tg.id);}:null,
+      drawClip:tg.kind==='element'&&(tg.type==='blind'||rsIsTv(item))?function(){self._clipStart(tg.id,tg.type!=='blind');}:null,
       openPart:function(k){self.selectCard(k);self._propsOpen.add('image');self._syncProps(true);},
     };
   }
@@ -5577,7 +5609,7 @@ class RocStudio{
       if(!open){shown+=items.length;return;}
       items.forEach(function(it){
         const cur=self._isSel(type,it.id);
-        const sub=rsIsWx(it)?self.t('t_weather_window'):(it.entity||(it.card&&it.card.entity)||it.icon||'');
+        const sub=rsIsWx(it)?self.t('t_weather_window'):rsIsTv(it)?self.t('t_tv_screen'):(it.entity||(it.card&&it.card.entity)||it.icon||'');
         box.appendChild(rsEl('button',{class:'ol-item ol-el fn-'+RS_TYPE_FN[type]+(hid?' hid':''),type:'button','data-type':type,'data-id':String(it.id),'aria-current':String(cur),onclick:function(e){if(e.shiftKey||e.ctrlKey||e.metaKey)self._toggleSel(type,String(it.id),'outline');else self._select(type,String(it.id),'outline');}},
           [rsEl('span',{class:'nm',text:String(it.id==null?'':it.id)}),sub?rsEl('span',{class:'sub',text:String(sub)}):null]));
       });
@@ -7183,32 +7215,35 @@ function rsClipParse(s){
 }
 function rsClipStr(pts){const r=function(v){return Math.round(v*10)/10+'%';};return'polygon('+pts.map(function(p){return r(p[0])+' '+r(p[1]);}).join(', ')+')';}
 function rsClipIsFull(pts){return pts.length===4&&RS_CLIP_FULL.every(function(c){return pts.some(function(p){return Math.abs(p[0]-c[0])<.05&&Math.abs(p[1]-c[1])<.05;});});}
-RocStudio.prototype._clipStart=function(id){
+// 8.21.0: the same tool sets the four corners of a TV (`quad`): no more corners, no fewer, and they may lie anywhere on
+// the photo. The element's box is then what the four corners take up.
+RocStudio.prototype._clipStart=function(id,quad){
   const self=this;this._cancelPlace();this._clipEnd();
   if(this.mode!=='arrange')this._setMode('arrange');
   const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
-  svg.setAttribute('class','clip');svg.setAttribute('role','application');svg.setAttribute('aria-label',this.t('clip_hint'));
-  this._cutS={id:String(id),svg:svg,v:-1,tmp:null,drag:null,wi:this.wi?Object.assign({},this.wi):null};
+  svg.setAttribute('class','clip');svg.setAttribute('role','application');svg.setAttribute('aria-label',this.t(quad?'tv_hint':'clip_hint'));
+  this._cutS={id:String(id),type:quad?'element':'blind',quad:!!quad,svg:svg,v:-1,tmp:null,drag:null,wi:this.wi?Object.assign({},this.wi):null};
   // it is only seen while it is down
-  if(!(this.wi&&this.wi.film))this.setWhatIf({blind:'closed'});
+  if(quad)this.setWhatIf({film:'on'});
+  else if(!(this.wi&&this.wi.film))this.setWhatIf({blind:'closed'});
   this._stage.appendChild(svg);
   svg.addEventListener('pointerdown',function(e){
     if(e.button>0)return;e.preventDefault();e.stopPropagation();
     const C=self._cutS,b=self._clipBox();if(!C||!b)return;
-    try{const a=self._sr.activeElement;if(a)a.blur();const h=self._sr.host;if(!h.hasAttribute('tabindex'))h.setAttribute('tabindex','-1');h.focus({preventScroll:true});}catch(_){}
-    const pts=self._clipPts(),x=e.clientX-b.sx,y=e.clientY-b.sy,R=e.pointerType==='touch'?22:13;
+    self._clipFocus();
+    const pts=self._clipPts(),x=e.clientX-b.sx,y=e.clientY-b.sy,R=C.quad?60:e.pointerType==='touch'?22:13;
     // the nearest corner; between corners, the nearest middle of an edge
     const dist=function(p){return Math.hypot(b.x+p[0]/100*b.w-x,b.y+p[1]/100*b.h-y);},mid=function(p,k){const n=pts[(k+1)%pts.length];return[(p[0]+n[0])/2,(p[1]+n[1])/2];};
     const best=function(l){let m=-1,d=R;l.forEach(function(p,k){const q=dist(p);if(q<=d){d=q;m=k;}});return{k:m,d:d};};
-    const c=best(pts),ms=pts.map(mid),m=best(ms);let i=c.k;
+    const c=best(pts),ms=C.quad?[]:pts.map(mid),m=best(ms);let i=c.k;
     if(m.k>=0&&(i<0||m.d<c.d-3)){i=m.k+1;pts.splice(i,0,ms[m.k]);}
     C.v=i;if(i>=0){C.tmp=pts;C.drag=e.pointerId;C.moved=false;try{svg.setPointerCapture(e.pointerId);}catch(_){}}
     self._clipDraw();
   });
   svg.addEventListener('pointermove',function(e){
     const C=self._cutS,b=self._clipBox();if(!C||C.drag!==e.pointerId||!b)return;
-    const q=function(v){return Math.max(0,Math.min(100,v));};
-    C.tmp[C.v]=[q((e.clientX-b.sx-b.x)/b.w*100),q((e.clientY-b.sy-b.y)/b.h*100)];C.moved=true;self._clipDraw();
+    const L=self._clipLimits(b),q=function(v,i){return Math.max(L[i],Math.min(L[i+2],v));};
+    C.tmp[C.v]=[q((e.clientX-b.sx-b.x)/b.w*100,0),q((e.clientY-b.sy-b.y)/b.h*100,1)];C.moved=true;self._clipDraw();
   });
   const up=function(e){
     const C=self._cutS;if(!C||C.drag!==e.pointerId)return;
@@ -7220,19 +7255,19 @@ RocStudio.prototype._clipStart=function(id){
   // the canvas moves under it (a new config, another frame, a resized window)
   this._cutS.iv=setInterval(function(){
     const C=self._cutS;if(!C)return;
-    if(!self.sel||self.sel.type!=='blind'||self.sel.id!==C.id){self._clipEnd();return;}
+    if(!self.sel||self.sel.type!==C.type||self.sel.id!==C.id){self._clipEnd();return;}
     if(C.drag!=null)return;
     const s=C.svg.getBoundingClientRect();if(Math.abs(s.width-C.sw)>1||Math.abs(s.height-C.sh)>1)self._clipZoom();
     self._clipDraw();
   },150);
-  this._renderSelBar();this._clipZoom();this._clipDraw();
+  this._applyLayerCss();this._renderSelBar();this._clipZoom();this._clipDraw();
 };
 // the canvas goes closer, so that the blind fills the stage while its corners are drawn
 RocStudio.prototype._clipZoom=function(){
   const C=this._cutS,f=this._fbox;if(!C||!f)return;
   f.style.transform='';
   const b=this._clipBox(),s=C.svg.getBoundingClientRect(),o=f.getBoundingClientRect();C.sw=s.width;C.sh=s.height;if(!b)return;
-  const z=Math.max(1,Math.min(5,s.width*.86/b.w,s.height*.8/b.h)),ox=o.left-s.left,oy=o.top-s.top;
+  const z=Math.max(1,Math.min(5,s.width*(C.quad?.6:.86)/b.w,s.height*(C.quad?.6:.8)/b.h)),ox=o.left-s.left,oy=o.top-s.top;
   f.style.transformOrigin='0 0';
   f.style.transform='translate('+(s.width/2-ox-(b.x+b.w/2-ox)*z).toFixed(1)+'px,'+(s.height/2-oy-(b.y+b.h/2-oy)*z).toFixed(1)+'px) scale('+z.toFixed(3)+')';
 };
@@ -7240,20 +7275,53 @@ RocStudio.prototype._clipEnd=function(){
   const C=this._cutS;if(!C)return;
   clearInterval(C.iv);C.svg.remove();this._cutS=null;if(this._fbox)this._fbox.style.transform='';
   this.setWhatIf(null);if(C.wi)this.setWhatIf(C.wi);
-  this._renderSelBar();
+  this._applyLayerCss();this._renderSelBar();if(this._sr&&!this._sr.activeElement)this._clipFocus();
+};
+// the keys (Esc, Delete, Ctrl+Z) have to reach the studio: a button that was just pressed is drawn anew and loses them
+RocStudio.prototype._clipFocus=function(){
+  try{const a=this._sr.activeElement;if(a)a.blur();const h=this._sr.host;if(!h.hasAttribute('tabindex'))h.setAttribute('tabindex','-1');h.focus({preventScroll:true});}catch(_){}
 };
 // the blind's box on the stage, in screen px
 RocStudio.prototype._clipBox=function(){
   const C=this._cutS,sr=this._card&&this._card.shadowRoot;if(!C||!sr)return null;
-  const el=[...sr.querySelectorAll('[data-gauge]')].find(function(x){return x.getAttribute('data-gauge')==='__bl_'+C.id;});if(!el)return null;
+  const el=C.quad?[...sr.querySelectorAll('.content>.elcont')].find(function(x){return x.getAttribute('data-el')===C.id;}):[...sr.querySelectorAll('[data-gauge]')].find(function(x){return x.getAttribute('data-gauge')==='__bl_'+C.id;});if(!el)return null;
   const r=el.getBoundingClientRect(),s=C.svg.getBoundingClientRect();
   return r.width>0&&r.height>0?{x:r.left-s.left,y:r.top-s.top,w:r.width,h:r.height,sx:s.left,sy:s.top}:null;
 };
+// how far a corner may go, in % of the box: to its edges, a TV's to the edges of the photo
+RocStudio.prototype._clipLimits=function(b){
+  const C=this._cutS,ct=C&&C.quad&&this._card.shadowRoot.querySelector('.content');if(!ct)return[0,0,100,100];
+  const r=ct.getBoundingClientRect();return[(r.left-b.sx-b.x)/b.w*100,(r.top-b.sy-b.y)/b.h*100,(r.right-b.sx-b.x)/b.w*100,(r.bottom-b.sy-b.y)/b.h*100];
+};
 RocStudio.prototype._clipPts=function(){
-  const C=this._cutS,f=C&&this._findItem('blind',C.id);
+  const C=this._cutS,f=C&&this._findItem(C.type,C.id);
+  if(C&&C.quad&&!C.tmp){const q=f&&f.item.card&&f.item.card.corners;return(Array.isArray(q)&&q.length===4&&q.every(function(p){return Array.isArray(p)&&p.length===2;})?q:RS_CLIP_FULL).map(function(p){return p.map(Number);});}
   return(C&&C.tmp)||(rsClipParse(f&&f.item.clip_path)||RS_CLIP_FULL).map(function(p){return p.slice();});
 };
+// four corners → the element's box around them (in % of the photo) and the corners in it (pure)
+function rsQuadBox(pts,b,ct){
+  const p=pts.map(function(q){return[(b.x+q[0]/100*b.w-ct.x)/ct.w*100,(b.y+q[1]/100*b.h-ct.y)/ct.h*100];}),R=function(v,k){return Math.round(v*k)/k;};
+  const xs=p.map(function(q){return q[0];}),ys=p.map(function(q){return q[1];}),l=Math.min.apply(null,xs),t=Math.min.apply(null,ys),w=Math.max.apply(null,xs)-l,h=Math.max.apply(null,ys)-t;
+  if(!(w>.5&&h>.5))return null;
+  return{pos:{top:R(t,100)+'%',left:R(l,100)+'%',width:R(w,100)+'%',height:R(h,100)+'%'},corners:p.map(function(q){return[R((q[0]-l)/w*100,10),R((q[1]-t)/h*100,10)];})};
+}
+// round without a fold: a TV seen from anywhere is a convex quadrangle (pure)
+function rsQuadOk(q){return q.every(function(p,i){const a=q[(i+1)%4],b=q[(i+2)%4];return(a[0]-p[0])*(b[1]-a[1])-(a[1]-p[1])*(b[0]-a[0])>1;});}
+RocStudio.prototype._quadSet=function(pts){
+  const C=this._cutS,b=this._clipBox(),r=this._card.shadowRoot.querySelector('.content').getBoundingClientRect(),tg=this._propsTarget();
+  const n=b&&rsQuadOk(pts)?rsQuadBox(pts,b,{x:r.left-b.sx,y:r.top-b.sy,w:r.width,h:r.height}):null;
+  if(!n||tg.kind!=='element'||tg.type!=='element'||tg.id!==C.id){this._clipDraw();return;} // a fold: the corner goes back
+  const pr=this.I.profile(this.work,this._vp().w,this._vp().h);
+  this._propsSet(tg,function(it){
+    // a position of its own for this orientation is changed there
+    const own=it[pr]&&['top','left','width','height'].some(function(k){return it[pr][k]!==undefined;}),o=own?it[pr]:it;
+    Object.assign(o,n.pos);if(!own)delete it.bottom;
+    it.card=Object.assign({},it.card);if(rsClipIsFull(n.corners))delete it.card.corners;else it.card.corners=n.corners;
+  },'corners#'+Date.now());
+  this._syncProps(true);this._clipDraw();
+};
 RocStudio.prototype._clipSet=function(pts){
+  if(this._cutS.quad){this._quadSet(pts);return;}
   const f=this._findItem('blind',this._cutS.id);if(!f)return;
   const tg=this._propsTarget(),v=rsClipIsFull(pts)?undefined:rsClipStr(pts);
   if(tg.kind!=='element'||tg.type!=='blind')return;
@@ -7261,18 +7329,19 @@ RocStudio.prototype._clipSet=function(pts){
   this._syncProps(true);this._clipDraw();
 };
 RocStudio.prototype._clipDel=function(){
-  const C=this._cutS;if(!C||C.v<0)return;
+  const C=this._cutS;if(!C||C.v<0||C.quad)return;
   const pts=this._clipPts();if(pts.length<=3||C.v>=pts.length)return;
   pts.splice(C.v,1);C.v=-1;this._clipSet(pts);
 };
-RocStudio.prototype._clipAll=function(){if(this._cutS){this._cutS.v=-1;this._clipSet(RS_CLIP_FULL.map(function(p){return p.slice();}));}};
+RocStudio.prototype._clipAll=function(){if(this._cutS){this._cutS.v=-1;this._clipSet(RS_CLIP_FULL.map(function(p){return p.slice();}));this._clipFocus();}};
+// the TV: `card` as a form (45-props.js)
 RocStudio.prototype._clipDraw=function(){
   const C=this._cutS;if(!C)return;
   const b=this._clipBox();if(!b){C.svg.innerHTML='';C.sig='';return;}
   const pts=this._clipPts(),r=function(v){return Math.round(v*10)/10;},P=pts.map(function(p){return[r(b.x+p[0]/100*b.w),r(b.y+p[1]/100*b.h)];});
   const sig=rsJ([P,C.v,r(b.x),r(b.y),r(b.w),r(b.h)]);if(sig===C.sig)return;C.sig=sig;
-  let s='<rect x="'+r(b.x)+'" y="'+r(b.y)+'" width="'+r(b.w)+'" height="'+r(b.h)+'" class="bx"/><polygon class="pg" points="'+P.map(function(p){return p.join(',');}).join(' ')+'"/>';
-  P.forEach(function(p,i){const n=P[(i+1)%P.length];if(Math.hypot(n[0]-p[0],n[1]-p[1])>34)s+='<circle class="md" cx="'+r((p[0]+n[0])/2)+'" cy="'+r((p[1]+n[1])/2)+'" r="4"/>';});
+  let s=C.quad?'<polygon class="pg" points="'+P.map(function(p){return p.join(',');}).join(' ')+'"/>':'<rect x="'+r(b.x)+'" y="'+r(b.y)+'" width="'+r(b.w)+'" height="'+r(b.h)+'" class="bx"/><polygon class="pg" points="'+P.map(function(p){return p.join(',');}).join(' ')+'"/>';
+  if(!C.quad)P.forEach(function(p,i){const n=P[(i+1)%P.length];if(Math.hypot(n[0]-p[0],n[1]-p[1])>34)s+='<circle class="md" cx="'+r((p[0]+n[0])/2)+'" cy="'+r((p[1]+n[1])/2)+'" r="4"/>';});
   P.forEach(function(p,i){s+='<circle class="vx'+(C.v===i?' on':'')+'" cx="'+p[0]+'" cy="'+p[1]+'" r="6.5"/>';});
   C.svg.innerHTML=s;
 };
@@ -7300,6 +7369,8 @@ function rsWiFilms(cfg){
   const out=[],l=function(o){((o&&o.blinds)||[]).forEach(function(b){if(b&&b.film&&typeof b.entity==='string')out.push(b);});};
   l(cfg);(Array.isArray(cfg.rooms)?cfg.rooms:[]).forEach(l);return out;
 }
+// is there anything a film can run on: a screen, or a TV (8.21.0)
+function rsWiFilm(cfg){return rsWiFilms(cfg).length>0||[cfg].concat(Array.isArray(cfg.rooms)?cfg.rooms:[]).some(function(o){return((o&&o.elements)||[]).some(rsIsTv);});}
 // Home Assistant's state object with the assumed states in it; `wi`: {sun, weather, blind, light}
 function rsWiHass(h,wi,cfg){
   if(!h||!h.states||!Object.keys(wi).length)return h;
@@ -7321,7 +7392,7 @@ function rsWiHass(h,wi,cfg){
   });
   // 8.20.0: the film runs — every screen that has one is down, and has been for a while
   if(wi.film!==undefined)rsWiFilms(cfg).forEach(function(b){put(b.entity,'closed',{current_position:0});s[b.entity].last_changed=new Date(Date.now()-36e5).toISOString();});
-  return Object.assign(Object.create(Object.getPrototypeOf(h)),h,{states:s});
+  return Object.assign(Object.create(Object.getPrototypeOf(h)),h,{states:s},wi.film!==undefined?{_rocFilm:true}:null);
 }
 RocStudio.prototype._canvasHass=function(){return this.wi?rsWiHass(this.hass,this.wi,this.work):this.hass;};
 RocStudio.prototype._wiName=function(k,v){
@@ -7342,7 +7413,7 @@ RocStudio.prototype.setWhatIf=function(p){
 RocStudio.prototype._tryOut=function(k,v){
   if(k==='film'&&this.wi&&this.wi.film){this.setWhatIf({film:undefined});return;} // the button again: back to what is real
   this.setWhatIf({film:'on',blind:undefined});
-  if(k==='filmLight'&&this._card&&this._card.shadowRoot)this._card.shadowRoot.querySelectorAll('.roc-film-s').forEach(function(x){x.style.setProperty('--fl',String(v/100));});
+  if(k==='filmLight'&&this._card&&this._card.shadowRoot)[this._card.shadowRoot].concat([...this._card.shadowRoot.querySelectorAll('room-tv-screen')].map(function(x){return x.shadowRoot;})).flatMap(function(x){return x?[...x.querySelectorAll('.roc-film-s')]:[];}).forEach(function(x){x.style.setProperty('--fl',String(v/100));});
 };
 RocStudio.prototype._wiBuild=function(){
   const self=this;
@@ -7373,7 +7444,7 @@ RocStudio.prototype._wiDraw=function(){
   sel.appendChild(rsEl('option',{value:'',text:this.t('wi_real')}));
   RS_WI.weather.forEach(function(v){sel.appendChild(rsEl('option',{value:v,text:self._wiName('weather',v)}));});
   sel.value=wi.weather||'';row('weather',sel);
-  row('blind',seg('blind'));row('light',seg('light'));if(wi.film||rsWiFilms(this.work).length)row('film',seg('film'));
+  row('blind',seg('blind'));row('light',seg('light'));if(wi.film||rsWiFilm(this.work))row('film',seg('film'));
   if(on.length)box.appendChild(rsEl('button',{type:'button',class:'btn sm','data-wi':'reset',onclick:function(){self.setWhatIf(null);}},[rsIcon('mdi:restore'),rsEl('span',{text:this.t('wi_reset')})]));
   if(keep){const f=box.querySelector('[data-wi="'+keep+'"]')||b;try{f.focus({preventScroll:true});}catch(_){}}
 };

@@ -185,3 +185,42 @@ test('the screen shows the picture of what the player plays',async({page})=>{
   expect(r.gap).toBe('roc-film-i on wide');expect(r.back).toBe(true);expect(r.tall).toBe('roc-film-i tall on tall');expect(r.tfit).toBe('contain');
   expect(r.after).toBe('drawn');expect(r.dark).not.toContain('art');expect(r.bad).toBe('drawn');expect(r.off).toBe(0);expect(r.returned).toBe('drawn');expect(r.runs).toBe(true); // …and it goes on when the card comes back to the page
 });
+// 8.21.0: the cloth of the screen is lit like the photo: the wall around it, and the photo's filter; the film is not
+test('the cloth of a projection screen takes the light of the room',async({page})=>{
+  await page.goto(base+'/');await page.waitForFunction(()=>customElements.get('room-overlay-card'));
+  const r=await page.evaluate(async()=>{
+    const wait=ms=>new Promise(r=>setTimeout(r,ms)),wall=c=>{const k=document.createElement('canvas');k.width=300;k.height=200;const x=k.getContext('2d');x.fillStyle=c;x.fillRect(0,0,300,200);return k.toDataURL();};
+    const st=(on,film)=>({states:{'cover.s':{entity_id:'cover.s',state:'closed',last_changed:new Date(Date.now()-9e5).toISOString(),attributes:{current_position:0,supported_features:15}},'light.l':{entity_id:'light.l',state:on?'on':'off',attributes:{}},'media_player.p':{entity_id:'media_player.p',state:film?'on':'off',attributes:{}}},language:'en',callService(){}});
+    const c=document.createElement('room-overlay-card');c.style.cssText='display:block;width:600px';document.body.appendChild(c);const o={};
+    const cfg=w=>({type:'custom:room-overlay-card',card_id:'cl',aspect_ratio:'3/2',base_image:wall(w),filter_transition:'0s',filter_conditions:[{condition:{entity:'light.l',state:'on'},filter:'brightness(1.5)'},{filter:'brightness(0.5)'}],
+      blinds:[{id:'s',entity:'cover.s',top:'20%',left:'30%',width:'40%',height:'50%',blind_type:'screen',film:{when:{entity:'media_player.p',state:'on'}}}]});
+    const el=()=>c.shadowRoot.querySelector('.roc-cloth'),k=()=>/rgb\((\d+), (\d+), (\d+)\)/.exec(el().style.background).slice(1).map(Number);
+    c.setConfig(cfg('#142840'));c.hass=st(false);await wait(500);o.dark=k();o.night=el().style.filter;
+    c.hass=st(true);await wait(100);o.lamp=el().style.filter;o.photo=c.shadowRoot.querySelector('.base').style.filter;
+    c.hass=st(true,true);await wait(300);o.film=!!c.shadowRoot.querySelector('.roc-film.on');o.inside=el().contains(c.shadowRoot.querySelector('.roc-film'));
+    c.setConfig(cfg('#e0e0e0'));c.hass=st(false);await wait(500);o.bright=k();c.remove();return o;
+  });
+  expect(r.dark[0]).toBeLessThan(80);expect(r.dark[2]).toBeGreaterThan(r.dark[0]);expect(r.bright).toEqual([255,255,255]);
+  expect(r.night).toBe('brightness(0.5)');expect(r.lamp).toBe('brightness(1.5)');expect(r.photo).toBe(r.lamp);expect(r.film).toBe(true);expect(r.inside).toBe(false);
+});
+// 8.21.0: a TV: the picture of the player when it has one, the drawn film while the TV is on, nothing when it is off
+test('a TV on the photo shows what it plays, or the film while it is on',async({page})=>{
+  await page.goto(base+'/');await page.waitForFunction(()=>customElements.get('room-tv-screen'));
+  const r=await page.evaluate(async()=>{
+    const wait=ms=>new Promise(r=>setTimeout(r,ms)),k=document.createElement('canvas');k.width=480;k.height=360;k.getContext('2d').fillRect(0,0,480,360);const pic=k.toDataURL(),o={};
+    const st=(play,on,p)=>({states:{'media_player.y':{entity_id:'media_player.y',state:play,attributes:p?{entity_picture:p}:{}},'media_player.tv':{entity_id:'media_player.tv',state:on,attributes:{}}},language:'en',callService(){}});
+    const c=document.createElement('room-overlay-card');c.style.cssText='display:block;width:600px';document.body.appendChild(c);
+    const cfg=card=>({type:'custom:room-overlay-card',card_id:'tv',aspect_ratio:'3/2',base_image:'/local/big.png?f',elements:[{id:'tv',top:'20%',left:'20%',width:'30%',height:'30%',card:Object.assign({type:'custom:room-tv-screen',player:'media_player.y',corners:[[10,0],[100,20],[90,90],[0,100]]},card)}]});
+    c.setConfig(cfg({when:{entity:'media_player.tv',state:'on'},light:20}));
+    const R=()=>c.shadowRoot.querySelector('room-tv-screen').shadowRoot,see=()=>{const f=R().querySelector('.roc-film.on');return!f?'off':f.classList.contains('full')?'picture':f.querySelector('svg')?'film':'?';};
+    c.hass=st('off','off');await wait(200);o.off=see();
+    c.hass=st('idle','on');await wait(200);o.on=see();o.light=getComputedStyle(R().querySelector('.roc-film-s')).getPropertyValue('--fl');
+    c.hass=st('playing','on',pic);await wait(1300);o.play=see();o.fit=getComputedStyle(R().querySelector('.roc-film-i img')).objectFit;
+    c.hass=st('off','off');await wait(1100);o.end=see();o.left=R().querySelectorAll('.roc-film,.roc-film-s').length;
+    c.hass=st('playing','off',pic);await wait(500);o.stale=see();o.m=R().querySelector('.scr').style.transform.slice(0,8);o.tap=getComputedStyle(c.shadowRoot.querySelector('.elcont')).pointerEvents;
+    c.hass=st('off','off');await wait(1100);c.setConfig(cfg({}));c.hass=st('idle','off');await wait(300);o.own=see();
+    try{document.createElement('room-tv-screen').setConfig({corners:[[0,0],[100,100],[100,0],[0,100]]});o.fold='ok';}catch(e){o.fold='refused';}
+    c.remove();return o;
+  });
+  expect(r).toEqual({off:'off',on:'film',light:'0.2',play:'picture',fit:'cover',end:'off',left:0,stale:'picture',m:'matrix3d',tap:'none',own:'film',fold:'refused'});
+});

@@ -173,7 +173,7 @@ function blindToGaugeConfig(b){
   ['group','fade','slide','tap_action','hold_action','double_tap_action','hold_delay'].forEach(function(k){if(b[k]!==undefined)base[k]=b[k];});
   if(type==='screen'){ // 8.17.0: a projection screen — cloth, dark edges, the bar that weighs it down; nothing of it when it is up
     const ed=b.gap_color||'#15171b';
-    return[Object.assign({},base,{_bare:true,color:'linear-gradient(to top,'+ed+' 0,'+ed+' 5px,transparent 5px),linear-gradient(to right,'+ed+' 0,'+ed+' 4px,transparent 4px,transparent calc(100% - 4px),'+ed+' calc(100% - 4px)),'
+    return[Object.assign({},base,{_bare:true,color:'transparent',_cloth:'linear-gradient(to top,'+ed+' 0,'+ed+' 5px,transparent 5px),linear-gradient(to right,'+ed+' 0,'+ed+' 4px,transparent 4px,transparent calc(100% - 4px),'+ed+' calc(100% - 4px)),'
       +'linear-gradient('+(b.slat_color||'#a3aab5')+','+(b.slat_color||'#b4bac4')+')'})];
   }
   if(type==='roller'){

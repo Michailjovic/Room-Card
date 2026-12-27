@@ -22,6 +22,8 @@ function rsWiFilms(cfg){
   const out=[],l=function(o){((o&&o.blinds)||[]).forEach(function(b){if(b&&b.film&&typeof b.entity==='string')out.push(b);});};
   l(cfg);(Array.isArray(cfg.rooms)?cfg.rooms:[]).forEach(l);return out;
 }
+// is there anything a film can run on: a screen, or a TV (8.21.0)
+function rsWiFilm(cfg){return rsWiFilms(cfg).length>0||[cfg].concat(Array.isArray(cfg.rooms)?cfg.rooms:[]).some(function(o){return((o&&o.elements)||[]).some(rsIsTv);});}
 // Home Assistant's state object with the assumed states in it; `wi`: {sun, weather, blind, light}
 function rsWiHass(h,wi,cfg){
   if(!h||!h.states||!Object.keys(wi).length)return h;
@@ -43,7 +45,7 @@ function rsWiHass(h,wi,cfg){
   });
   // 8.20.0: the film runs — every screen that has one is down, and has been for a while
   if(wi.film!==undefined)rsWiFilms(cfg).forEach(function(b){put(b.entity,'closed',{current_position:0});s[b.entity].last_changed=new Date(Date.now()-36e5).toISOString();});
-  return Object.assign(Object.create(Object.getPrototypeOf(h)),h,{states:s});
+  return Object.assign(Object.create(Object.getPrototypeOf(h)),h,{states:s},wi.film!==undefined?{_rocFilm:true}:null);
 }
 RocStudio.prototype._canvasHass=function(){return this.wi?rsWiHass(this.hass,this.wi,this.work):this.hass;};
 RocStudio.prototype._wiName=function(k,v){
@@ -64,7 +66,7 @@ RocStudio.prototype.setWhatIf=function(p){
 RocStudio.prototype._tryOut=function(k,v){
   if(k==='film'&&this.wi&&this.wi.film){this.setWhatIf({film:undefined});return;} // the button again: back to what is real
   this.setWhatIf({film:'on',blind:undefined});
-  if(k==='filmLight'&&this._card&&this._card.shadowRoot)this._card.shadowRoot.querySelectorAll('.roc-film-s').forEach(function(x){x.style.setProperty('--fl',String(v/100));});
+  if(k==='filmLight'&&this._card&&this._card.shadowRoot)[this._card.shadowRoot].concat([...this._card.shadowRoot.querySelectorAll('room-tv-screen')].map(function(x){return x.shadowRoot;})).flatMap(function(x){return x?[...x.querySelectorAll('.roc-film-s')]:[];}).forEach(function(x){x.style.setProperty('--fl',String(v/100));});
 };
 RocStudio.prototype._wiBuild=function(){
   const self=this;
@@ -95,7 +97,7 @@ RocStudio.prototype._wiDraw=function(){
   sel.appendChild(rsEl('option',{value:'',text:this.t('wi_real')}));
   RS_WI.weather.forEach(function(v){sel.appendChild(rsEl('option',{value:v,text:self._wiName('weather',v)}));});
   sel.value=wi.weather||'';row('weather',sel);
-  row('blind',seg('blind'));row('light',seg('light'));if(wi.film||rsWiFilms(this.work).length)row('film',seg('film'));
+  row('blind',seg('blind'));row('light',seg('light'));if(wi.film||rsWiFilm(this.work))row('film',seg('film'));
   if(on.length)box.appendChild(rsEl('button',{type:'button',class:'btn sm','data-wi':'reset',onclick:function(){self.setWhatIf(null);}},[rsIcon('mdi:restore'),rsEl('span',{text:this.t('wi_reset')})]));
   if(keep){const f=box.querySelector('[data-wi="'+keep+'"]')||b;try{f.focus({preventScroll:true});}catch(_){}}
 };

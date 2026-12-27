@@ -599,3 +599,31 @@ test('a projection screen: the light tried on the canvas, the visible part drawn
   const e=await look();expect(e.clip).toBe(false);expect(e.wi).toEqual({film:'on'});
   expect(await page.evaluate(()=>S._fbox.style.transform)).toBe('');
 });
+
+// 8.21.0: a TV on the photo — added, its corners dragged, the element's box follows them; a fold is refused
+test('a TV on the photo: added with its corners, and what it plays laid into them',async({page})=>{
+  await page.goto(base+'/');await ready(page);await openFromCard(page);
+  await page.evaluate(C=>{window.S=eval(C);S.add('tv_screen');},CUR);await page.waitForTimeout(200);
+  const c=await page.evaluate(()=>{const r=S._card.shadowRoot.querySelector('.content').getBoundingClientRect();return[r.x,r.y,r.width,r.height];}),P=(x,y)=>[c[0]+c[2]*x,c[1]+c[3]*y];
+  await page.mouse.move(...P(.2,.2));await page.mouse.down();await page.mouse.move(...P(.6,.6),{steps:4});await page.mouse.up();await page.waitForTimeout(500);
+  const it=()=>page.evaluate(()=>(S.work.rooms?S.work.rooms[S.roomIdx]:S.work).elements.slice(-1)[0]);
+  const e0=await it();expect(e0.card).toEqual({type:'custom:room-tv-screen'});
+  expect(await page.evaluate(()=>[S._cutS.quad,S.wi.film,S._cutS.svg.querySelectorAll('.vx').length,S._cutS.svg.querySelectorAll('.md').length])).toEqual([true,'on',4,0]);
+  const vx=()=>page.evaluate(()=>[...S._cutS.svg.querySelectorAll('.vx')].map(x=>{const r=x.getBoundingClientRect();return[r.x+r.width/2,r.y+r.height/2];}));
+  const drag=async(i,dx,dy)=>{const a=(await vx())[i];await page.mouse.move(...a);await page.mouse.down();await page.mouse.move(a[0]+dx,a[1]+dy,{steps:4});await page.mouse.up();await page.waitForTimeout(350);};
+  let v=await vx();const w=v[1][0]-v[0][0],h=v[2][1]-v[1][1];
+  await drag(1,0,h*.25);                                   // inside: the box stays
+  let e=await it();expect(e.card.corners).toEqual([[0,0],[100,25],[100,100],[0,100]]);expect(e.width).toBe('40%');
+  await drag(0,-w*.25,0);                                  // outside: the box grows with it
+  e=await it();expect(parseFloat(e.left)).toBeCloseTo(10,0);expect(parseFloat(e.width)).toBeCloseTo(50,0);expect(e.card.corners[0]).toEqual([0,0]);expect(e.card.corners[3][0]).toBeCloseTo(20,0);
+  const before=JSON.stringify(e);await drag(0,w*1.6,h*1.2);expect(JSON.stringify(await it())).toBe(before); // folded over: goes back
+  // what is drawn lies in the corners
+  const d=await page.evaluate(()=>{const t=S._card.shadowRoot.querySelector('.content room-tv-screen'),b=t.shadowRoot.querySelector('.scr').getBoundingClientRect(),o=t.getBoundingClientRect();return{film:!!t.shadowRoot.querySelector('.roc-film.on svg'),d:[b.left-o.left,b.top-o.top,b.right-o.right,b.bottom-o.bottom].map(Math.abs)};});
+  expect(d.film).toBe(true);d.d.forEach(x=>expect(x).toBeLessThan(2));
+  await page.click('[data-act="clip-all"]');await page.waitForTimeout(200);
+  await page.keyboard.press('Escape');await page.waitForTimeout(200);expect(await page.evaluate(()=>[!!S._cutS,S.wi])).toEqual([false,null]);
+  // its form
+  expect(await page.locator(PF+' .pf-tv .pf-field[data-key]').count()).toBeGreaterThanOrEqual(4);
+  await page.fill(PF+' .pf-tv .pf-field[data-key="player"] input','media_player.tv');await page.keyboard.press('Tab');await page.waitForTimeout(200);
+  expect((await it()).card.player).toBe('media_player.tv');
+});
