@@ -203,7 +203,7 @@ test('the cloth of a projection screen takes the light of the room',async({page}
   expect(r.dark[0]).toBeLessThan(80);expect(r.dark[2]).toBeGreaterThan(r.dark[0]);expect(r.bright).toEqual([255,255,255]);
   expect(r.night).toBe('brightness(0.5)');expect(r.lamp).toBe('brightness(1.5)');expect(r.photo).toBe(r.lamp);expect(r.film).toBe(true);expect(r.inside).toBe(false);
 });
-// 8.23.0: several sources: an image entity counts only with a time as its state, the one that changed last wins, a new token is the same picture
+// 8.23.0: several sources: an image entity counts only with a time as its state and goes before a player, a new token is the same picture
 test('a TV with several sources shows the one that plays',async({page})=>{
   await page.goto(base+'/');await page.waitForFunction(()=>customElements.get('room-tv-screen'));
   const r=await page.evaluate(async()=>{
@@ -215,11 +215,12 @@ test('a TV with several sources shows the one that plays',async({page})=>{
     c.hass=st({'image.a':['T1',U+'a1',5]});await wait(1300);o.a=see();const e0=pics()[0];
     c.hass=st({'image.a':['T1',U+'a2',5]});await wait(400);o.token=pics().length===1&&pics()[0]===e0;
     c.hass=st({'image.a':['T2',U+'a2',9]});await wait(1300);o.next=see();
-    c.hass=st({'image.a':['T2',U+'a2',9],'media_player.y':['playing','/local/big.png?yt',20]});await wait(1300);o.last=see();
+    c.hass=st({'image.a':['T2',U+'a2',9],'media_player.y':['paused','/local/big.png?yt',20]});await wait(1300);o.pause=see();
+    c.hass=st({'media_player.y':['playing','/local/big.png?yt',20]});await wait(1300);o.last=see();
     c.hass=st({'image.b':['T3',U+'b1',30],'media_player.y':['off','/local/big.png?yt',31]});await wait(1300);o.b=see();
     c.hass=st({'media_player.tv':['off',null,40]});await wait(1200);o.off=see();c.remove();return o;
   });
-  expect(r).toEqual({none:'film',a:'/local/big.png?token=a1&state=T1',token:true,next:'/local/big.png?token=a2&state=T2',last:'/local/big.png?yt',b:'/local/big.png?token=b1&state=T3',off:'off'});
+  expect(r).toEqual({none:'film',a:'/local/big.png?token=a1&state=T1',token:true,next:'/local/big.png?token=a2&state=T2',pause:'/local/big.png?token=a2&state=T2',last:'/local/big.png?yt',b:'/local/big.png?token=b1&state=T3',off:'off'});
 });
 // 8.21.0: a TV: the picture of the player when it has one, the drawn film while the TV is on, nothing when it is off
 test('a TV on the photo shows what it plays, or the film while it is on',async({page})=>{

@@ -1,5 +1,13 @@
 # Changelog
 
+## [8.23.1] - 2026-12-27
+
+Release notes: [`RELEASE_NOTES_v8.23.1.md`](docs/releases/RELEASE_NOTES_v8.23.1.md).
+
+### Fixed
+- **A TV or a projection screen with both a media player and an image entity of the same film** changed to the player's poster after every
+  pause, because the player had changed last. An image entity with a picture now goes before a media player.
+
 ## [8.23.0] - 2026-12-27
 
 Release notes: [`RELEASE_NOTES_v8.23.0.md`](docs/releases/RELEASE_NOTES_v8.23.0.md).

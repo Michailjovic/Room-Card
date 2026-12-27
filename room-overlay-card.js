@@ -5,7 +5,7 @@
  * GENERATED FILE — assembled from src/ by `npm run assemble` (tools/assemble.js).
  * Edit the parts under src/ and re-assemble; CI fails when this file is out of date.
  */
-const ROC_VERSION='8.23.0';
+const ROC_VERSION='8.23.1';
 // 8.0.0: the user's time format from Home Assistant's profile (12 / 24 hours, else the language's);
 // set from every card's hass, read by the panels' clock times (rocTO)
 let ROC_TIME_FMT='';
@@ -8252,10 +8252,15 @@ function rocFmPic(id,S){
   if(!/^image\./.test(id))return/^(playing|paused|buffering)$/.test(p.state)?u:'';
   return!p.state||/^(unknown|unavailable)$/.test(p.state)?'':u+(u.indexOf('?')<0?'?':'&')+'state='+encodeURIComponent(p.state);
 }
-// 8.19.0: the picture of what plays; of several sources that have one, the source that changed last (pure)
+// 8.19.0: the picture of what plays. Of several sources that have one: an image entity goes before a media player (8.23.1: a player
+// changes with every pause, and what it shows of the same film is often only a small poster), then the one that changed last (pure)
 function rocFmArt(film,S){
-  let best='',at=-1;
-  rocFmSrc(film).forEach(function(id){const u=rocFmPic(id,S),t=u?Date.parse(S[id].last_changed||'')||0:-1;if(t>at){at=t;best=u;}});
+  let best='',at=-1,im=false;
+  rocFmSrc(film).forEach(function(id){
+    const u=rocFmPic(id,S);if(!u)return;
+    const i=/^image\./.test(id),t=Date.parse(S[id].last_changed||'')||0;
+    if(i!==im?i:t>at){im=i;at=t;best=u;}
+  });
   return best;
 }
 // Home Assistant changes the token in an image's address every few minutes: still the same picture (pure)

@@ -1024,8 +1024,8 @@ elements:
 ```
 
 - **`player`** — while it plays or is paused and has a picture, the picture is on the TV. It may also be an `image.*` entity *(8.23.0)*: its
-  picture is shown unless its state is `unknown`. A list takes several, one for each app; the one with a picture is shown, and of more the
-  one that changed last: `player: [media_player.tv_youtube, image.tv_streaming_app_picture]`.
+  picture is shown unless its state is `unknown`. A list takes several, one for each app; the one with a picture is shown. When more than one has it, an
+  `image.*` entity goes before a media player *(8.23.1)*, then the one that changed last: `player: [media_player.tv_youtube, image.tv_streaming_app_picture]`.
 - **`when`** — a [condition](#conditions), or a list where all must hold: the TV is on. Without a picture a drawn film runs then, or `image`.
   Left out, the player itself says whether the TV is on.
 - **`corners`** — top left, top right, bottom right, bottom left, each `[x, y]` in percent of the element's box. Left out: straight.
