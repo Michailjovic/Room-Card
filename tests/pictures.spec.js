@@ -203,6 +203,24 @@ test('the cloth of a projection screen takes the light of the room',async({page}
   expect(r.dark[0]).toBeLessThan(80);expect(r.dark[2]).toBeGreaterThan(r.dark[0]);expect(r.bright).toEqual([255,255,255]);
   expect(r.night).toBe('brightness(0.5)');expect(r.lamp).toBe('brightness(1.5)');expect(r.photo).toBe(r.lamp);expect(r.film).toBe(true);expect(r.inside).toBe(false);
 });
+// 8.23.0: several sources: an image entity counts only with a time as its state, the one that changed last wins, a new token is the same picture
+test('a TV with several sources shows the one that plays',async({page})=>{
+  await page.goto(base+'/');await page.waitForFunction(()=>customElements.get('room-tv-screen'));
+  const r=await page.evaluate(async()=>{
+    const wait=ms=>new Promise(r=>setTimeout(r,ms)),o={},U='/local/big.png?token=',at=s=>new Date(Date.UTC(2026,0,1,20,0,s)).toISOString();
+    const st=x=>({states:Object.fromEntries(Object.entries(Object.assign({'media_player.y':['off',null,0],'image.a':['unknown',U+'a1',0],'image.b':['unknown',U+'b1',0],'media_player.tv':['on',null,0]},x)).map(([id,v])=>[id,{entity_id:id,state:v[0],last_changed:at(v[2]),attributes:v[1]?{entity_picture:v[1]}:{}}])),language:'en',callService(){}});
+    const c=document.createElement('room-tv-screen');c.style.cssText='display:block;width:400px';c.setConfig({player:['media_player.y','image.a','image.b'],when:{entity:'media_player.tv',state:'on'}});document.body.appendChild(c);
+    const pics=()=>[...c.shadowRoot.querySelectorAll('.roc-film-i')],see=()=>{const p=pics();return p.length?p[p.length-1].lastChild.getAttribute('src'):c.shadowRoot.querySelector('.roc-film.on svg')?'film':'off';};
+    c.hass=st({});await wait(200);o.none=see();
+    c.hass=st({'image.a':['T1',U+'a1',5]});await wait(1300);o.a=see();const e0=pics()[0];
+    c.hass=st({'image.a':['T1',U+'a2',5]});await wait(400);o.token=pics().length===1&&pics()[0]===e0;
+    c.hass=st({'image.a':['T2',U+'a2',9]});await wait(1300);o.next=see();
+    c.hass=st({'image.a':['T2',U+'a2',9],'media_player.y':['playing','/local/big.png?yt',20]});await wait(1300);o.last=see();
+    c.hass=st({'image.b':['T3',U+'b1',30],'media_player.y':['off','/local/big.png?yt',31]});await wait(1300);o.b=see();
+    c.hass=st({'media_player.tv':['off',null,40]});await wait(1200);o.off=see();c.remove();return o;
+  });
+  expect(r).toEqual({none:'film',a:'/local/big.png?token=a1&state=T1',token:true,next:'/local/big.png?token=a2&state=T2',last:'/local/big.png?yt',b:'/local/big.png?token=b1&state=T3',off:'off'});
+});
 // 8.21.0: a TV: the picture of the player when it has one, the drawn film while the TV is on, nothing when it is off
 test('a TV on the photo shows what it plays, or the film while it is on',async({page})=>{
   await page.goto(base+'/');await page.waitForFunction(()=>customElements.get('room-tv-screen'));

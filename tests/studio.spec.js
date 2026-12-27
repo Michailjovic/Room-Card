@@ -626,6 +626,12 @@ test('a TV on the photo: added with its corners, and what it plays laid into the
   expect(await page.locator(PF+' .pf-tv .pf-field[data-key]').count()).toBeGreaterThanOrEqual(4);
   await page.fill(PF+' .pf-tv .pf-field[data-key="player"] input','media_player.tv');await page.keyboard.press('Tab');await page.waitForTimeout(200);
   expect((await it()).card.player).toBe('media_player.tv');
+  // 8.23.0: a second source makes a list, without it one plain value again
+  const more=PF+' .pf-tv .pf-field[data-key="player"] .pf-srow.add input';
+  await page.fill(more,'image.tv_app');await page.keyboard.press('Tab');await page.waitForTimeout(200);
+  expect((await it()).card.player).toEqual(['media_player.tv','image.tv_app']);
+  await page.locator(PF+' .pf-tv .pf-field[data-key="player"] [data-act="remove"]').first().click();await page.waitForTimeout(200);
+  expect((await it()).card.player).toBe('image.tv_app');
 });
 
 // 8.22.0: closer to the selected element — moved exactly under what lies over it, the grid finer, Esc back to the whole picture

@@ -26,7 +26,7 @@ card's schema. If a key is not in the grammar, the card does not know it.
   `{daylight: weather.x, cover: cover.y, night: …, day: …}` in `filter_conditions` follows the sun,
   the clouds and the blind. The sky in a window of the photo is an element with
   `card: {type: custom:room-weather-window, entity: weather.x}` (part of this card, 8.1.0).
-  What a TV on the photo plays is an element with `card: {type: custom:room-tv-screen, player: media_player.x, when: <cond>,
+  What a TV on the photo plays is an element with `card: {type: custom:room-tv-screen, player: media_player.x | image.y | [several], when: <cond>,
   corners: [[x,y] ×4 from the top left clockwise, % of the box], image, light}` (8.21.0).
 - **Layout:** two profiles, `portrait` and `landscape`, chosen by the shape of the space the card
   gets. Any element can override its keys per profile (`portrait: {top: "60%"}`). The `layout:`
@@ -737,7 +737,7 @@ coverControl {
 }
 blindFilm {
   when!: cond | cond[];
-  player: entity @8.19.0;
+  player: entity | str[] @8.19.0;
   image: url;
   light: num = 50 @8.20.0;
 }

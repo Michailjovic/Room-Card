@@ -49,7 +49,7 @@
  */
 (function(){
 'use strict';
-const ROC_STUDIO_VERSION='8.22.0';
+const ROC_STUDIO_VERSION='8.23.0';
 // The schema registry (src/schema/roc-schema.js) is bundled here for the validation status. Its
 // UMD footer exports to `module.exports` when `module` exists — this wrapper provides one, so the
 // registry stays private to the studio instead of becoming window globals.
@@ -231,7 +231,7 @@ const S={
     icon:{t:'str'}, // the tile icon when the blind is collected into a section
     // 7.0.5: label / label_template / value / animation / animation_color were never read
     control:{t:'bool|obj:coverControl'}},ACTS,VIS,COCKPIT,PROF_OVR)},
-  blindFilm:{keys:{when:{t:'cond|list:cond',req:true},player:{t:'entity',since:'8.19.0'},image:{t:'url'},light:{t:'num',d:50,since:'8.20.0'}}},
+  blindFilm:{keys:{when:{t:'cond|list:cond',req:true},player:{t:'entity|list:str',since:'8.19.0'},image:{t:'url'},light:{t:'num',d:50,since:'8.20.0'}}},
   coverControl:{keys:{placement:{t:'prof:bool|enum:off|float|dock'},display:{t:'prof:bool|enum:off|popover|float|dock',legacy:true},slider:{t:'bool'},presets:{t:'list:coverPreset'},buttons:{t:'any'},
     name:{t:'str'},top:{t:'len'},left:{t:'len'},width:{t:'len'},height:{t:'len'}}},
   coverPreset:{keys:{position:{t:'num'},icon:{t:'str'},color:{t:'color'},name:{t:'str'}}},
@@ -574,10 +574,10 @@ valid_none:'The schema found nothing to report.',
   wi_sun:'Sun',wi_sun_night:'night',wi_sun_dusk:'dusk',wi_sun_day:'day',wi_weather:'Weather',wi_blind:'Blinds',wi_blind_open:'open',wi_blind_half:'half',wi_blind_closed:'closed',
   wi_light:'Lights',wi_light_off:'off',wi_light_on:'on',t_element:'Embedded card',
   t_vacuum_widget:'Vacuum widget',t_badge:'Badge',t_overlay:'Overlay image',t_group:'Group',
-  zoom_in:'Closer',zoom_out:'Whole picture',zoom_hint:'Go closer to place it exactly (Esc: back)', // 8.22.0
+  zoom_in:'Zoom',zoom_out:'Whole picture',zoom_hint:'Zoom in to place it exactly (Esc: back)', // 8.22.0
   // 8.21.0
   t_tv_screen:'TV',d_tv_screen:'What the TV plays, on the TV of the photo, in its perspective.',tv_corners:'Set the corners on the photo',tv_hint:'Drag the four corners onto the corners of the TV’s screen.',tv_all:'Straight again',
-  tv_player:'Picture of what plays',tv_player_h:'A media player with a picture of what it plays',tv_when:'The TV is on when',tv_when_h:'Without a picture a drawn film runs on it. Empty: the player says whether it is on.',
+  tv_player:'Picture of what plays',tv_player_h:'A media player or an image entity. With several, the one that plays is shown.',player_more:'Another source…',tv_when:'The TV is on when',tv_when_h:'Without a picture a drawn film runs on it. Empty: the player says whether it is on.',
   tv_image:'Picture instead of the drawn film',tv_light:'Light around the TV',tv_light_h:'How strongly it lights the wall; 0 turns the light off',
   // 8.20.0
   co_mode:'Which of them must hold',co_all:'All of these hold',co_any:'At least one of these holds',co_op:'Test',co_is:'is',co_not:'is not',co_between:'between',co_above:'more than',co_below:'less than',
@@ -839,10 +839,10 @@ ROC_STUDIO_STR.cs={
   wi_sun:'Slunce',wi_sun_night:'noc',wi_sun_dusk:'soumrak',wi_sun_day:'den',wi_weather:'Počasí',wi_blind:'Rolety',wi_blind_open:'otevřené',wi_blind_half:'napůl',wi_blind_closed:'zavřené',
   wi_light:'Světla',wi_light_off:'zhasnutá',wi_light_on:'rozsvícená',t_element:'Vložená karta',
   t_vacuum_widget:'Vysavač',t_badge:'Odznak',t_overlay:'Překryvný obrázek',t_group:'Skupina',
-  zoom_in:'Přiblížit',zoom_out:'Celý obrázek',zoom_hint:'Přiblížit a usadit přesně (Esc: zpět)', // 8.22.0
+  zoom_in:'Zoom',zoom_out:'Celý obrázek',zoom_hint:'Přiblížit a usadit přesně (Esc: zpět)', // 8.22.0
   // 8.21.0
   t_tv_screen:'Televize',d_tv_screen:'Co televize hraje, na televizi z fotky a v její perspektivě.',tv_corners:'Nastavit rohy na fotce',tv_hint:'Přetáhni čtyři rohy na rohy obrazovky televize.',tv_all:'Zase rovně',
-  tv_player:'Obrázek toho, co hraje',tv_player_h:'Přehrávač médií, který hlásí obrázek přehrávaného',tv_when:'Televize je zapnutá, když',tv_when_h:'Když obrázek není, běží na ní kreslený film. Prázdné: řídí se přehrávačem.',
+  tv_player:'Obrázek toho, co hraje',tv_player_h:'Přehrávač médií nebo obrázková entita. Když jich je víc, ukáže se ta, která právě hraje.',player_more:'Další zdroj…',tv_when:'Televize je zapnutá, když',tv_when_h:'Když obrázek není, běží na ní kreslený film. Prázdné: řídí se přehrávačem.',
   tv_image:'Obrázek místo kresleného filmu',tv_light:'Světlo kolem televize',tv_light_h:'Jak silně osvětluje stěnu; 0 světlo vypne',
   // 8.20.0
   co_mode:'Které z nich musí platit',co_all:'Platí všechny',co_any:'Platí aspoň jedna',co_op:'Porovnání',co_is:'je',co_not:'není',co_between:'v rozmezí',co_above:'víc než',co_below:'míň než',
@@ -1031,7 +1031,7 @@ en:{
   fade:'Fade in / out',slide:'Slide in / out',group:'Group|Shows and hides with its group',
   'blind.attribute':'Attribute|current_position by default',
   'blind.control':'Control|Buttons, slider and presets beside the image',
-  film:'Film on the screen|A film runs on it while the condition holds and the screen is down','blindFilm.when':'Runs when|For example the projector is on','blindFilm.player':'Picture of what plays|A media player: its picture is on the screen while it plays','blindFilm.image':'Picture instead of the drawn film|May be animated','blindScreen.slat_color':'Cloth colour','blindScreen.gap_color':'Edge colour','blindFilm.light':'Light around the screen|How strongly the film lights its surroundings; 0 turns the light off',clip_path:'Visible part|CSS clip-path in % of the screen, e.g. polygon(…): what stands in front of it on the photo stays in front',
+  film:'Film on the screen|A film runs on it while the condition holds and the screen is down','blindFilm.when':'Runs when|For example the projector is on','blindFilm.player':'Picture of what plays|A media player or an image entity. With several, the one that plays is shown.','blindFilm.image':'Picture instead of the drawn film|May be animated','blindScreen.slat_color':'Cloth colour','blindScreen.gap_color':'Edge colour','blindFilm.light':'Light around the screen|How strongly the film lights its surroundings; 0 turns the light off',clip_path:'Visible part|CSS clip-path in % of the screen, e.g. polygon(…): what stands in front of it on the photo stays in front',
   travel:'Travel time (s)|For a cover that reports no position: how long it takes from one end to the other. The picture then moves as long',
   top_offset:'Top offset',shift_turns:'Slat turns',shift_start:'Shift start',shift_snap:'Shift snap',shift_legacy:'Legacy shift (before 6.1)',
   'gauge.target':'Target|A value or an entity drawn as a mark',
@@ -1149,7 +1149,7 @@ cs:{
   slider:'Posuvník|Zóna funguje jako posuvník (jas, poloha…)',direction:'Směr',live:'Naživo',invert:'Obrátit',
   // blind
   blind_type:'Druh rolety',slat_color:'Barva lamel',slat_count:'Počet lamel',slat_gap:'Mezera lamel',slat_width:'Šířka lamel',gap_color:'Barva mezer',
-  film:'Film na plátně|Běží na něm film, dokud platí podmínka a plátno je dole','blindFilm.when':'Běží, když|Třeba když je projektor zapnutý','blindFilm.player':'Obrázek toho, co hraje|Přehrávač médií: dokud hraje, je na plátně jeho obrázek','blindFilm.image':'Obrázek místo kresleného filmu|Může být animovaný','blindScreen.slat_color':'Barva plátna','blindScreen.gap_color':'Barva okrajů','blindFilm.light':'Světlo kolem plátna|Jak silně film osvětluje okolí; 0 světlo vypne',clip_path:'Viditelná část|CSS clip-path v % plátna, např. polygon(…): co na fotce stojí před plátnem, zůstane před ním',
+  film:'Film na plátně|Běží na něm film, dokud platí podmínka a plátno je dole','blindFilm.when':'Běží, když|Třeba když je projektor zapnutý','blindFilm.player':'Obrázek toho, co hraje|Přehrávač médií nebo obrázková entita. Když jich je víc, ukáže se ta, která právě hraje.','blindFilm.image':'Obrázek místo kresleného filmu|Může být animovaný','blindScreen.slat_color':'Barva plátna','blindScreen.gap_color':'Barva okrajů','blindFilm.light':'Světlo kolem plátna|Jak silně film osvětluje okolí; 0 světlo vypne',clip_path:'Viditelná část|CSS clip-path v % plátna, např. polygon(…): co na fotce stojí před plátnem, zůstane před ním',
   travel:'Doba jízdy (s)|Pro roletu nebo plátno bez hlášené polohy: jak dlouho jede z kraje na kraj. Obrázek pak jede stejně dlouho',
   top_offset:'Odsazení shora',shift_turns:'Otáčky natočení lamel',shift_start:'Začátek natočení',shift_snap:'Přichycení natočení',shift_legacy:'Staré natočení (před 6.1)',
   control:'Ovladač|Tlačítka, posuvník a předvolby vedle obrázku',placement:'Umístění',presets:'Předvolby',buttons:'Tlačítka',
@@ -2448,6 +2448,18 @@ function rsListWidget(ctx,name,arr,onChange,o){
   }},[rsIcon('mdi:plus'),rsEl('span',{text:ctx.t('add_item')})]));
   return box;
 }
+// 8.23.0: whose picture is on a screen: one entity, or several of which the one that plays is shown. One stays a plain value.
+function rsPlayersInput(ctx,value,onChange){
+  let cur=(Array.isArray(value)?value:[value]).filter(Boolean);
+  const box=rsEl('div',{class:'pf-slist'}),dom=['media_player','image'];
+  const commit=function(n,rebuild){cur=n;onChange(n.length>1?n:n[0]);if(rebuild)ctx.rerender();};
+  cur.forEach(function(v,i){
+    const w=rsEntityInput(ctx,v,dom,function(nv){const n=cur.slice();if(nv)n[i]=nv;else n.splice(i,1);commit(n,!nv);});
+    box.appendChild(rsEl('div',{class:'pf-srow'},[w,rsEl('button',{type:'button',class:'pf-ib','data-act':'remove',title:ctx.t('remove'),'aria-label':ctx.t('remove'),onclick:function(){const n=cur.slice();n.splice(i,1);commit(n,true);}},[rsIcon('mdi:close')])]));
+  });
+  box.appendChild(rsEl('div',{class:'pf-srow add'},[rsEntityInput(ctx,'',dom,function(nv){if(nv&&cur.indexOf(nv)<0)commit(cur.concat([nv]),true);},cur.length?ctx.t('player_more'):null)]));
+  return box;
+}
 // a list of plain values (list:str / list:len): one input per value
 function rsScalarList(ctx,a,arr,onChange,o){
   let cur=Array.isArray(arr)?arr.slice():[];
@@ -2549,6 +2561,7 @@ function rsKeyField(ctx,key,def,value,onChange,o){
     link(ctx.t('as_yaml'),function(){ctx.yamlKeys.add(rel);ctx.rerender();},'as-yaml');
     return done(true);
   }
+  if(key==='player'&&o.schema==='blindFilm'){box.appendChild(rsPlayersInput(ctx,value,onChange));return done(false);} // 8.23.0
   if(asSList){box.appendChild(rsScalarList(ctx,sList.slice(5),value,onChange,{choices:choices}));return done(false);}
   // 8.20.0: conditions, and values that depend on one, are forms (43-conditions.js)
   const cList=alts.indexOf('list:cond')>=0,cond=cList||alts.indexOf('cond')>=0,cVal=alts.indexOf('list:condVal')>=0&&Array.isArray(value),cSimple=alts.find(function(a){return rsIsSimple(a);});
@@ -3311,7 +3324,7 @@ function rsTvField(ctx,card,onChange){
   if(ctx.drawClip)btns.push(rsEl('button',{type:'button',class:'btn sm primary','data-act':'tv-corners',onclick:function(){ctx.drawClip();}},[rsIcon('mdi:vector-square'),rsEl('span',{text:ctx.t('tv_corners')})]));
   if(ctx.tryOut)btns.push(rsEl('button',{type:'button',class:'btn sm','data-act':'film-try',onclick:function(){ctx.tryOut('film');}},[rsIcon('mdi:play'),rsEl('span',{text:ctx.t('film_try')})]));
   g.appendChild(rsEl('div',{class:'pf-field wide pf-tv-b'},btns));
-  add('player','tv_player','tv_player_h',rsEntityInput(ctx,card.player,['media_player'],function(v){set('player',v);}));
+  add('player','tv_player','tv_player_h',rsPlayersInput(ctx,card.player,function(v){set('player',v);}));
   add('when','tv_when','tv_when_h',rsCondWidget(ctx,card.when,function(v){set('when',v);},{list:true})||rsYamlWidget(ctx,card.when,function(v){set('when',v);},3));
   add('image','tv_image',null,rsSimpleWidget(ctx,'url',card.image,function(v){set('image',v);}));
   add('light','tv_light','tv_light_h',rsRangeWidget(ctx,RS_RANGE['blindFilm.light'],card.light,50,function(v){set('light',v);},ctx.t('tv_light')));

@@ -1,7 +1,7 @@
 // ---- A TV on the photo (v8.21.0) ----------------------------------------------------------------------
 // `custom:room-tv-screen`, a small card of its own that goes into `elements:` like the weather window: what the TV
 // plays, on the TV of the photo. The TV hardly ever faces the camera, so the picture is laid into its four corners with a
-// perspective (matrix3d), not cut or slanted. `player`: the picture of what plays · `when`: the TV is on, and without a
+// perspective (matrix3d), not cut or slanted. `player`: the picture of what plays, one source or a list · `when`: the TV is on, and without a
 // picture the drawn film runs (86-film.js) · `corners`: [[x,y] ×4] in % of the element's box, from the top left clockwise.
 const ROC_TV_TAG='room-tv-screen';
 const ROC_TV_BOX=[[0,0],[100,0],[100,100],[0,100]];
@@ -21,8 +21,8 @@ function rocTvMatrix(w,h,q){
 }
 // does the TV run, and with which picture: a picture always does; without one `when`, or the player's own state (pure)
 function rocTvState(c,S){
-  const p=c.player&&S[c.player],art=rocFmArt(c,S);
-  const on=c.when!==undefined?evalCond(c.when,S):!!p&&/^(on|playing|paused|buffering|idle)$/.test(p.state);
+  const art=rocFmArt(c,S);
+  const on=c.when!==undefined?evalCond(c.when,S):rocFmSrc(c).some(function(id){return!!S[id]&&/^(on|playing|paused|buffering|idle)$/.test(S[id].state);});
   return{on:!!art||on,art:art};
 }
 class RoomTvScreen extends HTMLElement{

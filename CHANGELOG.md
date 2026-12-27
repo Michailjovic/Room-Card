@@ -1,5 +1,18 @@
 # Changelog
 
+## [8.23.0] - 2026-12-27
+
+Release notes: [`RELEASE_NOTES_v8.23.0.md`](docs/releases/RELEASE_NOTES_v8.23.0.md).
+
+### Added
+- **A TV and a projection screen can have several sources of the picture.** `player` takes a list; the source that has a picture is shown, and
+  when more than one has it, the one that changed last.
+- **`player` may be an image entity** (`image.*`), for apps that report what they play as an image. Without a picture its state is `unknown`.
+- **Studio:** the picture of what plays is a list of entities, media players and images.
+
+### Changed
+- **Studio:** *Closer* is now called *Zoom*.
+
 ## [8.22.0] - 2026-12-27
 
 Release notes: [`RELEASE_NOTES_v8.22.0.md`](docs/releases/RELEASE_NOTES_v8.22.0.md).

@@ -482,6 +482,18 @@ function rsListWidget(ctx,name,arr,onChange,o){
   }},[rsIcon('mdi:plus'),rsEl('span',{text:ctx.t('add_item')})]));
   return box;
 }
+// 8.23.0: whose picture is on a screen: one entity, or several of which the one that plays is shown. One stays a plain value.
+function rsPlayersInput(ctx,value,onChange){
+  let cur=(Array.isArray(value)?value:[value]).filter(Boolean);
+  const box=rsEl('div',{class:'pf-slist'}),dom=['media_player','image'];
+  const commit=function(n,rebuild){cur=n;onChange(n.length>1?n:n[0]);if(rebuild)ctx.rerender();};
+  cur.forEach(function(v,i){
+    const w=rsEntityInput(ctx,v,dom,function(nv){const n=cur.slice();if(nv)n[i]=nv;else n.splice(i,1);commit(n,!nv);});
+    box.appendChild(rsEl('div',{class:'pf-srow'},[w,rsEl('button',{type:'button',class:'pf-ib','data-act':'remove',title:ctx.t('remove'),'aria-label':ctx.t('remove'),onclick:function(){const n=cur.slice();n.splice(i,1);commit(n,true);}},[rsIcon('mdi:close')])]));
+  });
+  box.appendChild(rsEl('div',{class:'pf-srow add'},[rsEntityInput(ctx,'',dom,function(nv){if(nv&&cur.indexOf(nv)<0)commit(cur.concat([nv]),true);},cur.length?ctx.t('player_more'):null)]));
+  return box;
+}
 // a list of plain values (list:str / list:len): one input per value
 function rsScalarList(ctx,a,arr,onChange,o){
   let cur=Array.isArray(arr)?arr.slice():[];
@@ -583,6 +595,7 @@ function rsKeyField(ctx,key,def,value,onChange,o){
     link(ctx.t('as_yaml'),function(){ctx.yamlKeys.add(rel);ctx.rerender();},'as-yaml');
     return done(true);
   }
+  if(key==='player'&&o.schema==='blindFilm'){box.appendChild(rsPlayersInput(ctx,value,onChange));return done(false);} // 8.23.0
   if(asSList){box.appendChild(rsScalarList(ctx,sList.slice(5),value,onChange,{choices:choices}));return done(false);}
   // 8.20.0: conditions, and values that depend on one, are forms (43-conditions.js)
   const cList=alts.indexOf('list:cond')>=0,cond=cList||alts.indexOf('cond')>=0,cVal=alts.indexOf('list:condVal')>=0&&Array.isArray(value),cSimple=alts.find(function(a){return rsIsSimple(a);});

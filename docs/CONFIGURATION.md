@@ -563,7 +563,7 @@ blinds:
 ```
 
 - **`when`** — a [condition](#conditions), or a list where all must hold. With `travel` the film waits until the screen is all the way down.
-- **`player`** *(8.19.0)* — a media player. While it plays or is paused and has a picture, that picture is on the screen and lights the room;
+- **`player`** *(8.19.0)* — a media player, an `image.*` entity or a list of them *(8.23.0, [as on a TV](#a-tv-on-the-photo-v8210))*. While it plays or is paused and has a picture, that picture is on the screen and lights the room;
   a cover or a poster is shown whole. Without a picture the drawn film runs, or `image`. It may be another player than the one in `when`: on
   Android TV the *Android TV Remote* integration knows best whether the projector is on, *Google Cast* knows what plays.
 - **`light`** *(8.20.0)* — how strongly the film lights the room, in percent; 50 when it is not set, 0 for none. In the studio it is a
@@ -1023,7 +1023,9 @@ elements:
       light: 50
 ```
 
-- **`player`** — while it plays or is paused and has a picture, the picture is on the TV.
+- **`player`** — while it plays or is paused and has a picture, the picture is on the TV. It may also be an `image.*` entity *(8.23.0)*: its
+  picture is shown unless its state is `unknown`. A list takes several, one for each app; the one with a picture is shown, and of more the
+  one that changed last: `player: [media_player.tv_youtube, image.tv_streaming_app_picture]`.
 - **`when`** — a [condition](#conditions), or a list where all must hold: the TV is on. Without a picture a drawn film runs then, or `image`.
   Left out, the player itself says whether the TV is on.
 - **`corners`** — top left, top right, bottom right, bottom left, each `[x, y]` in percent of the element's box. Left out: straight.

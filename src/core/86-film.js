@@ -79,11 +79,23 @@ function rocFmRun(f){
   const i=f.last=f.o.shift();if(!document.hidden)rocFmShot(f,i,false);
   f.t=setTimeout(function(){rocFmRun(f);},ROC_FM[i].s*1000);
 }
-// 8.19.0: the picture of what `film.player` plays, '' when it plays nothing or has none (pure)
-function rocFmArt(film,S){
-  const p=film.player&&S[film.player];
-  return p&&/^(playing|paused|buffering)$/.test(p.state)&&(p.attributes||{}).entity_picture||'';
+// 8.23.0: `player` names one source or a list of them (pure)
+function rocFmSrc(film){const p=film&&film.player;return(Array.isArray(p)?p:[p]).filter(function(x){return typeof x==='string'&&x;});}
+// The picture one source has now, '' without one: a media player while it plays or is paused, or an image entity (8.23.0). The state
+// of an image entity is the time of its picture, `unknown` when there is none; in the address it makes a new picture a new address (pure)
+function rocFmPic(id,S){
+  const p=S[id],u=p&&(p.attributes||{}).entity_picture;if(!u)return'';
+  if(!/^image\./.test(id))return/^(playing|paused|buffering)$/.test(p.state)?u:'';
+  return!p.state||/^(unknown|unavailable)$/.test(p.state)?'':u+(u.indexOf('?')<0?'?':'&')+'state='+encodeURIComponent(p.state);
 }
+// 8.19.0: the picture of what plays; of several sources that have one, the source that changed last (pure)
+function rocFmArt(film,S){
+  let best='',at=-1;
+  rocFmSrc(film).forEach(function(id){const u=rocFmPic(id,S),t=u?Date.parse(S[id].last_changed||'')||0:-1;if(t>at){at=t;best=u;}});
+  return best;
+}
+// Home Assistant changes the token in an image's address every few minutes: still the same picture (pure)
+function rocFmKey(u){return String(u||'').replace(/([?&])token=[^&]*&?/,'$1');}
 // YouTube's hqdefault and its like are 4:3 with black bars above and below a wide picture: cut, not shown whole (pure)
 function rocFmBars(url){return/\/\/i\d?\.ytimg\.com\/vi[^?]*\/(hq|sd)?(default|0)\.(jpg|webp)/.test(url);}
 // what is on the screen: the picture of what plays, or `image`, or the drawn shots. The next picture loads first and then
@@ -135,7 +147,7 @@ function rocFilm(card,g,el){
 function rocFmDrive(h,film,on,art,still,again,put){
   let f=h._rocFilm;
   if(on&&f&&f.on){ // it runs: has what plays changed?
-    if(art){f.gone=0;if(art!==f.want&&art!==f.bad)rocFmFill(f,film,art,f.still);return;}
+    if(art){f.gone=0;if(rocFmKey(art)!==rocFmKey(f.want)&&art!==f.bad)rocFmFill(f,film,art,f.still);return;}
     if(!f.want){if(f.halt)rocFmRun(f);return;}
     // a player loses its picture for a moment between two videos: the film comes back only after 6 s without one
     const at=Date.now();if(!f.gone)f.gone=at;clearTimeout(f.lt);

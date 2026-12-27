@@ -5,7 +5,7 @@
  * GENERATED FILE — assembled from src/ by `npm run assemble` (tools/assemble.js).
  * Edit the parts under src/ and re-assemble; CI fails when this file is out of date.
  */
-const ROC_VERSION='8.22.0';
+const ROC_VERSION='8.23.0';
 // 8.0.0: the user's time format from Home Assistant's profile (12 / 24 hours, else the language's);
 // set from every card's hass, read by the panels' clock times (rocTO)
 let ROC_TIME_FMT='';
@@ -8243,11 +8243,23 @@ function rocFmRun(f){
   const i=f.last=f.o.shift();if(!document.hidden)rocFmShot(f,i,false);
   f.t=setTimeout(function(){rocFmRun(f);},ROC_FM[i].s*1000);
 }
-// 8.19.0: the picture of what `film.player` plays, '' when it plays nothing or has none (pure)
-function rocFmArt(film,S){
-  const p=film.player&&S[film.player];
-  return p&&/^(playing|paused|buffering)$/.test(p.state)&&(p.attributes||{}).entity_picture||'';
+// 8.23.0: `player` names one source or a list of them (pure)
+function rocFmSrc(film){const p=film&&film.player;return(Array.isArray(p)?p:[p]).filter(function(x){return typeof x==='string'&&x;});}
+// The picture one source has now, '' without one: a media player while it plays or is paused, or an image entity (8.23.0). The state
+// of an image entity is the time of its picture, `unknown` when there is none; in the address it makes a new picture a new address (pure)
+function rocFmPic(id,S){
+  const p=S[id],u=p&&(p.attributes||{}).entity_picture;if(!u)return'';
+  if(!/^image\./.test(id))return/^(playing|paused|buffering)$/.test(p.state)?u:'';
+  return!p.state||/^(unknown|unavailable)$/.test(p.state)?'':u+(u.indexOf('?')<0?'?':'&')+'state='+encodeURIComponent(p.state);
 }
+// 8.19.0: the picture of what plays; of several sources that have one, the source that changed last (pure)
+function rocFmArt(film,S){
+  let best='',at=-1;
+  rocFmSrc(film).forEach(function(id){const u=rocFmPic(id,S),t=u?Date.parse(S[id].last_changed||'')||0:-1;if(t>at){at=t;best=u;}});
+  return best;
+}
+// Home Assistant changes the token in an image's address every few minutes: still the same picture (pure)
+function rocFmKey(u){return String(u||'').replace(/([?&])token=[^&]*&?/,'$1');}
 // YouTube's hqdefault and its like are 4:3 with black bars above and below a wide picture: cut, not shown whole (pure)
 function rocFmBars(url){return/\/\/i\d?\.ytimg\.com\/vi[^?]*\/(hq|sd)?(default|0)\.(jpg|webp)/.test(url);}
 // what is on the screen: the picture of what plays, or `image`, or the drawn shots. The next picture loads first and then
@@ -8299,7 +8311,7 @@ function rocFilm(card,g,el){
 function rocFmDrive(h,film,on,art,still,again,put){
   let f=h._rocFilm;
   if(on&&f&&f.on){ // it runs: has what plays changed?
-    if(art){f.gone=0;if(art!==f.want&&art!==f.bad)rocFmFill(f,film,art,f.still);return;}
+    if(art){f.gone=0;if(rocFmKey(art)!==rocFmKey(f.want)&&art!==f.bad)rocFmFill(f,film,art,f.still);return;}
     if(!f.want){if(f.halt)rocFmRun(f);return;}
     // a player loses its picture for a moment between two videos: the film comes back only after 6 s without one
     const at=Date.now();if(!f.gone)f.gone=at;clearTimeout(f.lt);
@@ -8391,7 +8403,7 @@ const ROC_CLOTH_CSS='.roc-cloth{position:absolute;inset:0;pointer-events:none;}'
 // ---- A TV on the photo (v8.21.0) ----------------------------------------------------------------------
 // `custom:room-tv-screen`, a small card of its own that goes into `elements:` like the weather window: what the TV
 // plays, on the TV of the photo. The TV hardly ever faces the camera, so the picture is laid into its four corners with a
-// perspective (matrix3d), not cut or slanted. `player`: the picture of what plays · `when`: the TV is on, and without a
+// perspective (matrix3d), not cut or slanted. `player`: the picture of what plays, one source or a list · `when`: the TV is on, and without a
 // picture the drawn film runs (86-film.js) · `corners`: [[x,y] ×4] in % of the element's box, from the top left clockwise.
 const ROC_TV_TAG='room-tv-screen';
 const ROC_TV_BOX=[[0,0],[100,0],[100,100],[0,100]];
@@ -8411,8 +8423,8 @@ function rocTvMatrix(w,h,q){
 }
 // does the TV run, and with which picture: a picture always does; without one `when`, or the player's own state (pure)
 function rocTvState(c,S){
-  const p=c.player&&S[c.player],art=rocFmArt(c,S);
-  const on=c.when!==undefined?evalCond(c.when,S):!!p&&/^(on|playing|paused|buffering|idle)$/.test(p.state);
+  const art=rocFmArt(c,S);
+  const on=c.when!==undefined?evalCond(c.when,S):rocFmSrc(c).some(function(id){return!!S[id]&&/^(on|playing|paused|buffering|idle)$/.test(S[id].state);});
   return{on:!!art||on,art:art};
 }
 class RoomTvScreen extends HTMLElement{
@@ -8821,7 +8833,7 @@ class RoomOverlayCard extends HTMLElement{
     (cfg.icons||[]).forEach(function(ico){add(ico.entity);});
     // a cover's position moves without its state changing (many covers never report opening /
     // closing): the blind and its cover control follow current_position itself (7.0.0-beta.4)
-    (cfg.blinds||[]).forEach(function(bl){add(bl.entity,bl.attribute);if(/^cover\./.test(String(bl.entity||''))&&bl.attribute!=='current_position')add(bl.entity,'current_position');if(bl.film)add(bl.film.player,'entity_picture');});
+    (cfg.blinds||[]).forEach(function(bl){add(bl.entity,bl.attribute);if(/^cover\./.test(String(bl.entity||''))&&bl.attribute!=='current_position')add(bl.entity,'current_position');if(bl.film)rocFmSrc(bl.film).forEach(function(id){add(id,'entity_picture');});});
     // Glow strength/colour come from brightness + colour attributes, not the
     // on/off state alone — without these, dimming or re-colouring an already-on
     // light never re-triggers _update() (only a state flip, or a forced
@@ -11809,7 +11821,7 @@ navSelf._navChipInto(chipCont,chCfg,r);
     const _ex=this._extractEntities(c);
     if(c.light_controls&&c.light_controls.lux_sensor)_ex.ids.add(c.light_controls.lux_sensor);
     for(const _b of(c.blinds||[]))if(_b&&_b.entity&&_b.control)_ex.ids.add(_b.entity);
-    for(const _b of(c.blinds||[]))if(_b&&_b.film&&typeof _b.film.player==='string')_ex.ids.add(_b.film.player); // 8.19.0: the picture of what plays
+    for(const _b of(c.blinds||[]))if(_b&&_b.film)rocFmSrc(_b.film).forEach(function(id){_ex.ids.add(id);}); // 8.19.0: the picture of what plays
     // Cockpit sections are deliberately cross-room (COCKPIT_PLAN.md kap.4): a
     // tile's entity may live in another room, be `source: auto` (no config
     // entity at all), or use `progress:` (a key _extractEntities doesn't
