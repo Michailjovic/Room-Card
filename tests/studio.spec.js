@@ -627,3 +627,21 @@ test('a TV on the photo: added with its corners, and what it plays laid into the
   await page.fill(PF+' .pf-tv .pf-field[data-key="player"] input','media_player.tv');await page.keyboard.press('Tab');await page.waitForTimeout(200);
   expect((await it()).card.player).toBe('media_player.tv');
 });
+
+// 8.22.0: closer to the selected element — moved exactly under what lies over it, the grid finer, Esc back to the whole picture
+test('going closer to an element: it fills the canvas, moves by a finer grid, and Esc shows the whole picture again',async({page})=>{
+  await page.goto(base+'/');await ready(page);await openFromCard(page);
+  await page.evaluate(C=>{window.S=eval(C);const c=JSON.parse(JSON.stringify(S.work)),r=c.rooms[S.roomIdx];
+    r.elements=[{id:'win',top:'20%',left:'40%',width:'20%',height:'30%',visible:{entity:'cover.b',state_not:'closed'},card:{type:'custom:room-weather-window',entity:'weather.home'}}];
+    r.blinds=[{id:'bl',entity:'cover.b',top:'10%',left:'30%',width:'40%',height:'60%',z_index:8}];S._commit(c,'test');S._select('element','win','outline');},CUR);
+  await page.waitForTimeout(300);await page.click('[data-act="zoom"]');await page.waitForTimeout(700);
+  const st=()=>page.evaluate(()=>{const w=S._card.shadowRoot.querySelector('.elcont[data-el="win"]').getBoundingClientRect(),s=S._stage.getBoundingClientRect(),e=S._findItem('element','win').item;
+    return{z:S._zoom&&S._zoom.z,wi:S.wi,share:Math.max(w.width/s.width,w.height/s.height),dx:Math.abs(w.x+w.width/2-s.x-s.width/2),dy:Math.abs(w.y+w.height/2-s.y-s.height/2),top:e.top,left:e.left,tf:S._fbox.style.transform,g:(()=>{const r=S._card.shadowRoot.querySelector('.elcont[data-el="win"] .roc-grip').getBoundingClientRect();return[r.x+r.width/2,r.y+r.height/2,r.width];})()};});
+  const a=await st();expect(a.z).toBeGreaterThan(1.4);expect(a.share).toBeCloseTo(.6,1);expect(a.dx).toBeLessThan(3);expect(a.dy).toBeLessThan(3);expect(a.wi).toEqual({blind:'open'});expect(a.g[2]).toBeCloseTo(28,0);
+  const cw=await page.evaluate(()=>S._card.shadowRoot.querySelector('.content').getBoundingClientRect().width);
+  await page.mouse.move(a.g[0],a.g[1]);await page.mouse.down();await page.mouse.move(a.g[0]+cw*.013,a.g[1],{steps:4});await page.mouse.up();await page.waitForTimeout(400);
+  const b=await st();expect(Math.abs(parseFloat(b.left)-41.3)).toBeLessThan(.34);expect((parseFloat(b.left)*2)%1).not.toBe(0);expect(Math.abs(parseFloat(b.top)-20)).toBeLessThan(.34);expect(b.z).toBe(a.z); // through the blind that lies over it
+  await page.keyboard.press('Escape');await page.waitForTimeout(200);
+  const e=await page.evaluate(()=>[S._zoom,S.wi,S._fbox.style.transform,S.sel&&S.sel.id,S._card._rocZoom]);expect(e).toEqual([null,null,'','win',1]);
+  await page.click('[data-act="zoom"]');await page.waitForTimeout(500);await page.evaluate(()=>S.deselect());expect(await page.evaluate(()=>[S._zoom,S._fbox.style.transform])).toEqual([null,'']);
+});

@@ -49,7 +49,7 @@
  */
 (function(){
 'use strict';
-const ROC_STUDIO_VERSION='8.21.0';
+const ROC_STUDIO_VERSION='8.22.0';
 // The schema registry (src/schema/roc-schema.js) is bundled here for the validation status. Its
 // UMD footer exports to `module.exports` when `module` exists — this wrapper provides one, so the
 // registry stays private to the studio instead of becoming window globals.
@@ -574,6 +574,7 @@ valid_none:'The schema found nothing to report.',
   wi_sun:'Sun',wi_sun_night:'night',wi_sun_dusk:'dusk',wi_sun_day:'day',wi_weather:'Weather',wi_blind:'Blinds',wi_blind_open:'open',wi_blind_half:'half',wi_blind_closed:'closed',
   wi_light:'Lights',wi_light_off:'off',wi_light_on:'on',t_element:'Embedded card',
   t_vacuum_widget:'Vacuum widget',t_badge:'Badge',t_overlay:'Overlay image',t_group:'Group',
+  zoom_in:'Closer',zoom_out:'Whole picture',zoom_hint:'Go closer to place it exactly (Esc: back)', // 8.22.0
   // 8.21.0
   t_tv_screen:'TV',d_tv_screen:'What the TV plays, on the TV of the photo, in its perspective.',tv_corners:'Set the corners on the photo',tv_hint:'Drag the four corners onto the corners of the TV’s screen.',tv_all:'Straight again',
   tv_player:'Picture of what plays',tv_player_h:'A media player with a picture of what it plays',tv_when:'The TV is on when',tv_when_h:'Without a picture a drawn film runs on it. Empty: the player says whether it is on.',
@@ -838,6 +839,7 @@ ROC_STUDIO_STR.cs={
   wi_sun:'Slunce',wi_sun_night:'noc',wi_sun_dusk:'soumrak',wi_sun_day:'den',wi_weather:'Počasí',wi_blind:'Rolety',wi_blind_open:'otevřené',wi_blind_half:'napůl',wi_blind_closed:'zavřené',
   wi_light:'Světla',wi_light_off:'zhasnutá',wi_light_on:'rozsvícená',t_element:'Vložená karta',
   t_vacuum_widget:'Vysavač',t_badge:'Odznak',t_overlay:'Překryvný obrázek',t_group:'Skupina',
+  zoom_in:'Přiblížit',zoom_out:'Celý obrázek',zoom_hint:'Přiblížit a usadit přesně (Esc: zpět)', // 8.22.0
   // 8.21.0
   t_tv_screen:'Televize',d_tv_screen:'Co televize hraje, na televizi z fotky a v její perspektivě.',tv_corners:'Nastavit rohy na fotce',tv_hint:'Přetáhni čtyři rohy na rohy obrazovky televize.',tv_all:'Zase rovně',
   tv_player:'Obrázek toho, co hraje',tv_player_h:'Přehrávač médií, který hlásí obrázek přehrávaného',tv_when:'Televize je zapnutá, když',tv_when_h:'Když obrázek není, běží na ní kreslený film. Prázdné: řídí se přehrávačem.',
@@ -4425,6 +4427,7 @@ class RocStudio{
     const prof=this.I.profile(this.work,w,h);
     this._cvSize.textContent=w+' × '+h+' · '+prof+(s<1?' · '+Math.round(s*100)+' %':'');
     if(this._placeLayer)this._placeLayer.style.display='';
+    if(this._zoom)this._zoomFit(); // 8.22.0
   }
   _onCanvas(nc){
     // a drag / draw on the canvas (Arrange mode) — the card already shows it
@@ -4560,6 +4563,7 @@ class RocStudio{
     this.hidden.forEach(function(t){const q=RS_LAYER_SEL[t];if(q)css+=q.map(function(x){return'.content '+x;}).join(',')+'{display:none!important;}';});
     this.locked.forEach(function(t){const q=RS_LAYER_SEL[t];if(q)css+=q.map(function(x){return'.content '+x+',.content '+x+' *';}).join(',')+'{pointer-events:none!important;}';});
     css+=this._markCss();
+    if(this._zoom&&this._zoom.z>1)css+=this._zoomCss(); // 8.22.0
     if(this._cutS)css+='.content .roc-rh{display:none!important;}.content *{outline-color:transparent!important;}.content .zone{visibility:hidden!important;}'; // 8.21.0: corners are being set: nothing else in the way
     card._rocExtraCss=css;
     const sr=card.shadowRoot;if(!sr)return;
@@ -4938,9 +4942,11 @@ class RocStudio{
     this._commit(c,'studio');
     this._select(P?P.is:type,it.id,'studio');
     if(type==='tv_screen')this._clipStart(it.id,true); // 8.21.0: straight to its corners
+    if(type==='weather_window')this._zoomStart(); // 8.22.0
   }
   _renderSelBar(){
     const self=this,b=this._selBar;if(!b)return;
+    this._zoomKeep(); // 8.22.0
     this._keepFocus(function(){this._renderCardOutline();this._renderAroundOutline();});
     // the page row is current only while the page itself is what the inspector shows
     const self2=this,pageCur=!this.global&&!this.sel&&!this.cardSel;
@@ -4974,6 +4980,7 @@ class RocStudio{
         b.appendChild(al);
         if(this._lastSkipped)b.appendChild(rsEl('span',{class:'hint warn',text:this.t('al_skipped',{n:this._lastSkipped})}));
       }
+      if(n===1&&RS_TYPES[s.type].canvas)b.appendChild(rsEl('button',{class:'btn sm'+(this._zoom?' on':''),type:'button','data-act':'zoom','aria-pressed':String(!!this._zoom),title:this.t('zoom_hint'),onclick:function(){if(self._zoom){self._zoomEnd();self._renderSelBar();}else self._zoomStart();self._clipFocus();}},[rsIcon(this._zoom?'mdi:magnify-minus-outline':'mdi:magnify-plus-outline'),rsEl('span',{class:'lbl',text:this.t(this._zoom?'zoom_out':'zoom_in')})])); // 8.22.0
       b.appendChild(rsEl('button',{class:'btn sm',type:'button','data-act':'dup',title:this.t('dup_hint'),onclick:function(){self.duplicateSel();}},[rsIcon('mdi:content-duplicate'),rsEl('span',{class:'lbl',text:this.t('dup')})]));
       b.appendChild(rsEl('button',{class:'btn sm',type:'button','data-act':'copy',title:this.t('copy_hint'),onclick:function(){self.copySel();}},[rsIcon('mdi:content-copy'),rsEl('span',{class:'lbl',text:this.t('copy')})]));
       b.appendChild(rsEl('button',{class:'btn sm danger',type:'button','data-act':'del',title:this.t('del_hint'),onclick:function(){self.deleteSel();}},[rsIcon('mdi:delete-outline'),rsEl('span',{class:'lbl',text:this.t('del')})]));
@@ -5660,6 +5667,7 @@ class RocStudio{
       if(this._layers.length){this._layers[this._layers.length-1]();return;}
       if(this._placeType){this._cancelPlace();return;}
       if(this._cutS){this._clipEnd();return;}
+      if(this._zoom){this._zoomEnd();this._renderSelBar();return;}
       if(this._fpEsc())return;
       if(this.sel||this.cardSel){this.deselect();return;}
       // a slide-over panel (narrow screens only — the classes do nothing on a wide one)
@@ -7218,7 +7226,7 @@ function rsClipIsFull(pts){return pts.length===4&&RS_CLIP_FULL.every(function(c)
 // 8.21.0: the same tool sets the four corners of a TV (`quad`): no more corners, no fewer, and they may lie anywhere on
 // the photo. The element's box is then what the four corners take up.
 RocStudio.prototype._clipStart=function(id,quad){
-  const self=this;this._cancelPlace();this._clipEnd();
+  const self=this;this._cancelPlace();this._clipEnd();this._zoomEnd();
   if(this.mode!=='arrange')this._setMode('arrange');
   const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
   svg.setAttribute('class','clip');svg.setAttribute('role','application');svg.setAttribute('aria-label',this.t(quad?'tv_hint':'clip_hint'));
@@ -7262,14 +7270,58 @@ RocStudio.prototype._clipStart=function(id,quad){
   },150);
   this._applyLayerCss();this._renderSelBar();this._clipZoom();this._clipDraw();
 };
-// the canvas goes closer, so that the blind fills the stage while its corners are drawn
-RocStudio.prototype._clipZoom=function(){
-  const C=this._cutS,f=this._fbox;if(!C||!f)return;
-  f.style.transform='';
-  const b=this._clipBox(),s=C.svg.getBoundingClientRect(),o=f.getBoundingClientRect();C.sw=s.width;C.sh=s.height;if(!b)return;
-  const z=Math.max(1,Math.min(5,s.width*(C.quad?.6:.86)/b.w,s.height*(C.quad?.6:.8)/b.h)),ox=o.left-s.left,oy=o.top-s.top;
+// The canvas goes closer (8.21.0; for any element since 8.22.0): `b`, a box on the stage in screen px, ends in its middle
+// and takes up at most kx of its width and ky of its height — 1 to 5 times closer. Returns how many times.
+RocStudio.prototype._closer=function(b,kx,ky){
+  const f=this._fbox,s=this._stage.getBoundingClientRect(),o=f.getBoundingClientRect();
+  const z=Math.max(1,Math.min(5,s.width*kx/b.w,s.height*ky/b.h)),ox=o.left-s.left,oy=o.top-s.top;
   f.style.transformOrigin='0 0';
   f.style.transform='translate('+(s.width/2-ox-(b.x+b.w/2-ox)*z).toFixed(1)+'px,'+(s.height/2-oy-(b.y+b.h/2-oy)*z).toFixed(1)+'px) scale('+z.toFixed(3)+')';
+  return z;
+};
+RocStudio.prototype._clipZoom=function(){
+  const C=this._cutS;if(!C||!this._fbox)return;
+  this._fbox.style.transform='';
+  const b=this._clipBox(),s=C.svg.getBoundingClientRect();C.sw=s.width;C.sh=s.height;if(!b)return;
+  this._closer(b,C.quad?.6:.86,C.quad?.6:.8);
+};
+// ---- closer to the selected element (8.22.0) ----
+// It stays while the element is selected, also while it is moved and resized; the grid it snaps to gets finer with it.
+RocStudio.prototype._zoomStart=function(){
+  const s=this.sel;if(!s||this.multi.length||!RS_TYPES[s.type]||!RS_TYPES[s.type].canvas)return;
+  if(this.mode!=='arrange')this._setMode('arrange');
+  this._zoomEnd();
+  const f=this._findItem(s.type,s.id);
+  this._zoom={type:s.type,id:s.id,room:this.roomIdx,z:1,wi:this.wi?Object.assign({},this.wi):null,own:false};
+  if(f&&rsIsWx(f.item)){this._zoom.own=true;this.setWhatIf({blind:'open',film:undefined});} // a window is seen only behind an open blind
+  // an element that was hidden (a window behind a blind) is drawn with the card's next update
+  const self=this,Z=this._zoom;let n=0;
+  const go=function(){if(self._zoom!==Z||!self._card)return;if(self._zoomFit())return;if(++n<8)setTimeout(go,90);else{self._zoomEnd();self._renderSelBar();}};
+  go();this._renderSelBar();
+};
+RocStudio.prototype._zoomFit=function(){
+  const Z=this._zoom,card=this._card,ct=card&&card.shadowRoot&&card.shadowRoot.querySelector('.content');if(!Z||!ct||typeof card._rocBox!=='function')return false;
+  this._fbox.style.transform='';
+  const p=card._rocBox(Z.type,Z.id),c=ct.getBoundingClientRect(),s=this._stage.getBoundingClientRect();if(!p||!(p.w>0&&p.h>0))return false;
+  Z.z=this._closer({x:c.left-s.left+p.l/100*c.width,y:c.top-s.top+p.t/100*c.height,w:p.w/100*c.width,h:p.h/100*c.height},.6,.6);
+  card._rocZoom=Z.z;this._applyLayerCss();return true;
+};
+// from close up: handles of their own size, and only the element itself takes the pointer — what lies over it (a rolled up
+// screen over a window) is out of the way
+RocStudio.prototype._zoomCss=function(){
+  const Z=this._zoom,k=(1/(Z.z*(this._scale||1))).toFixed(3),at={zone:'data-z',icon:'data-ico',label:'data-lbl',gauge:'data-gauge',blind:'data-gauge',element:'data-el',vacuum_widget:'data-vw'}[Z.type];
+  const q=at?'.content ['+at+'="'+((Z.type==='blind'?'__bl_':'')+Z.id).replace(/["\\]/g,'\\$&')+'"]':'';
+  return'.content .roc-rh{zoom:'+k+';}.content *{outline-width:calc(2px*'+k+')!important;}'+(q?'.content *{pointer-events:none!important;}'+q+','+q+' .roc-rh{pointer-events:auto!important;}':'');
+};
+RocStudio.prototype._zoomEnd=function(){
+  const Z=this._zoom;if(!Z)return;this._zoom=null;
+  this._fbox.style.transform='';if(this._card)this._card._rocZoom=1;
+  if(Z.own){this.setWhatIf(null);if(Z.wi)this.setWhatIf(Z.wi);}
+  this._applyLayerCss();
+};
+// another element, another room, several of them: back to the whole picture
+RocStudio.prototype._zoomKeep=function(){
+  const Z=this._zoom,s=this.sel;if(Z&&(!s||s.type!==Z.type||s.id!==Z.id||this.multi.length||this.roomIdx!==Z.room||this.mode!=='arrange'))this._zoomEnd();
 };
 RocStudio.prototype._clipEnd=function(){
   const C=this._cutS;if(!C)return;

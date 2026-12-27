@@ -14,7 +14,7 @@ function rsClipIsFull(pts){return pts.length===4&&RS_CLIP_FULL.every(function(c)
 // 8.21.0: the same tool sets the four corners of a TV (`quad`): no more corners, no fewer, and they may lie anywhere on
 // the photo. The element's box is then what the four corners take up.
 RocStudio.prototype._clipStart=function(id,quad){
-  const self=this;this._cancelPlace();this._clipEnd();
+  const self=this;this._cancelPlace();this._clipEnd();this._zoomEnd();
   if(this.mode!=='arrange')this._setMode('arrange');
   const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
   svg.setAttribute('class','clip');svg.setAttribute('role','application');svg.setAttribute('aria-label',this.t(quad?'tv_hint':'clip_hint'));
@@ -58,14 +58,58 @@ RocStudio.prototype._clipStart=function(id,quad){
   },150);
   this._applyLayerCss();this._renderSelBar();this._clipZoom();this._clipDraw();
 };
-// the canvas goes closer, so that the blind fills the stage while its corners are drawn
-RocStudio.prototype._clipZoom=function(){
-  const C=this._cutS,f=this._fbox;if(!C||!f)return;
-  f.style.transform='';
-  const b=this._clipBox(),s=C.svg.getBoundingClientRect(),o=f.getBoundingClientRect();C.sw=s.width;C.sh=s.height;if(!b)return;
-  const z=Math.max(1,Math.min(5,s.width*(C.quad?.6:.86)/b.w,s.height*(C.quad?.6:.8)/b.h)),ox=o.left-s.left,oy=o.top-s.top;
+// The canvas goes closer (8.21.0; for any element since 8.22.0): `b`, a box on the stage in screen px, ends in its middle
+// and takes up at most kx of its width and ky of its height — 1 to 5 times closer. Returns how many times.
+RocStudio.prototype._closer=function(b,kx,ky){
+  const f=this._fbox,s=this._stage.getBoundingClientRect(),o=f.getBoundingClientRect();
+  const z=Math.max(1,Math.min(5,s.width*kx/b.w,s.height*ky/b.h)),ox=o.left-s.left,oy=o.top-s.top;
   f.style.transformOrigin='0 0';
   f.style.transform='translate('+(s.width/2-ox-(b.x+b.w/2-ox)*z).toFixed(1)+'px,'+(s.height/2-oy-(b.y+b.h/2-oy)*z).toFixed(1)+'px) scale('+z.toFixed(3)+')';
+  return z;
+};
+RocStudio.prototype._clipZoom=function(){
+  const C=this._cutS;if(!C||!this._fbox)return;
+  this._fbox.style.transform='';
+  const b=this._clipBox(),s=C.svg.getBoundingClientRect();C.sw=s.width;C.sh=s.height;if(!b)return;
+  this._closer(b,C.quad?.6:.86,C.quad?.6:.8);
+};
+// ---- closer to the selected element (8.22.0) ----
+// It stays while the element is selected, also while it is moved and resized; the grid it snaps to gets finer with it.
+RocStudio.prototype._zoomStart=function(){
+  const s=this.sel;if(!s||this.multi.length||!RS_TYPES[s.type]||!RS_TYPES[s.type].canvas)return;
+  if(this.mode!=='arrange')this._setMode('arrange');
+  this._zoomEnd();
+  const f=this._findItem(s.type,s.id);
+  this._zoom={type:s.type,id:s.id,room:this.roomIdx,z:1,wi:this.wi?Object.assign({},this.wi):null,own:false};
+  if(f&&rsIsWx(f.item)){this._zoom.own=true;this.setWhatIf({blind:'open',film:undefined});} // a window is seen only behind an open blind
+  // an element that was hidden (a window behind a blind) is drawn with the card's next update
+  const self=this,Z=this._zoom;let n=0;
+  const go=function(){if(self._zoom!==Z||!self._card)return;if(self._zoomFit())return;if(++n<8)setTimeout(go,90);else{self._zoomEnd();self._renderSelBar();}};
+  go();this._renderSelBar();
+};
+RocStudio.prototype._zoomFit=function(){
+  const Z=this._zoom,card=this._card,ct=card&&card.shadowRoot&&card.shadowRoot.querySelector('.content');if(!Z||!ct||typeof card._rocBox!=='function')return false;
+  this._fbox.style.transform='';
+  const p=card._rocBox(Z.type,Z.id),c=ct.getBoundingClientRect(),s=this._stage.getBoundingClientRect();if(!p||!(p.w>0&&p.h>0))return false;
+  Z.z=this._closer({x:c.left-s.left+p.l/100*c.width,y:c.top-s.top+p.t/100*c.height,w:p.w/100*c.width,h:p.h/100*c.height},.6,.6);
+  card._rocZoom=Z.z;this._applyLayerCss();return true;
+};
+// from close up: handles of their own size, and only the element itself takes the pointer — what lies over it (a rolled up
+// screen over a window) is out of the way
+RocStudio.prototype._zoomCss=function(){
+  const Z=this._zoom,k=(1/(Z.z*(this._scale||1))).toFixed(3),at={zone:'data-z',icon:'data-ico',label:'data-lbl',gauge:'data-gauge',blind:'data-gauge',element:'data-el',vacuum_widget:'data-vw'}[Z.type];
+  const q=at?'.content ['+at+'="'+((Z.type==='blind'?'__bl_':'')+Z.id).replace(/["\\]/g,'\\$&')+'"]':'';
+  return'.content .roc-rh{zoom:'+k+';}.content *{outline-width:calc(2px*'+k+')!important;}'+(q?'.content *{pointer-events:none!important;}'+q+','+q+' .roc-rh{pointer-events:auto!important;}':'');
+};
+RocStudio.prototype._zoomEnd=function(){
+  const Z=this._zoom;if(!Z)return;this._zoom=null;
+  this._fbox.style.transform='';if(this._card)this._card._rocZoom=1;
+  if(Z.own){this.setWhatIf(null);if(Z.wi)this.setWhatIf(Z.wi);}
+  this._applyLayerCss();
+};
+// another element, another room, several of them: back to the whole picture
+RocStudio.prototype._zoomKeep=function(){
+  const Z=this._zoom,s=this.sel;if(Z&&(!s||s.type!==Z.type||s.id!==Z.id||this.multi.length||this.roomIdx!==Z.room||this.mode!=='arrange'))this._zoomEnd();
 };
 RocStudio.prototype._clipEnd=function(){
   const C=this._cutS;if(!C)return;

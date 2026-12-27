@@ -1,5 +1,13 @@
 # Changelog
 
+## [8.22.0] - 2026-12-27
+
+Release notes: [`RELEASE_NOTES_v8.22.0.md`](docs/releases/RELEASE_NOTES_v8.22.0.md).
+
+### Added
+- **Studio: Closer.** The canvas goes closer to the selected element, so that it can be placed exactly. It moves and resizes in steps of 0.1 %
+  from there, what lies over it is out of the way, and a weather window is shown with the blinds open. A new weather window opens this way.
+
 ## [8.21.0] - 2026-12-27
 
 Release notes: [`RELEASE_NOTES_v8.21.0.md`](docs/releases/RELEASE_NOTES_v8.21.0.md).

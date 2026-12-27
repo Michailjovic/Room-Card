@@ -3446,8 +3446,9 @@ navSelf._navChipInto(chipCont,chCfg,r);
 
   _snapPos(t,l,free,cands,box){
     if(free){this._hideGuides();return{t:t,l:l};}
-    t=Math.round(t*2)/2;l=Math.round(l*2)/2; // 0.5 % grid
-    const TH=0.6;
+    const zm=this._rocZoom||1,gr=zm>1.4?10:2; // 8.22.0: closer in the studio: a finer grid
+    t=Math.round(t*gr)/gr;l=Math.round(l*gr)/gr; // 0.5 % grid, 0.1 % from close up
+    const TH=0.6/zm;
     const best=function(pos,offs,lines){
       let bd=TH,hit=null;
       for(const o of offs)for(const ln of lines){const d=Math.abs(pos+o-ln);if(d<bd){bd=d;hit={pos:ln-o,line:ln};}}
@@ -4312,7 +4313,7 @@ navSelf._navChipInto(chipCont,chCfg,r);
         const sw=parseFloat(el.style.width)||10,sh=parseFloat(el.style.height)||10;
         function onMove(ev){
           const dx=(ev.clientX-sx)/rect.width*100,dy=(ev.clientY-sy)/rect.height*100;
-          const snap=function(v){return ev.altKey?v:Math.round(v*2)/2;}; // 0.5 % grid, Alt = free
+          const gr=(self._rocZoom||1)>1.4?10:2,snap=function(v){return ev.altKey?v:Math.round(v*gr)/gr;}; // 0.5 % grid, Alt = free
           if(hd.w!==0){const nw=Math.max(2,snap(sw+hd.w*dx));el.style.width=nw.toFixed(1)+'%';if(hd.ml)el.style.left=snap(sl+dx).toFixed(1)+'%';}
           if(hd.h!==0){const nh=Math.max(2,snap(sh+hd.h*dy));el.style.height=nh.toFixed(1)+'%';if(hd.mt)el.style.top=snap(st+dy).toFixed(1)+'%';}
         }
@@ -4349,7 +4350,7 @@ navSelf._navChipInto(chipCont,chCfg,r);
         const sh=parseFloat(el.style.height)||sw;
         function onMove(ev){
           const dx=(ev.clientX-sx)/rect.width*200,dy=(ev.clientY-sy)/rect.height*200;
-          const snap=function(v){return ev.altKey?v:Math.round(v*2)/2;};
+          const gr=(self._rocZoom||1)>1.4?10:2,snap=function(v){return ev.altKey?v:Math.round(v*gr)/gr;};
           if(!box){
             const nw=Math.max(2,snap(sw+Math.max(dx,dy)));
             el.style.width=nw.toFixed(1)+'%';

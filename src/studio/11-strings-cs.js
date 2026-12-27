@@ -42,6 +42,7 @@ ROC_STUDIO_STR.cs={
   wi_sun:'Slunce',wi_sun_night:'noc',wi_sun_dusk:'soumrak',wi_sun_day:'den',wi_weather:'Počasí',wi_blind:'Rolety',wi_blind_open:'otevřené',wi_blind_half:'napůl',wi_blind_closed:'zavřené',
   wi_light:'Světla',wi_light_off:'zhasnutá',wi_light_on:'rozsvícená',t_element:'Vložená karta',
   t_vacuum_widget:'Vysavač',t_badge:'Odznak',t_overlay:'Překryvný obrázek',t_group:'Skupina',
+  zoom_in:'Přiblížit',zoom_out:'Celý obrázek',zoom_hint:'Přiblížit a usadit přesně (Esc: zpět)', // 8.22.0
   // 8.21.0
   t_tv_screen:'Televize',d_tv_screen:'Co televize hraje, na televizi z fotky a v její perspektivě.',tv_corners:'Nastavit rohy na fotce',tv_hint:'Přetáhni čtyři rohy na rohy obrazovky televize.',tv_all:'Zase rovně',
   tv_player:'Obrázek toho, co hraje',tv_player_h:'Přehrávač médií, který hlásí obrázek přehrávaného',tv_when:'Televize je zapnutá, když',tv_when_h:'Když obrázek není, běží na ní kreslený film. Prázdné: řídí se přehrávačem.',

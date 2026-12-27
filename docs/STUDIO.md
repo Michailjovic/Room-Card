@@ -273,6 +273,11 @@ another card — a *Paste room* line appears) and **delete**. A copy gets a uniq
 
 ## Moving, resizing, adding
 
+**Closer** *(8.22.0)*, in the bar above the canvas while one element is selected, brings the canvas closer until the element takes up 60 % of its
+width or height (at most five times closer), with the element in the middle. There it snaps to 0.1 % instead of 0.5 %, and only the element
+itself takes the pointer, so a window under a rolled up screen can be moved too. A weather window is shown with the blinds open meanwhile.
+**Whole picture**, Esc or selecting something else goes back.
+
 | | |
 |---|---|
 | ![Select an element in the outline, drag it on the canvas, undo](../screenshots/studio-move.webp) | ![Add → Zone, then drag a box on the picture](../screenshots/studio-add.webp) |
