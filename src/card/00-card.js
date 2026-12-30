@@ -133,6 +133,7 @@ class RoomOverlayCard extends HTMLElement{
     if(this._config&&!this._config._roc_mini)ROC_LANG=/^[a-z]{2}$/.test(String(this._config.language||''))?String(this._config.language):''; // 8.4.0
     this._hass=h;ROC_TIME_FMT=String((h&&h.locale&&h.locale.time_format)||''); // 8.0.0: 12 / 24 h for the panels' times
     if(!this._config)return;
+    if(ROC_POP&&!this._config._roc_mini)rocPopHass(h); // 8.25.0
     if(this._heat)rocHcUpdate(this); // the heating controller (7.2.0) follows its thermostat
     if(this._hp)rocHpUpdate(this); // …and the house panel (7.3.0)
     if(this._ap)rocApUpdate(this); // …the dehumidifiers (8.10.0)
@@ -5061,7 +5062,9 @@ navSelf._navChipInto(chipCont,chCfg,r);
   }
   _execAct(a){
     if(this._config.haptic!==false)try{window.dispatchEvent(new CustomEvent('haptic',{detail:'light'}));}catch(_){}
+    if(rocPopTake(this,a))return; // 8.25.0: our popup, and browser_mod's when it is not installed
     switch(a.action){
+      case'popup':break;
       case'navigate':{const p=a.navigation_path||a.path;if(p){const rep=!!a.navigation_replace;if(rep)history.replaceState(rocNavState(true),'',p);else history.pushState(rocNavState(false),'',p);const _lc=new Event('location-changed',{bubbles:true,composed:true});_lc.detail={replace:rep};window.dispatchEvent(_lc);window.dispatchEvent(new PopStateEvent('popstate'));}}break;
       case'url':{const u=a.url_path||a.url;if(u)window.open(u,a.new_tab===false?'_self':'_blank');}break;
       case'more-info':if(a.entity)this.dispatchEvent(new CustomEvent('hass-more-info',{bubbles:true,composed:true,detail:{entityId:a.entity}}));break;

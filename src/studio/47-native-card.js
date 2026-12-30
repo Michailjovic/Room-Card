@@ -26,7 +26,7 @@ const RS_NC_ADD=['companion','ovSideCard'];                     // …that the Y
 const RS_NC_WRAP=['media','height','width'];                    // our keys on an item that IS the card
 const RS_NC_DEPTH=6;
 // browser_mod popup sizes (its service's initial_style options); the card sends them as `size`
-const RS_NC_SIZES=['normal','classic','wide','fullscreen'];
+const RS_NC_SIZES=['normal','classic','wide','fullscreen'],RS_NC_OWN=['normal','wide','fullscreen']; // …and of our own popup (8.25.0)
 function rsNcTag(type){type=String(type||'');return type.indexOf('custom:')===0?type.slice(7):'hui-'+type+'-card';}
 function rsNcShort(type){return String(type||'').replace(/^custom:/,'');}
 function rsNcIsCard(v){return rsIsObj(v)&&typeof v.type==='string'&&!!v.type.trim();}
@@ -53,7 +53,7 @@ function rsNcWalkCard(card,path,depth,out,n,own,branch){
 // a popup's content inside one action: [content, its path in the action] or null
 function rsNcPopup(a){
   if(!rsIsObj(a))return null;
-  if(a.action==='browser-mod-popup')return[a.content,['content']];
+  if(a.action==='popup'||a.action==='browser-mod-popup')return[a.content,['content']];
   const svc=a.perform_action!==undefined?a.perform_action:a.service;
   if((a.action==='perform-action'||a.action==='call-service')&&svc==='browser_mod.popup'){
     const k=a.data!==undefined?'data':(a.service_data!==undefined?'service_data':'data');

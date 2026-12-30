@@ -20,6 +20,7 @@ const RS_ACT_FALLBACK=[['','— not set —'],['custom','Custom (YAML)']];
 function rsActTypes(ctx){
   const l=((ctx.I&&Array.isArray(ctx.I.actTypes)&&ctx.I.actTypes.length)?ctx.I.actTypes:RS_ACT_FALLBACK).slice();
   const ins=function(x){if(l.some(function(y){return y[0]===x[0];}))return;const i=l.findIndex(function(y){return y[0]==='none'||y[0]==='custom';});l.splice(i<0?l.length:i,0,x);};
+  ins(['popup','Popup']); // 8.25.0
   ins(['browser-mod-popup','Popup (browser_mod)']); // 8.0.0: the card has always run it
   ins(['when',ctx.t('act_when')]); // 8.20.0: condition / then / else
   return l;
@@ -304,7 +305,7 @@ function rsActionWidget(ctx,value,onChange,o){
     const a=A();
     if(rsActType(ctx,cur)===t)return JSON.parse(rsJ(a));
     const n={action:t};
-    ['confirmation','haptic'].forEach(function(k){if(a[k]!==undefined)n[k]=JSON.parse(rsJ(a[k]));});
+    ['confirmation','haptic'].concat(/popup$/.test(t)&&/popup$/.test(String(a.action))?['title','size','content']:[]).forEach(function(k){if(a[k]!==undefined)n[k]=JSON.parse(rsJ(a[k]));}); // from one popup to the other with all it has
     return n;
   };
   const commit=function(v){cur=v;onChange(v);};
@@ -351,9 +352,9 @@ function rsActionWidget(ctx,value,onChange,o){
       const ids=[];[].concat(ctx.scope.groups||[],ctx.work.groups||[]).forEach(function(g){if(g&&g.id&&ids.indexOf(g.id)<0)ids.push(g.id);});
       field(ctx.t('f_group'),opts(ids.map(function(g){return[g,g];}),same?a.group:'',function(v){set(t,'group',v);}));
     }
-    else if(t==='browser-mod-popup'){ // 8.0.0: title, size and the content — a card, in its own editor
+    else if(t==='popup'||t==='browser-mod-popup'){ // 8.0.0: title, size and the content — a card, in its own editor
       const ti=rsSimpleWidget(ctx,'str',same?a.title:'',function(v){set(t,'title',v);});field(ctx.t('f_title'),ti);
-      field(ctx.t('f_size'),opts(RS_NC_SIZES.map(function(x){return[x,x];}),same?a.size:'',function(v){set(t,'size',v);}));
+      field(ctx.t('f_size'),opts((t==='popup'?RS_NC_OWN:RS_NC_SIZES).map(function(x){return[x,x];}),same?a.size:'',function(v){set(t,'size',v);}));
       const ct=same?a.content:undefined;
       const y=rsYamlWidget(ctx,ct,function(v){const n=base(t);if(v===undefined)delete n.content;else n.content=v;commit(n);ctx.rerender();},rsNcIsCard(ct)?10:3);
       if(rsNcIsCard(ct))late=rsNest(ctx,ctx.t('f_content')+' · YAML','y:'+((o&&o.rel)||'')+t,0,y);else field(ctx.t('f_content'),y); // 8.20.0: the cards themselves first
@@ -368,12 +369,12 @@ function rsActionWidget(ctx,value,onChange,o){
     else if(t==='custom')field('YAML',rsYamlWidget(ctx,cur,function(v){commit(v);ctx.rerender();},3));
     // the cards of a popup anywhere in this action (then / else, perform-action browser_mod.popup…)
     const ncs=[];if(t!=='when')rsNcWalkAction(A(),[],ncs,null);
-    const pop=t==='browser-mod-popup'&&same&&!rsNcIsCard(a.content)&&a.content===undefined;
+    const pop=(t==='popup'||t==='browser-mod-popup')&&same&&!rsNcIsCard(a.content)&&a.content===undefined;
     const ncb=rsNcBox(ctx,ncs,A(),function(v){commit(v);},pop?{add:function(n){const nn=base(t);nn.content=n;commit(nn);},addLabel:ctx.t('nc_choose')}:null);
     if(ncb)body.appendChild(ncb);
     if(late)body.appendChild(late);
     // 8.5.0: anything longer than a tap on one entity can be shared with other places
-    if(ctx.shareAct&&same&&!(o&&o.shared)&&['browser-mod-popup','perform-action','url','custom','when'].indexOf(t)>=0&&rsIsObj(cur)&&(cur.condition!==undefined||cur.action!==undefined))
+    if(ctx.shareAct&&same&&!(o&&o.shared)&&['popup','browser-mod-popup','perform-action','url','custom','when'].indexOf(t)>=0&&rsIsObj(cur)&&(cur.condition!==undefined||cur.action!==undefined))
       body.appendChild(rsEl('div',{class:'pf-links'},[rsEl('button',{type:'button',class:'pf-link','data-act':'sh-share',title:ctx.t('sh_share_h'),text:ctx.t('sh_share'),onclick:function(){ctx.shareAct(cur);}})]));
   };
   sel.addEventListener('change',function(){

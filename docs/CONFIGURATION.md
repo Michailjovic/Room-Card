@@ -673,7 +673,8 @@ zones:
 | `more-info` | `entity` (default: the element's own) | Open entity more-info dialog |
 | `toggle` | `entity` (default: the element's own) | Toggle entity on/off |
 | `call-service` / `perform-action` | `service` / `perform_action` | Call any HA action; supports `data:` and `target:` |
-| `browser-mod-popup` | `title`, `size`, `content` | Open a browser-mod popup |
+| `popup` | `content` (a card), `title`, `size` | Open the card's [own popup](#popup) *(8.25.0)* |
+| `browser-mod-popup` | `title`, `size`, `content` | Open a popup of browser_mod; the card's own one where browser_mod is not installed *(8.25.0)* |
 | `toggle-group` / `show-group` / `hide-group` | `group` | Control element groups |
 | `switch-room` / `next-room` / `prev-room` / `follow-room` | — / `room` | Multi-room navigation |
 | `open-section` / `close-section` | `section`, `item` *(8.12.0)* / — | Open/close a [cockpit panel](#sections--panels-cockpit-tiles); `item` is the `id` of an [appliance](#appliances-appliances) or of a [vacuum](#cleaning-cleaning) whose details open at once |
@@ -688,6 +689,31 @@ shows a **progress ring** while you press, which turns green the moment the hold
 An action may depend on a state: `condition:` with `then:` and `else:`, each an action (or, since 8.5.0,
 another condition).
 
+#### Popup
+
+*(8.25.0)* A card in a dialog, without browser_mod:
+
+```yaml
+tap_action:
+  action: popup
+  title: TV
+  size: normal                    # normal | wide | fullscreen
+  content:
+    type: vertical-stack
+    cards:
+      - { type: media-control, entity: media_player.tv }
+```
+
+`content` is any Lovelace card, a list of cards (one under another) or a text (Markdown). On a screen up to 600 px wide the popup comes from
+the bottom edge, elsewhere it opens in the middle. It closes with ×, a tap beside it, Escape and the back button, on a phone also by pulling
+its header down. It stays open when the card is drawn anew, the dashboard is saved or the room changes, and closes when you leave for another
+page. The theme decides its look as with Home Assistant's dialogs (`--ha-dialog-surface-background`, `--ha-dialog-border-radius`);
+`--roc-popup-backdrop` sets the shade behind it.
+
+Without browser_mod, `browser-mod-popup`, `perform-action: browser_mod.popup` and `fire-dom-event` with a popup of browser_mod open this popup
+too (`classic` is `normal`), and `browser_mod.close_popup` closes it. The card's popup opens on the device you tap; opening one on another
+device from an automation stays with browser_mod.
+
 #### Shared actions
 
 *(8.5.0)* A popup used in several places is written once on the card and referred to by its `id`:
@@ -697,7 +723,7 @@ actions:
   - id: tv
     name: TV remote               # shown in the studio
     do:
-      action: browser-mod-popup
+      action: popup
       title: TV
       content: { type: media-control, entity: media_player.tv }
 rooms:
@@ -2106,7 +2132,7 @@ idle_room: living_room            # optional; without it the overview page, else
 For a wall tablet: the card goes back and closes the panels left open. A profile that is not named stays
 where it is. When the screen was off for longer, the overview is there as soon as it wakes. At least 10
 seconds. It rests while the dashboard is edited, while the studio is open, and when the card follows presence
-(`follow_mode: always`). Dialogs and popups of Home Assistant stay open.
+(`follow_mode: always`). Dialogs of Home Assistant and popups stay open.
 
 ### Thumbnail rows and the strip cards (v6.25.0)
 

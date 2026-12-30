@@ -249,7 +249,7 @@ With `action: fire-dom-event` the other keys are passed through unchecked. Guide
 
 | Key | Type | Default | Notes |
 |---|---|---|---|
-| `action` | `none` · `navigate` · `url` · `more-info` · `toggle` · `call-service` · `perform-action` · `browser-mod-popup` · `toggle-group` · `show-group` · `hide-group` · `switch-room` · `next-room` · `prev-room` · `follow-room` · `open-section` · `close-section` · `fire-dom-event` · `heating` · `lights` · `cleaning` · `shared` |  |  |
+| `action` | `none` · `navigate` · `url` · `more-info` · `toggle` · `call-service` · `perform-action` · `popup` · `browser-mod-popup` · `toggle-group` · `show-group` · `hide-group` · `switch-room` · `next-room` · `prev-room` · `follow-room` · `open-section` · `close-section` · `fire-dom-event` · `heating` · `lights` · `cleaning` · `shared` |  |  |
 | `id` | string |  | since 8.5.0 |
 | `entity` | entity id |  |  |
 | `entity_id` | entity id |  |  |

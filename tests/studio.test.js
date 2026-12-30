@@ -1231,6 +1231,12 @@ const layerBtn=(S,act)=>S._sr.querySelector('.layer [data-act="'+act+'"]');
     f('tap_action').querySelector('[data-act="native-card-add"]').click();await wait(40);
     fire(picker,{type:'vertical-stack',cards:[]});await wait(40);btn('nc-apply').click();
     check('…"Choose a card…" puts the picked card in as the content',J(S12.work.rooms[0].zones[1].tap_action)===J({action:'browser-mod-popup',title:'Lights',content:{type:'vertical-stack',cards:[]}}),J(S12.work.rooms[0].zones[1].tap_action));
+    // 8.25.0: the card's own popup; switching the type keeps all it has
+    S12._syncProps(true);const sel2=f('tap_action').querySelector('select');check('8.25.0: the action builder offers "Popup"',[...sel2.options].some(o=>o.value==='popup'&&o.textContent==='Popup'));
+    sel2.value='popup';sel2.dispatchEvent(new w.Event('change'));
+    check('…from the popup of browser_mod to ours with its title and content',J(S12.work.rooms[0].zones[1].tap_action)===J({action:'popup',title:'Lights',content:{type:'vertical-stack',cards:[]}}),J(S12.work.rooms[0].zones[1].tap_action));
+    check('…whose sizes are normal, wide and fullscreen',[...f('tap_action').querySelectorAll('.pf-sub2 select option')].map(o=>o.value).join()===',normal,wide,fullscreen');
+    check('…and its cards are listed',rows('tap_action').length===1);
     S12.requestClose();if(layerBtn(S12,'discard'))layerBtn(S12,'discard').click();E12.remove();haEl.remove();hr.remove();delete w.loadCardHelpers;
   }
   // ---- 8.0.1: the room strip's Position moves it in the layout --------------------------------

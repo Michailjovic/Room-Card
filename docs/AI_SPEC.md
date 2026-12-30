@@ -45,6 +45,7 @@ card's schema. If a key is not in the grammar, the card does not know it.
 - **Actions** follow Home Assistant's (`toggle`, `more-info`, `navigate`, `perform-action`, `url`,
   `none`, `fire-dom-event`) plus the card's own: `switch-room`, `next-room`, `prev-room`,
   `follow-room`, `open-section`, `close-section`, `toggle-group`, `show-group`, `hide-group`,
+  `popup` (`title`, `size`: normal | wide | fullscreen, `content`: a card; the card's own popup, 8.25.0, prefer it to `browser-mod-popup`),
   `browser-mod-popup`, `heating`, `cleaning`, `lights` (their panels), `shared` (one of the card's `actions:`, by `id`). `open-section`
   takes `item` to open one appliance or vacuum. An action can be `{condition, then, else}`.
 
@@ -401,7 +402,7 @@ condVal {
   value: any;
 }
 action {
-  action: "none"|"navigate"|"url"|"more-info"|"toggle"|"call-service"|"perform-action"|"browser-mod-popup"|"toggle-group"|"show-group"|"hide-group"|"switch-room"|"next-room"|"prev-room"|"follow-room"|"open-section"|"close-section"|"fire-dom-event"|"heating"|"lights"|"cleaning"|"shared";
+  action: "none"|"navigate"|"url"|"more-info"|"toggle"|"call-service"|"perform-action"|"popup"|"browser-mod-popup"|"toggle-group"|"show-group"|"hide-group"|"switch-room"|"next-room"|"prev-room"|"follow-room"|"open-section"|"close-section"|"fire-dom-event"|"heating"|"lights"|"cleaning"|"shared";
   id: str @8.5.0;
   entity: entity;
   entity_id: entity;

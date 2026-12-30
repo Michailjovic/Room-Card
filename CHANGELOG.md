@@ -1,5 +1,19 @@
 # Changelog
 
+## [8.25.0] - 2026-12-31
+
+Release notes: [`RELEASE_NOTES_v8.25.0.md`](docs/releases/RELEASE_NOTES_v8.25.0.md).
+
+### Added
+- **A popup of the card's own:** `action: popup` with `title`, `size` (`normal`, `wide`, `fullscreen`) and a card as `content`. From the bottom
+  edge on a phone, in the middle on a tablet or PC. It closes with ×, a tap beside it, Escape, the back button and, on a phone, a pull on its
+  header. It stays open when the card is drawn anew, the dashboard is saved or the room changes.
+- **Studio:** *Popup* among the action types. Switching between *Popup* and *Popup (browser_mod)* keeps the title, the size and the content.
+
+### Changed
+- **browser_mod is no longer needed.** Where it is not installed, `browser-mod-popup`, `perform-action: browser_mod.popup` and `fire-dom-event`
+  with a browser_mod popup open the card's own popup. Where it is installed, they work as before.
+
 ## [8.24.2] - 2026-12-28
 
 Release notes: [`RELEASE_NOTES_v8.24.2.md`](docs/releases/RELEASE_NOTES_v8.24.2.md).

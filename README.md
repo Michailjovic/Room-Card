@@ -158,7 +158,7 @@ the canvas is the live card, the inspector is a form about the one thing selecte
 13. **Its form** — the same groups for every element: *What drives it*, *Look*, *Control beside the image*, *Position & size*, *Actions*, *Visibility*, *Links*, *Calibration*, *Advanced*.
 14. **Status** — problems and tips the check found (entities that do not exist, actions written twice, touch targets too small), unsaved changes, where it saves.
 
-**Embedded cards** — a ticker, a weather window, the cards in a browser_mod popup, a section's
+**Embedded cards** — a ticker, a weather window, the cards in a popup, a section's
 content — open from their field in **their own visual editor**, the one Home Assistant shows for
 them on a dashboard; new ones come from Home Assistant's card picker (8.0.0).
 

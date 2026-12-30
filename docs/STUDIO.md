@@ -199,7 +199,7 @@ with a short hint under it where the name alone does not say what it does:
 - **YAML** for embedded card configs and data of services. Invalid YAML is shown and not saved.
 - **Embedded cards in their own editors** (8.0.0). Under every field that holds a Lovelace card —
   an embedded card's `card`, a section's `content`, the room strip's cards, cards above / below the
-  image, the overview's side and header cards, and **the content of a browser_mod popup in any
+  image, the overview's side and header cards, and **the content of a popup in any
   action** (also inside *if / then / else*, marked *if true* / *otherwise*) — the box *Cards here*
   lists each card with its type, name and place; the cards inside a stack are indented under it.
   A click opens the card's **own** visual editor, the one Home Assistant shows for it on a
@@ -216,7 +216,7 @@ with a short hint under it where the name alone does not say what it does:
 - **On the canvas** (*Arrange*, 8.0.2) a click on an embedded card — the room strip's cards, the
   overview page's header and side cards, the cards above / below the image — opens it in its own
   editor straight away, with its form beside it. Hovering outlines it.
-- **Popup (browser_mod)** is an action type of its own: *Title*, *Size* and *Content (a card)*. Its cards come first, the YAML of the content is folded under them.
+- **Popup** *(8.25.0, the card's own; Popup (browser_mod) is beside it)* is an action type of its own: *Title*, *Size* and *Content (a card)*. Its cards come first, the YAML of the content is folded under them.
 - **Depending on a condition** *(8.20.0)* is one too: *When*, *Then* and *Otherwise*, each with an action of its own.
 - **Share this action** *(8.5.0)*, under a popup, a service call or a conditional action, moves it among the
   [shared actions](CONFIGURATION.md#shared-actions) and uses it here and everywhere the same one is written.

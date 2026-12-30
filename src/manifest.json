@@ -41,6 +41,7 @@
         "core/80-light-controls.js",
         "core/81-light-strip.js",
         "core/82-light-sheet.js",
+        "core/83-popup.js",
         "core/85-nav-live-blinds.js",
         "core/86-film.js",
         "core/86-cloth.js",

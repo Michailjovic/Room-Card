@@ -1,6 +1,6 @@
 # Room Overlay Card — Roadmap
 
-Current release: **8.24.2** (2026-12-28). Verified against Home Assistant 2026.11.3, installed from
+Current release: **8.25.0** (2026-12-31). Verified against Home Assistant 2026.11.3, installed from
 its Marketplace.
 
 The full record of every release is [`CHANGELOG.md`](CHANGELOG.md). Finished plans live in
@@ -82,6 +82,7 @@ author through the betas; 8.0.0 adds the embedded cards' own editors.
 - ✅ **8.24.0** — the light strip as the room's light controller (warmth, colours, moods, Adaptive Lighting) and lit surfaces on the photo.
 - ✅ **8.24.1** — round lit surfaces.
 - ✅ **8.24.2** — blinds and the projection screen in the colour of the room's light.
+- ✅ **8.25.0** — a popup of the card's own; browser_mod is no longer needed.
 
 ## 🎯 Next — 8.x
 - **A walk through the studio together** — is everything where one looks for it; the map in the
@@ -147,7 +148,9 @@ The card is in HACS's default list (`hacs/default` → `plugin`), so it installs
 - **Internal APIs on the watch-list** (re-verify every HA major):
   - `lovelace/config` (+ `/save`) WebSocket — the studio's save straight to the dashboard;
     undocumented but stable.
-  - `window.browser_mod` (popup action) — third-party.
+  - `window.browser_mod` (`browser-mod-popup` where it is installed, the device's id) — third-party.
+  - History state of the dialogs (`dialogs/make-dialog-manager`: `opensDialog`, `dialog`) — the card's popup (8.25.0) keeps an entry
+    beside them, so that *back* closes the topmost one.
   - Lit context (8.0.0): newer HA components (entity picker, `hui-button-card`, the card picker)
     ask for `hass` with a `context-request` event that `<home-assistant>` answers. The studio's
     dialog lives in `document.body`, so it re-dispatches those events to `<home-assistant>`

@@ -88,6 +88,6 @@ function rocIdleGo(card){
 function rocNavState(replace){
   const h=history.state;
   if(!replace)return{from:location.pathname+location.search+location.hash};
-  const o={};if(h&&h.root)o.root=true;if(h&&h.from!==undefined)o.from=h.from;
+  const o={};if(h&&h.root)o.root=true;if(h&&h.from!==undefined)o.from=h.from;if(h&&h.rocPop)o.rocPop=h.rocPop; // …and an open popup its own (8.25.0)
   return Object.keys(o).length?o:null;
 }

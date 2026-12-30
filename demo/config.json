@@ -136,7 +136,7 @@
    "id": "bedroom_tv",
    "name": "Bedroom TV remote",
    "do": {
-    "action": "browser-mod-popup",
+    "action": "popup",
     "title": "LG — bedroom",
     "size": "normal",
     "content": {
@@ -308,7 +308,7 @@
    "id": "living_room_tv",
    "name": "Living room TV remote",
    "do": {
-    "action": "browser-mod-popup",
+    "action": "popup",
     "title": "Samsung — living room",
     "size": "normal",
     "content": {
@@ -1950,7 +1950,7 @@
      "width": "8%",
      "height": "35%",
      "tap_action": {
-      "action": "browser-mod-popup",
+      "action": "popup",
       "title": "Charger",
       "size": "normal",
       "content": {
