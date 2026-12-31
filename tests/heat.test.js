@@ -765,6 +765,60 @@ const CFG={type:'custom:room-overlay-card',base_image:'/x.png',heating:{quick:[2
     t('…state changes do not read it again',calls.filter(c=>c[0]==='ws').length===n1);
     el9.remove();
   }
+  // ---- 8.26.0: a tariff that cuts the heater off, SmartPI's own summary, the heater's runs
+  {
+    const now=Date.now(),iso=ms=>new Date(ms).toISOString(),mn=60000,H=3600000;
+    const th=(o,ss,cf)=>({state:'heat',last_changed:iso(now-9*H),attributes:Object.assign({current_temperature:21.7,temperature:22,hvac_action:'heating',power_percent:46,requested_state:{hvac_mode:'heat'},is_safety_configured:true,
+      safety_manager:{safety_state:'off',safety_delay_min:120},configuration:Object.assign({cycle_min:20,is_controlled_by_central_mode:true,proportional_function:'smartpi'},cf),
+      specific_states:Object.assign({last_temperature_datetime:iso(now-mn),is_calling_for_boiler:true,regulation_diagnostics:'sensor.spi_a'},ss)},o)});
+    const spi=(sum,le)=>({state:'stable',attributes:{live:{summary:sum,learning:Object.assign({enabled:true,block_reason:null,stage:'learning'},le),model:{}}}});
+    const S=(hdo,o)=>Object.assign({'climate.a':th(),'climate.b':th({},{is_calling_for_boiler:false,regulation_diagnostics:'sensor.spi_b'}),'switch.hdo':{state:hdo,last_changed:iso(now-20*mn),attributes:{}},
+      'select.m':{state:'Heat only',attributes:{options:['Auto','Stopped','Heat only']}},'binary_sensor.boil':{state:'on',last_changed:iso(now-3*H),attributes:{central_boiler_manager:{service_activate:{service_domain:'switch',service_name:'turn_on',entity_id:'switch.k'},service_deactivate:{service_domain:'switch',service_name:'turn_off',entity_id:'switch.k'},keep_alive_boiler_delay_sec:60}}},
+      'switch.k':{state:'on',last_changed:iso(now-3*H),attributes:{}},'sensor.p1':{state:'0',attributes:{}},
+      'sensor.spi_a':spi({step:'learning',step_progress_percent:32,activity:'at setpoint',waiting_for:'setpoint changes'}),'sensor.spi_b':spi({step:'learning',step_progress_percent:14,activity:'approaching setpoint',waiting_for:'steady heating'})},o);
+    const CC=(bl)=>({type:'custom:room-overlay-card',base_image:'/x.png',heating:{central_mode:'select.m',boiler:'binary_sensor.boil',tariff:Object.assign({entity:'switch.hdo',high_state:'off'},bl?{blocks_heating:true}:{}),
+      rooms:[{climate:'climate.a',name:'A'},{climate:'climate.b',name:'B'}],log:{boiler_phases:['sensor.p1']},strategy:{flow:'input_number.f'}}});
+    const hs=(hdo,o)=>({states:S(hdo,o),entities:{},user:{is_admin:true},language:'cs',locale:{language:'cs'}}),HO=(h,c)=>pure('rocHpHouse')(h,c),RM=[{entity:'climate.a'},{entity:'climate.b'}];
+    const sum=(hdo,bl,o)=>{const h=hs(hdo,o),c=CC(bl);return pure('rocHeatSum')(h,RM,HO(h,c),null);};
+    t('tariff: with blocks_heating the high tariff is a pause, since its change; without it, or in the low one, nothing changes',sum('off',true).pause&&sum('off',true).heat===0&&sum('off',true).badge.t==='II'&&sum('off',true).since===S('off')['switch.hdo'].last_changed
+      &&!sum('off',false).pause&&sum('off',false).heat===2&&!sum('on',true).pause&&sum('on',true).heat===2);
+    t('…with every thermostat off there is no pause',!sum('off',true,{'climate.a':{state:'off',attributes:{}},'climate.b':{state:'off',attributes:{}}}).pause);
+    const h1=hs('off'),m1=pure('rocHpModel')(h1,HO(h1,CC(true)),h1.states['climate.a']);
+    t('…the room says it waits; the controller keeps it turned on',pure('rocHcStatus')('cs',m1,22).text==='Čeká na nízký tarif'&&m1.on&&!m1.pause);
+    t('…the quick mode too',pure('rocHsText')('cs',h1.states['climate.a'],pure('rocHsCfg')(CC(true),'climate.a'),'',22,now,true).x==='Teď je vysoký tarif, v nízkém pokračuje samo.');
+    const G=(hdo,bl,ch)=>{const o=ch?{'switch.hdo':{state:hdo,last_changed:iso(now-ch*mn),attributes:{}}}:{},h=hs(hdo,o),c=CC(bl);return pure('rocHgState')(h,c,HO(h,c),{at:now,idle:60,full:true},now);};
+    t('guard: no current in a tariff that cuts the heater off is no fault, nor right after it; an hour later it is',G('off',true)===null&&G('on',true,10)===null&&!!G('on',true,50)&&G('on',true,50).kind==='power'&&!!G('off',false));
+    // the log: the tariff alone, the tariff with the central mode (as an automation does it), cooking inside the tariff
+    const s0=(now-20*H)/1000,ctx={mode:'select.m',tariff:'switch.hdo',tariffHigh:'off',cooking:['binary_sensor.cook'],overload:[],rooms:{}},LB=pure('rocHlBuild');
+    const e=(id,s,at)=>({entity_id:id,state:s,when:s0+at*60});
+    const l1=LB([e('select.m','Heat only',0),e('switch.hdo','off',10),e('switch.hdo','unavailable',12),e('switch.hdo','off',13),e('switch.hdo','on',55)],ctx);
+    t('log: the tariff alone is a pause of its length',l1.length===1&&l1[0].type==='tariff'&&Math.round(l1[0].min)===45);
+    const l2=LB([e('select.m','Heat only',0),e('switch.hdo','off',10),e('select.m','Stopped',10.01),e('switch.hdo','on',55),e('select.m','Heat only',55.01)],ctx);
+    t('…with the central mode stopped by it, still one',l2.length===1&&Math.round(l2[0].min)===45);
+    const l3=LB([e('select.m','Heat only',0),e('switch.hdo','off',10),e('select.m','Stopped',20),e('select.m','Heat only',30),e('switch.hdo','on',55),e('select.m','Stopped',70),e('select.m','Heat only',80)],ctx);
+    t('…cooking inside the tariff does not end it; a later stop is its own event',l3.length===2&&Math.round(l3[1].min)===45&&Math.round(l3[0].min)===10);
+    const l4=LB([e('select.m','Heat only',0),e('switch.hdo','off',10),e('select.m','Stopped',50),e('switch.hdo','on',55),e('select.m','Heat only',65)],ctx);
+    t('…a stop that outlasts the tariff ends it',l4.length===1&&Math.round(l4[0].min)===55);
+    // the strategy and the day: both kinds of a pause in one series
+    const cf=pure('rocStCfg')(hs('on'),CC(true)),R=l=>l.map(x=>({s:x[1],lu:x[0]}));
+    const bl=pure('rocStBlocked')(cf,{'select.m':R([[0,'Heat only'],[100,'Stopped'],[200,'Heat only']]),'switch.hdo':R([[0,'on'],[150,'off'],[300,'on']])});
+    t('strategy: time without heating = the central mode stopped or the tariff',JSON.stringify(bl.map(x=>[x[0]/1000,x[1]]))==='[[0,"Heat only"],[100,"Stopped"],[300,"Heat only"]]');
+    t('…without blocks_heating as before; blocked: false still counts the whole day',pure('rocStCfg')(hs('on'),CC(false)).held===null&&pure('rocStCfg')(hs('on'),(()=>{const c=CC(true);c.heating.strategy.blocked=false;return c;})()).blocked===null);
+    const D=pure('rocHdRuns'),mk=l=>({heater:true,runs:l.map((x,i)=>[i*H,i*H+x*mn])});
+    t('day: how many times the heater ran and how long as a rule',D('cs',mk([9,11,30]))==='Za posledních 24 hodin kotel topil 50 min, počet startů 3, obvykle na 11 min.'&&D('cs',mk([50]))==='Za posledních 24 hodin kotel topil 50 min.'&&D('cs',null)==='');
+    const md=pure('rocHdModel')({now:10*H,from:0,cfg:{blocked:{entity:'select.m',state:'Stopped'},held:{entity:'switch.hdo',state:'off'}},blocked:[[0,'Heat only'],[4*H,'Stopped'],[5*H,'Heat only']],boiler:[[0,'on']],relay:[[0,'on']],outages:[],rooms:[]});
+    t('day: the heater called through such a tariff has two runs, not one',md.runs.length===2&&md.runs[0][1]===4*H&&md.runs[1][0]===5*H);
+    t('…and the panel does not say that it runs',pure('rocHgWord')('cs',{state:'on'},null,0,true).t==='čeká na nízký tarif'&&pure('rocHgWord')('cs',{state:'on'},null,5,false).c==='hot');
+    // the settings check
+    const ck=pure('rocAdCheck')(hs('off'),CC(true),'cs',now),row=(k)=>{let v=null;ck.cards.forEach(c=>c.rows.forEach(r=>{if(r.k===k&&v===null)v=r;}));return v;},ti=ck.checks.map(c=>c.lvl+':'+c.title);
+    t('check: SmartPI in percent and what its learning waits for, a note per reason',row('A').v==='SmartPI · učí se místnost, 32 %'&&ti.includes('info:A: učení SmartPI čeká')&&ti.includes('info:B: učení SmartPI čeká')&&/při jeho změnách/.test(ck.checks.find(c=>c.title==='A: učení SmartPI čeká').text));
+    t('check: whose valve asks for the heater',row('O teplo žádá').v==='A');
+    t('check: VTherm without its failure detection (13+) is no finding and no row',!ti.some(x=>/detekce poruchy/.test(x))&&!ck.cards.some(c=>c.rows.some(r=>/detekce poruchy/.test(r.v))));
+    const ck2=pure('rocAdCheck')(hs('off',{'sensor.spi_a':spi({waiting_for:'heating unavailable'},{block_reason:'heating unavailable'})}),CC(true),'en',now);
+    t('check: SmartPI told that the heater is cut off goes on learning',ck2.checks.some(c=>c.title==='A: SmartPI knows that the heater is cut off')&&!ck2.checks.some(c=>/learning paused/.test(c.title)));
+    const W=pure('rocAdSpiWait'),codes=['outdoor temperature','larger temperature changes','clearer heating response','night or cloudy period','room settling','confirming measurement','larger indoor-outdoor difference','steady setpoint','steady heating','setpoint changes','consistent measurements','hotter water','waiting for water sample','next heating stop'];
+    t('check: every reason of SmartPI has a sentence in both languages; an unknown one is shown as it is',codes.every(c=>W('en',c)!==c&&W('cs',c)!==c&&W('cs',c)!==W('en',c))&&W('cs','new one')==='new one');
+  }
   console.log(fails?'\n'+fails+' FAILED':'\nall heating controller tests passed');
   process.exit(fails?1:0);
 })().catch(e=>{console.error(e);process.exit(1);});

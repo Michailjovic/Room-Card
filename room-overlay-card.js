@@ -5,7 +5,7 @@
  * GENERATED FILE — assembled from src/ by `npm run assemble` (tools/assemble.js).
  * Edit the parts under src/ and re-assemble; CI fails when this file is out of date.
  */
-const ROC_VERSION='8.25.1';
+const ROC_VERSION='8.26.0';
 // 8.0.0: the user's time format from Home Assistant's profile (12 / 24 hours, else the language's);
 // set from every card's hass, read by the panels' clock times (rocTO)
 let ROC_TIME_FMT='';
@@ -1954,10 +1954,10 @@ function rocOvRow(r,X){
     const rooms=rocHpRooms(X.cAll,X.def);if(!rooms.length)return null;
     const tap={action:'heating',view:'house'};
     if(X.fault){const x=rocHgText(X.hass,L,X.fault,rooms);return{title:x.title,text:T('since',{t:rocO2Time(L,X.fault.since)}),color:BAD,active:true,tap:tap};}
-    const M=rooms.map(function(q){return{n:rocHpName(X.hass,q),m:rocHcModel(S[q.entity])};}),hot=M.filter(function(q){return q.m.on&&(q.m.action==='heating'||q.m.action==='preheating');});
+    const M=rooms.map(function(q){return{n:rocHpName(X.hass,q),m:rocHpModel(X.hass,X.house,S[q.entity])};}),hot=M.filter(function(q){return q.m.on&&!q.m.held&&(q.m.action==='heating'||q.m.action==='preheating');});
     const low=M.filter(function(q){return q.m.on&&isFinite(q.m.target-q.m.cur);}).sort(function(a,b){return(b.m.target-b.m.cur)-(a.m.target-a.m.cur);})[0];
     const say=function(q,nm){return(nm?q.n+' ':'')+rocO2Deg(L,q.m.cur)+', '+T('target',{t:rocO2Deg(L,q.m.target)});};
-    if(M.some(function(q){return q.m.pause&&/central/.test(q.m.reason);}))return{title:T('heat_p'),text:low?say(low,true):'',color:'',active:false,tap:tap,tiny:{title:T('heat_sp')}};
+    if(M.some(function(q){return q.m.held||(q.m.pause&&/central/.test(q.m.reason));}))return{title:T('heat_p'),text:low?say(low,true):'',color:'',active:false,tap:tap,tiny:{title:T('heat_sp')}};
     if(!hot.length){const c0=low&&low.m.target-low.m.cur>0.3;return{title:T('heat_0'),text:c0?say(low,true):T('heat_ok'),color:'',active:false,tap:tap,short:c0?{title:T('heat_0'),text:low.n+' '+rocO2Deg(L,low.m.cur)}:null,tiny:{title:T('heat_s0'),text:c0?low.n+' '+rocO2Deg(L,low.m.cur):(low?rocO2Deg(L,low.m.cur):'')}};}
     const c=low&&hot.indexOf(low)>=0?low:hot[0];
     const ti=hot.length===1?T('heat_1',{r:hot[0].n}):T('heat_n',{n:hot.length});
@@ -2032,7 +2032,7 @@ function rocOvStatusIds(card,ov){
     ['entity','active_entity','ready','low_ends','high_ends'].concat(r.chart?['schedule']:[]).forEach(function(k){add(r[k]);});
     (Array.isArray(r.entities)?r.entities:[]).forEach(function(e){if(typeof e==='string')add(e);else if(e){add(e.entity);add(e.remaining);if(r.chart)add(e.progress);}});
     if(r.visible){const c=[r.visible];while(c.length){const x=c.pop();if(Array.isArray(x))x.forEach(function(q){c.push(q);});else if(x&&typeof x==='object'){add(x.entity);if(x.and)c.push(x.and);if(x.or)c.push(x.or);}}}
-    if(r.type==='heating'){rocHpRooms(cAll,def).forEach(function(q){add(q.entity);});add(house.mode);}
+    if(r.type==='heating'){rocHpRooms(cAll,def).forEach(function(q){add(q.entity);});add(house.mode);const bt=rocHpBlocks(house);if(bt)add(bt.entity);}
     else if(r.type==='hot_water')add(house.water);
     else if(r.type==='tariff')add(house.tariff&&house.tariff.entity);
     else if(r.type==='vacuums'){if(!r.entities){rocAvSensors(card,def).forEach(add);rocOvVacs(S,def).forEach(add);}}
@@ -2413,11 +2413,11 @@ function rocNsPaint(card){
 // rooms: [{climate, name, quick, step, range}]).
 const ROC_HC_STR={
   en:{close:'Close',target:'target',heat:'Heating',heat_pw:'Heating · {pw} %',eta:'target in ~{t}',hold:'Holding {t}',wait:'Not heating now',
-    pause:'Paused',pause_central:'Paused by the central mode',pause_window:'Paused — window open',off:'Off',na:'Unavailable',safety:'Sensor silent — running at {pw} %',
+    pause:'Paused',pause_central:'Paused by the central mode',pause_window:'Paused — window open',held:'Waiting for the low tariff',off:'Off',na:'Unavailable',safety:'Sensor silent — running at {pw} %',
     always:'Keep',h2:'For 2 h',evening:'Until {t}',morning:'Until morning',timed:'Temporarily until {t}',cancel:'Cancel',turn_off:'Turn off',turn_on:'Turn on',more:'Details',more_ad:'Log & check',
     ago:'24 h ago',now:'now',lg_t:'temperature',lg_g:'target',lg_p:'heating power',lg_z:'paused',lg_s:'safety mode',quick:'Quick temperatures',ruler:'Target temperature',dur:'How long',min:'{n} min',hr:'{h} h {m} min',hr0:'{h} h'},
   cs:{close:'Zavřít',target:'cíl',heat:'Topí',heat_pw:'Topí · {pw} %',eta:'cíl za ~{t}',hold:'Drží {t}',wait:'Teď netopí',
-    pause:'Pozastaveno',pause_central:'Pozastaveno centrálním režimem',pause_window:'Pozastaveno – otevřené okno',off:'Vypnuto',na:'Nedostupné',safety:'Čidlo mlčí – nouzový chod {pw} %',
+    pause:'Pozastaveno',pause_central:'Pozastaveno centrálním režimem',pause_window:'Pozastaveno – otevřené okno',held:'Čeká na nízký tarif',off:'Vypnuto',na:'Nedostupné',safety:'Čidlo mlčí – nouzový chod {pw} %',
     always:'Trvale',h2:'Na 2 h',evening:'Do {t}',morning:'Do rána',timed:'Dočasně do {t}',cancel:'Zrušit',turn_off:'Vypnout',turn_on:'Zapnout',more:'Podrobnosti',more_ad:'Záznam a kontrola',
     ago:'před 24 h',now:'teď',lg_t:'teplota',lg_g:'cíl',lg_p:'výkon topení',lg_z:'pauza',lg_s:'nouzový režim',quick:'Rychlé teploty',ruler:'Cílová teplota',dur:'Jak dlouho',min:'{n} min',hr:'{h} h {m} min',hr0:'{h} h'},
 };
@@ -2463,6 +2463,7 @@ function rocHcStatus(lang,m,target){
   if(m.safety)return{cls:'warn',text:rocHcT(lang,'safety',{pw:isFinite(m.pw)?Math.round(m.pw):'?'})};
   if(m.pause)return{cls:'pause',text:/central/.test(m.reason)?rocHcT(lang,'pause_central'):(/window/.test(m.reason)?rocHcT(lang,'pause_window'):rocHcT(lang,'pause'))};
   if(!m.on)return{cls:'off',text:rocHcT(lang,'off')};
+  if(m.held)return{cls:'pause',text:rocHcT(lang,'held')}; // 8.26.0: heating.tariff.blocks_heating
   if(m.action==='heating'||m.action==='preheating'){
     let s=isFinite(m.pw)?rocHcT(lang,'heat_pw',{pw:Math.round(m.pw)}):rocHcT(lang,'heat');
     const t=isFinite(target)?target:m.target;
@@ -2598,7 +2599,7 @@ function rocHcUpdate(card){
   const H=card._heat;if(!H)return;
   const sr=card.shadowRoot;
   if(!H.el||!H.el.isConnected){if(sr&&sr.querySelector('.wrap')){H.el=null;rocHcMount(card);}if(!H.el)return;}
-  const el=H.el,lang=H.lang,st=card._hass.states[H.entity],m=rocHcModel(st);
+  const el=H.el,lang=H.lang,st=card._hass.states[H.entity],m=rocHpModel(card._hass,rocHgHouse(card),st);
   // a sent target counts as arrived once the thermostat reports it (or after 15 s)
   if(isFinite(H.pend)&&H.pendT&&(Math.abs(m.target-H.pend)<0.05||Date.now()-H.pendT>15000)){H.pend=NaN;H.pendT=0;}
   const tgt=isFinite(H.pend)?H.pend:m.target;
@@ -2636,8 +2637,10 @@ function rocHcHistory(card){
   const H=card._heat;if(!H||!card._hass||typeof card._hass.callWS!=='function')return;
   H.histAt=Date.now();
   const start=new Date(Date.now()-86400000).toISOString();
-  Promise.resolve(card._hass.callWS({type:'history/history_during_period',start_time:start,entity_ids:[H.entity],minimal_response:false,no_attributes:false,significant_changes_only:false})).then(function(r){
+  const tf=rocHpBlocks(rocHgHouse(card)); // 8.26.0: the high tariff without heat is a pause in the chart too
+  Promise.resolve(card._hass.callWS({type:'history/history_during_period',start_time:start,entity_ids:tf?[H.entity,tf.entity]:[H.entity],minimal_response:false,no_attributes:false,significant_changes_only:false})).then(function(r){
     if(card._heat!==H)return;
+    H.held=tf?rocHdSpans(rocStRows(r&&r[tf.entity],false),Date.now()-86400000,Date.now(),function(s){return s===tf.high;}):[];
     const rows=(r&&r[H.entity])||[];let last={};
     // 7.4.0: what the user asked for (requested_state — VTherm's own target drops to 10 °C in its
     // safety mode and when the central mode stops it), the power, a pause, the safety preset
@@ -2672,6 +2675,12 @@ function rocHcChart(card){
     for(let k=Math.floor((a-t0)/slot);k<=Math.min(N-1,Math.floor((b-1-t0)/slot));k++){
       const s0=t0+k*slot,ov=Math.min(b,s0+slot)-Math.max(a,s0);if(ov<=0)continue;
       pw[k]+=p.pw*ov;cov[k]+=ov;if(p.z)zz[k]=true;if(p.sf)sf[k]=true;
+    }
+  });
+  (H.held||[]).forEach(function(p){
+    for(let k=Math.max(0,Math.floor((p[0]-t0)/slot));k<=Math.min(N-1,Math.floor((p[1]-1-t0)/slot));k++){
+      const s0=t0+k*slot,ov=Math.min(p[1],s0+slot)-Math.max(p[0],s0);if(ov<=0)continue;
+      pw[k]*=Math.max(0,1-ov/slot);zz[k]=true;
     }
   });
   let bars='';const bw=300/N;
@@ -2714,13 +2723,13 @@ const ROC_HP_STR={
   en:{lens_overview:'Overview',lens_heating:'Heating',house:'Heating · house',mode:'House mode',boiler:'Heater',b_on:'running',b_off:'off',
     hot_water:'Hot water',hw_heat:'heating',hw_target:'target {t}',
     tariff:'Tariff',high:'high (VT)',low:'low (NT)',supply:'Main supply',rooms:'Rooms',close:'Close',
-    ban_central:'Heating paused by the central mode',ban_mode:'mode: {m}',since:'since {t}',
+    ban_central:'Heating paused by the central mode',ban_tariff:'The heating waits for the low tariff',ban_mode:'mode: {m}',since:'since {t}',
     heat_n:'{n} heating',none_heat:'Nothing heats',warn:'Check: {r}',
     m_Auto:'Auto','m_Stopped':'Stopped','m_Heat only':'Heat only','m_Cool only':'Cool only','m_Frost protection':'Frost protection'},
   cs:{lens_overview:'Přehled',lens_heating:'Topení',house:'Topení · dům',mode:'Režim domu',boiler:'Kotel',b_on:'běží',b_off:'stojí',
     hot_water:'Teplá voda',hw_heat:'ohřívá',hw_target:'cíl {t}',
     tariff:'Tarif',high:'vysoký (VT)',low:'nízký (NT)',supply:'Hlavní přívod',rooms:'Místnosti',close:'Zavřít',
-    ban_central:'Topení pozastaveno centrálním režimem',ban_mode:'režim: {m}',since:'od {t}',
+    ban_central:'Topení pozastaveno centrálním režimem',ban_tariff:'Topení čeká na nízký tarif',ban_mode:'režim: {m}',since:'od {t}',
     heat_n:'Topí {n}',none_heat:'Nic netopí',warn:'Zkontroluj: {r}',
     m_Auto:'Automaticky','m_Stopped':'Zastaveno','m_Heat only':'Jen topení','m_Cool only':'Jen chlazení','m_Frost protection':'Proti mrazu'},
 };
@@ -2779,24 +2788,33 @@ function rocHpHouse(hass,cAll){
   const vt=function(test){return Object.keys(E).find(function(id){return E[id]&&E[id].platform==='versatile_thermostat'&&S[id]&&test(id,S[id],E[id]);})||'';};
   const mode=typeof H.central_mode==='string'?H.central_mode:(H.central_mode===false?'':vt(function(id,st){const o=st.attributes&&st.attributes.options;return id.indexOf('select.')===0&&Array.isArray(o)&&o.indexOf('Auto')>=0&&o.indexOf('Stopped')>=0;}));
   const boiler=typeof H.boiler==='string'?H.boiler:(H.boiler===false?'':vt(function(id,st,e){return id.indexOf('binary_sensor.')===0&&(e.translation_key==='central_boiler_state'||/central_boiler/.test(id));}));
-  const tf=H.tariff&&typeof H.tariff==='object'&&H.tariff.entity?{entity:String(H.tariff.entity),high:String(H.tariff.high_state!=null?H.tariff.high_state:'on')}:null;
+  const tf=H.tariff&&typeof H.tariff==='object'&&H.tariff.entity?{entity:String(H.tariff.entity),high:String(H.tariff.high_state!=null?H.tariff.high_state:'on'),blocks:H.tariff.blocks_heating===true}:null;
   // 7.4.0: the hot water (a water_heater — not the heating boiler): heating.water_heater, else the only one there is
   const whs=Object.keys(S).filter(function(id){return id.indexOf('water_heater.')===0;});
   const wh=typeof H.water_heater==='string'?H.water_heater:(H.water_heater===false?'':(whs.length===1?whs[0]:''));
   const sup=(Array.isArray(H.supply)?H.supply:[]).map(function(x){return x&&typeof x==='object'?{entity:String(x.entity||''),name:x.name||''}:{entity:String(x||''),name:''};}).filter(function(x){return x.entity;});
   return{mode:mode,boiler:boiler,relay:rocHgRelay(boiler&&S[boiler]),tariff:tf,supply:sup,water:wh};
 }
+// 8.26.0: heating.tariff.blocks_heating — the heater gets no power in the high tariff. The thermostats stay
+// on (their valves work, SmartPI keeps learning), so the pause is read from the tariff, not from them.
+function rocHpBlocks(house){return house&&house.tariff&&house.tariff.blocks?house.tariff:null;}
+// {since} while the tariff holds the heating, else null (pure)
+function rocHpHeld(hass,house){const t=rocHpBlocks(house),s=t&&hass&&hass.states[t.entity];return s&&String(s.state)===t.high?{since:s.last_changed||''}:null;}
+// a thermostat's model that knows about it
+function rocHpModel(hass,house,st){const m=rocHcModel(st);if(!m.na&&m.on&&rocHpHeld(hass,house))m.held=true;return m;}
 // What the heating lens's badge and the banner say, from the thermostats' states (pure).
 function rocHeatSum(hass,rooms,house,fault){
   const S=(hass&&hass.states)||{};
-  const o={heat:0,pw:0,pause:false,since:'',warn:[],high:false};
+  const o={heat:0,pw:0,pause:false,held:false,since:'',warn:[],high:false},hd=rocHpHeld(hass,house);
   rooms.forEach(function(r){
-    const st=S[r.entity],m=rocHcModel(st);
+    const st=S[r.entity],m=rocHpModel(hass,house,st);
     const a=(st&&st.attributes)||{},hf=a.heating_failure_detection_manager&&typeof a.heating_failure_detection_manager==='object'?a.heating_failure_detection_manager:null;
     if(!st||m.na||m.safety||(hf&&hf.heating_failure_state==='on'))o.warn.push(rocHpName(hass,r));
+    if(m.held){o.pause=o.held=true;return;}
     if(m.on&&(m.action==='heating'||m.action==='preheating')){o.heat++;if(isFinite(m.pw))o.pw=Math.max(o.pw,m.pw);}
     if(m.pause&&/central/.test(m.reason)){o.pause=true;const lc=st.last_changed||'';if(lc&&(!o.since||lc<o.since))o.since=lc;}
   });
+  if(o.held&&hd.since&&(!o.since||hd.since<o.since))o.since=hd.since;
   if(house&&house.tariff){const t=S[house.tariff.entity];o.high=!!t&&String(t.state)===house.tariff.high;}
   // one badge: ! (a thermostat to check) > ❚❚ (paused) > VT (high tariff) > how many heat
   if(fault)o.fault=rocHgT(rocHcLang(hass),'t_'+fault.kind); // 8.3.0: the heater guard
@@ -2859,8 +2877,9 @@ function rocFpDockUpdate(card){
     if(fault){const x=rocHgText(hass,lang,fault,rooms);rocHtml(ban,'<b>!</b>'+rocHcEsc(x.title)+'<span>· '+rocHcEsc(x.text)+'</span>');ban.hidden=false;return;}
     if(!sum.pause||def.pause_banner===false){ban.hidden=true;return;}
     const ms=house.mode&&hass.states[house.mode],d=sum.since?new Date(sum.since):null;
-    const parts=[ms?rocHpT(lang,'ban_mode',{m:rocHpT(lang,'m_'+ms.state)}):'',d&&!isNaN(d)?rocHpT(lang,'since',{t:d.toLocaleTimeString(lang,rocTO({hour:'2-digit',minute:'2-digit'}))}):''].filter(Boolean);
-    const html='<b>II</b>'+rocHcEsc(rocHpT(lang,'ban_central'))+(parts.length?'<span>· '+rocHcEsc(parts.join(' · '))+'</span>':'');
+    const byT=sum.held&&!(ms&&ms.state==='Stopped');
+    const parts=[ms&&!byT?rocHpT(lang,'ban_mode',{m:rocHpT(lang,'m_'+ms.state)}):'',d&&!isNaN(d)?rocHpT(lang,'since',{t:d.toLocaleTimeString(lang,rocTO({hour:'2-digit',minute:'2-digit'}))}):''].filter(Boolean);
+    const html='<b>II</b>'+rocHcEsc(rocHpT(lang,byT?'ban_tariff':'ban_central'))+(parts.length?'<span>· '+rocHcEsc(parts.join(' · '))+'</span>':'');
     rocHtml(ban,html);
     ban.hidden=false;
   }
@@ -3009,7 +3028,7 @@ function rocHpUpdate(card){
   // boiler · tariff · main supply
   const facts=[];
   const bs=house.boiler&&S[house.boiler];
-  if(bs){const w=rocHgWord(lang,bs,hgF,amps);facts.push('<div><span>'+rocHcEsc(rocHpT(lang,'boiler'))+'</span> <b'+(w.c?' class="'+w.c+'"':'')+'>'+rocHcEsc(w.t)+'</b></div>');}
+  if(bs){const w=rocHgWord(lang,bs,hgF,amps,!!rocHpHeld(hass,house));facts.push('<div><span>'+rocHcEsc(rocHpT(lang,'boiler'))+'</span> <b'+(w.c?' class="'+w.c+'"':'')+'>'+rocHcEsc(w.t)+'</b></div>');}
   const ws=house.water&&S[house.water];
   if(ws){const wa=ws.attributes||{},wc=rocHcNum(wa.current_temperature),wt=rocHcNum(wa.temperature),wh=wa.hvac_action==='heating'||ws.state==='heating';
     facts.push('<div><span>'+rocHcEsc(rocHpT(lang,'hot_water'))+'</span> <b'+(wh?' class="hot"':'')+'>'+rocHcEsc(rocHcFmt(lang,wc))+' °C</b>'+(isFinite(wt)?' <span>'+rocHcEsc(rocHpT(lang,'hw_target',{t:rocHcFmt(lang,wt,0)+' °C'}))+'</span>':'')+'</div>');}
@@ -3024,8 +3043,8 @@ function rocHpUpdate(card){
   const fh=facts.join('');rocHtml(q('[data-hp-facts]'),fh);
   // 8.4.0: the sentence — with a fault the alert above says it
   const cf=rocHdCfg(hass,cAll),role={};cf.rooms.forEach(function(r){role[r.entity]=r.role;});
-  const live=rooms.map(function(r){return{entity:r.entity,name:rocHpName(hass,r),role:role[r.entity]||'evaluated',m:rocHcModel(S[r.entity])};}),M=card._hd&&card._hd.m;
-  const paused=!!(cf.blocked&&S[cf.blocked.entity]&&S[cf.blocked.entity].state===cf.blocked.state);
+  const live=rooms.map(function(r){return{entity:r.entity,name:rocHpName(hass,r),role:role[r.entity]||'evaluated',m:rocHpModel(hass,house,S[r.entity])};}),M=card._hd&&card._hd.m;
+  const paused=!!(cf.blocked&&S[cf.blocked.entity]&&S[cf.blocked.entity].state===cf.blocked.state)||live.some(function(r){return r.m.held;});
   const hd=hgF?{title:rocHpT(lang,'house'),text:''}:rocHdHead(lang,M,live,paused);
   rocHtml(q('[data-hp-h]'),rocHcEsc(hd.title));rocHtml(q('[data-hp-x]'),rocHcEsc(hd.text));
   // the rooms: now, target, status — a tap opens the room's controller
@@ -3644,17 +3663,17 @@ const ROC_AD_STR={
     cyc:'Cycle',cyc_v:'{n} min',out:'Outside',tpi_v:'{i} / {e} · {n} cycles',tpi_learn:'learning since {d} · {n} cycles',tpi_fix:'TPI {i} / {e}',no_vt:'not a Versatile Thermostat',
     ago_m:'{n} min ago',ago_h:'{n} h ago',ago_d:'{n} d ago',never:'—',
     sf_v:'{d} min → {p} %',sf_on:'SAFETY MODE',sf_none:'no safety',hf_v:'failure {d}',hf_none:'no failure detection',hf_on:'HEATING FAILURE',win:'window',win_open:'window open',
-    h_mode:'Central mode',h_boiler:'Heater',h_tariff:'Tariff',h_cook:'Cooking',h_over:'Overload',on:'on',off:'off',
+    h_mode:'Central mode',h_boiler:'Heater',h_tariff:'Tariff',h_calls:'Ask for heat',nobody:'nobody',h_cook:'Cooking',h_over:'Overload',on:'on',off:'off',
     w_presets:'{r}: all presets at {t} °C',w_presets_x:'The time-limited temperature runs through the boost preset and Frost protection holds the frost preset — now {f} °C. Set the presets in the thermostat\'s options.',
     w_learn:'{r}: auto-TPI learning stands still',w_learn_x:'The loop runs at full power ({s}); such cycles do not count. It moves on once the room gets close to its target.',
     w_learn0:'{r}: auto-TPI learning stands still',w_learn0_x:'The loop stays closed (target {t} °C, the room {c} °C); cycles without heating do not count. It moves on once the room needs heat.',
     w_hf:'{r}: heating failure detection is off',w_hf_x:'For floor heating turn it on with a delay of 2–3 h — it also catches a heater that dropped out.',
     i_hf:'{r}: heating failure detection off on purpose',i_hf_x:'heating.failure_detection: false — a stopped heater is not reported.',
     spi_boot:'SmartPI · learning {p} % · on/off',spi_wait:'SmartPI · waiting for a first response · on/off',spi_pulse:'SmartPI · measurement pulses',spi_cal:'SmartPI · calibration',
-    spi_learn:'SmartPI · learning the room',spi_ok:'SmartPI · learned',spi_deg:'SmartPI · model unreliable',spi_none:'SmartPI · no diagnostics',spi_off:'learning off',spi_dt:'dead time {d}',
+    spi_learn:'SmartPI · learning the room',spi_learn_p:'SmartPI · learning the room, {p} %',i_spi_w:'{r}: SmartPI\'s learning waits',spi_ok:'SmartPI · learned',spi_deg:'SmartPI · model unreliable',spi_none:'SmartPI · no diagnostics',spi_off:'learning off',spi_dt:'dead time {d}',
     i_spi:'{r}: SmartPI is still learning',i_spi_x:'Until it has a model of the room it heats on / off (hysteresis).',
     w_spi_off:'{r}: SmartPI learning is off',w_spi_off_x:'It stays with the model it has.',
-    i_spi_blk:'{r}: SmartPI learning paused',i_spi_blk_x:'Reason: {b}.',spi_b_unav:'heating unavailable',spi_b_dist:'a disturbance',spi_b_paused:'paused by hand',
+    i_spi_blk:'{r}: SmartPI learning paused',i_spi_blk_x:'Reason: {b}.',i_spi_un:'{r}: SmartPI knows that the heater is cut off',i_spi_un_x:'Its learning goes on and counts no heat for this time.',spi_b_dist:'a disturbance',spi_b_paused:'paused by hand',
     w_spi_deg:'{r}: SmartPI model unreliable',w_spi_deg_x:'Its history is full but the time constant of the room is not reliable.',
     w_boil0:'The heater draws no current',w_boil0_x:'VTherm has called it for {d}, its phases have been near 0 A for {m}. Check its breaker.',a_relay_x:'Relay: {e}.',h_central:'Central configuration',
     w_keep:'A lost command to the heater is never repeated',w_keep_x:'VTherm sends the heater one "turn on". If its relay is unavailable just then (a restart, a Wi-Fi drop), the heater stays off until the next change. Set the central boiler\'s keep-alive delay in VTherm to 60 s, for example.',
@@ -3688,17 +3707,17 @@ const ROC_AD_STR={
     cyc:'Cyklus',cyc_v:'{n} min',out:'Venku',tpi_v:'{i} / {e} · {n} cyklů',tpi_learn:'učí se od {d} · {n} cyklů',tpi_fix:'TPI {i} / {e}',no_vt:'není Versatile Thermostat',
     ago_m:'před {n} min',ago_h:'před {n} h',ago_d:'před {n} dny',never:'—',
     sf_v:'{d} min → {p} %',sf_on:'NOUZOVÝ REŽIM',sf_none:'bez nouzového režimu',hf_v:'porucha {d}',hf_none:'bez detekce poruchy',hf_on:'PORUCHA TOPENÍ',win:'okno',win_open:'okno otevřené',
-    h_mode:'Centrální režim',h_boiler:'Kotel',h_tariff:'Tarif',h_cook:'Vaření',h_over:'Přetížení',on:'zapnuto',off:'vypnuto',
+    h_mode:'Centrální režim',h_boiler:'Kotel',h_tariff:'Tarif',h_calls:'O teplo žádá',nobody:'nikdo',h_cook:'Vaření',h_over:'Přetížení',on:'zapnuto',off:'vypnuto',
     w_presets:'{r}: presety mají všude {t} °C',w_presets_x:'Dočasná teplota jede přes preset boost a Proti mrazu drží preset frost – teď {f} °C. Presety se nastavují v možnostech termostatu.',
     w_learn:'{r}: učení auto-TPI stojí',w_learn_x:'Okruh jede na plný výkon ({s}); takové cykly se nepočítají. Pohne se, až se místnost přiblíží k cíli.',
     w_learn0:'{r}: učení auto-TPI stojí',w_learn0_x:'Okruh zůstává zavřený (cíl {t} °C, v místnosti {c} °C); cykly bez topení se nepočítají. Pohne se, až bude místnost potřebovat teplo.',
     w_hf:'{r}: detekce poruchy topení je vypnutá',w_hf_x:'Pro podlahovku zapnout se zpožděním 2–3 h – chytí i vypadlý kotel.',
     i_hf:'{r}: detekce poruchy topení vědomě vypnutá',i_hf_x:'heating.failure_detection: false – vypadlý kotel se nehlásí.',
     spi_boot:'SmartPI · učí se {p} % · zap/vyp',spi_wait:'SmartPI · čeká na první odezvu · zap/vyp',spi_pulse:'SmartPI · měřicí pulzy',spi_cal:'SmartPI · kalibrace',
-    spi_learn:'SmartPI · učí se místnost',spi_ok:'SmartPI · naučeno',spi_deg:'SmartPI · model nespolehlivý',spi_none:'SmartPI · bez diagnostiky',spi_off:'učení vypnuté',spi_dt:'mrtvá doba {d}',
+    spi_learn:'SmartPI · učí se místnost',spi_learn_p:'SmartPI · učí se místnost, {p} %',i_spi_w:'{r}: učení SmartPI čeká',spi_ok:'SmartPI · naučeno',spi_deg:'SmartPI · model nespolehlivý',spi_none:'SmartPI · bez diagnostiky',spi_off:'učení vypnuté',spi_dt:'mrtvá doba {d}',
     i_spi:'{r}: SmartPI se teprve učí',i_spi_x:'Dokud nemá model místnosti, topí jen zap/vyp (hystereze).',
     w_spi_off:'{r}: učení SmartPI je vypnuté',w_spi_off_x:'Zůstane u modelu, který má.',
-    i_spi_blk:'{r}: učení SmartPI pozastaveno',i_spi_blk_x:'Důvod: {b}.',spi_b_unav:'topení nedostupné',spi_b_dist:'rušení',spi_b_paused:'pozastaveno ručně',
+    i_spi_blk:'{r}: učení SmartPI pozastaveno',i_spi_blk_x:'Důvod: {b}.',i_spi_un:'{r}: SmartPI ví, že kotel teď nejede',i_spi_un_x:'Učení běží dál a pro tuto dobu počítá s nulovým teplem.',spi_b_dist:'rušení',spi_b_paused:'pozastaveno ručně',
     w_spi_deg:'{r}: model SmartPI je nespolehlivý',w_spi_deg_x:'Historie je plná, ale časová konstanta místnosti není spolehlivá.',
     w_boil0:'Kotel nebere proud',w_boil0_x:'VTherm ho volá {d} a jeho fáze mají už {m} skoro 0 A. Zkontroluj jistič kotle.',a_relay_x:'Relé: {e}.',h_central:'Centrální konfigurace',
     w_keep:'Ztracený povel kotli se nezopakuje',w_keep_x:'VTherm pošle kotli jedno „zapnout“. Když je jeho relé zrovna nedostupné (restart, výpadek Wi-Fi), kotel zůstane stát až do další změny. Nastav ve VTherm u centrálního kotle keep-alive třeba na 60 s.',
@@ -3753,12 +3772,17 @@ function rocAdDur(lang,min){return min>0?rocHcDur(lang,min):rocHcT(lang,'min',{n
 // 8.0.0-beta.6: SmartPI (VTherm's regulation plugin) — its diagnostics sensor (state: bootstrap_hysteresis /
 // calibration / stable / learning_pulses; live.learning.stage: bootstrap / measurement pulses / learning / monitoring /
 // degraded), named by the thermostat's specific_states.regulation_diagnostics
+// 8.26.0: what SmartPI's learning waits for (live.summary.waiting_for, its English codes)
+const ROC_AD_SPIW={en:{'outdoor temperature':'The outdoor temperature is missing.','larger temperature changes':'The room temperature hardly moves, so there is little to learn from.','clearer heating response':'The last measurement showed no clear answer to the heating; it will try again.','night or cloudy period':'It measures at night or under clouds, so that the sun does not spoil the reading.','room settling':'The room is settling after a change.','confirming measurement':'The last reading differs from the model; another one has to confirm it.','larger indoor-outdoor difference':'It is too warm outside to measure how fast the room loses heat.','steady setpoint':'The target changed during a measurement. It needs a target that stays for a few hours.','steady heating':'The heating power changed too much during the measurement.','setpoint changes':'The room holds its target, and SmartPI learns mostly when the target changes. It regulates as well as before.','consistent measurements':'The readings differ too much from each other.','hotter water':'The heating water is too cold for a measurement.','waiting for water sample':'The temperature of the heating water has not been read yet.','next heating stop':'It measures the heat loss when the heating stops next.'},
+  cs:{'outdoor temperature':'Chybí venkovní teplota.','larger temperature changes':'Teplota v místnosti se skoro nehýbe, není se z čeho učit.','clearer heating response':'Poslední měření neukázalo jasnou odezvu na topení, zkusí to znovu.','night or cloudy period':'Měří v noci nebo pod mrakem, aby výsledek nezkreslilo slunce.','room settling':'Místnost se po změně ustaluje.','confirming measurement':'Poslední měření se liší od modelu, musí ho potvrdit další.','larger indoor-outdoor difference':'Venku je moc teplo na to, aby šlo změřit, jak rychle místnost chladne.','steady setpoint':'Během měření se změnil cíl. Potřebuje, aby pár hodin zůstal stejný.','steady heating':'Výkon topení se během měření příliš měnil.','setpoint changes':'Místnost drží cíl a SmartPI se učí hlavně při jeho změnách. Reguluje pořád stejně dobře.','consistent measurements':'Měření se od sebe příliš liší.','hotter water':'Topná voda je na měření moc studená.','waiting for water sample':'Teplota topné vody se ještě nezměřila.','next heating stop':'Tepelnou ztrátu změří, až topení příště přestane topit.'}};
+function rocAdSpiWait(lang,c){return(ROC_AD_SPIW[lang]||ROC_AD_SPIW.en)[c]||ROC_AD_SPIW.en[c]||c;}
 function rocAdSpi(ds){
   if(!ds)return{diag:false};
   const o=function(v){return v&&typeof v==='object'?v:{};};
-  const lv=o(o(ds.attributes).live),le=o(lv.learning),md=o(lv.model);
+  const lv=o(o(ds.attributes).live),le=o(lv.learning),md=o(lv.model),sm=o(lv.summary);
   const dt=rocHcNum(md.deadtime_heat_s);
   return{diag:true,state:String(ds.state||''),stage:String(le.stage||''),on:le.enabled!==false,block:le.block_reason?String(le.block_reason):'',
+    sum:rocHcNum(sm.step_progress_percent),waits:sm.waiting_for&&!le.block_reason?String(sm.waiting_for):'',
     prog:rocHcNum(le.bootstrap_progress_percent),wait:/^step1/.test(String(le.bootstrap_status||'')),dt:md.deadtime_heat_reliable===true&&dt>0?dt/60:NaN};
 }
 function rocAdRoom(st,now,S){
@@ -3777,6 +3801,7 @@ function rocAdRoom(st,now,S){
     tempAt:isFinite(lt)?lt:NaN,ext:rocHcNum(ss.ext_current_temperature),
     sfCfg:a.is_safety_configured,sfOn:sm.safety_state==='on',sfDelay:rocHcNum(sm.safety_delay_min),sfPct:rocHcNum(sm.safety_default_on_percent),
     hfCfg:a.is_heating_failure_detection_configured,hfOn:hf.heating_failure_state==='on',hfDelay:rocHcNum(hf.detection_delay_min),
+    calls:typeof ss.is_calling_for_boiler==='boolean'?ss.is_calling_for_boiler:null,
     winCfg:a.is_window_configured,winOpen:wm.window_state==='on',
     devPow:rocHcNum(pm.device_power),under:Array.isArray(ss.unavailable_underlying_entities)?ss.unavailable_underlying_entities.map(String):[],
     msgs:Array.isArray(ss.messages)?ss.messages.map(String).filter(Boolean):[],
@@ -3824,16 +3849,17 @@ function rocAdCheck(hass,cAll,lang,now,bz){
     if(f.tpiOn&&isFinite(f.ci))reg.push({k:x.name,v:isFinite(f.learnFrom)&&f.cycles<20?T('tpi_learn',{d:new Date(f.learnFrom).toLocaleDateString(lang,{day:'numeric',month:'numeric'}),n:f.cycles||0}):T('tpi_v',{i:F(f.ci,2),e:F(f.co,3),n:isFinite(f.cycles)?f.cycles:0}),c:/^power_out_of_range/.test(f.learn)?warn:n});
     else if(isFinite(f.ti))reg.push({k:x.name,v:T('tpi_fix',{i:F(f.ti,2),e:F(f.te,3)}),c:n});
     else if(f.spi){
-      const q=f.spi,v=!q.diag?T('spi_none'):(q.state==='learning_pulses'||q.stage==='measurement pulses'?T('spi_pulse'):(q.state==='calibration'?T('spi_cal'):(q.stage==='bootstrap'?(q.wait?T('spi_wait'):T('spi_boot',{p:isFinite(q.prog)?Math.round(q.prog):0})):(q.stage==='learning'?T('spi_learn'):(q.stage==='monitoring'?T('spi_ok'):(q.stage==='degraded'?T('spi_deg'):'SmartPI'))))));
+      const q=f.spi,v=!q.diag?T('spi_none'):(q.state==='learning_pulses'||q.stage==='measurement pulses'?T('spi_pulse'):(q.state==='calibration'?T('spi_cal'):(q.stage==='bootstrap'?(q.wait?T('spi_wait'):T('spi_boot',{p:isFinite(q.prog)?Math.round(q.prog):0})):(q.stage==='learning'?(isFinite(q.sum)?T('spi_learn_p',{p:Math.round(q.sum)}):T('spi_learn')):(q.stage==='monitoring'?T('spi_ok'):(q.stage==='degraded'?T('spi_deg'):'SmartPI'))))));
       reg.push({k:x.name,v:[v].concat(q.diag&&!q.on?[T('spi_off')]:[],isFinite(q.dt)?[T('spi_dt',{d:rocAdDur(lang,Math.round(q.dt))})]:[]).join(' · '),c:q.diag&&(!q.on||q.stage==='degraded')?warn:n});
     }
     const lim=(isFinite(f.sfDelay)&&f.sfDelay>0?f.sfDelay:60)*60000;
     sens.push({k:x.name,v:rocAdAgo(lang,f.tempAt,now),c:!isFinite(f.tempAt)?n:(now-f.tempAt>lim?warn:ok)});
     const p=[];
     p.push(f.sfOn?T('sf_on'):(f.sfCfg?T('sf_v',{d:isFinite(f.sfDelay)?f.sfDelay:'?',p:isFinite(f.sfPct)?Math.round(f.sfPct*100):'?'}):T('sf_none')));
-    p.push(f.hfOn?T('hf_on'):(f.hfCfg?T('hf_v',{d:rocAdDur(lang,f.hfDelay)}):T('hf_none')));
+    // 8.26.0: VTherm 13 moved the detection into a plugin; without it there is nothing to say (undefined, not false)
+    if(f.hfOn||f.hfCfg!=null)p.push(f.hfOn?T('hf_on'):(f.hfCfg?T('hf_v',{d:rocAdDur(lang,f.hfDelay)}):T('hf_none')));
     if(f.winCfg)p.push(T(f.winOpen?'win_open':'win'));
-    safe.push({k:x.name,v:p.join(' · '),c:f.sfOn||f.hfOn?'alert':(f.sfCfg&&(f.hfCfg||hfNo)?ok:warn)});
+    safe.push({k:x.name,v:p.join(' · '),c:f.sfOn||f.hfOn?'alert':(f.sfCfg&&(f.hfCfg!==false||hfNo)?ok:warn)});
   });
   // the cycle: the usual one, the rooms with another named
   const cy=V.filter(function(x){return isFinite(x.f.cycle);});
@@ -3845,11 +3871,14 @@ function rocAdCheck(hass,cAll,lang,now,bz){
   const ex=V.map(function(x){return x.f.ext;}).find(isFinite);
   if(isFinite(ex))sens.push({k:T('out'),v:F(ex)+' °C',c:n});
   const hs=[];
-  const hgW=house.boiler&&S[house.boiler]?rocHgWord(lang,S[house.boiler],rocHgState(hass,cAll,house,bz,now),rocHgAmps({states:S},L.boilerPhases)):{t:'',c:''}; // 8.3.0
+  const hgW=house.boiler&&S[house.boiler]?rocHgWord(lang,S[house.boiler],rocHgState(hass,cAll,house,bz,now),rocHgAmps({states:S},L.boilerPhases),!!rocHpHeld(hass,house)):{t:'',c:''}; // 8.3.0
   const stv=function(id){const s=S[id];return s?String(s.state):'';};
   if(house.mode&&S[house.mode])hs.push({k:T('h_mode'),v:rocHpT(lang,'m_'+stv(house.mode)),c:stv(house.mode)==='Stopped'?warn:ok});
   if(house.boiler&&S[house.boiler])hs.push({k:T('h_boiler'),v:hgW.t,c:hgW.c==='bad'?'alert':n});
-  if(house.tariff&&S[house.tariff.entity])hs.push({k:T('h_tariff'),v:rocHpT(lang,stv(house.tariff.entity)===house.tariff.high?'high':'low'),c:n});
+  // 8.26.0: whose valve asks for the heater (VTherm 14; older versions do not say)
+  const cl=V.filter(function(x){return x.f.calls!=null;});
+  if(house.boiler&&S[house.boiler]&&cl.length)hs.push({k:T('h_calls'),v:cl.filter(function(x){return x.f.calls;}).map(function(x){return x.name;}).join(', ')||T('nobody'),c:n});
+  if(house.tariff&&S[house.tariff.entity])hs.push({k:T('h_tariff'),v:rocHpT(lang,stv(house.tariff.entity)===house.tariff.high?'high':'low'),c:rocHpHeld(hass,house)?warn:n});
   const lst=function(ids,k){ids.forEach(function(id){if(!S[id])return;const a=S[id].attributes||{};hs.push({k:T(k)+' · '+(a.friendly_name||id),v:rocAdState(lang,S[id].state),c:S[id].state==='on'&&k==='h_over'?warn:n});});};
   lst(L.cooking,'h_cook');lst(L.overload,'h_over');
   const cards=[{title:T('c_reg'),rows:reg},{title:T('c_sens'),rows:sens},{title:T('c_safe'),rows:safe}].filter(function(c){return c.rows.length;});
@@ -3894,9 +3923,15 @@ function rocAdCheck(hass,cAll,lang,now,bz){
   // 8.0.0-beta.7: the room changes are not written into the strategy's journal
   const SC=rocStCfg(hass,cAll);
   if(SC&&SC.journal&&S[SC.journal]){const ae=rocStAutoEnt(hass);if(!ae||S[ae].state==='off')out.push({lvl:'info',title:T(ae?'i_au_off':'i_au'),text:T('i_au_x')});}
-  const spiB={'heating unavailable':'spi_b_unav','disturbance':'spi_b_dist','paused':'spi_b_paused'};
+  const spiB={'disturbance':'spi_b_dist','paused':'spi_b_paused'};
   add('info','i_spi',function(f){return!!(f.spi&&f.spi.diag&&f.spi.on&&!f.spi.block&&(f.spi.stage==='bootstrap'||f.spi.stage==='measurement pulses'));});
-  add('info','i_spi_blk',function(f){return!!(f.spi&&f.spi.diag&&f.spi.on&&f.spi.block);},function(f){return{b:spiB[f.spi.block]?T(spiB[f.spi.block]):f.spi.block};});
+  add('info','i_spi_blk',function(f){return!!(f.spi&&f.spi.diag&&f.spi.on&&f.spi.block&&f.spi.block!=='heating unavailable');},function(f){return{b:spiB[f.spi.block]?T(spiB[f.spi.block]):f.spi.block};});
+  add('info','i_spi_un',function(f){return!!(f.spi&&f.spi.diag&&f.spi.on&&f.spi.block==='heating unavailable');}); // 8.26.0: not a pause: it goes on with no power
+  // 8.26.0: one note per reason, with every room it applies to
+  V.map(function(x){return x.f.spi&&x.f.spi.on&&x.f.spi.stage!=='bootstrap'?x.f.spi.waits:'';}).filter(function(c,i,a){return c&&a.indexOf(c)===i;}).forEach(function(c){
+    const hit=V.filter(function(x){return x.f.spi&&x.f.spi.on&&x.f.spi.stage!=='bootstrap'&&x.f.spi.waits===c;});
+    out.push({lvl:'info',title:T('i_spi_w',{r:hit.map(function(x){return x.name;}).join(', ')}),text:rocAdSpiWait(lang,c),links:hit.filter(function(x){return x.dev;}).map(function(x){return{name:x.name,dev:x.dev};})});
+  });
   add('info','i_win',function(f){return f.winCfg===false;});
   add('info','i_pow',function(f){return isFinite(f.devPow)&&f.devPow>0&&f.devPow<=0.05;},function(f){return{p:F(f.devPow,2)};});
   V.forEach(function(x){x.f.msgs.forEach(function(m){out.push({lvl:'info',title:T('i_msg',{r:x.name,m:m}),text:''});});});
@@ -3935,6 +3970,8 @@ function rocHlBuild(entries,ctx){
   const out=[],recent=[],roomNa={};let open=null,last=null,mode=null,id=0,pendNote=null;
   const rooms=ctx.rooms||{},roomSt={};
   const step=function(ev,e){ev.steps.push(e);};
+  // 8.26.0: a tariff that cuts the heater off is a pause by itself, whatever the central mode says (ctx.tariffHigh)
+  let tar=false;
   const typeOf=function(e){
     const c=rocHlCause(e);
     if(ctx.tariff&&c===ctx.tariff)return'tariff';
@@ -3948,7 +3985,8 @@ function rocHlBuild(entries,ctx){
     if(e.entity_id===ctx.mode&&!isMsg){
       const s=String(e.state);
       if(s==='unavailable'||s==='unknown'){if(open)step(open,e);return;}
-      if(s==='Stopped'&&mode!=='Stopped'){
+      if(s==='Stopped'&&mode!=='Stopped'&&open)step(open,e);
+      else if(s==='Stopped'&&mode!=='Stopped'){
         open={id:'e'+(++id),kind:'pause',type:typeOf(e),t:e.t,end:NaN,steps:[],msg:'',cause:rocHlCause(e),react:NaN};
         // what happened just before: the cause's own change, anything in the last 10 s
         recent.forEach(function(r){if(e.t-r.t<=60000&&(r.entity_id===open.cause||e.t-r.t<=10000))step(open,r);});
@@ -3958,7 +3996,8 @@ function rocHlBuild(entries,ctx){
         // a message written a moment before the change (same automation run) belongs to it
         if(pendNote&&e.t-pendNote.t<=2000){out.splice(out.indexOf(pendNote),1);open.steps.push(pendNote.steps[0]);open.msg=pendNote.msg;if(open.type==='other'&&typeOf(pendNote.steps[0])!=='other')open.type=typeOf(pendNote.steps[0]);}
         pendNote=null;
-      }else if(s!=='Stopped'&&open){open.end=e.t;step(open,e);last=open;open=null;}
+      }else if(s!=='Stopped'&&open&&tar)step(open,e);
+      else if(s!=='Stopped'&&open){open.end=e.t;step(open,e);last=open;open=null;}
       else if(s!==mode&&mode!=null&&e.context_user_id){out.push({id:'e'+(++id),kind:'mode',type:'manual',t:e.t,end:NaN,steps:[e],msg:'',state:s});}
       mode=s;recent.length=0;return;
     }
@@ -3980,6 +4019,11 @@ function rocHlBuild(entries,ctx){
       else if(open)step(open,e);
       else if(last&&e.t-last.end<=120000)step(last,e);
       return;
+    }
+    if(ctx.tariffHigh&&e.entity_id===ctx.tariff&&!/^un(available|known)$/.test(String(e.state))){
+      const hi=String(e.state)===ctx.tariffHigh;
+      if(hi&&!tar){tar=true;if(open)step(open,e);else{open={id:'e'+(++id),kind:'pause',type:'tariff',t:e.t,end:NaN,steps:[e],msg:'',cause:ctx.tariff,react:NaN};out.push(open);recent.length=0;}return;}
+      if(!hi&&tar){tar=false;if(open){step(open,e);if(mode!=='Stopped'){open.end=e.t;last=open;open=null;}}return;}
     }
     // any other entity: a step of the pause around it, or the cause of the next one
     if(open){step(open,e);return;}
@@ -4185,7 +4229,7 @@ function rocAdClose(card){
 function rocHlCtx(hass,cAll){
   const house=rocHpHouse(hass,cAll),L=rocAdLog(cAll),rooms={};
   rocHpRooms(cAll,null).forEach(function(r){rooms[r.entity]=rocHpName(hass,r);});
-  return{mode:house.mode,tariff:house.tariff?house.tariff.entity:'',cooking:L.cooking,overload:L.overload,rooms:rooms,L:L};
+  return{mode:house.mode,tariff:house.tariff?house.tariff.entity:'',tariffHigh:house.tariff&&house.tariff.blocks?house.tariff.high:'',cooking:L.cooking,overload:L.overload,rooms:rooms,L:L};
 }
 // Reads the logbook of the last days (one call), then rebuilds the events.
 function rocHlLoad(card){
@@ -4307,7 +4351,7 @@ const ROC_HS_STR={
     s_warm:'Warming up — about a degree warmer {eta}.',x_warm_eta:'in ~{t}',x_warm_slow:'in a while',x_warm:'Floor heating is slow, the change shows only later.',x_warm_end:'At {t} back to the previous temperature.',
     s_eco:'Saving — slowly down to {t}.',x_eco:'The floor keeps warming on its own for a few hours.',
     s_ok:'Warm, as it should be.',x_ok:'Holding {t}.',s_up:'Heating up to {t}.',x_up:'Now {c}.',s_hold:'Holding {t}.',
-    s_pause:'The heating waits.',x_pause_central:'The central mode stopped it (high tariff, cooking or overload); it continues by itself.',x_pause_window:'A window is open.',x_pause:'Paused.',
+    s_pause:'The heating waits.',x_pause_central:'The central mode stopped it (high tariff, cooking or overload); it continues by itself.',x_pause_tariff:'It is the high tariff now; it continues by itself in the low one.',x_pause_window:'A window is open.',x_pause:'Paused.',
     s_off:'The heating is off here.',x_off:'Pick a temperature to turn it on.',s_na:'The thermostat does not respond.',x_na:'Check it in Home Assistant.',
     f_full:'Loop open all the time',f_full_x:'The heater runs the whole cycle.',f_some:'Heating gently',f_some_x:'The loop is open {on} of every {cyc} minutes.',f_shut:'Loop closed',f_shut_x:'It opens again when the room falls to its target.',
     f_safety:'Safety mode',f_safety_x:'The loop runs at {pw} % so the room neither cools down nor overheats.',f_wait:'Loop waits',f_wait_x:'It opens as soon as the central mode lets it.',
@@ -4318,7 +4362,7 @@ const ROC_HS_STR={
     s_warm:'Přitápím, o stupeň tepleji bude {eta}.',x_warm_eta:'za ~{t}',x_warm_slow:'za chvíli',x_warm:'Podlahovka je pomalá – změna se projeví až za chvíli.',x_warm_end:'V {t} zpět na předchozí teplotu.',
     s_eco:'Šetřím, pomalu klesne na {t}.',x_eco:'Podlaha ještě pár hodin hřeje sama.',
     s_ok:'Je tu teplo, jak má být.',x_ok:'Drží se {t}.',s_up:'Ohřívám na {t}.',x_up:'Teď je {c}.',s_hold:'Drží se {t}.',
-    s_pause:'Topení čeká.',x_pause_central:'Zastavil ho centrální režim (VT, vaření nebo přetížení); pokračuje samo.',x_pause_window:'Je otevřené okno.',x_pause:'Pozastaveno.',
+    s_pause:'Topení čeká.',x_pause_central:'Zastavil ho centrální režim (VT, vaření nebo přetížení); pokračuje samo.',x_pause_tariff:'Teď je vysoký tarif, v nízkém pokračuje samo.',x_pause_window:'Je otevřené okno.',x_pause:'Pozastaveno.',
     s_off:'Topení je tu vypnuté.',x_off:'Vyber teplotu a zapne se.',s_na:'Termostat neodpovídá.',x_na:'Zkontroluj ho v Home Assistantu.',
     f_full:'Okruh otevřený naplno',f_full_x:'Kotel topí celý cyklus.',f_some:'Topí mírně',f_some_x:'Okruh je otevřený {on} z každých {cyc} minut.',f_shut:'Okruh zavřený',f_shut_x:'Znovu se otevře, až teplota klesne k cíli.',
     f_safety:'Nouzový režim',f_safety_x:'Okruh jede na {pw} % výkonu, aby místnost nevychladla ani se nepřetopila.',f_wait:'Okruh čeká',f_wait_x:'Otevře se, jakmile ho centrální režim pustí.',
@@ -4341,7 +4385,7 @@ function rocHsMode(t,c,timed){
   return'';
 }
 // The sentence, its line and the loop's state (pure).
-function rocHsText(lang,st,c,mode,tgt,now){
+function rocHsText(lang,st,c,mode,tgt,now,held){
   now=now||Date.now();
   const T=function(k,v){return rocHsT(lang,k,v);},F=function(v){return rocHcFmt(lang,v)+' °C';};
   const m=rocHcModel(st),a=(st&&st.attributes)||{},ss=a.specific_states&&typeof a.specific_states==='object'?a.specific_states:{};
@@ -4352,6 +4396,7 @@ function rocHsText(lang,st,c,mode,tgt,now){
   if(m.safety||!isFinite(m.cur)||(isFinite(lt)&&now-lt>lim)){o.alert=true;o.s=T('s_alert');o.x=T('x_alert',{a:rocAdAgo(lang,lt,now)});}
   else if(m.pause){o.s=T('s_pause');o.x=T(/central/.test(m.reason)?'x_pause_central':(/window/.test(m.reason)?'x_pause_window':'x_pause'));}
   else if(!m.on){o.s=T('s_off');o.x=T('x_off');}
+  else if(held){o.s=T('s_pause');o.x=T('x_pause_tariff');} // 8.26.0
   else if(mode==='guard'){o.s=T('s_guard');o.x=T('x_guard',{t:F(c.guard)});}
   else if(mode==='warm'){
     const eta=isFinite(m.slope)&&m.slope>0.05&&isFinite(m.cur)&&tgt>m.cur?T('x_warm_eta',{t:rocHcDur(lang,(tgt-m.cur)/m.slope*60)}):T('x_warm_slow');
@@ -4368,6 +4413,7 @@ function rocHsText(lang,st,c,mode,tgt,now){
   if(m.safety){o.ft=T('f_safety');o.fx=T('f_safety_x',{pw:Math.round(pw)});}
   else if(m.pause){o.ft=T('f_wait');o.fx=T('f_wait_x');}
   else if(!m.on){o.ft='';o.fx='';}
+  else if(held){o.ft=T('f_wait');o.fx=T('f_wait_x');}
   else if(pw>=99){o.ft=T('f_full');o.fx=T('f_full_x');}
   else if(pw>0.5){o.ft=T('f_some');o.fx=isFinite(cyc)&&cyc>0?T('f_some_x',{on:Math.max(1,Math.round(pw/100*cyc)),cyc:Math.round(cyc)}):rocHcT(lang,'heat_pw',{pw:Math.round(pw)});}
   else{o.ft=T('f_shut');o.fx=T('f_shut_x');}
@@ -4471,7 +4517,7 @@ function rocHsUpdate(card){
   if(B.pend&&(mode===B.pend||Date.now()-B.pendT>15000))B.pend='';
   if(B.pend)mode=B.pend;
   const tgt=B.pend?c[B.pend]:m.target;
-  const tx=rocHsText(lang,st,c,mode,tgt);
+  const tx=rocHsText(lang,st,c,mode,tgt,0,!!rocHpHeld(hass,rocHgHouse(card)));
   const house=rocHpHouse(hass,card._config),ms=house.mode&&S[house.mode],opts=ms&&Array.isArray(ms.attributes&&ms.attributes.options)?ms.attributes.options:[];
   const H=card._config.heating&&typeof card._config.heating==='object'?card._config.heating:{};
   const away=!!ms&&opts.indexOf('Frost protection')>=0&&H.away!==false;
@@ -4586,12 +4632,14 @@ function rocStCfg(hass,cAll){
   if(S.blocked&&typeof S.blocked==='object'&&S.blocked.entity)bl={entity:String(S.blocked.entity),state:String(S.blocked.state!=null?S.blocked.state:'Stopped')};
   else if(typeof S.blocked==='string'&&S.blocked)bl={entity:S.blocked,state:'Stopped'};
   else if(S.blocked!==false&&house.mode)bl={entity:house.mode,state:'Stopped'};
+  const bt=rocHpBlocks(house),held=bt?{entity:bt.entity,state:bt.high}:null; // 8.26.0: the tariff without heat is no allowed time either
+  if(!bl&&held&&S.blocked!==false)bl=held;
   const roles={};
   (Array.isArray(S.rooms)?S.rooms:[]).forEach(function(r){if(r&&typeof r==='object'&&r.climate)roles[String(r.climate)]=String(r.role||'evaluated');else if(typeof r==='string'&&r)roles[r]='evaluated';});
   const rooms=rocHpRooms(cAll,null).map(function(r){const ro=roles[r.entity];return{entity:r.entity,name:rocHpName(hass,r),role:ro==='passive'||ro==='excluded'?ro:'evaluated'};});
   const fm={};(Array.isArray(S.rooms)?S.rooms:[]).forEach(function(r){if(r&&typeof r==='object'&&r.climate&&typeof r.flowmeter==='string'&&r.flowmeter)fm[String(r.climate)]=r.flowmeter;});
   rooms.forEach(function(r){r.flowmeter=fm[r.entity]||'';});
-  return{flow:typeof S.flow==='string'?S.flow:'',journal:typeof S.journal==='string'?S.journal:'',outdoor:typeof S.outdoor==='string'?S.outdoor:'',blocked:bl,rooms:rooms,boiler:house.boiler||'',relay:house.relay||'',phases:rocAdLog(cAll).boilerPhases,
+  return{flow:typeof S.flow==='string'?S.flow:'',journal:typeof S.journal==='string'?S.journal:'',outdoor:typeof S.outdoor==='string'?S.outdoor:'',blocked:bl,held:held,rooms:rooms,boiler:house.boiler||'',relay:house.relay||'',phases:rocAdLog(cAll).boilerPhases,
     energy:typeof S.energy==='string'?S.energy:'',forecast:typeof S.forecast==='string'?S.forecast:'',frost:n('frost_delta'),sigDays:Math.max(3,n('signature_days')), // 8.0.0-beta.4
     lower:n('lower_below')/100,ideal:n('ideal_to')/100,raise:n('raise_above')/100,tol:n('tolerance'),settle:Math.max(0.5,n('settle_days')),stepL:n('step_lower'),stepR:n('step_raise'),
     lowerP:n('lower_below'),idealP:n('ideal_to'),raiseP:n('raise_above')};
@@ -4607,6 +4655,15 @@ function rocStRows(rows,num){
     const t=x.lu!=null?x.lu*1000:Date.parse(x.last_updated||x.last_changed||'');const s=x.s!=null?x.s:x.state;
     return[t,num?rocHcNum(s):String(s)];
   }).filter(function(p){return isFinite(p[0]);}).sort(function(a,b){return a[0]-b[0];});
+}
+// The times heating was not allowed, as rows of C.blocked (pure): its own, and the tariff's (C.held) laid over them.
+function rocStBlocked(C,H){
+  const b=C.blocked?rocStRows(H[C.blocked.entity],false):[];
+  if(!C.blocked||!C.held||C.held.entity===C.blocked.entity)return b;
+  const h=rocStRows(H[C.held.entity],false);if(!h.length)return b;
+  const ts=b.concat(h).map(function(p){return p[0];}).sort(function(x,y){return x-y;}),out=[];
+  ts.forEach(function(t){const v=rocStAt(h,t)===C.held.state?C.blocked.state:String(rocStAt(b,t)||''),l=out[out.length-1];if(!l||l[1]!==v)out.push([t,v]);});
+  return out;
 }
 function rocStAt(s,t){let v;for(let i=0;i<s.length&&s[i][0]<=t;i++)v=s[i][1];return v;}
 // one journal event → {t, type, …} or null (only ours, v1)
@@ -4805,11 +4862,15 @@ function rocStRoomsNow(hass,C){
 function rocStHist(hass,C,rooms,from,to){
   const ids=[];const add=function(e){if(e&&ids.indexOf(e)<0)ids.push(e);};
   rooms.forEach(function(r){add(r.power);add(r.emaId);add(r.sfId);add(r.flowmeter);});
-  if(C.blocked)add(C.blocked.entity);add(C.outdoor);add(C.flow);add(C.boiler);add(C.relay);
+  if(C.blocked)add(C.blocked.entity);if(C.held)add(C.held.entity);add(C.outdoor);add(C.flow);add(C.boiler);add(C.relay);
   // 8.3.0: the heater's phases as five-minute statistics (their raw history is many times bigger)
   const ph=C.boiler&&C.phases.length?Promise.resolve(hass.callWS({type:'recorder/statistics_during_period',start_time:new Date(from).toISOString(),end_time:new Date(to).toISOString(),statistic_ids:C.phases,period:'5minute',types:['max']})).catch(function(){return{};}):Promise.resolve({});
   const hi=ids.length?hass.callWS({type:'history/history_during_period',start_time:new Date(from).toISOString(),end_time:new Date(to).toISOString(),entity_ids:ids,minimal_response:true,no_attributes:true,significant_changes_only:false}):Promise.resolve({});
-  return Promise.all([hi,ph]).then(function(r){return Object.assign({},r[0]||{},{'#idle':rocHgIdleSpans(r[1],C.phases)});});
+  return Promise.all([hi,ph]).then(function(r){
+    const H=r[0]||{},idle=rocHgIdleSpans(r[1],C.phases);
+    // 8.26.0: no current in a tariff that cuts the heater off is no outage
+    return Object.assign({},H,{'#idle':C.held?rocHdMinus(idle,rocHdSpans(rocStRows(H[C.held.entity],false),from,to,function(s){return s===C.held.state;})):idle});
+  });
 }
 // the history → the series rocStCompute / rocStWindow take
 function rocStSeries(C,rooms,H,now){
@@ -4818,7 +4879,7 @@ function rocStSeries(C,rooms,H,now){
   if(!out.length){const e=rooms.find(function(r){return isFinite(r.ext);});if(e)out=[[now-1,e.ext]];} // VTherm's own outdoor value, now only
   const bo=C.boiler?rocStRows(H[C.boiler],false):[],re=C.relay?rocStRows(H[C.relay],false):[];
   const t0=bo.length?bo[0][0]:now;
-  return{rooms:rs,blocked:C.blocked?rocStRows(H[C.blocked.entity],false):[],outdoor:out,outages:rocHgOutages(bo,re,H['#idle'],t0,now)};
+  return{rooms:rs,blocked:rocStBlocked(C,H),outdoor:out,outages:rocHgOutages(bo,re,H['#idle'],t0,now)};
 }
 // the verdict in a few words, for the house panel's button
 function rocStShort(lang,R,C){
@@ -5613,11 +5674,11 @@ const ROC_HG_STR={
   en:{t_relay:'The heater is not heating',t_gone:'The heater is not heating',t_power:'The heater draws no current',t_stuck:'The heater runs although no room calls it',
     x_relay:'Called since {t}, but its relay is off.',x_gone:'Called since {t}, but its relay does not answer.',x_power:'Called since {t}, but it draws no current. Check its breaker.',x_stuck:'Its relay has been on since {t}.',
     room:'{r} {c} °C, target {g} °C.',on:'Turn the heater on',off:'Turn the heater off',busy:'Sent…',open:'Open heating',
-    b_fault:'not heating',waits:'Waiting for heat',b_idle:'on, drawing nothing now',s_out:'Left out of the verdict — the heater was called but did not heat: {l}.'},
+    b_fault:'not heating',waits:'Waiting for heat',b_idle:'on, drawing nothing now',b_held:'waits for the low tariff',s_out:'Left out of the verdict — the heater was called but did not heat: {l}.'},
   cs:{t_relay:'Kotel netopí',t_gone:'Kotel netopí',t_power:'Kotel nebere proud',t_stuck:'Kotel běží, i když ho nikdo nevolá',
     x_relay:'Od {t} ho termostat volá, ale relé je vypnuté.',x_gone:'Od {t} ho termostat volá, ale relé neodpovídá.',x_power:'Od {t} ho termostat volá, ale nebere proud. Zkontroluj jistič.',x_stuck:'Relé je zapnuté od {t}.',
     room:'{r} {c} °C, cíl {g} °C.',on:'Zapnout kotel',off:'Vypnout kotel',busy:'Odesláno…',open:'Otevřít topení',
-    b_fault:'netopí',waits:'Čeká na teplo',b_idle:'zapnutý, teď nebere proud',s_out:'Do verdiktu se nepočítá doba, kdy byl kotel volaný, ale netopil: {l}.'}
+    b_fault:'netopí',waits:'Čeká na teplo',b_idle:'zapnutý, teď nebere proud',b_held:'čeká na nízký tarif',s_out:'Do verdiktu se nepočítá doba, kdy byl kotel volaný, ale netopil: {l}.'}
 };
 function rocHgT(lang,k,v){const t=ROC_HG_STR[lang]||ROC_HG_STR.en;let s=t[k]!=null?t[k]:(ROC_HG_STR.en[k]!=null?ROC_HG_STR.en[k]:k);if(v)for(const x in v)s=s.split('{'+x+'}').join(v[x]);return s;}
 // what VTherm calls to switch the heater: {domain, service, entity, data} for a switch it turns on / off, else null
@@ -5645,7 +5706,9 @@ function rocHgState(hass,cAll,house,bz,now){
       const t=Math.max(at(bs),at(rs)),k=rs.state==='off'?'relay':'gone';
       return now-t>=ROC_HG_MIN[k]*60000&&!(A>=ROC_AD_IDLE_A)?f(k,t):null; // a heater that draws current heats, whatever the relay says
     }
-    const p=rocHgPower(bs,A,bz,now);
+    // 8.26.0: a tariff that cuts the heater off: no current is right then, and the wait starts anew after it
+    const bt=rocHpBlocks(house),ts=bt&&S[bt.entity];if(ts&&String(ts.state)===bt.high)return null;
+    const p=rocHgPower(bs,A,bz,now,ts?at(ts):NaN);
     return p?f('power',p.since):null;
   }
   if(bs.state==='off'&&rs&&rs.state==='on'){
@@ -5657,9 +5720,10 @@ function rocHgState(hass,cAll,house,bz,now){
 // Called for ROC_AD_IDLE_MIN and no phase at ROC_AD_IDLE_A or more for as long — from the phases' history:
 // a meter's noise of a few hundredths of an ampere keeps changing the state, so its last_changed says
 // nothing. An electric heater idles on its own thermostat for a while — hence the long window.
-function rocHgPower(bs,amps,bz,now){
+function rocHgPower(bs,amps,bz,now,from){
   if(!bs||bs.state!=='on'||!(amps<ROC_AD_IDLE_A)||!bz||!isFinite(bz.idle)||now-bz.at>=ROC_AD_BZ_TTL*2)return null;
-  const t=Date.parse(bs.last_changed||bs.last_updated||''),m=isFinite(t)?(now-t)/60000:NaN;
+  let t=Date.parse(bs.last_changed||bs.last_updated||'');if(isFinite(from)&&from>t)t=from;
+  const m=isFinite(t)?(now-t)/60000:NaN;
   return bz.idle>=ROC_AD_IDLE_MIN&&m>=ROC_AD_IDLE_MIN?{called:m,since:Math.max(t,now-(bz.full?m:bz.idle)*60000)}:null;
 }
 // title and sentence of a fault; the coldest room (against its target) says how much it matters
@@ -5682,8 +5746,9 @@ function rocHgNow(card,house){
   return rocHgState(card._hass,card._config,house||rocHgHouse(card),card._adBz);
 }
 // one word for the heater: what it does, not only what VTherm asks of it
-function rocHgWord(lang,bs,f,amps){
+function rocHgWord(lang,bs,f,amps,held){
   if(f&&f.kind!=='stuck')return{t:rocHgT(lang,'b_fault'),c:'bad'};
+  if(bs.state==='on'&&held)return{t:rocHgT(lang,'b_held'),c:''}; // 8.26.0: called, but the tariff cuts it off
   if(bs.state==='on')return amps<ROC_AD_IDLE_A?{t:rocHgT(lang,'b_idle'),c:''}:{t:rocHpT(lang,'b_on'),c:'hot'};
   return f?{t:rocHpT(lang,'b_on'),c:'bad'}:{t:rocHpT(lang,'b_off'),c:''};
 }
@@ -5812,7 +5877,7 @@ function rocHrModel(hass,cAll){
   if(H&&H.ok&&!H.on&&V.length&&!open.length)H.block='no_valve';
   if(H&&H.on&&open.length===1)open[0].block='last';
   const bm=((S[house.boiler]||{}).attributes||{}).central_boiler_manager,ka=rocHcNum(bm&&typeof bm==='object'?bm.keep_alive_boiler_delay_sec:NaN);
-  return{list:out,cycle:cyc,keep:H&&ka>0?ka:NaN,stopped:!!(house.mode&&S[house.mode]&&S[house.mode].state==='Stopped')};
+  return{list:out,cycle:cyc,keep:H&&ka>0?ka:NaN,stopped:!!(house.mode&&S[house.mode]&&S[house.mode].state==='Stopped')||!!rocHpHeld(hass,house)};
 }
 const ROC_HR_CSS='.hr-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:10px}.hr{display:flex;align-items:center;gap:10px;min-height:56px;border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:6px 8px 6px 12px;box-sizing:border-box;background:rgba(255,255,255,.03)}'
   +'.hr>i{flex:none;width:9px;height:9px;border-radius:50%;background:#7d8590}.hr.on>i{background:#ffa24c}.hr>div{flex:1;min-width:0}.hr b{display:block;font-weight:600}.hr span{display:block;font-size:12px;color:var(--secondary-text-color,#9aa3ad)}'
@@ -5851,18 +5916,18 @@ const ROC_HD_STR={
   en:{day:'Last 24 hours',pause:'Heating not allowed',heater:'Heater',fault:'Not heating',mode:'House mode',details:'Details',loading:'Reading the last day…',none:'No history to show yet.',
     h_out:'The heater did not heat for {d}',x_out:'It was called from {a} to {b} and did not heat.',x_drop:'{r} dropped by {d}°.',
     h_low:'{r} does not reach its target',x_low:'It heats at full power and is still {d}° short.',
-    h_warm:'{r} is warming up',x_warm:'{c}°, target {g}°.',h_ok:'Every room holds its temperature',h_off:'The heating is off',h_pause:'The heating is paused',x_run:'In the last 24 hours the heater ran {d}.',share:'{p}% of the day',aria:'Temperatures and the heater over the last 24 hours.'},
+    h_warm:'{r} is warming up',x_warm:'{c}°, target {g}°.',h_ok:'Every room holds its temperature',h_off:'The heating is off',h_pause:'The heating is paused',x_run:'In the last 24 hours the heater ran {d}.',x_runs:'In the last 24 hours the heater ran {d} in {n} runs, usually {m} long.',share:'{p}% of the day',aria:'Temperatures and the heater over the last 24 hours.'},
   cs:{day:'Posledních 24 hodin',pause:'Topit se nesmí',heater:'Kotel',fault:'Netopí',mode:'Režim domu',details:'Podrobnosti',loading:'Načítám poslední den…',none:'Zatím není z čeho kreslit.',
     h_out:'Kotel {d} netopil',x_out:'Od {a} do {b} ho termostat volal, ale netopil.',x_drop:'{r}: teplota klesla o {d}°.',
     h_low:'{r}: teplo nestačí',x_low:'Topí naplno, a přesto chybí {d}°.',
-    h_warm:'Dohřívá se {r}',x_warm:'{c}°, cíl {g}°.',h_ok:'Všechny místnosti drží teplotu',h_off:'Topení je vypnuté',h_pause:'Topení má pauzu',x_run:'Za posledních 24 hodin kotel topil {d}.',share:'za den {p} % času',aria:'Teploty a chod kotle za posledních 24 hodin.'}
+    h_warm:'Dohřívá se {r}',x_warm:'{c}°, cíl {g}°.',h_ok:'Všechny místnosti drží teplotu',h_off:'Topení je vypnuté',h_pause:'Topení má pauzu',x_run:'Za posledních 24 hodin kotel topil {d}.',x_runs:'Za posledních 24 hodin kotel topil {d}, počet startů {n}, obvykle na {m}.',share:'za den {p} % času',aria:'Teploty a chod kotle za posledních 24 hodin.'}
 };
 function rocHdT(lang,k,v){const t=ROC_HD_STR[lang]||ROC_HD_STR.en;let s=t[k]!=null?t[k]:(ROC_HD_STR.en[k]!=null?ROC_HD_STR.en[k]:k);if(v)for(const x in v)s=s.split('{'+x+'}').join(v[x]);return s;}
 // what to read: the strategy's setup; without one the rooms and the house entities found by themselves
 function rocHdCfg(hass,cAll){
   const C=rocStCfg(hass,cAll);if(C)return C;
-  const h=rocHpHouse(hass,cAll);
-  return{rooms:rocHpRooms(cAll,null).map(function(r){return{entity:r.entity,name:rocHpName(hass,r),role:'evaluated',flowmeter:''};}),blocked:h.mode?{entity:h.mode,state:'Stopped'}:null,
+  const h=rocHpHouse(hass,cAll),bt=rocHpBlocks(h),held=bt?{entity:bt.entity,state:bt.high}:null;
+  return{rooms:rocHpRooms(cAll,null).map(function(r){return{entity:r.entity,name:rocHpName(hass,r),role:'evaluated',flowmeter:''};}),blocked:h.mode?{entity:h.mode,state:'Stopped'}:held,held:held,
     boiler:h.boiler||'',relay:h.relay||'',phases:rocAdLog(cAll).boilerPhases,outdoor:'',flow:''};
 }
 // the spans [from, to] in which test(state) held (pure); rows: [[ms, state]]
@@ -5883,7 +5948,7 @@ function rocHdModel(inp){
   const from=inp.from,to=inp.now,C=inp.cfg,bl=C.blocked;
   const pauses=bl?rocHdSpans(inp.blocked,from,to,function(s){return s===bl.state;}):[];
   const faults=(inp.outages||[]).map(function(p){return[Math.max(p[0],from),Math.min(p[1],to)];}).filter(function(p){return p[1]>p[0];});
-  const src=(inp.relay||[]).length?inp.relay:inp.boiler,runs=rocHdMinus(rocHdSpans(src,from,to,function(s){return s==='on'||s==='heating';}),faults);
+  const src=(inp.relay||[]).length?inp.relay:inp.boiler,runs=rocHdMinus(rocHdSpans(src,from,to,function(s){return s==='on'||s==='heating';}),C.held?faults.concat(pauses):faults); // 8.26.0: called in a tariff that cuts it off is no run
   const allowed=to-from-rocHdLen(pauses);
   const rooms=inp.rooms.map(function(r){
     const T=(r.ema||[]).filter(function(p){return isFinite(p[1])&&p[1]>2;}),v0=rocStAt(T,from),pts=[];
@@ -5897,6 +5962,12 @@ function rocHdModel(inp){
   });
   return{from:from,to:to,pauses:pauses,faults:faults,runs:runs,rooms:rooms,heater:!!src.length};
 }
+// 8.26.0: how long the heater ran, in how many runs and how long the usual one is (the median)
+function rocHdRuns(lang,M){
+  if(!M||!M.heater)return'';
+  const L=M.runs.map(function(p){return p[1]-p[0];}).sort(function(a,b){return a-b;}),n=L.length,d=rocHcDur(lang,rocHdLen(M.runs)/60000)||'0 min';
+  return n<3?rocHdT(lang,'x_run',{d:d}):rocHdT(lang,'x_runs',{d:d,n:n,m:rocHcDur(lang,Math.max(1,Math.round((n%2?L[(n-1)/2]:(L[n/2-1]+L[n/2])/2)/60000)))});
+}
 // The sentence at the top (pure): the last outage of the day, a room that falls short, one that warms up, or all is well.
 function rocHdHead(lang,M,live,paused){
   const T=function(k,v){return rocHdT(lang,k,v);},E=live.filter(function(r){return r.role!=='excluded'&&r.role!=='passive';});
@@ -5908,7 +5979,7 @@ function rocHdHead(lang,M,live,paused){
       return{kind:'out',title:T('h_out',{d:rocHcDur(lang,Math.round((f[1]-f[0])/60000))}),text:T('x_out',{a:tm(f[0]),b:tm(f[1])})+(w?' '+T('x_drop',{r:w.r,d:f1(w.d)}):'')};
     }
   }
-  if(paused)return{kind:'pause',title:T('h_pause'),text:M&&M.heater?T('x_run',{d:rocHcDur(lang,rocHdLen(M.runs)/60000)||'0 min'}):''};
+  if(paused)return{kind:'pause',title:T('h_pause'),text:rocHdRuns(lang,M)};
   const on=E.filter(function(r){return r.m.on;});
   if(live.length&&!live.some(function(r){return r.m.on;}))return{kind:'off',title:T('h_off'),text:''};
   const gap=on.filter(function(r){return r.m.target-r.m.cur>0.4;}).sort(function(a,b){return(b.m.target-b.m.cur)-(a.m.target-a.m.cur);})[0];
@@ -5916,7 +5987,7 @@ function rocHdHead(lang,M,live,paused){
     const q=M&&M.rooms.find(function(r){return r.entity===gap.entity;}),d=gap.m.target-gap.m.cur;
     return q&&q.share>=90?{kind:'low',title:T('h_low',{r:gap.name}),text:T('x_low',{d:f1(d)})}:{kind:'warm',title:T('h_warm',{r:gap.name}),text:T('x_warm',{c:f1(gap.m.cur),g:f1(gap.m.target)})};
   }
-  return{kind:'ok',title:T('h_ok'),text:M&&M.heater?T('x_run',{d:rocHcDur(lang,rocHdLen(M.runs)/60000)||'0 min'}):''};
+  return{kind:'ok',title:T('h_ok'),text:rocHdRuns(lang,M)};
 }
 // a line of at most n points: the mean of each slot (an EMA sensor writes every half a minute)
 function rocHdThin(pts,from,to,n){
@@ -5966,7 +6037,7 @@ function rocHdLoad(card){
   Promise.all([rocStHist(hass,Object.assign({},C,{outdoor:'',flow:''}),rooms.map(function(r){return Object.assign({},r,{sfId:'',flowmeter:''});}),from,now),att]).then(function(res){
     const H=res[0]||{},A=res[1]||{};
     const boiler=C.boiler?rocStRows(H[C.boiler],false):[],relay=C.relay?rocStRows(H[C.relay],false):[];
-    N.m=rocHdModel({now:now,from:from,cfg:C,blocked:C.blocked?rocStRows(H[C.blocked.entity],false):[],boiler:boiler,relay:relay,
+    N.m=rocHdModel({now:now,from:from,cfg:C,blocked:rocStBlocked(C,H),boiler:boiler,relay:relay,
       outages:boiler.length?rocHgOutages(boiler,relay,H['#idle'],Math.max(from,boiler[0][0]),now):[],
       rooms:rooms.filter(function(r){return r.role!=='excluded';}).map(function(r){
         let ema=r.emaId?rocStRows(H[r.emaId],true):[],last=null;
@@ -12590,7 +12661,7 @@ navSelf._navChipInto(chipCont,chCfg,r);
     // 7.9.2: the overview dock's lens panels (overview.dock.lenses) — what their badges read, as on
     // the plan's lens buttons; without these a thermostat or a vacuum changed and the badge did not
     // 8.3.0: the heater guard — the request and the relay (never the phases: they change every few seconds)
-    if(this._hass&&(this._ovActive||_fpOn)){const _hg=rocHpHouse(this._hass,cAll);if(_hg.boiler)_ex.ids.add(_hg.boiler);if(_hg.relay)_ex.ids.add(_hg.relay);}
+    if(this._hass&&(this._ovActive||_fpOn)){const _hg=rocHpHouse(this._hass,cAll);if(_hg.boiler)_ex.ids.add(_hg.boiler);if(_hg.relay)_ex.ids.add(_hg.relay);if(_hg.tariff&&_hg.tariff.blocks)_ex.ids.add(_hg.tariff.entity);}
     if(this._ovActive&&this._hass){
       const _ovd=rocOvCfg(cAll,this._roomIdx),_ovl=rocOvLenses(cAll,_ovd&&_ovd.dock),_pd=rocFpCfgAny(cAll,-1);
       if(_ovl.indexOf('heating')>=0){

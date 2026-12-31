@@ -3275,7 +3275,7 @@ navSelf._navChipInto(chipCont,chCfg,r);
     // 7.9.2: the overview dock's lens panels (overview.dock.lenses) — what their badges read, as on
     // the plan's lens buttons; without these a thermostat or a vacuum changed and the badge did not
     // 8.3.0: the heater guard — the request and the relay (never the phases: they change every few seconds)
-    if(this._hass&&(this._ovActive||_fpOn)){const _hg=rocHpHouse(this._hass,cAll);if(_hg.boiler)_ex.ids.add(_hg.boiler);if(_hg.relay)_ex.ids.add(_hg.relay);}
+    if(this._hass&&(this._ovActive||_fpOn)){const _hg=rocHpHouse(this._hass,cAll);if(_hg.boiler)_ex.ids.add(_hg.boiler);if(_hg.relay)_ex.ids.add(_hg.relay);if(_hg.tariff&&_hg.tariff.blocks)_ex.ids.add(_hg.tariff.entity);}
     if(this._ovActive&&this._hass){
       const _ovd=rocOvCfg(cAll,this._roomIdx),_ovl=rocOvLenses(cAll,_ovd&&_ovd.dock),_pd=rocFpCfgAny(cAll,-1);
       if(_ovl.indexOf('heating')>=0){

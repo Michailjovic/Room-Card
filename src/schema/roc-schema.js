@@ -126,7 +126,7 @@ const S={
   hcStratRoom:{keys:{climate:{t:'entity'},role:{t:'enum:evaluated|passive|excluded',d:'evaluated'},flowmeter:{t:'entity',since:'8.0.0'}},scalar:'climate'},
   hcLog:{keys:{days:{t:'num',d:7},cooking:{t:'list:hcEnt'},overload:{t:'list:hcEnt'},phases:{t:'list:hcEnt'},boiler_phases:{t:'list:hcEnt',since:'7.5.1'},breaker:{t:'num'},boiler_amps:{t:'num'},entities:{t:'list:hcEnt'}}},
   hcEnt:{keys:{entity:{t:'entity'}},scalar:'entity'},
-  hcTariff:{keys:{entity:{t:'entity'},high_state:{t:'str',d:'on'}},scalar:'entity'},
+  hcTariff:{keys:{entity:{t:'entity'},high_state:{t:'str',d:'on'},blocks_heating:{t:'bool',d:false,since:'8.26.0'}},scalar:'entity'},
   hcSupply:{keys:{entity:{t:'entity'},name:{t:'str'}},scalar:'entity'},
   hcRoom:{keys:{climate:{t:'entity'},name:{t:'str'},quick:{t:'list:num'},step:{t:'num'},range:{t:'list:num'},evening:{t:'str'},morning:{t:'str'},normal:{t:'num',since:'7.5.0'}},scalar:'climate'},
   baseImageCond:{keys:{condition:{t:'cond'},image:{t:'url'}}}, // 7.0.5: `value` was never read — the image is `image`

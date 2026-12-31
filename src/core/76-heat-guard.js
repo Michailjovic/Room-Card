@@ -16,11 +16,11 @@ const ROC_HG_STR={
   en:{t_relay:'The heater is not heating',t_gone:'The heater is not heating',t_power:'The heater draws no current',t_stuck:'The heater runs although no room calls it',
     x_relay:'Called since {t}, but its relay is off.',x_gone:'Called since {t}, but its relay does not answer.',x_power:'Called since {t}, but it draws no current. Check its breaker.',x_stuck:'Its relay has been on since {t}.',
     room:'{r} {c} °C, target {g} °C.',on:'Turn the heater on',off:'Turn the heater off',busy:'Sent…',open:'Open heating',
-    b_fault:'not heating',waits:'Waiting for heat',b_idle:'on, drawing nothing now',s_out:'Left out of the verdict — the heater was called but did not heat: {l}.'},
+    b_fault:'not heating',waits:'Waiting for heat',b_idle:'on, drawing nothing now',b_held:'waits for the low tariff',s_out:'Left out of the verdict — the heater was called but did not heat: {l}.'},
   cs:{t_relay:'Kotel netopí',t_gone:'Kotel netopí',t_power:'Kotel nebere proud',t_stuck:'Kotel běží, i když ho nikdo nevolá',
     x_relay:'Od {t} ho termostat volá, ale relé je vypnuté.',x_gone:'Od {t} ho termostat volá, ale relé neodpovídá.',x_power:'Od {t} ho termostat volá, ale nebere proud. Zkontroluj jistič.',x_stuck:'Relé je zapnuté od {t}.',
     room:'{r} {c} °C, cíl {g} °C.',on:'Zapnout kotel',off:'Vypnout kotel',busy:'Odesláno…',open:'Otevřít topení',
-    b_fault:'netopí',waits:'Čeká na teplo',b_idle:'zapnutý, teď nebere proud',s_out:'Do verdiktu se nepočítá doba, kdy byl kotel volaný, ale netopil: {l}.'}
+    b_fault:'netopí',waits:'Čeká na teplo',b_idle:'zapnutý, teď nebere proud',b_held:'čeká na nízký tarif',s_out:'Do verdiktu se nepočítá doba, kdy byl kotel volaný, ale netopil: {l}.'}
 };
 function rocHgT(lang,k,v){const t=ROC_HG_STR[lang]||ROC_HG_STR.en;let s=t[k]!=null?t[k]:(ROC_HG_STR.en[k]!=null?ROC_HG_STR.en[k]:k);if(v)for(const x in v)s=s.split('{'+x+'}').join(v[x]);return s;}
 // what VTherm calls to switch the heater: {domain, service, entity, data} for a switch it turns on / off, else null
@@ -48,7 +48,9 @@ function rocHgState(hass,cAll,house,bz,now){
       const t=Math.max(at(bs),at(rs)),k=rs.state==='off'?'relay':'gone';
       return now-t>=ROC_HG_MIN[k]*60000&&!(A>=ROC_AD_IDLE_A)?f(k,t):null; // a heater that draws current heats, whatever the relay says
     }
-    const p=rocHgPower(bs,A,bz,now);
+    // 8.26.0: a tariff that cuts the heater off: no current is right then, and the wait starts anew after it
+    const bt=rocHpBlocks(house),ts=bt&&S[bt.entity];if(ts&&String(ts.state)===bt.high)return null;
+    const p=rocHgPower(bs,A,bz,now,ts?at(ts):NaN);
     return p?f('power',p.since):null;
   }
   if(bs.state==='off'&&rs&&rs.state==='on'){
@@ -60,9 +62,10 @@ function rocHgState(hass,cAll,house,bz,now){
 // Called for ROC_AD_IDLE_MIN and no phase at ROC_AD_IDLE_A or more for as long — from the phases' history:
 // a meter's noise of a few hundredths of an ampere keeps changing the state, so its last_changed says
 // nothing. An electric heater idles on its own thermostat for a while — hence the long window.
-function rocHgPower(bs,amps,bz,now){
+function rocHgPower(bs,amps,bz,now,from){
   if(!bs||bs.state!=='on'||!(amps<ROC_AD_IDLE_A)||!bz||!isFinite(bz.idle)||now-bz.at>=ROC_AD_BZ_TTL*2)return null;
-  const t=Date.parse(bs.last_changed||bs.last_updated||''),m=isFinite(t)?(now-t)/60000:NaN;
+  let t=Date.parse(bs.last_changed||bs.last_updated||'');if(isFinite(from)&&from>t)t=from;
+  const m=isFinite(t)?(now-t)/60000:NaN;
   return bz.idle>=ROC_AD_IDLE_MIN&&m>=ROC_AD_IDLE_MIN?{called:m,since:Math.max(t,now-(bz.full?m:bz.idle)*60000)}:null;
 }
 // title and sentence of a fault; the coldest room (against its target) says how much it matters
@@ -85,8 +88,9 @@ function rocHgNow(card,house){
   return rocHgState(card._hass,card._config,house||rocHgHouse(card),card._adBz);
 }
 // one word for the heater: what it does, not only what VTherm asks of it
-function rocHgWord(lang,bs,f,amps){
+function rocHgWord(lang,bs,f,amps,held){
   if(f&&f.kind!=='stuck')return{t:rocHgT(lang,'b_fault'),c:'bad'};
+  if(bs.state==='on'&&held)return{t:rocHgT(lang,'b_held'),c:''}; // 8.26.0: called, but the tariff cuts it off
   if(bs.state==='on')return amps<ROC_AD_IDLE_A?{t:rocHgT(lang,'b_idle'),c:''}:{t:rocHpT(lang,'b_on'),c:'hot'};
   return f?{t:rocHpT(lang,'b_on'),c:'bad'}:{t:rocHpT(lang,'b_off'),c:''};
 }

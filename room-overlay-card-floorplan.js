@@ -22,7 +22,7 @@
  */
 (function(){
 'use strict';
-const ROC_FP_VERSION='8.25.1';
+const ROC_FP_VERSION='8.26.0';
 const RFP_NS='http://www.w3.org/2000/svg';
 let rfpUid=0;
 function rfpEsc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
@@ -1830,6 +1830,9 @@ class RfpView{
       // mode stopped it, a window is open) is a pause, not off (7.1.0)
       const rq=a.requested_state&&typeof a.requested_state==='object'?a.requested_state.hvac_mode:null;
       st.heat=c.state==='unavailable'?'off':(c.state==='off'?(rq&&rq!=='off'?'pause':'off'):(act==='heating'||act==='preheating'?'heat':'idle'));
+      // 8.26.0: heating.tariff.blocks_heating: the thermostat stays on, but nothing heats in the high tariff
+      const tf=(this.o.cAll&&this.o.cAll.heating||{}).tariff,ts=tf&&tf.blocks_heating===true&&S[tf.entity];
+      if(ts&&String(ts.state)===String(tf.high_state!=null?tf.high_state:'on')&&(st.heat==='heat'||st.heat==='idle'))st.heat='pause';
       const pp=rfpNum(a.power_percent),op=rfpNum(a.on_percent);
       st.pw=st.heat==='heat'?Math.max(0,Math.min(100,isFinite(pp)?pp:(isFinite(op)?op*100:100))):0;
       st.tg=rfpNum(a.temperature); // the target, for the heating lens's label (7.3.0)

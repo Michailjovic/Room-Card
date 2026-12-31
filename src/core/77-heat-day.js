@@ -8,18 +8,18 @@ const ROC_HD_STR={
   en:{day:'Last 24 hours',pause:'Heating not allowed',heater:'Heater',fault:'Not heating',mode:'House mode',details:'Details',loading:'Reading the last day…',none:'No history to show yet.',
     h_out:'The heater did not heat for {d}',x_out:'It was called from {a} to {b} and did not heat.',x_drop:'{r} dropped by {d}°.',
     h_low:'{r} does not reach its target',x_low:'It heats at full power and is still {d}° short.',
-    h_warm:'{r} is warming up',x_warm:'{c}°, target {g}°.',h_ok:'Every room holds its temperature',h_off:'The heating is off',h_pause:'The heating is paused',x_run:'In the last 24 hours the heater ran {d}.',share:'{p}% of the day',aria:'Temperatures and the heater over the last 24 hours.'},
+    h_warm:'{r} is warming up',x_warm:'{c}°, target {g}°.',h_ok:'Every room holds its temperature',h_off:'The heating is off',h_pause:'The heating is paused',x_run:'In the last 24 hours the heater ran {d}.',x_runs:'In the last 24 hours the heater ran {d} in {n} runs, usually {m} long.',share:'{p}% of the day',aria:'Temperatures and the heater over the last 24 hours.'},
   cs:{day:'Posledních 24 hodin',pause:'Topit se nesmí',heater:'Kotel',fault:'Netopí',mode:'Režim domu',details:'Podrobnosti',loading:'Načítám poslední den…',none:'Zatím není z čeho kreslit.',
     h_out:'Kotel {d} netopil',x_out:'Od {a} do {b} ho termostat volal, ale netopil.',x_drop:'{r}: teplota klesla o {d}°.',
     h_low:'{r}: teplo nestačí',x_low:'Topí naplno, a přesto chybí {d}°.',
-    h_warm:'Dohřívá se {r}',x_warm:'{c}°, cíl {g}°.',h_ok:'Všechny místnosti drží teplotu',h_off:'Topení je vypnuté',h_pause:'Topení má pauzu',x_run:'Za posledních 24 hodin kotel topil {d}.',share:'za den {p} % času',aria:'Teploty a chod kotle za posledních 24 hodin.'}
+    h_warm:'Dohřívá se {r}',x_warm:'{c}°, cíl {g}°.',h_ok:'Všechny místnosti drží teplotu',h_off:'Topení je vypnuté',h_pause:'Topení má pauzu',x_run:'Za posledních 24 hodin kotel topil {d}.',x_runs:'Za posledních 24 hodin kotel topil {d}, počet startů {n}, obvykle na {m}.',share:'za den {p} % času',aria:'Teploty a chod kotle za posledních 24 hodin.'}
 };
 function rocHdT(lang,k,v){const t=ROC_HD_STR[lang]||ROC_HD_STR.en;let s=t[k]!=null?t[k]:(ROC_HD_STR.en[k]!=null?ROC_HD_STR.en[k]:k);if(v)for(const x in v)s=s.split('{'+x+'}').join(v[x]);return s;}
 // what to read: the strategy's setup; without one the rooms and the house entities found by themselves
 function rocHdCfg(hass,cAll){
   const C=rocStCfg(hass,cAll);if(C)return C;
-  const h=rocHpHouse(hass,cAll);
-  return{rooms:rocHpRooms(cAll,null).map(function(r){return{entity:r.entity,name:rocHpName(hass,r),role:'evaluated',flowmeter:''};}),blocked:h.mode?{entity:h.mode,state:'Stopped'}:null,
+  const h=rocHpHouse(hass,cAll),bt=rocHpBlocks(h),held=bt?{entity:bt.entity,state:bt.high}:null;
+  return{rooms:rocHpRooms(cAll,null).map(function(r){return{entity:r.entity,name:rocHpName(hass,r),role:'evaluated',flowmeter:''};}),blocked:h.mode?{entity:h.mode,state:'Stopped'}:held,held:held,
     boiler:h.boiler||'',relay:h.relay||'',phases:rocAdLog(cAll).boilerPhases,outdoor:'',flow:''};
 }
 // the spans [from, to] in which test(state) held (pure); rows: [[ms, state]]
@@ -40,7 +40,7 @@ function rocHdModel(inp){
   const from=inp.from,to=inp.now,C=inp.cfg,bl=C.blocked;
   const pauses=bl?rocHdSpans(inp.blocked,from,to,function(s){return s===bl.state;}):[];
   const faults=(inp.outages||[]).map(function(p){return[Math.max(p[0],from),Math.min(p[1],to)];}).filter(function(p){return p[1]>p[0];});
-  const src=(inp.relay||[]).length?inp.relay:inp.boiler,runs=rocHdMinus(rocHdSpans(src,from,to,function(s){return s==='on'||s==='heating';}),faults);
+  const src=(inp.relay||[]).length?inp.relay:inp.boiler,runs=rocHdMinus(rocHdSpans(src,from,to,function(s){return s==='on'||s==='heating';}),C.held?faults.concat(pauses):faults); // 8.26.0: called in a tariff that cuts it off is no run
   const allowed=to-from-rocHdLen(pauses);
   const rooms=inp.rooms.map(function(r){
     const T=(r.ema||[]).filter(function(p){return isFinite(p[1])&&p[1]>2;}),v0=rocStAt(T,from),pts=[];
@@ -54,6 +54,12 @@ function rocHdModel(inp){
   });
   return{from:from,to:to,pauses:pauses,faults:faults,runs:runs,rooms:rooms,heater:!!src.length};
 }
+// 8.26.0: how long the heater ran, in how many runs and how long the usual one is (the median)
+function rocHdRuns(lang,M){
+  if(!M||!M.heater)return'';
+  const L=M.runs.map(function(p){return p[1]-p[0];}).sort(function(a,b){return a-b;}),n=L.length,d=rocHcDur(lang,rocHdLen(M.runs)/60000)||'0 min';
+  return n<3?rocHdT(lang,'x_run',{d:d}):rocHdT(lang,'x_runs',{d:d,n:n,m:rocHcDur(lang,Math.max(1,Math.round((n%2?L[(n-1)/2]:(L[n/2-1]+L[n/2])/2)/60000)))});
+}
 // The sentence at the top (pure): the last outage of the day, a room that falls short, one that warms up, or all is well.
 function rocHdHead(lang,M,live,paused){
   const T=function(k,v){return rocHdT(lang,k,v);},E=live.filter(function(r){return r.role!=='excluded'&&r.role!=='passive';});
@@ -65,7 +71,7 @@ function rocHdHead(lang,M,live,paused){
       return{kind:'out',title:T('h_out',{d:rocHcDur(lang,Math.round((f[1]-f[0])/60000))}),text:T('x_out',{a:tm(f[0]),b:tm(f[1])})+(w?' '+T('x_drop',{r:w.r,d:f1(w.d)}):'')};
     }
   }
-  if(paused)return{kind:'pause',title:T('h_pause'),text:M&&M.heater?T('x_run',{d:rocHcDur(lang,rocHdLen(M.runs)/60000)||'0 min'}):''};
+  if(paused)return{kind:'pause',title:T('h_pause'),text:rocHdRuns(lang,M)};
   const on=E.filter(function(r){return r.m.on;});
   if(live.length&&!live.some(function(r){return r.m.on;}))return{kind:'off',title:T('h_off'),text:''};
   const gap=on.filter(function(r){return r.m.target-r.m.cur>0.4;}).sort(function(a,b){return(b.m.target-b.m.cur)-(a.m.target-a.m.cur);})[0];
@@ -73,7 +79,7 @@ function rocHdHead(lang,M,live,paused){
     const q=M&&M.rooms.find(function(r){return r.entity===gap.entity;}),d=gap.m.target-gap.m.cur;
     return q&&q.share>=90?{kind:'low',title:T('h_low',{r:gap.name}),text:T('x_low',{d:f1(d)})}:{kind:'warm',title:T('h_warm',{r:gap.name}),text:T('x_warm',{c:f1(gap.m.cur),g:f1(gap.m.target)})};
   }
-  return{kind:'ok',title:T('h_ok'),text:M&&M.heater?T('x_run',{d:rocHcDur(lang,rocHdLen(M.runs)/60000)||'0 min'}):''};
+  return{kind:'ok',title:T('h_ok'),text:rocHdRuns(lang,M)};
 }
 // a line of at most n points: the mean of each slot (an EMA sensor writes every half a minute)
 function rocHdThin(pts,from,to,n){
@@ -123,7 +129,7 @@ function rocHdLoad(card){
   Promise.all([rocStHist(hass,Object.assign({},C,{outdoor:'',flow:''}),rooms.map(function(r){return Object.assign({},r,{sfId:'',flowmeter:''});}),from,now),att]).then(function(res){
     const H=res[0]||{},A=res[1]||{};
     const boiler=C.boiler?rocStRows(H[C.boiler],false):[],relay=C.relay?rocStRows(H[C.relay],false):[];
-    N.m=rocHdModel({now:now,from:from,cfg:C,blocked:C.blocked?rocStRows(H[C.blocked.entity],false):[],boiler:boiler,relay:relay,
+    N.m=rocHdModel({now:now,from:from,cfg:C,blocked:rocStBlocked(C,H),boiler:boiler,relay:relay,
       outages:boiler.length?rocHgOutages(boiler,relay,H['#idle'],Math.max(from,boiler[0][0]),now):[],
       rooms:rooms.filter(function(r){return r.role!=='excluded';}).map(function(r){
         let ema=r.emaId?rocStRows(H[r.emaId],true):[],last=null;

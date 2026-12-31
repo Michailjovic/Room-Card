@@ -1342,6 +1342,7 @@ hcRoom (or a bare climate string) {
 hcTariff (or a bare entity string) {
   entity: entity;
   high_state: str = "on";
+  blocks_heating: bool = false @8.26.0;
 }
 hcSupply (or a bare entity string) {
   entity: entity;

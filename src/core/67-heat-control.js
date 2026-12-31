@@ -9,11 +9,11 @@
 // rooms: [{climate, name, quick, step, range}]).
 const ROC_HC_STR={
   en:{close:'Close',target:'target',heat:'Heating',heat_pw:'Heating · {pw} %',eta:'target in ~{t}',hold:'Holding {t}',wait:'Not heating now',
-    pause:'Paused',pause_central:'Paused by the central mode',pause_window:'Paused — window open',off:'Off',na:'Unavailable',safety:'Sensor silent — running at {pw} %',
+    pause:'Paused',pause_central:'Paused by the central mode',pause_window:'Paused — window open',held:'Waiting for the low tariff',off:'Off',na:'Unavailable',safety:'Sensor silent — running at {pw} %',
     always:'Keep',h2:'For 2 h',evening:'Until {t}',morning:'Until morning',timed:'Temporarily until {t}',cancel:'Cancel',turn_off:'Turn off',turn_on:'Turn on',more:'Details',more_ad:'Log & check',
     ago:'24 h ago',now:'now',lg_t:'temperature',lg_g:'target',lg_p:'heating power',lg_z:'paused',lg_s:'safety mode',quick:'Quick temperatures',ruler:'Target temperature',dur:'How long',min:'{n} min',hr:'{h} h {m} min',hr0:'{h} h'},
   cs:{close:'Zavřít',target:'cíl',heat:'Topí',heat_pw:'Topí · {pw} %',eta:'cíl za ~{t}',hold:'Drží {t}',wait:'Teď netopí',
-    pause:'Pozastaveno',pause_central:'Pozastaveno centrálním režimem',pause_window:'Pozastaveno – otevřené okno',off:'Vypnuto',na:'Nedostupné',safety:'Čidlo mlčí – nouzový chod {pw} %',
+    pause:'Pozastaveno',pause_central:'Pozastaveno centrálním režimem',pause_window:'Pozastaveno – otevřené okno',held:'Čeká na nízký tarif',off:'Vypnuto',na:'Nedostupné',safety:'Čidlo mlčí – nouzový chod {pw} %',
     always:'Trvale',h2:'Na 2 h',evening:'Do {t}',morning:'Do rána',timed:'Dočasně do {t}',cancel:'Zrušit',turn_off:'Vypnout',turn_on:'Zapnout',more:'Podrobnosti',more_ad:'Záznam a kontrola',
     ago:'před 24 h',now:'teď',lg_t:'teplota',lg_g:'cíl',lg_p:'výkon topení',lg_z:'pauza',lg_s:'nouzový režim',quick:'Rychlé teploty',ruler:'Cílová teplota',dur:'Jak dlouho',min:'{n} min',hr:'{h} h {m} min',hr0:'{h} h'},
 };
@@ -59,6 +59,7 @@ function rocHcStatus(lang,m,target){
   if(m.safety)return{cls:'warn',text:rocHcT(lang,'safety',{pw:isFinite(m.pw)?Math.round(m.pw):'?'})};
   if(m.pause)return{cls:'pause',text:/central/.test(m.reason)?rocHcT(lang,'pause_central'):(/window/.test(m.reason)?rocHcT(lang,'pause_window'):rocHcT(lang,'pause'))};
   if(!m.on)return{cls:'off',text:rocHcT(lang,'off')};
+  if(m.held)return{cls:'pause',text:rocHcT(lang,'held')}; // 8.26.0: heating.tariff.blocks_heating
   if(m.action==='heating'||m.action==='preheating'){
     let s=isFinite(m.pw)?rocHcT(lang,'heat_pw',{pw:Math.round(m.pw)}):rocHcT(lang,'heat');
     const t=isFinite(target)?target:m.target;
@@ -194,7 +195,7 @@ function rocHcUpdate(card){
   const H=card._heat;if(!H)return;
   const sr=card.shadowRoot;
   if(!H.el||!H.el.isConnected){if(sr&&sr.querySelector('.wrap')){H.el=null;rocHcMount(card);}if(!H.el)return;}
-  const el=H.el,lang=H.lang,st=card._hass.states[H.entity],m=rocHcModel(st);
+  const el=H.el,lang=H.lang,st=card._hass.states[H.entity],m=rocHpModel(card._hass,rocHgHouse(card),st);
   // a sent target counts as arrived once the thermostat reports it (or after 15 s)
   if(isFinite(H.pend)&&H.pendT&&(Math.abs(m.target-H.pend)<0.05||Date.now()-H.pendT>15000)){H.pend=NaN;H.pendT=0;}
   const tgt=isFinite(H.pend)?H.pend:m.target;
@@ -232,8 +233,10 @@ function rocHcHistory(card){
   const H=card._heat;if(!H||!card._hass||typeof card._hass.callWS!=='function')return;
   H.histAt=Date.now();
   const start=new Date(Date.now()-86400000).toISOString();
-  Promise.resolve(card._hass.callWS({type:'history/history_during_period',start_time:start,entity_ids:[H.entity],minimal_response:false,no_attributes:false,significant_changes_only:false})).then(function(r){
+  const tf=rocHpBlocks(rocHgHouse(card)); // 8.26.0: the high tariff without heat is a pause in the chart too
+  Promise.resolve(card._hass.callWS({type:'history/history_during_period',start_time:start,entity_ids:tf?[H.entity,tf.entity]:[H.entity],minimal_response:false,no_attributes:false,significant_changes_only:false})).then(function(r){
     if(card._heat!==H)return;
+    H.held=tf?rocHdSpans(rocStRows(r&&r[tf.entity],false),Date.now()-86400000,Date.now(),function(s){return s===tf.high;}):[];
     const rows=(r&&r[H.entity])||[];let last={};
     // 7.4.0: what the user asked for (requested_state — VTherm's own target drops to 10 °C in its
     // safety mode and when the central mode stops it), the power, a pause, the safety preset
@@ -268,6 +271,12 @@ function rocHcChart(card){
     for(let k=Math.floor((a-t0)/slot);k<=Math.min(N-1,Math.floor((b-1-t0)/slot));k++){
       const s0=t0+k*slot,ov=Math.min(b,s0+slot)-Math.max(a,s0);if(ov<=0)continue;
       pw[k]+=p.pw*ov;cov[k]+=ov;if(p.z)zz[k]=true;if(p.sf)sf[k]=true;
+    }
+  });
+  (H.held||[]).forEach(function(p){
+    for(let k=Math.max(0,Math.floor((p[0]-t0)/slot));k<=Math.min(N-1,Math.floor((p[1]-1-t0)/slot));k++){
+      const s0=t0+k*slot,ov=Math.min(p[1],s0+slot)-Math.max(p[0],s0);if(ov<=0)continue;
+      pw[k]*=Math.max(0,1-ov/slot);zz[k]=true;
     }
   });
   let bars='';const bw=300/N;

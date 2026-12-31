@@ -1,6 +1,6 @@
 # Room Overlay Card — Roadmap
 
-Current release: **8.25.1** (2026-12-31). Verified against Home Assistant 2026.11.3, installed from
+Current release: **8.26.0** (2026-12-31). Verified against Home Assistant 2026.11.3, installed from
 its Marketplace.
 
 The full record of every release is [`CHANGELOG.md`](CHANGELOG.md). Finished plans live in
@@ -83,6 +83,8 @@ author through the betas; 8.0.0 adds the embedded cards' own editors.
 - ✅ **8.24.1** — round lit surfaces.
 - ✅ **8.24.2** — blinds and the projection screen in the colour of the room's light.
 - ✅ **8.25.0** — a popup of the card's own; browser_mod is no longer needed.
+- ✅ **8.25.1** — the dock shows the device that runs.
+- ✅ **8.26.0** — a tariff that cuts the heater off, SmartPI's own summary, the heater's runs.
 
 ## 🎯 Next — 8.x
 - **A walk through the studio together** — is everything where one looks for it; the map in the

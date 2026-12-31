@@ -826,6 +826,16 @@ const ev=(el,type,o)=>el.dispatchEvent(new w.MouseEvent(type,Object.assign({bubb
       &&v().L.lights===false&&v().L.heating===true&&v().svg.getAttribute('data-rfp-lens')==='heating');
     const val=k=>S.querySelector('[data-rfp-val="'+k+'"]').textContent;
     t('the heating lens labels say now → target; a room without a thermostat only its temperature',/21,4° → 22°/.test(val(0))&&/20,2° → 21,5°/.test(val(4))&&!/→/.test(val(1)));
+    { // 8.26.0: a tariff that cuts the heater off
+      const c26=clone(c);c26.heating.tariff.blocks_heating=true;const s26=hs();s26['switch.hdo']={state:'off',last_changed:new Date(Date.now()-600000).toISOString(),attributes:{}};
+      c26.rooms[0].floorplan.lens='heating';const e26=mk(c26,mkH(s26));await sleep(40);const S26=sr(e26);
+      const v26=S26.querySelector('[data-rfp-val="0"]').textContent,b26=S26.querySelector('[data-fp-ban]');
+      t('8.26.0: heating.tariff.blocks_heating — in the high tariff the rooms wait and the banner says why, though the thermostats are on',/21,4°\s+❚❚/.test(v26)&&!b26.hidden&&/Topení čeká na nízký tarif/.test(b26.textContent)&&!/režim/.test(b26.textContent)
+        &&S26.querySelector('[data-ico="__fplens_heating"] [data-ico-badge]').textContent==='II'&&JSON.parse(e26._fpInst._st[0]).heat==='pause');
+      const lo=mkH(hs());e26.hass=lo;await sleep(40);
+      t('…and in the low tariff they heat again at once',JSON.parse(e26._fpInst._st[0]).heat==='heat'&&S26.querySelector('[data-fp-ban]').hidden);
+      e26.remove();
+    }
     t('…the label is outlined in the state\'s colour; a room without a thermostat steps back',S.querySelector('[data-rfp-chip="0"]').getAttribute('stroke')!==null&&S.querySelector('[data-rfp-label="1"]').getAttribute('opacity')==='0.6'
       &&S.querySelectorAll('.rfp-lens-dim').length===2);
     // a tap on a room opens its controller beside the plan, the room outlined

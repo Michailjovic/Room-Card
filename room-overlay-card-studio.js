@@ -49,7 +49,7 @@
  */
 (function(){
 'use strict';
-const ROC_STUDIO_VERSION='8.25.1';
+const ROC_STUDIO_VERSION='8.26.0';
 // The schema registry (src/schema/roc-schema.js) is bundled here for the validation status. Its
 // UMD footer exports to `module.exports` when `module` exists — this wrapper provides one, so the
 // registry stays private to the studio instead of becoming window globals.
@@ -182,7 +182,7 @@ const S={
   hcStratRoom:{keys:{climate:{t:'entity'},role:{t:'enum:evaluated|passive|excluded',d:'evaluated'},flowmeter:{t:'entity',since:'8.0.0'}},scalar:'climate'},
   hcLog:{keys:{days:{t:'num',d:7},cooking:{t:'list:hcEnt'},overload:{t:'list:hcEnt'},phases:{t:'list:hcEnt'},boiler_phases:{t:'list:hcEnt',since:'7.5.1'},breaker:{t:'num'},boiler_amps:{t:'num'},entities:{t:'list:hcEnt'}}},
   hcEnt:{keys:{entity:{t:'entity'}},scalar:'entity'},
-  hcTariff:{keys:{entity:{t:'entity'},high_state:{t:'str',d:'on'}},scalar:'entity'},
+  hcTariff:{keys:{entity:{t:'entity'},high_state:{t:'str',d:'on'},blocks_heating:{t:'bool',d:false,since:'8.26.0'}},scalar:'entity'},
   hcSupply:{keys:{entity:{t:'entity'},name:{t:'str'}},scalar:'entity'},
   hcRoom:{keys:{climate:{t:'entity'},name:{t:'str'},quick:{t:'list:num'},step:{t:'num'},range:{t:'list:num'},evening:{t:'str'},morning:{t:'str'},normal:{t:'num',since:'7.5.0'}},scalar:'climate'},
   baseImageCond:{keys:{condition:{t:'cond'},image:{t:'url'}}}, // 7.0.5: `value` was never read — the image is `image`
@@ -1052,7 +1052,7 @@ en:{
   'heating.evening':'Evening at|"Until the evening" ends then','heating.morning':'Morning at|"Until the morning" ends then',
   'heating.rooms':'Rooms|One per thermostat; each can change the quick temperatures, the step and the range',
   'heating.central_mode':'Central mode|VTherm\'s central mode select — found by itself; off hides it','heating.water_heater':'Water heater',
-  'heating.boiler':'Heater|VTherm\'s central heater sensor — found by itself; off hides it','heating.tariff':'Tariff (HDO)|High / low tariff',
+  'heating.boiler':'Heater|VTherm\'s central heater sensor — found by itself; off hides it','heating.tariff':'Tariff (HDO)|High / low tariff','hcTariff.blocks_heating':'Heater has no power in the high tariff|The heating then waits for the low tariff although the thermostats stay on; the pause shows everywhere and counts as time without heating',
   'heating.heater_alert':'Heater alert|Called but not heating: a red strip on the overview, the plan and the heating panel',
   'heating.supply':'Main supply|Sensors shown in the house panel, one row each',
   'heating.simple':'Quick mode (B)|never · on phones (under 600 px) · always','heating.normal':'Usual temperature (°C)|The quick mode\'s "usual"',
@@ -1261,7 +1261,7 @@ cs:{
   'heating.durations':'Jak dlouho|Tlačítka délky','heating.evening':'Večer v|„Do večera“ skončí tehdy','heating.morning':'Ráno v|„Do rána“ skončí tehdy',
   'heating.rooms':'Místnosti|Jedna na termostat; každá může mít vlastní rychlé teploty, krok a rozsah',
   'heating.central_mode':'Centrální režim|Select centrálního režimu VTherm — najde se sám; vypnuto ho skryje','heating.water_heater':'Ohřívač vody',
-  'heating.boiler':'Kotel|Senzor centrálního kotle VTherm — najde se sám; vypnuto ho skryje','heating.tariff':'Tarif (HDO)|Vysoký / nízký tarif',
+  'heating.boiler':'Kotel|Senzor centrálního kotle VTherm — najde se sám; vypnuto ho skryje','heating.tariff':'Tarif (HDO)|Vysoký / nízký tarif','hcTariff.blocks_heating':'Kotel ve vysokém tarifu nejede|Topení pak čeká na nízký tarif, i když termostaty zůstanou zapnuté; pauza je všude vidět a počítá se jako čas bez topení',
   'heating.heater_alert':'Hlídání kotle|Volaný, ale netopí: červený pruh na Přehledu, na plánu a v panelu topení',
   'heating.supply':'Hlavní přívod|Senzory v panelu domu, každý na řádku','heating.simple':'Rychlý režim (B)|never nikdy · phone na telefonu (pod 600 px) · always vždy',
   'heating.normal':'Obvyklá teplota (°C)|„Obvyklá“ v rychlém režimu','heating.guard':'Temperování (°C)|„Netopit, jen hlídat“',

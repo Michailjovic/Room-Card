@@ -1752,6 +1752,7 @@ A bare `entity` string is accepted as the short form (`- light.kitchen`). Guide:
 |---|---|---|---|
 | `entity` | entity id |  |  |
 | `high_state` | string | `"on"` |  |
+| `blocks_heating` | boolean | `false` | since 8.26.0 |
 
 <a id="t-hcsupply"></a>
 

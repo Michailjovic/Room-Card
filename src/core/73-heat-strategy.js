@@ -93,12 +93,14 @@ function rocStCfg(hass,cAll){
   if(S.blocked&&typeof S.blocked==='object'&&S.blocked.entity)bl={entity:String(S.blocked.entity),state:String(S.blocked.state!=null?S.blocked.state:'Stopped')};
   else if(typeof S.blocked==='string'&&S.blocked)bl={entity:S.blocked,state:'Stopped'};
   else if(S.blocked!==false&&house.mode)bl={entity:house.mode,state:'Stopped'};
+  const bt=rocHpBlocks(house),held=bt?{entity:bt.entity,state:bt.high}:null; // 8.26.0: the tariff without heat is no allowed time either
+  if(!bl&&held&&S.blocked!==false)bl=held;
   const roles={};
   (Array.isArray(S.rooms)?S.rooms:[]).forEach(function(r){if(r&&typeof r==='object'&&r.climate)roles[String(r.climate)]=String(r.role||'evaluated');else if(typeof r==='string'&&r)roles[r]='evaluated';});
   const rooms=rocHpRooms(cAll,null).map(function(r){const ro=roles[r.entity];return{entity:r.entity,name:rocHpName(hass,r),role:ro==='passive'||ro==='excluded'?ro:'evaluated'};});
   const fm={};(Array.isArray(S.rooms)?S.rooms:[]).forEach(function(r){if(r&&typeof r==='object'&&r.climate&&typeof r.flowmeter==='string'&&r.flowmeter)fm[String(r.climate)]=r.flowmeter;});
   rooms.forEach(function(r){r.flowmeter=fm[r.entity]||'';});
-  return{flow:typeof S.flow==='string'?S.flow:'',journal:typeof S.journal==='string'?S.journal:'',outdoor:typeof S.outdoor==='string'?S.outdoor:'',blocked:bl,rooms:rooms,boiler:house.boiler||'',relay:house.relay||'',phases:rocAdLog(cAll).boilerPhases,
+  return{flow:typeof S.flow==='string'?S.flow:'',journal:typeof S.journal==='string'?S.journal:'',outdoor:typeof S.outdoor==='string'?S.outdoor:'',blocked:bl,held:held,rooms:rooms,boiler:house.boiler||'',relay:house.relay||'',phases:rocAdLog(cAll).boilerPhases,
     energy:typeof S.energy==='string'?S.energy:'',forecast:typeof S.forecast==='string'?S.forecast:'',frost:n('frost_delta'),sigDays:Math.max(3,n('signature_days')), // 8.0.0-beta.4
     lower:n('lower_below')/100,ideal:n('ideal_to')/100,raise:n('raise_above')/100,tol:n('tolerance'),settle:Math.max(0.5,n('settle_days')),stepL:n('step_lower'),stepR:n('step_raise'),
     lowerP:n('lower_below'),idealP:n('ideal_to'),raiseP:n('raise_above')};
@@ -114,6 +116,15 @@ function rocStRows(rows,num){
     const t=x.lu!=null?x.lu*1000:Date.parse(x.last_updated||x.last_changed||'');const s=x.s!=null?x.s:x.state;
     return[t,num?rocHcNum(s):String(s)];
   }).filter(function(p){return isFinite(p[0]);}).sort(function(a,b){return a[0]-b[0];});
+}
+// The times heating was not allowed, as rows of C.blocked (pure): its own, and the tariff's (C.held) laid over them.
+function rocStBlocked(C,H){
+  const b=C.blocked?rocStRows(H[C.blocked.entity],false):[];
+  if(!C.blocked||!C.held||C.held.entity===C.blocked.entity)return b;
+  const h=rocStRows(H[C.held.entity],false);if(!h.length)return b;
+  const ts=b.concat(h).map(function(p){return p[0];}).sort(function(x,y){return x-y;}),out=[];
+  ts.forEach(function(t){const v=rocStAt(h,t)===C.held.state?C.blocked.state:String(rocStAt(b,t)||''),l=out[out.length-1];if(!l||l[1]!==v)out.push([t,v]);});
+  return out;
 }
 function rocStAt(s,t){let v;for(let i=0;i<s.length&&s[i][0]<=t;i++)v=s[i][1];return v;}
 // one journal event → {t, type, …} or null (only ours, v1)
@@ -312,11 +323,15 @@ function rocStRoomsNow(hass,C){
 function rocStHist(hass,C,rooms,from,to){
   const ids=[];const add=function(e){if(e&&ids.indexOf(e)<0)ids.push(e);};
   rooms.forEach(function(r){add(r.power);add(r.emaId);add(r.sfId);add(r.flowmeter);});
-  if(C.blocked)add(C.blocked.entity);add(C.outdoor);add(C.flow);add(C.boiler);add(C.relay);
+  if(C.blocked)add(C.blocked.entity);if(C.held)add(C.held.entity);add(C.outdoor);add(C.flow);add(C.boiler);add(C.relay);
   // 8.3.0: the heater's phases as five-minute statistics (their raw history is many times bigger)
   const ph=C.boiler&&C.phases.length?Promise.resolve(hass.callWS({type:'recorder/statistics_during_period',start_time:new Date(from).toISOString(),end_time:new Date(to).toISOString(),statistic_ids:C.phases,period:'5minute',types:['max']})).catch(function(){return{};}):Promise.resolve({});
   const hi=ids.length?hass.callWS({type:'history/history_during_period',start_time:new Date(from).toISOString(),end_time:new Date(to).toISOString(),entity_ids:ids,minimal_response:true,no_attributes:true,significant_changes_only:false}):Promise.resolve({});
-  return Promise.all([hi,ph]).then(function(r){return Object.assign({},r[0]||{},{'#idle':rocHgIdleSpans(r[1],C.phases)});});
+  return Promise.all([hi,ph]).then(function(r){
+    const H=r[0]||{},idle=rocHgIdleSpans(r[1],C.phases);
+    // 8.26.0: no current in a tariff that cuts the heater off is no outage
+    return Object.assign({},H,{'#idle':C.held?rocHdMinus(idle,rocHdSpans(rocStRows(H[C.held.entity],false),from,to,function(s){return s===C.held.state;})):idle});
+  });
 }
 // the history → the series rocStCompute / rocStWindow take
 function rocStSeries(C,rooms,H,now){
@@ -325,7 +340,7 @@ function rocStSeries(C,rooms,H,now){
   if(!out.length){const e=rooms.find(function(r){return isFinite(r.ext);});if(e)out=[[now-1,e.ext]];} // VTherm's own outdoor value, now only
   const bo=C.boiler?rocStRows(H[C.boiler],false):[],re=C.relay?rocStRows(H[C.relay],false):[];
   const t0=bo.length?bo[0][0]:now;
-  return{rooms:rs,blocked:C.blocked?rocStRows(H[C.blocked.entity],false):[],outdoor:out,outages:rocHgOutages(bo,re,H['#idle'],t0,now)};
+  return{rooms:rs,blocked:rocStBlocked(C,H),outdoor:out,outages:rocHgOutages(bo,re,H['#idle'],t0,now)};
 }
 // the verdict in a few words, for the house panel's button
 function rocStShort(lang,R,C){

@@ -288,10 +288,10 @@ function rocOvRow(r,X){
     const rooms=rocHpRooms(X.cAll,X.def);if(!rooms.length)return null;
     const tap={action:'heating',view:'house'};
     if(X.fault){const x=rocHgText(X.hass,L,X.fault,rooms);return{title:x.title,text:T('since',{t:rocO2Time(L,X.fault.since)}),color:BAD,active:true,tap:tap};}
-    const M=rooms.map(function(q){return{n:rocHpName(X.hass,q),m:rocHcModel(S[q.entity])};}),hot=M.filter(function(q){return q.m.on&&(q.m.action==='heating'||q.m.action==='preheating');});
+    const M=rooms.map(function(q){return{n:rocHpName(X.hass,q),m:rocHpModel(X.hass,X.house,S[q.entity])};}),hot=M.filter(function(q){return q.m.on&&!q.m.held&&(q.m.action==='heating'||q.m.action==='preheating');});
     const low=M.filter(function(q){return q.m.on&&isFinite(q.m.target-q.m.cur);}).sort(function(a,b){return(b.m.target-b.m.cur)-(a.m.target-a.m.cur);})[0];
     const say=function(q,nm){return(nm?q.n+' ':'')+rocO2Deg(L,q.m.cur)+', '+T('target',{t:rocO2Deg(L,q.m.target)});};
-    if(M.some(function(q){return q.m.pause&&/central/.test(q.m.reason);}))return{title:T('heat_p'),text:low?say(low,true):'',color:'',active:false,tap:tap,tiny:{title:T('heat_sp')}};
+    if(M.some(function(q){return q.m.held||(q.m.pause&&/central/.test(q.m.reason));}))return{title:T('heat_p'),text:low?say(low,true):'',color:'',active:false,tap:tap,tiny:{title:T('heat_sp')}};
     if(!hot.length){const c0=low&&low.m.target-low.m.cur>0.3;return{title:T('heat_0'),text:c0?say(low,true):T('heat_ok'),color:'',active:false,tap:tap,short:c0?{title:T('heat_0'),text:low.n+' '+rocO2Deg(L,low.m.cur)}:null,tiny:{title:T('heat_s0'),text:c0?low.n+' '+rocO2Deg(L,low.m.cur):(low?rocO2Deg(L,low.m.cur):'')}};}
     const c=low&&hot.indexOf(low)>=0?low:hot[0];
     const ti=hot.length===1?T('heat_1',{r:hot[0].n}):T('heat_n',{n:hot.length});
@@ -366,7 +366,7 @@ function rocOvStatusIds(card,ov){
     ['entity','active_entity','ready','low_ends','high_ends'].concat(r.chart?['schedule']:[]).forEach(function(k){add(r[k]);});
     (Array.isArray(r.entities)?r.entities:[]).forEach(function(e){if(typeof e==='string')add(e);else if(e){add(e.entity);add(e.remaining);if(r.chart)add(e.progress);}});
     if(r.visible){const c=[r.visible];while(c.length){const x=c.pop();if(Array.isArray(x))x.forEach(function(q){c.push(q);});else if(x&&typeof x==='object'){add(x.entity);if(x.and)c.push(x.and);if(x.or)c.push(x.or);}}}
-    if(r.type==='heating'){rocHpRooms(cAll,def).forEach(function(q){add(q.entity);});add(house.mode);}
+    if(r.type==='heating'){rocHpRooms(cAll,def).forEach(function(q){add(q.entity);});add(house.mode);const bt=rocHpBlocks(house);if(bt)add(bt.entity);}
     else if(r.type==='hot_water')add(house.water);
     else if(r.type==='tariff')add(house.tariff&&house.tariff.entity);
     else if(r.type==='vacuums'){if(!r.entities){rocAvSensors(card,def).forEach(add);rocOvVacs(S,def).forEach(add);}}

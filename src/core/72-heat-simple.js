@@ -16,7 +16,7 @@ const ROC_HS_STR={
     s_warm:'Warming up — about a degree warmer {eta}.',x_warm_eta:'in ~{t}',x_warm_slow:'in a while',x_warm:'Floor heating is slow, the change shows only later.',x_warm_end:'At {t} back to the previous temperature.',
     s_eco:'Saving — slowly down to {t}.',x_eco:'The floor keeps warming on its own for a few hours.',
     s_ok:'Warm, as it should be.',x_ok:'Holding {t}.',s_up:'Heating up to {t}.',x_up:'Now {c}.',s_hold:'Holding {t}.',
-    s_pause:'The heating waits.',x_pause_central:'The central mode stopped it (high tariff, cooking or overload); it continues by itself.',x_pause_window:'A window is open.',x_pause:'Paused.',
+    s_pause:'The heating waits.',x_pause_central:'The central mode stopped it (high tariff, cooking or overload); it continues by itself.',x_pause_tariff:'It is the high tariff now; it continues by itself in the low one.',x_pause_window:'A window is open.',x_pause:'Paused.',
     s_off:'The heating is off here.',x_off:'Pick a temperature to turn it on.',s_na:'The thermostat does not respond.',x_na:'Check it in Home Assistant.',
     f_full:'Loop open all the time',f_full_x:'The heater runs the whole cycle.',f_some:'Heating gently',f_some_x:'The loop is open {on} of every {cyc} minutes.',f_shut:'Loop closed',f_shut_x:'It opens again when the room falls to its target.',
     f_safety:'Safety mode',f_safety_x:'The loop runs at {pw} % so the room neither cools down nor overheats.',f_wait:'Loop waits',f_wait_x:'It opens as soon as the central mode lets it.',
@@ -27,7 +27,7 @@ const ROC_HS_STR={
     s_warm:'Přitápím, o stupeň tepleji bude {eta}.',x_warm_eta:'za ~{t}',x_warm_slow:'za chvíli',x_warm:'Podlahovka je pomalá – změna se projeví až za chvíli.',x_warm_end:'V {t} zpět na předchozí teplotu.',
     s_eco:'Šetřím, pomalu klesne na {t}.',x_eco:'Podlaha ještě pár hodin hřeje sama.',
     s_ok:'Je tu teplo, jak má být.',x_ok:'Drží se {t}.',s_up:'Ohřívám na {t}.',x_up:'Teď je {c}.',s_hold:'Drží se {t}.',
-    s_pause:'Topení čeká.',x_pause_central:'Zastavil ho centrální režim (VT, vaření nebo přetížení); pokračuje samo.',x_pause_window:'Je otevřené okno.',x_pause:'Pozastaveno.',
+    s_pause:'Topení čeká.',x_pause_central:'Zastavil ho centrální režim (VT, vaření nebo přetížení); pokračuje samo.',x_pause_tariff:'Teď je vysoký tarif, v nízkém pokračuje samo.',x_pause_window:'Je otevřené okno.',x_pause:'Pozastaveno.',
     s_off:'Topení je tu vypnuté.',x_off:'Vyber teplotu a zapne se.',s_na:'Termostat neodpovídá.',x_na:'Zkontroluj ho v Home Assistantu.',
     f_full:'Okruh otevřený naplno',f_full_x:'Kotel topí celý cyklus.',f_some:'Topí mírně',f_some_x:'Okruh je otevřený {on} z každých {cyc} minut.',f_shut:'Okruh zavřený',f_shut_x:'Znovu se otevře, až teplota klesne k cíli.',
     f_safety:'Nouzový režim',f_safety_x:'Okruh jede na {pw} % výkonu, aby místnost nevychladla ani se nepřetopila.',f_wait:'Okruh čeká',f_wait_x:'Otevře se, jakmile ho centrální režim pustí.',
@@ -50,7 +50,7 @@ function rocHsMode(t,c,timed){
   return'';
 }
 // The sentence, its line and the loop's state (pure).
-function rocHsText(lang,st,c,mode,tgt,now){
+function rocHsText(lang,st,c,mode,tgt,now,held){
   now=now||Date.now();
   const T=function(k,v){return rocHsT(lang,k,v);},F=function(v){return rocHcFmt(lang,v)+' °C';};
   const m=rocHcModel(st),a=(st&&st.attributes)||{},ss=a.specific_states&&typeof a.specific_states==='object'?a.specific_states:{};
@@ -61,6 +61,7 @@ function rocHsText(lang,st,c,mode,tgt,now){
   if(m.safety||!isFinite(m.cur)||(isFinite(lt)&&now-lt>lim)){o.alert=true;o.s=T('s_alert');o.x=T('x_alert',{a:rocAdAgo(lang,lt,now)});}
   else if(m.pause){o.s=T('s_pause');o.x=T(/central/.test(m.reason)?'x_pause_central':(/window/.test(m.reason)?'x_pause_window':'x_pause'));}
   else if(!m.on){o.s=T('s_off');o.x=T('x_off');}
+  else if(held){o.s=T('s_pause');o.x=T('x_pause_tariff');} // 8.26.0
   else if(mode==='guard'){o.s=T('s_guard');o.x=T('x_guard',{t:F(c.guard)});}
   else if(mode==='warm'){
     const eta=isFinite(m.slope)&&m.slope>0.05&&isFinite(m.cur)&&tgt>m.cur?T('x_warm_eta',{t:rocHcDur(lang,(tgt-m.cur)/m.slope*60)}):T('x_warm_slow');
@@ -77,6 +78,7 @@ function rocHsText(lang,st,c,mode,tgt,now){
   if(m.safety){o.ft=T('f_safety');o.fx=T('f_safety_x',{pw:Math.round(pw)});}
   else if(m.pause){o.ft=T('f_wait');o.fx=T('f_wait_x');}
   else if(!m.on){o.ft='';o.fx='';}
+  else if(held){o.ft=T('f_wait');o.fx=T('f_wait_x');}
   else if(pw>=99){o.ft=T('f_full');o.fx=T('f_full_x');}
   else if(pw>0.5){o.ft=T('f_some');o.fx=isFinite(cyc)&&cyc>0?T('f_some_x',{on:Math.max(1,Math.round(pw/100*cyc)),cyc:Math.round(cyc)}):rocHcT(lang,'heat_pw',{pw:Math.round(pw)});}
   else{o.ft=T('f_shut');o.fx=T('f_shut_x');}
@@ -180,7 +182,7 @@ function rocHsUpdate(card){
   if(B.pend&&(mode===B.pend||Date.now()-B.pendT>15000))B.pend='';
   if(B.pend)mode=B.pend;
   const tgt=B.pend?c[B.pend]:m.target;
-  const tx=rocHsText(lang,st,c,mode,tgt);
+  const tx=rocHsText(lang,st,c,mode,tgt,0,!!rocHpHeld(hass,rocHgHouse(card)));
   const house=rocHpHouse(hass,card._config),ms=house.mode&&S[house.mode],opts=ms&&Array.isArray(ms.attributes&&ms.attributes.options)?ms.attributes.options:[];
   const H=card._config.heating&&typeof card._config.heating==='object'?card._config.heating:{};
   const away=!!ms&&opts.indexOf('Frost protection')>=0&&H.away!==false;

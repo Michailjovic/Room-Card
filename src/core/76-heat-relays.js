@@ -33,7 +33,7 @@ function rocHrModel(hass,cAll){
   if(H&&H.ok&&!H.on&&V.length&&!open.length)H.block='no_valve';
   if(H&&H.on&&open.length===1)open[0].block='last';
   const bm=((S[house.boiler]||{}).attributes||{}).central_boiler_manager,ka=rocHcNum(bm&&typeof bm==='object'?bm.keep_alive_boiler_delay_sec:NaN);
-  return{list:out,cycle:cyc,keep:H&&ka>0?ka:NaN,stopped:!!(house.mode&&S[house.mode]&&S[house.mode].state==='Stopped')};
+  return{list:out,cycle:cyc,keep:H&&ka>0?ka:NaN,stopped:!!(house.mode&&S[house.mode]&&S[house.mode].state==='Stopped')||!!rocHpHeld(hass,house)};
 }
 const ROC_HR_CSS='.hr-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:10px}.hr{display:flex;align-items:center;gap:10px;min-height:56px;border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:6px 8px 6px 12px;box-sizing:border-box;background:rgba(255,255,255,.03)}'
   +'.hr>i{flex:none;width:9px;height:9px;border-radius:50%;background:#7d8590}.hr.on>i{background:#ffa24c}.hr>div{flex:1;min-width:0}.hr b{display:block;font-weight:600}.hr span{display:block;font-size:12px;color:var(--secondary-text-color,#9aa3ad)}'

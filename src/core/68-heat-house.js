@@ -16,13 +16,13 @@ const ROC_HP_STR={
   en:{lens_overview:'Overview',lens_heating:'Heating',house:'Heating · house',mode:'House mode',boiler:'Heater',b_on:'running',b_off:'off',
     hot_water:'Hot water',hw_heat:'heating',hw_target:'target {t}',
     tariff:'Tariff',high:'high (VT)',low:'low (NT)',supply:'Main supply',rooms:'Rooms',close:'Close',
-    ban_central:'Heating paused by the central mode',ban_mode:'mode: {m}',since:'since {t}',
+    ban_central:'Heating paused by the central mode',ban_tariff:'The heating waits for the low tariff',ban_mode:'mode: {m}',since:'since {t}',
     heat_n:'{n} heating',none_heat:'Nothing heats',warn:'Check: {r}',
     m_Auto:'Auto','m_Stopped':'Stopped','m_Heat only':'Heat only','m_Cool only':'Cool only','m_Frost protection':'Frost protection'},
   cs:{lens_overview:'Přehled',lens_heating:'Topení',house:'Topení · dům',mode:'Režim domu',boiler:'Kotel',b_on:'běží',b_off:'stojí',
     hot_water:'Teplá voda',hw_heat:'ohřívá',hw_target:'cíl {t}',
     tariff:'Tarif',high:'vysoký (VT)',low:'nízký (NT)',supply:'Hlavní přívod',rooms:'Místnosti',close:'Zavřít',
-    ban_central:'Topení pozastaveno centrálním režimem',ban_mode:'režim: {m}',since:'od {t}',
+    ban_central:'Topení pozastaveno centrálním režimem',ban_tariff:'Topení čeká na nízký tarif',ban_mode:'režim: {m}',since:'od {t}',
     heat_n:'Topí {n}',none_heat:'Nic netopí',warn:'Zkontroluj: {r}',
     m_Auto:'Automaticky','m_Stopped':'Zastaveno','m_Heat only':'Jen topení','m_Cool only':'Jen chlazení','m_Frost protection':'Proti mrazu'},
 };
@@ -81,24 +81,33 @@ function rocHpHouse(hass,cAll){
   const vt=function(test){return Object.keys(E).find(function(id){return E[id]&&E[id].platform==='versatile_thermostat'&&S[id]&&test(id,S[id],E[id]);})||'';};
   const mode=typeof H.central_mode==='string'?H.central_mode:(H.central_mode===false?'':vt(function(id,st){const o=st.attributes&&st.attributes.options;return id.indexOf('select.')===0&&Array.isArray(o)&&o.indexOf('Auto')>=0&&o.indexOf('Stopped')>=0;}));
   const boiler=typeof H.boiler==='string'?H.boiler:(H.boiler===false?'':vt(function(id,st,e){return id.indexOf('binary_sensor.')===0&&(e.translation_key==='central_boiler_state'||/central_boiler/.test(id));}));
-  const tf=H.tariff&&typeof H.tariff==='object'&&H.tariff.entity?{entity:String(H.tariff.entity),high:String(H.tariff.high_state!=null?H.tariff.high_state:'on')}:null;
+  const tf=H.tariff&&typeof H.tariff==='object'&&H.tariff.entity?{entity:String(H.tariff.entity),high:String(H.tariff.high_state!=null?H.tariff.high_state:'on'),blocks:H.tariff.blocks_heating===true}:null;
   // 7.4.0: the hot water (a water_heater — not the heating boiler): heating.water_heater, else the only one there is
   const whs=Object.keys(S).filter(function(id){return id.indexOf('water_heater.')===0;});
   const wh=typeof H.water_heater==='string'?H.water_heater:(H.water_heater===false?'':(whs.length===1?whs[0]:''));
   const sup=(Array.isArray(H.supply)?H.supply:[]).map(function(x){return x&&typeof x==='object'?{entity:String(x.entity||''),name:x.name||''}:{entity:String(x||''),name:''};}).filter(function(x){return x.entity;});
   return{mode:mode,boiler:boiler,relay:rocHgRelay(boiler&&S[boiler]),tariff:tf,supply:sup,water:wh};
 }
+// 8.26.0: heating.tariff.blocks_heating — the heater gets no power in the high tariff. The thermostats stay
+// on (their valves work, SmartPI keeps learning), so the pause is read from the tariff, not from them.
+function rocHpBlocks(house){return house&&house.tariff&&house.tariff.blocks?house.tariff:null;}
+// {since} while the tariff holds the heating, else null (pure)
+function rocHpHeld(hass,house){const t=rocHpBlocks(house),s=t&&hass&&hass.states[t.entity];return s&&String(s.state)===t.high?{since:s.last_changed||''}:null;}
+// a thermostat's model that knows about it
+function rocHpModel(hass,house,st){const m=rocHcModel(st);if(!m.na&&m.on&&rocHpHeld(hass,house))m.held=true;return m;}
 // What the heating lens's badge and the banner say, from the thermostats' states (pure).
 function rocHeatSum(hass,rooms,house,fault){
   const S=(hass&&hass.states)||{};
-  const o={heat:0,pw:0,pause:false,since:'',warn:[],high:false};
+  const o={heat:0,pw:0,pause:false,held:false,since:'',warn:[],high:false},hd=rocHpHeld(hass,house);
   rooms.forEach(function(r){
-    const st=S[r.entity],m=rocHcModel(st);
+    const st=S[r.entity],m=rocHpModel(hass,house,st);
     const a=(st&&st.attributes)||{},hf=a.heating_failure_detection_manager&&typeof a.heating_failure_detection_manager==='object'?a.heating_failure_detection_manager:null;
     if(!st||m.na||m.safety||(hf&&hf.heating_failure_state==='on'))o.warn.push(rocHpName(hass,r));
+    if(m.held){o.pause=o.held=true;return;}
     if(m.on&&(m.action==='heating'||m.action==='preheating')){o.heat++;if(isFinite(m.pw))o.pw=Math.max(o.pw,m.pw);}
     if(m.pause&&/central/.test(m.reason)){o.pause=true;const lc=st.last_changed||'';if(lc&&(!o.since||lc<o.since))o.since=lc;}
   });
+  if(o.held&&hd.since&&(!o.since||hd.since<o.since))o.since=hd.since;
   if(house&&house.tariff){const t=S[house.tariff.entity];o.high=!!t&&String(t.state)===house.tariff.high;}
   // one badge: ! (a thermostat to check) > ❚❚ (paused) > VT (high tariff) > how many heat
   if(fault)o.fault=rocHgT(rocHcLang(hass),'t_'+fault.kind); // 8.3.0: the heater guard
@@ -161,8 +170,9 @@ function rocFpDockUpdate(card){
     if(fault){const x=rocHgText(hass,lang,fault,rooms);rocHtml(ban,'<b>!</b>'+rocHcEsc(x.title)+'<span>· '+rocHcEsc(x.text)+'</span>');ban.hidden=false;return;}
     if(!sum.pause||def.pause_banner===false){ban.hidden=true;return;}
     const ms=house.mode&&hass.states[house.mode],d=sum.since?new Date(sum.since):null;
-    const parts=[ms?rocHpT(lang,'ban_mode',{m:rocHpT(lang,'m_'+ms.state)}):'',d&&!isNaN(d)?rocHpT(lang,'since',{t:d.toLocaleTimeString(lang,rocTO({hour:'2-digit',minute:'2-digit'}))}):''].filter(Boolean);
-    const html='<b>II</b>'+rocHcEsc(rocHpT(lang,'ban_central'))+(parts.length?'<span>· '+rocHcEsc(parts.join(' · '))+'</span>':'');
+    const byT=sum.held&&!(ms&&ms.state==='Stopped');
+    const parts=[ms&&!byT?rocHpT(lang,'ban_mode',{m:rocHpT(lang,'m_'+ms.state)}):'',d&&!isNaN(d)?rocHpT(lang,'since',{t:d.toLocaleTimeString(lang,rocTO({hour:'2-digit',minute:'2-digit'}))}):''].filter(Boolean);
+    const html='<b>II</b>'+rocHcEsc(rocHpT(lang,byT?'ban_tariff':'ban_central'))+(parts.length?'<span>· '+rocHcEsc(parts.join(' · '))+'</span>':'');
     rocHtml(ban,html);
     ban.hidden=false;
   }
@@ -311,7 +321,7 @@ function rocHpUpdate(card){
   // boiler · tariff · main supply
   const facts=[];
   const bs=house.boiler&&S[house.boiler];
-  if(bs){const w=rocHgWord(lang,bs,hgF,amps);facts.push('<div><span>'+rocHcEsc(rocHpT(lang,'boiler'))+'</span> <b'+(w.c?' class="'+w.c+'"':'')+'>'+rocHcEsc(w.t)+'</b></div>');}
+  if(bs){const w=rocHgWord(lang,bs,hgF,amps,!!rocHpHeld(hass,house));facts.push('<div><span>'+rocHcEsc(rocHpT(lang,'boiler'))+'</span> <b'+(w.c?' class="'+w.c+'"':'')+'>'+rocHcEsc(w.t)+'</b></div>');}
   const ws=house.water&&S[house.water];
   if(ws){const wa=ws.attributes||{},wc=rocHcNum(wa.current_temperature),wt=rocHcNum(wa.temperature),wh=wa.hvac_action==='heating'||ws.state==='heating';
     facts.push('<div><span>'+rocHcEsc(rocHpT(lang,'hot_water'))+'</span> <b'+(wh?' class="hot"':'')+'>'+rocHcEsc(rocHcFmt(lang,wc))+' °C</b>'+(isFinite(wt)?' <span>'+rocHcEsc(rocHpT(lang,'hw_target',{t:rocHcFmt(lang,wt,0)+' °C'}))+'</span>':'')+'</div>');}
@@ -326,8 +336,8 @@ function rocHpUpdate(card){
   const fh=facts.join('');rocHtml(q('[data-hp-facts]'),fh);
   // 8.4.0: the sentence — with a fault the alert above says it
   const cf=rocHdCfg(hass,cAll),role={};cf.rooms.forEach(function(r){role[r.entity]=r.role;});
-  const live=rooms.map(function(r){return{entity:r.entity,name:rocHpName(hass,r),role:role[r.entity]||'evaluated',m:rocHcModel(S[r.entity])};}),M=card._hd&&card._hd.m;
-  const paused=!!(cf.blocked&&S[cf.blocked.entity]&&S[cf.blocked.entity].state===cf.blocked.state);
+  const live=rooms.map(function(r){return{entity:r.entity,name:rocHpName(hass,r),role:role[r.entity]||'evaluated',m:rocHpModel(hass,house,S[r.entity])};}),M=card._hd&&card._hd.m;
+  const paused=!!(cf.blocked&&S[cf.blocked.entity]&&S[cf.blocked.entity].state===cf.blocked.state)||live.some(function(r){return r.m.held;});
   const hd=hgF?{title:rocHpT(lang,'house'),text:''}:rocHdHead(lang,M,live,paused);
   rocHtml(q('[data-hp-h]'),rocHcEsc(hd.title));rocHtml(q('[data-hp-x]'),rocHcEsc(hd.text));
   // the rooms: now, target, status — a tap opens the room's controller

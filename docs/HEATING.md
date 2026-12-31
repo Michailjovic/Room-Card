@@ -102,10 +102,18 @@ heating:
   tariff:
     entity: switch.hdo                         # the HDO signal
     high_state: 'off'                          # its state in the high tariff (default 'on')
+    blocks_heating: true                       # the heater has no power in the high tariff (default false)
   supply:
     - entity: sensor.main_power
       name: Main supply
 ```
+
+**A tariff that cuts the heater off** *(8.26.0)*. With `tariff.blocks_heating: true` the card knows that nothing heats in the
+high tariff, even while the thermostats stay on. The rooms, the overview and the floor plan then say that the heating waits for the
+low tariff, the log and the last 24 hours show a pause, the strategy leaves the time out, and the heater guard does not take the
+missing current for a fault. The central mode then does not have to be `Stopped` for the tariff: the thermostats keep opening their
+valves, and SmartPI can be told by its *heating unavailable entity* (a binary sensor that is on in the high tariff), so its learning
+and its measurements go on. An automation that stops the central mode for the tariff works as before.
 
 
 ## The heater guard
@@ -362,9 +370,9 @@ turn its thermostat off.
 What Versatile Thermostat reports about every room, in cards — regulation (auto-TPI coefficients
 and cycles, or *learning since …*; *(8.0.0-beta.6)* with the SmartPI plugin its stage — *learning 40 %*,
 *waiting for a first response*, *learned* … — and the measured dead time of the heating, read from
-SmartPI's diagnostics sensor; the cycle), sensors (how old each room's last temperature is;
+SmartPI's diagnostics sensor; the cycle; *(8.26.0)* how far SmartPI's learning is in percent), sensors (how old each room's last temperature is;
 outside), safety (safety delay → power, heating failure detection, window), the house (central
-mode, heater, tariff, the cooking / overload sensors) — and the findings worked out from them,
+mode, heater, *(8.26.0)* whose valve asks for it — VTherm 14 —, tariff, the cooking / overload sensors) — and the findings worked out from them,
 warnings first:
 
 - the heating failure, the safety mode running (alerts);
@@ -374,6 +382,8 @@ warnings first:
 - auto-TPI learning standing still (`power_out_of_range`: the loop runs at full power);
 - *(8.0.0-beta.6)* SmartPI learning turned off or its model unreliable (warnings), still
   learning (on / off until it has a model) or paused, with the reason (notes);
+- *(8.26.0)* what SmartPI's learning waits for, in a sentence (notes). A home with constant targets sees *setpoint changes* most of the
+  time; the regulation works meanwhile;
 - *(8.3.0)* the [heater guard](#the-heater-guard)'s fault, with the relay's name (alert), and a central
   boiler whose **keep-alive delay is 0**: a lost command is never repeated (warning);
 - *(8.0.0-beta.6)* **the heater draws no current**: VTherm's central boiler has called it for 45 min
@@ -381,7 +391,7 @@ warnings first:
   from the phases' last hour of history (at most every 5 min while the heater is called), because
   a meter's noise of a few hundredths of an ampere keeps changing their state. The window is long
   because an electric heater idles on its own thermostat for a while;
-- no heating failure detection, no safety mode, a room not following the central mode, an
+- no heating failure detection (*(8.26.0)* since Versatile Thermostat 13 a plugin: without it the check leaves the topic out), no safety mode, a room not following the central mode, an
   unavailable switch; *(8.0.0-beta.6)* `heating.failure_detection: false` says the detection is off
   on purpose — then it is only a note (Studio: *Heating → Administration → Heating failure
   detection*);

@@ -1,5 +1,21 @@
 # Changelog
 
+## [8.26.0] - 2026-12-31
+
+Release notes: [`RELEASE_NOTES_v8.26.0.md`](docs/releases/RELEASE_NOTES_v8.26.0.md).
+
+### Added
+- **`heating.tariff.blocks_heating`:** for a heater without power in the high tariff. The pause is then read from the tariff and not only from
+  the central mode, so the thermostats can stay on: rooms, overview, floor plan, log, the last 24 hours and the strategy all know it, and the
+  heater guard does not report the missing current. Studio: *Heating → Tariff*.
+- **The heater's runs:** the house panel says how many times the heater ran in the last 24 hours and how long the usual run was.
+- **Settings check:** how far SmartPI's learning is in percent, what it waits for in a sentence, and whose valve asks for the heater
+  (Versatile Thermostat 14).
+
+### Changed
+- The settings check no longer says *no failure detection* where Versatile Thermostat 13 and newer does not have it (it is a plugin now).
+- SmartPI's *heating unavailable* is no longer called a pause of its learning: the learning goes on and counts no heat.
+
 ## [8.25.1] - 2026-12-31
 
 Release notes: [`RELEASE_NOTES_v8.25.1.md`](docs/releases/RELEASE_NOTES_v8.25.1.md).

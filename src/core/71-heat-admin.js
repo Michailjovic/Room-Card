@@ -23,17 +23,17 @@ const ROC_AD_STR={
     cyc:'Cycle',cyc_v:'{n} min',out:'Outside',tpi_v:'{i} / {e} · {n} cycles',tpi_learn:'learning since {d} · {n} cycles',tpi_fix:'TPI {i} / {e}',no_vt:'not a Versatile Thermostat',
     ago_m:'{n} min ago',ago_h:'{n} h ago',ago_d:'{n} d ago',never:'—',
     sf_v:'{d} min → {p} %',sf_on:'SAFETY MODE',sf_none:'no safety',hf_v:'failure {d}',hf_none:'no failure detection',hf_on:'HEATING FAILURE',win:'window',win_open:'window open',
-    h_mode:'Central mode',h_boiler:'Heater',h_tariff:'Tariff',h_cook:'Cooking',h_over:'Overload',on:'on',off:'off',
+    h_mode:'Central mode',h_boiler:'Heater',h_tariff:'Tariff',h_calls:'Ask for heat',nobody:'nobody',h_cook:'Cooking',h_over:'Overload',on:'on',off:'off',
     w_presets:'{r}: all presets at {t} °C',w_presets_x:'The time-limited temperature runs through the boost preset and Frost protection holds the frost preset — now {f} °C. Set the presets in the thermostat\'s options.',
     w_learn:'{r}: auto-TPI learning stands still',w_learn_x:'The loop runs at full power ({s}); such cycles do not count. It moves on once the room gets close to its target.',
     w_learn0:'{r}: auto-TPI learning stands still',w_learn0_x:'The loop stays closed (target {t} °C, the room {c} °C); cycles without heating do not count. It moves on once the room needs heat.',
     w_hf:'{r}: heating failure detection is off',w_hf_x:'For floor heating turn it on with a delay of 2–3 h — it also catches a heater that dropped out.',
     i_hf:'{r}: heating failure detection off on purpose',i_hf_x:'heating.failure_detection: false — a stopped heater is not reported.',
     spi_boot:'SmartPI · learning {p} % · on/off',spi_wait:'SmartPI · waiting for a first response · on/off',spi_pulse:'SmartPI · measurement pulses',spi_cal:'SmartPI · calibration',
-    spi_learn:'SmartPI · learning the room',spi_ok:'SmartPI · learned',spi_deg:'SmartPI · model unreliable',spi_none:'SmartPI · no diagnostics',spi_off:'learning off',spi_dt:'dead time {d}',
+    spi_learn:'SmartPI · learning the room',spi_learn_p:'SmartPI · learning the room, {p} %',i_spi_w:'{r}: SmartPI\'s learning waits',spi_ok:'SmartPI · learned',spi_deg:'SmartPI · model unreliable',spi_none:'SmartPI · no diagnostics',spi_off:'learning off',spi_dt:'dead time {d}',
     i_spi:'{r}: SmartPI is still learning',i_spi_x:'Until it has a model of the room it heats on / off (hysteresis).',
     w_spi_off:'{r}: SmartPI learning is off',w_spi_off_x:'It stays with the model it has.',
-    i_spi_blk:'{r}: SmartPI learning paused',i_spi_blk_x:'Reason: {b}.',spi_b_unav:'heating unavailable',spi_b_dist:'a disturbance',spi_b_paused:'paused by hand',
+    i_spi_blk:'{r}: SmartPI learning paused',i_spi_blk_x:'Reason: {b}.',i_spi_un:'{r}: SmartPI knows that the heater is cut off',i_spi_un_x:'Its learning goes on and counts no heat for this time.',spi_b_dist:'a disturbance',spi_b_paused:'paused by hand',
     w_spi_deg:'{r}: SmartPI model unreliable',w_spi_deg_x:'Its history is full but the time constant of the room is not reliable.',
     w_boil0:'The heater draws no current',w_boil0_x:'VTherm has called it for {d}, its phases have been near 0 A for {m}. Check its breaker.',a_relay_x:'Relay: {e}.',h_central:'Central configuration',
     w_keep:'A lost command to the heater is never repeated',w_keep_x:'VTherm sends the heater one "turn on". If its relay is unavailable just then (a restart, a Wi-Fi drop), the heater stays off until the next change. Set the central boiler\'s keep-alive delay in VTherm to 60 s, for example.',
@@ -67,17 +67,17 @@ const ROC_AD_STR={
     cyc:'Cyklus',cyc_v:'{n} min',out:'Venku',tpi_v:'{i} / {e} · {n} cyklů',tpi_learn:'učí se od {d} · {n} cyklů',tpi_fix:'TPI {i} / {e}',no_vt:'není Versatile Thermostat',
     ago_m:'před {n} min',ago_h:'před {n} h',ago_d:'před {n} dny',never:'—',
     sf_v:'{d} min → {p} %',sf_on:'NOUZOVÝ REŽIM',sf_none:'bez nouzového režimu',hf_v:'porucha {d}',hf_none:'bez detekce poruchy',hf_on:'PORUCHA TOPENÍ',win:'okno',win_open:'okno otevřené',
-    h_mode:'Centrální režim',h_boiler:'Kotel',h_tariff:'Tarif',h_cook:'Vaření',h_over:'Přetížení',on:'zapnuto',off:'vypnuto',
+    h_mode:'Centrální režim',h_boiler:'Kotel',h_tariff:'Tarif',h_calls:'O teplo žádá',nobody:'nikdo',h_cook:'Vaření',h_over:'Přetížení',on:'zapnuto',off:'vypnuto',
     w_presets:'{r}: presety mají všude {t} °C',w_presets_x:'Dočasná teplota jede přes preset boost a Proti mrazu drží preset frost – teď {f} °C. Presety se nastavují v možnostech termostatu.',
     w_learn:'{r}: učení auto-TPI stojí',w_learn_x:'Okruh jede na plný výkon ({s}); takové cykly se nepočítají. Pohne se, až se místnost přiblíží k cíli.',
     w_learn0:'{r}: učení auto-TPI stojí',w_learn0_x:'Okruh zůstává zavřený (cíl {t} °C, v místnosti {c} °C); cykly bez topení se nepočítají. Pohne se, až bude místnost potřebovat teplo.',
     w_hf:'{r}: detekce poruchy topení je vypnutá',w_hf_x:'Pro podlahovku zapnout se zpožděním 2–3 h – chytí i vypadlý kotel.',
     i_hf:'{r}: detekce poruchy topení vědomě vypnutá',i_hf_x:'heating.failure_detection: false – vypadlý kotel se nehlásí.',
     spi_boot:'SmartPI · učí se {p} % · zap/vyp',spi_wait:'SmartPI · čeká na první odezvu · zap/vyp',spi_pulse:'SmartPI · měřicí pulzy',spi_cal:'SmartPI · kalibrace',
-    spi_learn:'SmartPI · učí se místnost',spi_ok:'SmartPI · naučeno',spi_deg:'SmartPI · model nespolehlivý',spi_none:'SmartPI · bez diagnostiky',spi_off:'učení vypnuté',spi_dt:'mrtvá doba {d}',
+    spi_learn:'SmartPI · učí se místnost',spi_learn_p:'SmartPI · učí se místnost, {p} %',i_spi_w:'{r}: učení SmartPI čeká',spi_ok:'SmartPI · naučeno',spi_deg:'SmartPI · model nespolehlivý',spi_none:'SmartPI · bez diagnostiky',spi_off:'učení vypnuté',spi_dt:'mrtvá doba {d}',
     i_spi:'{r}: SmartPI se teprve učí',i_spi_x:'Dokud nemá model místnosti, topí jen zap/vyp (hystereze).',
     w_spi_off:'{r}: učení SmartPI je vypnuté',w_spi_off_x:'Zůstane u modelu, který má.',
-    i_spi_blk:'{r}: učení SmartPI pozastaveno',i_spi_blk_x:'Důvod: {b}.',spi_b_unav:'topení nedostupné',spi_b_dist:'rušení',spi_b_paused:'pozastaveno ručně',
+    i_spi_blk:'{r}: učení SmartPI pozastaveno',i_spi_blk_x:'Důvod: {b}.',i_spi_un:'{r}: SmartPI ví, že kotel teď nejede',i_spi_un_x:'Učení běží dál a pro tuto dobu počítá s nulovým teplem.',spi_b_dist:'rušení',spi_b_paused:'pozastaveno ručně',
     w_spi_deg:'{r}: model SmartPI je nespolehlivý',w_spi_deg_x:'Historie je plná, ale časová konstanta místnosti není spolehlivá.',
     w_boil0:'Kotel nebere proud',w_boil0_x:'VTherm ho volá {d} a jeho fáze mají už {m} skoro 0 A. Zkontroluj jistič kotle.',a_relay_x:'Relé: {e}.',h_central:'Centrální konfigurace',
     w_keep:'Ztracený povel kotli se nezopakuje',w_keep_x:'VTherm pošle kotli jedno „zapnout“. Když je jeho relé zrovna nedostupné (restart, výpadek Wi-Fi), kotel zůstane stát až do další změny. Nastav ve VTherm u centrálního kotle keep-alive třeba na 60 s.',
@@ -132,12 +132,17 @@ function rocAdDur(lang,min){return min>0?rocHcDur(lang,min):rocHcT(lang,'min',{n
 // 8.0.0-beta.6: SmartPI (VTherm's regulation plugin) — its diagnostics sensor (state: bootstrap_hysteresis /
 // calibration / stable / learning_pulses; live.learning.stage: bootstrap / measurement pulses / learning / monitoring /
 // degraded), named by the thermostat's specific_states.regulation_diagnostics
+// 8.26.0: what SmartPI's learning waits for (live.summary.waiting_for, its English codes)
+const ROC_AD_SPIW={en:{'outdoor temperature':'The outdoor temperature is missing.','larger temperature changes':'The room temperature hardly moves, so there is little to learn from.','clearer heating response':'The last measurement showed no clear answer to the heating; it will try again.','night or cloudy period':'It measures at night or under clouds, so that the sun does not spoil the reading.','room settling':'The room is settling after a change.','confirming measurement':'The last reading differs from the model; another one has to confirm it.','larger indoor-outdoor difference':'It is too warm outside to measure how fast the room loses heat.','steady setpoint':'The target changed during a measurement. It needs a target that stays for a few hours.','steady heating':'The heating power changed too much during the measurement.','setpoint changes':'The room holds its target, and SmartPI learns mostly when the target changes. It regulates as well as before.','consistent measurements':'The readings differ too much from each other.','hotter water':'The heating water is too cold for a measurement.','waiting for water sample':'The temperature of the heating water has not been read yet.','next heating stop':'It measures the heat loss when the heating stops next.'},
+  cs:{'outdoor temperature':'Chybí venkovní teplota.','larger temperature changes':'Teplota v místnosti se skoro nehýbe, není se z čeho učit.','clearer heating response':'Poslední měření neukázalo jasnou odezvu na topení, zkusí to znovu.','night or cloudy period':'Měří v noci nebo pod mrakem, aby výsledek nezkreslilo slunce.','room settling':'Místnost se po změně ustaluje.','confirming measurement':'Poslední měření se liší od modelu, musí ho potvrdit další.','larger indoor-outdoor difference':'Venku je moc teplo na to, aby šlo změřit, jak rychle místnost chladne.','steady setpoint':'Během měření se změnil cíl. Potřebuje, aby pár hodin zůstal stejný.','steady heating':'Výkon topení se během měření příliš měnil.','setpoint changes':'Místnost drží cíl a SmartPI se učí hlavně při jeho změnách. Reguluje pořád stejně dobře.','consistent measurements':'Měření se od sebe příliš liší.','hotter water':'Topná voda je na měření moc studená.','waiting for water sample':'Teplota topné vody se ještě nezměřila.','next heating stop':'Tepelnou ztrátu změří, až topení příště přestane topit.'}};
+function rocAdSpiWait(lang,c){return(ROC_AD_SPIW[lang]||ROC_AD_SPIW.en)[c]||ROC_AD_SPIW.en[c]||c;}
 function rocAdSpi(ds){
   if(!ds)return{diag:false};
   const o=function(v){return v&&typeof v==='object'?v:{};};
-  const lv=o(o(ds.attributes).live),le=o(lv.learning),md=o(lv.model);
+  const lv=o(o(ds.attributes).live),le=o(lv.learning),md=o(lv.model),sm=o(lv.summary);
   const dt=rocHcNum(md.deadtime_heat_s);
   return{diag:true,state:String(ds.state||''),stage:String(le.stage||''),on:le.enabled!==false,block:le.block_reason?String(le.block_reason):'',
+    sum:rocHcNum(sm.step_progress_percent),waits:sm.waiting_for&&!le.block_reason?String(sm.waiting_for):'',
     prog:rocHcNum(le.bootstrap_progress_percent),wait:/^step1/.test(String(le.bootstrap_status||'')),dt:md.deadtime_heat_reliable===true&&dt>0?dt/60:NaN};
 }
 function rocAdRoom(st,now,S){
@@ -156,6 +161,7 @@ function rocAdRoom(st,now,S){
     tempAt:isFinite(lt)?lt:NaN,ext:rocHcNum(ss.ext_current_temperature),
     sfCfg:a.is_safety_configured,sfOn:sm.safety_state==='on',sfDelay:rocHcNum(sm.safety_delay_min),sfPct:rocHcNum(sm.safety_default_on_percent),
     hfCfg:a.is_heating_failure_detection_configured,hfOn:hf.heating_failure_state==='on',hfDelay:rocHcNum(hf.detection_delay_min),
+    calls:typeof ss.is_calling_for_boiler==='boolean'?ss.is_calling_for_boiler:null,
     winCfg:a.is_window_configured,winOpen:wm.window_state==='on',
     devPow:rocHcNum(pm.device_power),under:Array.isArray(ss.unavailable_underlying_entities)?ss.unavailable_underlying_entities.map(String):[],
     msgs:Array.isArray(ss.messages)?ss.messages.map(String).filter(Boolean):[],
@@ -203,16 +209,17 @@ function rocAdCheck(hass,cAll,lang,now,bz){
     if(f.tpiOn&&isFinite(f.ci))reg.push({k:x.name,v:isFinite(f.learnFrom)&&f.cycles<20?T('tpi_learn',{d:new Date(f.learnFrom).toLocaleDateString(lang,{day:'numeric',month:'numeric'}),n:f.cycles||0}):T('tpi_v',{i:F(f.ci,2),e:F(f.co,3),n:isFinite(f.cycles)?f.cycles:0}),c:/^power_out_of_range/.test(f.learn)?warn:n});
     else if(isFinite(f.ti))reg.push({k:x.name,v:T('tpi_fix',{i:F(f.ti,2),e:F(f.te,3)}),c:n});
     else if(f.spi){
-      const q=f.spi,v=!q.diag?T('spi_none'):(q.state==='learning_pulses'||q.stage==='measurement pulses'?T('spi_pulse'):(q.state==='calibration'?T('spi_cal'):(q.stage==='bootstrap'?(q.wait?T('spi_wait'):T('spi_boot',{p:isFinite(q.prog)?Math.round(q.prog):0})):(q.stage==='learning'?T('spi_learn'):(q.stage==='monitoring'?T('spi_ok'):(q.stage==='degraded'?T('spi_deg'):'SmartPI'))))));
+      const q=f.spi,v=!q.diag?T('spi_none'):(q.state==='learning_pulses'||q.stage==='measurement pulses'?T('spi_pulse'):(q.state==='calibration'?T('spi_cal'):(q.stage==='bootstrap'?(q.wait?T('spi_wait'):T('spi_boot',{p:isFinite(q.prog)?Math.round(q.prog):0})):(q.stage==='learning'?(isFinite(q.sum)?T('spi_learn_p',{p:Math.round(q.sum)}):T('spi_learn')):(q.stage==='monitoring'?T('spi_ok'):(q.stage==='degraded'?T('spi_deg'):'SmartPI'))))));
       reg.push({k:x.name,v:[v].concat(q.diag&&!q.on?[T('spi_off')]:[],isFinite(q.dt)?[T('spi_dt',{d:rocAdDur(lang,Math.round(q.dt))})]:[]).join(' · '),c:q.diag&&(!q.on||q.stage==='degraded')?warn:n});
     }
     const lim=(isFinite(f.sfDelay)&&f.sfDelay>0?f.sfDelay:60)*60000;
     sens.push({k:x.name,v:rocAdAgo(lang,f.tempAt,now),c:!isFinite(f.tempAt)?n:(now-f.tempAt>lim?warn:ok)});
     const p=[];
     p.push(f.sfOn?T('sf_on'):(f.sfCfg?T('sf_v',{d:isFinite(f.sfDelay)?f.sfDelay:'?',p:isFinite(f.sfPct)?Math.round(f.sfPct*100):'?'}):T('sf_none')));
-    p.push(f.hfOn?T('hf_on'):(f.hfCfg?T('hf_v',{d:rocAdDur(lang,f.hfDelay)}):T('hf_none')));
+    // 8.26.0: VTherm 13 moved the detection into a plugin; without it there is nothing to say (undefined, not false)
+    if(f.hfOn||f.hfCfg!=null)p.push(f.hfOn?T('hf_on'):(f.hfCfg?T('hf_v',{d:rocAdDur(lang,f.hfDelay)}):T('hf_none')));
     if(f.winCfg)p.push(T(f.winOpen?'win_open':'win'));
-    safe.push({k:x.name,v:p.join(' · '),c:f.sfOn||f.hfOn?'alert':(f.sfCfg&&(f.hfCfg||hfNo)?ok:warn)});
+    safe.push({k:x.name,v:p.join(' · '),c:f.sfOn||f.hfOn?'alert':(f.sfCfg&&(f.hfCfg!==false||hfNo)?ok:warn)});
   });
   // the cycle: the usual one, the rooms with another named
   const cy=V.filter(function(x){return isFinite(x.f.cycle);});
@@ -224,11 +231,14 @@ function rocAdCheck(hass,cAll,lang,now,bz){
   const ex=V.map(function(x){return x.f.ext;}).find(isFinite);
   if(isFinite(ex))sens.push({k:T('out'),v:F(ex)+' °C',c:n});
   const hs=[];
-  const hgW=house.boiler&&S[house.boiler]?rocHgWord(lang,S[house.boiler],rocHgState(hass,cAll,house,bz,now),rocHgAmps({states:S},L.boilerPhases)):{t:'',c:''}; // 8.3.0
+  const hgW=house.boiler&&S[house.boiler]?rocHgWord(lang,S[house.boiler],rocHgState(hass,cAll,house,bz,now),rocHgAmps({states:S},L.boilerPhases),!!rocHpHeld(hass,house)):{t:'',c:''}; // 8.3.0
   const stv=function(id){const s=S[id];return s?String(s.state):'';};
   if(house.mode&&S[house.mode])hs.push({k:T('h_mode'),v:rocHpT(lang,'m_'+stv(house.mode)),c:stv(house.mode)==='Stopped'?warn:ok});
   if(house.boiler&&S[house.boiler])hs.push({k:T('h_boiler'),v:hgW.t,c:hgW.c==='bad'?'alert':n});
-  if(house.tariff&&S[house.tariff.entity])hs.push({k:T('h_tariff'),v:rocHpT(lang,stv(house.tariff.entity)===house.tariff.high?'high':'low'),c:n});
+  // 8.26.0: whose valve asks for the heater (VTherm 14; older versions do not say)
+  const cl=V.filter(function(x){return x.f.calls!=null;});
+  if(house.boiler&&S[house.boiler]&&cl.length)hs.push({k:T('h_calls'),v:cl.filter(function(x){return x.f.calls;}).map(function(x){return x.name;}).join(', ')||T('nobody'),c:n});
+  if(house.tariff&&S[house.tariff.entity])hs.push({k:T('h_tariff'),v:rocHpT(lang,stv(house.tariff.entity)===house.tariff.high?'high':'low'),c:rocHpHeld(hass,house)?warn:n});
   const lst=function(ids,k){ids.forEach(function(id){if(!S[id])return;const a=S[id].attributes||{};hs.push({k:T(k)+' · '+(a.friendly_name||id),v:rocAdState(lang,S[id].state),c:S[id].state==='on'&&k==='h_over'?warn:n});});};
   lst(L.cooking,'h_cook');lst(L.overload,'h_over');
   const cards=[{title:T('c_reg'),rows:reg},{title:T('c_sens'),rows:sens},{title:T('c_safe'),rows:safe}].filter(function(c){return c.rows.length;});
@@ -273,9 +283,15 @@ function rocAdCheck(hass,cAll,lang,now,bz){
   // 8.0.0-beta.7: the room changes are not written into the strategy's journal
   const SC=rocStCfg(hass,cAll);
   if(SC&&SC.journal&&S[SC.journal]){const ae=rocStAutoEnt(hass);if(!ae||S[ae].state==='off')out.push({lvl:'info',title:T(ae?'i_au_off':'i_au'),text:T('i_au_x')});}
-  const spiB={'heating unavailable':'spi_b_unav','disturbance':'spi_b_dist','paused':'spi_b_paused'};
+  const spiB={'disturbance':'spi_b_dist','paused':'spi_b_paused'};
   add('info','i_spi',function(f){return!!(f.spi&&f.spi.diag&&f.spi.on&&!f.spi.block&&(f.spi.stage==='bootstrap'||f.spi.stage==='measurement pulses'));});
-  add('info','i_spi_blk',function(f){return!!(f.spi&&f.spi.diag&&f.spi.on&&f.spi.block);},function(f){return{b:spiB[f.spi.block]?T(spiB[f.spi.block]):f.spi.block};});
+  add('info','i_spi_blk',function(f){return!!(f.spi&&f.spi.diag&&f.spi.on&&f.spi.block&&f.spi.block!=='heating unavailable');},function(f){return{b:spiB[f.spi.block]?T(spiB[f.spi.block]):f.spi.block};});
+  add('info','i_spi_un',function(f){return!!(f.spi&&f.spi.diag&&f.spi.on&&f.spi.block==='heating unavailable');}); // 8.26.0: not a pause: it goes on with no power
+  // 8.26.0: one note per reason, with every room it applies to
+  V.map(function(x){return x.f.spi&&x.f.spi.on&&x.f.spi.stage!=='bootstrap'?x.f.spi.waits:'';}).filter(function(c,i,a){return c&&a.indexOf(c)===i;}).forEach(function(c){
+    const hit=V.filter(function(x){return x.f.spi&&x.f.spi.on&&x.f.spi.stage!=='bootstrap'&&x.f.spi.waits===c;});
+    out.push({lvl:'info',title:T('i_spi_w',{r:hit.map(function(x){return x.name;}).join(', ')}),text:rocAdSpiWait(lang,c),links:hit.filter(function(x){return x.dev;}).map(function(x){return{name:x.name,dev:x.dev};})});
+  });
   add('info','i_win',function(f){return f.winCfg===false;});
   add('info','i_pow',function(f){return isFinite(f.devPow)&&f.devPow>0&&f.devPow<=0.05;},function(f){return{p:F(f.devPow,2)};});
   V.forEach(function(x){x.f.msgs.forEach(function(m){out.push({lvl:'info',title:T('i_msg',{r:x.name,m:m}),text:''});});});
@@ -314,6 +330,8 @@ function rocHlBuild(entries,ctx){
   const out=[],recent=[],roomNa={};let open=null,last=null,mode=null,id=0,pendNote=null;
   const rooms=ctx.rooms||{},roomSt={};
   const step=function(ev,e){ev.steps.push(e);};
+  // 8.26.0: a tariff that cuts the heater off is a pause by itself, whatever the central mode says (ctx.tariffHigh)
+  let tar=false;
   const typeOf=function(e){
     const c=rocHlCause(e);
     if(ctx.tariff&&c===ctx.tariff)return'tariff';
@@ -327,7 +345,8 @@ function rocHlBuild(entries,ctx){
     if(e.entity_id===ctx.mode&&!isMsg){
       const s=String(e.state);
       if(s==='unavailable'||s==='unknown'){if(open)step(open,e);return;}
-      if(s==='Stopped'&&mode!=='Stopped'){
+      if(s==='Stopped'&&mode!=='Stopped'&&open)step(open,e);
+      else if(s==='Stopped'&&mode!=='Stopped'){
         open={id:'e'+(++id),kind:'pause',type:typeOf(e),t:e.t,end:NaN,steps:[],msg:'',cause:rocHlCause(e),react:NaN};
         // what happened just before: the cause's own change, anything in the last 10 s
         recent.forEach(function(r){if(e.t-r.t<=60000&&(r.entity_id===open.cause||e.t-r.t<=10000))step(open,r);});
@@ -337,7 +356,8 @@ function rocHlBuild(entries,ctx){
         // a message written a moment before the change (same automation run) belongs to it
         if(pendNote&&e.t-pendNote.t<=2000){out.splice(out.indexOf(pendNote),1);open.steps.push(pendNote.steps[0]);open.msg=pendNote.msg;if(open.type==='other'&&typeOf(pendNote.steps[0])!=='other')open.type=typeOf(pendNote.steps[0]);}
         pendNote=null;
-      }else if(s!=='Stopped'&&open){open.end=e.t;step(open,e);last=open;open=null;}
+      }else if(s!=='Stopped'&&open&&tar)step(open,e);
+      else if(s!=='Stopped'&&open){open.end=e.t;step(open,e);last=open;open=null;}
       else if(s!==mode&&mode!=null&&e.context_user_id){out.push({id:'e'+(++id),kind:'mode',type:'manual',t:e.t,end:NaN,steps:[e],msg:'',state:s});}
       mode=s;recent.length=0;return;
     }
@@ -359,6 +379,11 @@ function rocHlBuild(entries,ctx){
       else if(open)step(open,e);
       else if(last&&e.t-last.end<=120000)step(last,e);
       return;
+    }
+    if(ctx.tariffHigh&&e.entity_id===ctx.tariff&&!/^un(available|known)$/.test(String(e.state))){
+      const hi=String(e.state)===ctx.tariffHigh;
+      if(hi&&!tar){tar=true;if(open)step(open,e);else{open={id:'e'+(++id),kind:'pause',type:'tariff',t:e.t,end:NaN,steps:[e],msg:'',cause:ctx.tariff,react:NaN};out.push(open);recent.length=0;}return;}
+      if(!hi&&tar){tar=false;if(open){step(open,e);if(mode!=='Stopped'){open.end=e.t;last=open;open=null;}}return;}
     }
     // any other entity: a step of the pause around it, or the cause of the next one
     if(open){step(open,e);return;}
@@ -564,7 +589,7 @@ function rocAdClose(card){
 function rocHlCtx(hass,cAll){
   const house=rocHpHouse(hass,cAll),L=rocAdLog(cAll),rooms={};
   rocHpRooms(cAll,null).forEach(function(r){rooms[r.entity]=rocHpName(hass,r);});
-  return{mode:house.mode,tariff:house.tariff?house.tariff.entity:'',cooking:L.cooking,overload:L.overload,rooms:rooms,L:L};
+  return{mode:house.mode,tariff:house.tariff?house.tariff.entity:'',tariffHigh:house.tariff&&house.tariff.blocks?house.tariff.high:'',cooking:L.cooking,overload:L.overload,rooms:rooms,L:L};
 }
 // Reads the logbook of the last days (one call), then rebuilds the events.
 function rocHlLoad(card){
