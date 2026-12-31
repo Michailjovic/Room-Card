@@ -56,6 +56,13 @@ const flush=()=>new Promise(r=>setTimeout(r,40));
   t('…a dot for the filter, nothing runs',!it(1).querySelector('.dot').hidden&&!it(1).classList.contains('run')&&it(1).querySelector('[data-b]').hidden&&!it(1).querySelector('[data-b]').getAttribute('src'));
   S['humidifier.b']=st('on');S['sensor.out']=st(13);await upd();
   t('it runs: the other picture, fetched only now',it(1).classList.contains('run')&&it(1).querySelector('[data-b]').getAttribute('src')==='/a-on.webp'&&it(1).querySelector('[data-a]').hidden);
+  // 8.25.1: of several dehumidifiers the one that runs, in its own pictures
+  {const src=()=>[...it(1).querySelectorAll('img')].filter(e=>!e.hidden).map(e=>e.getAttribute('src')).join(),R=c._config.sections[0].air.rooms;
+    R[0].image='/ra.webp';R[0].image_active='/ra-on.webp';R[1].image='/rb.webp';R[1].image_active='/rb-on.webp';S['humidifier.b']=st('off');await upd();S['humidifier.b']=st('on');await upd();t('the dock: the picture of the dehumidifier that runs',src()==='/rb-on.webp',src());
+    S['humidifier.a']=st('on');await upd();t('…of two the first',src()==='/ra-on.webp',src());
+    S['humidifier.a']=st('off');S['humidifier.b']=st('off');await upd();t('…none runs: the one whose filter wants cleaning',src()==='/ra.webp',src());
+    S['binary_sensor.fa']=st('off');await upd();t('…all at rest: the picture of the item',src()==='/a.webp',src());
+    S['binary_sensor.fa']=st('on');S['humidifier.b']=st('on');R.forEach(r=>{delete r.image;delete r.image_active;});await upd();}
   t('an item leaves the dock with its condition',it(0).hidden===true);S['sensor.out']=st(12.9);await upd();t('…and comes back',it(0).hidden===false);
   t('the row says what dries',vis().includes('Suší se koupelna'),vis());
   c._openSection('air');await flush();

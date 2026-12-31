@@ -96,8 +96,7 @@ function rocAaModel(lang,q,S,now){
   return o;
 }
 function rocAaAll(card,sec){const lang=rocHcLang(card._hass),S=card._hass.states,now=Date.now();return rocAaItems(sec).map(function(q){return rocAaModel(lang,q,S,now);});}
-function rocAaRuns(items,S,now){return items.some(function(q){return rocAaModel('en',q,S,now).kind==='run';});}
-function rocAaWants(items,S,now){return items.some(function(q){const k=rocAaModel('en',q,S,now).kind;return k==='act'||k==='err'||k==='fin';});}
+function rocAaDevs(items,S,now){return items.map(function(q){const k=rocAaModel('en',q,S,now).kind;return{q:q,run:k==='run',want:k==='act'||k==='err',done:k==='fin'};});} // for the dock's picture
 // the overview's row while nothing runs, but something needs somebody, has finished or waits for its time; null = nothing does
 function rocAaRow(X){
   const secs=(Array.isArray(X.cAll.sections)?X.cAll.sections:[]).filter(function(s){return s&&s.appliances;});

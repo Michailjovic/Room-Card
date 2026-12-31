@@ -350,6 +350,9 @@ overview:
 - **section** or **lens** — what a tap opens: a section's panel, or `heating`, `cleaning`, `lights`.
 - **active** — when it runs: the item is coloured and shows `image_active`. Without it the card looks itself: a dehumidifier or a
   tile of the section is on, a room is heating.
+- **A section with more devices** *(8.25.1)* — appliances, dehumidifiers, vacuums, tiles with an `image` — shows the one that runs, with
+  its own pictures from the section (`image`, `image_active`); of several the first in the section's list, and when none runs, the one
+  that needs somebody or has finished. The item's own pictures are for when all of them rest. An item with only an icon keeps it.
 - **attention** — when it gets a dot. Without it, a section with dehumidifiers has one while a task waits.
 - **visible** — the item is there only while the condition holds; the others take its place.
 - **media** *(8.17.0)* — the screens it is for: `phone` (under 600 px on the shorter side), `large` (tablets and computers, held either

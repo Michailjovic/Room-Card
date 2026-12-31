@@ -338,6 +338,8 @@ function rocDkIds(cAll,dk,add){
     if(o.lens==='heating')rocHpRooms(cAll,rocFpCfgAny(cAll,-1)).forEach(function(r){add(r.entity,'hvac_action');});
   });
 }
+// of several devices the one whose picture the item shows: the first that runs, else that needs somebody, else that has finished (pure)
+function rocDkShown(devs){return devs.length<2?null:devs.find(function(d){return d.run;})||devs.find(function(d){return d.want;})||devs.find(function(d){return d.done;})||null;}
 // which items show, which run (their animated picture), which want something — on every state update of the page
 function rocDkPaint(card){
   const d=card.shadowRoot&&card.shadowRoot.querySelector('.roc-ov-dock.pics');if(!d||!card._hass)return;
@@ -346,18 +348,24 @@ function rocDkPaint(card){
     const el=d.querySelector('[data-dki="'+i+'"]');if(!el)return;
     const show=!o.x.visible||evalCond(o.x.visible,S);if(el.hidden===show){el.hidden=!show;moved=true;}
     if(!show)return;
-    let run=false,att=false;
+    let run=false,att=false,devs=null;
+    if(o.sec&&o.sec.air){const N=rocApNow(card,o.sec);devs=N.rooms.map(function(r){return{q:r.r,run:r.on,want:N.tasks.some(function(t){return t.room===r;})};});}
+    else if(o.sec&&o.sec.cleaning)devs=rocCvData(card,o.sec,Date.now()).vacs.map(function(x){return{q:x.q,run:x.busy,want:x.s==='err'||x.dockErr||!!x.care};});
+    else if(o.sec&&o.sec.appliances)devs=rocAaDevs(rocAaItems(o.sec),S,Date.now());
+    const some=function(k){return devs.some(function(x){return x[k];});};
     if(o.x.active)run=evalCond(o.x.active,S);
-    else if(o.sec&&o.sec.air)run=rocApRooms(o.sec.air).some(function(r){return S[r.entity]&&S[r.entity].state==='on';});
-    else if(o.sec&&o.sec.cleaning){const v=rocCvData(card,o.sec,Date.now()).vacs;run=v.some(function(x){return x.busy;});att=v.some(function(x){return x.s==='err'||x.dockErr||!!x.care;});}
-    else if(o.sec&&o.sec.appliances)run=rocAaRuns(rocAaItems(o.sec),S,Date.now());
+    else if(devs)run=some('run');
     else if(o.sec&&o.sec.water)run=rocWpHeats(o.sec.water,S);
     else if(o.sec)run=(o.sec.tiles||[]).some(function(t){return t&&rocTileActive(t,S[t.entity]);});
     else if(o.lens==='heating')run=rocHpRooms(cAll,rocFpCfgAny(cAll,-1)).some(function(r){const s=S[r.entity];return s&&s.state!=='off'&&s.attributes&&s.attributes.hvac_action==='heating';});
-    if(o.x.attention)att=evalCond(o.x.attention,S);else if(o.sec&&o.sec.cleaning){}else if(o.sec&&o.sec.air)att=rocApNow(card,o.sec).tasks.length>0;else if(o.sec&&o.sec.water)att=rocWpBad(o.sec.water,S);else if(o.sec&&o.sec.appliances)att=rocAaWants(rocAaItems(o.sec),S,Date.now());
+    if(o.x.attention)att=evalCond(o.x.attention,S);else if(devs)att=some('want')||some('done');else if(o.sec&&o.sec.water)att=rocWpBad(o.sec.water,S);
     el.classList.toggle('run',run);const dot=el.querySelector('.dot');if(dot)dot.hidden=!att;
     const a=el.querySelector('img[data-a]'),b=el.querySelector('img[data-b]');
-    if(b){if(run&&!b.getAttribute('src'))b.src=b.getAttribute('data-src');b.hidden=!run;if(a)a.hidden=run;} // the animation is fetched when it is first needed
+    // 8.25.1: a section with more devices shows the one that runs, in its own pictures; the item's are for when all of them rest
+    const w=a?rocDkShown(devs||(o.sec?(o.sec.tiles||[]).map(function(t){return{q:t||{},run:!!t&&rocTileActive(t,S[t.entity])};}):[])):null,own=w&&!!w.run===run?(run&&w.q.image_active)||w.q.image||'':'';
+    const src=function(m,u){if(u&&m.getAttribute('src')!==u)m.src=u;};
+    if(a&&!(b&&run))src(a,own||o.x.image||o.x.image_active);
+    if(b){if(run)src(b,own||b.getAttribute('data-src'));b.hidden=!run;if(a)a.hidden=run;} // the animation is fetched when it is first needed
   });
   if(moved){rocOvDockFit(card);if(card._profile!=='portrait')rocScRoom(card);}
 }

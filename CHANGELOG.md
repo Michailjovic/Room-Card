@@ -1,5 +1,15 @@
 # Changelog
 
+## [8.25.1] - 2026-12-31
+
+Release notes: [`RELEASE_NOTES_v8.25.1.md`](docs/releases/RELEASE_NOTES_v8.25.1.md).
+
+### Changed
+- **The dock shows the device that runs:** the item of a section with several appliances, dehumidifiers, vacuums or tiles with pictures takes
+  the picture of the running one from the section, so a running dishwasher is a dishwasher there and not the washing machine. Of several
+  running it is the first in the section's list; when none runs, the one that needs somebody or has finished. The item's own pictures are
+  for when all of them rest.
+
 ## [8.25.0] - 2026-12-31
 
 Release notes: [`RELEASE_NOTES_v8.25.0.md`](docs/releases/RELEASE_NOTES_v8.25.0.md).

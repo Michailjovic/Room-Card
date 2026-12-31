@@ -66,7 +66,7 @@ const flush=n=>new Promise(r=>setTimeout(r,n||40));
   const c=w.document.createElement('room-overlay-card');
   c.setConfig({type:'custom:room-overlay-card',layout:{height:'fill'},heating:{rooms:[{climate:'climate.r',name:'R'}],tariff:{entity:'binary_sensor.low',high_state:'off'}},
     sections:[{id:'appl',title:'Spotřebiče',appliances:{items:[WASH,DISH,{name:'Trouba',state:'sensor.oven'}]}}],
-    rooms:[{id:'ov',overview:{weather:false,status:{rows:[{type:'tariff',schedule:'binary_sensor.low'},{type:'appliances',entities:[{entity:'sensor.w',name:'Pračka',active_state:'run'}]}]},dock:{place:'side',items:[{section:'appl',icon:'mdi:washing-machine'}]}}},{id:'a',name:'A',base_image:'/a.jpg'}]});
+    rooms:[{id:'ov',overview:{weather:false,status:{rows:[{type:'tariff',schedule:'binary_sensor.low'},{type:'appliances',entities:[{entity:'sensor.w',name:'Pračka',active_state:'run'}]}]},dock:{place:'side',items:[{section:'appl',icon:'mdi:washing-machine'},{section:'appl',image:'/dk.webp',image_active:'/dk-on.webp'},{section:'appl',image:'/dk.webp'}]}}},{id:'a',name:'A',base_image:'/a.jpg'}]});
   c.hass=H();w.document.body.appendChild(c);await flush();c.hass=H();await flush();
   const sr=c.shadowRoot,q=x=>sr.querySelector(x),upd=async()=>{c.hass=H();await flush();},click=x=>q('.roc-ap '+x).click(),txt=()=>q('.roc-ap').textContent;
   c._openSection('appl');await flush();
@@ -95,6 +95,14 @@ const flush=n=>new Promise(r=>setTimeout(r,n||40));
   S['sensor.w']=st('run',{},Date.now()-3e6);S['sensor.wl']=st('1.5',{unit_of_measurement:'h'});await upd();
   t('running: the time left, no programme can be changed, the other picture',/1:30/.test(txt())&&q('[data-ap="prog"]').disabled&&q('[data-aa="l"] img').getAttribute('src')==='/w-on.webp'&&!q('[data-ap="power"]'));
   t('the dock runs',q('[data-dki="0"]').classList.contains('run'));
+  // 8.25.1: the dock shows the appliance that runs
+  const pic=i=>[...sr.querySelectorAll('[data-dki="'+i+'"] img')].filter(x=>!x.hidden).map(x=>x.getAttribute('src')).join();
+  t('the dock: the picture of the one that runs',pic(1)==='/w-on.webp'&&pic(2)==='/w-on.webp',[pic(1),pic(2)]);
+  const keepW=S['sensor.w'],keepD=S['sensor.d'];S['sensor.d']=st('run');await upd();t('…of several the first in the list',pic(1)==='/w-on.webp',pic(1));
+  S['sensor.w']=st('ready');await upd();t('…then the other one; without a picture of its own the item\'s',pic(1)===(DISH.image_active||DISH.image||'/dk-on.webp')&&pic(2)===(DISH.image_active||DISH.image||'/dk.webp'),[pic(1),pic(2)]);
+  S['sensor.d']=st('ready');await upd();t('…all at rest: the picture of the item',pic(1)==='/dk.webp'&&pic(2)==='/dk.webp',[pic(1),pic(2)]);
+  S['sensor.w']=st('finished');await upd();t('…finished: the one with the dot, at rest',pic(1)===WASH.image&&!q('[data-dki="1"]').classList.contains('run')&&!q('[data-dki="1"] .dot').hidden,pic(1));
+  S['sensor.w']=keepW;S['sensor.d']=keepD;await upd();
   click('[data-ap="back"]');click('[data-ap="details"][data-v="1"]');await flush();
   t('the mode comes from the helper',q('[data-ap="mode"].on').getAttribute('data-v')==='all',txt());
   calls.length=0;click('[data-ap="mode"][data-v="cheap"]');t('…and goes back into it, in its words',calls[0]&&calls[0][0]==='input_select.select_option'&&calls[0][1].option==='Výhodně',calls);
