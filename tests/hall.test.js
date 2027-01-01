@@ -36,7 +36,7 @@ if(SRC){
   m=D({room:'kitchen'},{'light.k1':st('off'),'switch.k2':st('on')});t('one of them is on: it is lit there',m.on&&m.a>.5&&m.say==='Kuchyň: svítí se',m);
   const d1=D({room:'kitchen'},{'light.k1':st('on',{brightness:255,rgb_color:[80,120,255]})}),d2=D({room:'kitchen'},{'light.k1':st('on',{brightness:10,rgb_color:[80,120,255]})});t('a dim light shines less',d1.a>d2.a+.2,[d1.a,d2.a]);t('its colour comes through the glass',d1.c[2]>m.c[2]+40,[d1.c,m.c]);
   m=D({room:'kitchen'},{'light.k1':st('off')});t('dark there: dark glass',!m.on&&m.a===0&&m.say==='Kuchyň: tma',m);m=D({when:{entity:'binary_sensor.m',state:'on'}},{'binary_sensor.m':st('on')});t('a condition instead of a room',m.on);m=D({lights:'light.x'},{'light.x':st('on',{brightness:128})});t('lights of its own',m.on);
-  const B=w.eval('rocGdBars');t('panes: a number, widths, nonsense',B(3,2).length===3&&Math.abs(B([54,46],2)[0]-.54)<1e-9&&B('x',2).length===2&&B(99,2).length===8);
+  const B=w.eval('rocGdBars');t('panes: a number, widths, nonsense',B(3,2).length===3&&Math.abs(B([54,46],2)[0]-.54)<1e-9&&B('x',2).length===2&&B(99,2).length===24);
   const Z=w.eval('rocGdZones'),el=(c,x)=>Object.assign({id:'d',top:'10%',left:'3%',width:'7%',height:'50%',card:Object.assign({type:'custom:room-glass-door',room:'kitchen'},c)},x);
   const z=Z({elements:[el(),el({tap:false}),el({room:''}),{id:'x',card:{type:'custom:room-light'}},el({},{left:undefined})]},'landscape');t('a door is a zone to its room, unless it should not be',z.length===1&&z[0].tap_action.action==='switch-room'&&z[0].tap_action.room==='kitchen'&&z[0].left==='3%',z);
 

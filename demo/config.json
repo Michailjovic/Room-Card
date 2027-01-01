@@ -563,6 +563,8 @@
       "image": "img/Cockpit/Appliances/dishwasher-closed.webp",
       "image_active": "img/Cockpit/Appliances/dishwasher-wash.webp",
       "image_open": "img/Cockpit/Appliances/dishwasher-open.webp",
+      "phase": "sensor.dishwasher_phase",
+      "image_dry": "img/Cockpit/Appliances/dishwasher-drying.webp",
       "remaining": "sensor.dishwasher_time_left",
       "progress": "sensor.bosch_mycka_program_progress",
       "program": "select.dishwasher_program",
@@ -2157,63 +2159,6 @@
      }
     },
     {
-     "id": "overlay_oven",
-     "image": "img/Rooms/Overlay-Kitchen-oven.webp",
-     "transition": "3s ease",
-     "conditions": {
-      "opacity": [
-       {
-        "condition": {
-         "entity": "sensor.bosch_oven_operation_state",
-         "state": "run"
-        },
-        "value": 1
-       },
-       {
-        "value": 0
-       }
-      ]
-     }
-    },
-    {
-     "id": "overlay_dishwasher",
-     "image": "img/Rooms/Overlay-Kitchen-dishwasher.webp",
-     "transition": "2s ease",
-     "conditions": {
-      "opacity": [
-       {
-        "condition": {
-         "entity": "switch.bosch_mycka_power",
-         "state": "on"
-        },
-        "value": 1
-       },
-       {
-        "value": 0
-       }
-      ]
-     }
-    },
-    {
-     "id": "overlay_kitchen_light",
-     "transition": "2s ease",
-     "image": "img/Rooms/overlay-kitchen-light.webp",
-     "conditions": {
-      "opacity": [
-       {
-        "condition": {
-         "entity": "light.panel_kitchen",
-         "state": "on"
-        },
-        "value": 1
-       },
-       {
-        "value": 0
-       }
-      ]
-     }
-    },
-    {
      "id": "overlay_led_glow",
      "transition": "2s ease",
      "image": "img/Rooms/Overlay-Kitchen-led-glow.webp",
@@ -2233,6 +2178,251 @@
      }
     }
    ],
+   "elements": [
+     {
+      "id": "ceiling_light",
+      "top": "7.32%",
+      "left": "45.17%",
+      "width": "9.09%",
+      "height": "5.26%",
+      "card": {
+       "type": "custom:room-light",
+       "entity": "light.panel_kitchen",
+       "shape": "ellipse"
+      }
+     },
+     {
+      "id": "door_hall",
+      "top": "21.65%",
+      "left": "7.56%",
+      "width": "4.5%",
+      "height": "39.06%",
+      "card": {
+       "type": "custom:room-glass-door",
+       "room": "hall",
+       "columns": [
+        52,
+        48
+       ],
+       "rows": [
+        33,
+        33,
+        34
+       ],
+       "bar": 9,
+       "corners": [
+        [
+         0,
+         0
+        ],
+        [
+         100,
+         5.7
+        ],
+        [
+         100,
+         96.1
+        ],
+        [
+         0,
+         100
+        ]
+       ]
+      }
+     },
+     {
+      "id": "door_bedroom",
+      "top": "24.12%",
+      "left": "90.06%",
+      "width": "5.25%",
+      "height": "37.76%",
+      "card": {
+       "type": "custom:room-glass-door",
+       "room": "bedroom",
+       "columns": [
+        47,
+        53
+       ],
+       "rows": [
+        32,
+        34,
+        34
+       ],
+       "bar": 9,
+       "corners": [
+        [
+         0,
+         5.9
+        ],
+        [
+         100,
+         0
+        ],
+        [
+         100,
+         100
+        ],
+        [
+         0,
+         95.9
+        ]
+       ]
+      }
+     },
+     {
+      "id": "glass_blocks",
+      "top": "-6.1%",
+      "left": "77%",
+      "width": "23%",
+      "height": "31.4%",
+      "card": {
+       "type": "custom:room-glass-door",
+       "style": "blocks",
+       "room": "bedroom",
+       "columns": 13,
+       "rows": 2,
+       "bar": 1.2,
+       "corners": [
+        [
+         0,
+         73.8
+        ],
+        [
+         100,
+         0
+        ],
+        [
+         100,
+         46.8
+        ],
+        [
+         0,
+         100
+        ]
+       ]
+      }
+     },
+     {
+      "id": "oven",
+      "top": "46.35%",
+      "left": "66.13%",
+      "width": "7.13%",
+      "height": "8.47%",
+      "card": {
+       "type": "custom:room-oven",
+       "state": "sensor.bosch_oven_operation_state",
+       "temperature": "sensor.oven_temperature",
+       "target": "number.oven_target",
+       "remaining": "sensor.oven_time_left",
+       "progress": "sensor.bosch_oven_program_progress",
+       "display": [
+        [
+         31.6,
+         -65
+        ],
+        [
+         71.9,
+         -65
+        ],
+        [
+         71.9,
+         -38
+        ],
+        [
+         31.6,
+         -38
+        ]
+       ]
+      }
+     },
+     {
+      "id": "dishwasher",
+      "top": "58.1%",
+      "left": "40.75%",
+      "width": "11.44%",
+      "height": "18.94%",
+      "card": {
+       "type": "custom:room-dishwasher",
+       "state": "sensor.bosch_mycka_operation_state",
+       "phase": "sensor.dishwasher_phase",
+       "remaining": "sensor.dishwasher_time_left",
+       "progress": "sensor.bosch_mycka_program_progress",
+       "door": "binary_sensor.bosch_mycka_door",
+       "planned": "input_datetime.dishwasher_planned_start",
+       "waiting": "input_boolean.dishwasher_waits",
+       "image": "img/Cockpit/Appliances/dishwasher-wash.webp",
+       "image_dry": "img/Cockpit/Appliances/dishwasher-inside-dry.webp",
+       "crop": [
+        23.5,
+        19.6,
+        53,
+        57
+       ],
+       "window": [
+        13.1,
+        14.3,
+        74.3,
+        80.7
+       ],
+       "floor": [
+        [
+         2,
+         121
+        ],
+        [
+         98,
+         121
+        ],
+        [
+         100,
+         141
+        ],
+        [
+         0,
+         141
+        ]
+       ]
+      }
+     },
+     {
+      "id": "cooking",
+      "top": "34.35%",
+      "left": "52.19%",
+      "width": "12.06%",
+      "height": "21.65%",
+      "card": {
+       "type": "custom:room-cooking",
+       "when": {
+        "entity": "sensor.hob_power",
+        "operator": ">",
+        "value": 200
+       },
+       "steam": [
+        56,
+        52,
+        14
+       ]
+      },
+      "z_index": 3
+     },
+     {
+      "id": "vacuum",
+      "top": "77.2%",
+      "left": "30.1%",
+      "width": "10.5%",
+      "height": "2.4%",
+      "card": {
+       "type": "custom:room-robot-dock",
+       "vacuum": "vacuum.s8_maxv_ultra",
+       "battery": "sensor.s8_maxv_ultra_battery",
+       "dot": [
+        50.6,
+        25,
+        1.3
+       ]
+      }
+     }
+    ],
    "zones": [
     {
      "id": "Oven",
@@ -2510,7 +2700,7 @@
       "lock": "lock.front_door"
      }
     }
-   ],
+    ],
    "zones": [
     {
      "id": "Front_door",

@@ -1267,6 +1267,8 @@ Guide: [CONFIGURATION.md](CONFIGURATION.md#appliances-appliances).
 | `image` | image URL |  |  |
 | `image_active` | image URL |  |  |
 | `image_open` | image URL |  |  |
+| `phase` | entity id |  | since 8.32.0 |
+| `image_dry` | image URL |  | since 8.32.0 |
 | `text` | template |  |  |
 | `remaining` | entity id |  |  |
 | `progress` | entity id |  |  |

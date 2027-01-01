@@ -7,7 +7,8 @@ function rsIsWh(it){return!!(it&&it.card&&it.card.type==='custom:room-water-heat
 function rsIsBo(it){return!!(it&&it.card&&it.card.type==='custom:room-boiler');} // 8.29.0: the boiler of the heating
 // 8.31.0: everything that is seen through or shines on the photo, by its card: what the studio calls it, and what of it lies in its box
 const RS_SEE={'custom:room-water-heater':{t:'water_heater',spots:['dial','fan']},'custom:room-boiler':{t:'boiler'},'custom:room-washer':{t:'washer',spots:['drum'],display:[[22,82],[78,82],[78,95],[22,95]]},
-  'custom:room-glass-door':{t:'glass_door'},'custom:room-network':{t:'network'},'custom:room-power':{t:'power_display'},'custom:room-lock':{t:'door_lock'}};
+  'custom:room-glass-door':{t:'glass_door'},'custom:room-network':{t:'network'},'custom:room-power':{t:'power_display'},'custom:room-lock':{t:'door_lock'},
+  'custom:room-oven':{t:'oven',display:[[36,-58],[64,-58],[64,-36],[36,-36]]},'custom:room-dishwasher':{t:'dishwasher',display:[[14,122],[86,122],[87.5,138],[12.5,138]],dkey:'floor'},'custom:room-cooking':{t:'cooking',spots:['steam']},'custom:room-robot-dock':{t:'robot_dock',spots:['dot']}}; // 8.32.0; `dkey`: where its four corners of a text are kept, `display` when it is not said
 function rsSee(it){const c=it&&it.card&&it.card.type;return(typeof c==='string'&&RS_SEE[c])||null;}
 function rsIsRl(it){return!!(it&&it.card&&it.card.type==='custom:room-light');} // 8.24.0: a lit surface
 function rsIsWx(it){return!!(it&&it.card&&it.card.type===RS_WX_TYPE);}
@@ -155,15 +156,19 @@ function rsWhField(ctx,card,onChange){
 // 8.31.0: the forms of the rest of them, field by field: [key, kind, more]. Words: `se_<key>`, and `se_<key>_h` for a hint
 const RS_SEE_F={
   washer:[['state','ent',['sensor','binary_sensor']],['phase','ent',['sensor','select']],['remaining','ent',['sensor']],['progress','ent',['sensor','number']],['planned','ent',['input_datetime','sensor']],['power','ent',['switch','binary_sensor']],['dryer','pick',[['','se_washes'],['1','se_dries']],true],['done','cond'],['glow','glow']],
-  glass_door:[['room','room'],['lights','ents',['light','switch']],['columns','parts',2],['rows','parts',3],['bar','num',8],['tap','pick',[['','se_tap_go'],['1','se_tap_no']],false],['glow','glow']],
+  glass_door:[['room','room'],['style','pick',[['','se_st_door'],['1','se_st_blocks']],'blocks'],['lights','ents',['light','switch']],['columns','parts',2],['rows','parts',3],['bar','num',8],['tap','pick',[['','se_tap_go'],['1','se_tap_no']],false],['glow','glow']],
+  oven:[['state','ent',['sensor','binary_sensor']],['temperature','ent',['sensor']],['target','ent',['number','sensor']],['remaining','ent',['sensor']],['progress','ent',['sensor','number']],['light','ent',['light','switch','binary_sensor']],['food','pick',[['','se_food_yes'],['1','se_food_no']],false],['glow','glow']],
+  dishwasher:[['state','ent',['sensor','binary_sensor']],['phase','ent',['sensor','select']],['remaining','ent',['sensor']],['progress','ent',['sensor','number']],['planned','ent',['input_datetime','sensor']],['door','ent',['binary_sensor','sensor']],['image','url'],['image_dry','url'],['crop','rect','0, 0, 100, 100'],['window','rect','11, 15, 78, 78'],['done','cond'],['glow','glow']],
+  cooking:[['when','cond'],['hold','num',120],['light','pick',[['','se_light_yes'],['1','se_light_no']],false],['glow','glow']],
+  robot_dock:[['vacuum','ent',['vacuum']],['battery','ent',['sensor']],['status','ent',['sensor']],['error','ent',['sensor','binary_sensor']],['gap','pick',[['','se_gap_yes'],['1','se_gap_no']],false],['glow','glow']],
   network:[['online','ent',['binary_sensor','device_tracker']],['traffic','ents',['sensor']],['traffic_max','num',100],['problem','cond'],['columns','num',12],['rows','num',2],['glow','glow']],
   power_display:[['power','ent',['sensor']],['high','cond'],['overload','cond'],['glow','glow']],
-  door_lock:[['unlocked','ents',['event','lock','sensor','binary_sensor']],['doorbell','ents',['event','binary_sensor']],['lock','ent',['lock']],['hold','num',60],['glow','glow']]};
+  door_lock:[['unlocked','ents',['event','lock','sensor','binary_sensor']],['doorbell','ents',['event','binary_sensor']],['lock','ent',['lock']],['hold','num',60],['battery','ent',['sensor','binary_sensor']],['alarm','ents',['event','binary_sensor']],['problem','cond'],['glow','glow']]};
 function rsSeeField(ctx,card,onChange){
   let cur=card;const T=RS_SEE[card.type],f=rsEl('div',{class:'pf-field wide pf-tv','data-key':'card'}),g=rsEl('div',{class:'pf-grid pf-subgrid'});
   const set=function(k,v){const n=Object.assign({},cur);if(v===undefined||v===''||v===null)delete n[k];else n[k]=v;cur=n;onChange(n);};
   const pick=function(l,v,fn,label){const s=rsEl('select',{class:'pf-in','aria-label':label,onchange:function(){fn(s.value);}});l.forEach(function(o){s.appendChild(rsEl('option',{value:o[0],text:o[1]}));});s.value=v;return s;};
-  g.appendChild(rsSeeBtns(ctx,!!T.display));
+  g.appendChild(rsSeeBtns(ctx,!!T.display,T.dkey));
   RS_SEE_F[T.t].forEach(function(r){
     const key=r[0],kind=r[1],own='se_'+T.t+'_'+key,lk=kind==='glow'?'rl_glow':ctx.t(own)!==own?own:'se_'+key,hk=lk+(kind==='parts'?'_p':'_h'),label=ctx.t(lk),b=rsFieldBox(label,key,true);let w;
     if(kind==='ent')w=rsEntityInput(ctx,card[key],r[2],function(v){set(key,v);});
@@ -175,7 +180,9 @@ function rsSeeField(ctx,card,onChange){
       if(v&&!l.some(function(x){return x[0]===v;}))l.push([v,v]);w=pick([['',ctx.t('se_room_none')]].concat(l),v,function(x){set('room',x);},label);}
     // a number of equal parts, or how wide each of them is
     else if(kind==='parts'){const v=card[key];w=rsEl('input',{class:'pf-in',type:'text',inputmode:'numeric',placeholder:String(r[2]),'aria-label':label});w.value=v===undefined?'':Array.isArray(v)?v.join(', '):String(v);
-      w.addEventListener('change',function(){const n=(w.value.match(/\d+(\.\d+)?/g)||[]).map(Number).filter(function(x){return x>0;});set(key,!n.length?undefined:n.length===1?Math.min(8,Math.max(1,Math.round(n[0]))):n.slice(0,8));});}
+      w.addEventListener('change',function(){const n=(w.value.match(/\d+(\.\d+)?/g)||[]).map(Number).filter(function(x){return x>0;});set(key,!n.length?undefined:n.length===1?Math.min(24,Math.max(1,Math.round(n[0]))):n.slice(0,24));});}
+    else if(kind==='url')w=rsSimpleWidget(ctx,'url',card[key],function(v){set(key,v);},{});
+    else if(kind==='rect'){const v=card[key];w=rsEl('input',{class:'pf-in',type:'text',placeholder:r[2],'aria-label':label});w.value=Array.isArray(v)?v.join(', '):'';w.addEventListener('change',function(){const n=(w.value.match(/-?\d+(\.\d+)?/g)||[]).map(Number);set(key,n.length===4&&n[2]>0&&n[3]>0?n:undefined);});}
     else{ // a list of entities
       let l=[].concat(card[key]||[]).filter(Boolean);w=rsEl('div',{class:'pf-slist'});const put=function(n){l=n;set(key,n.length?(n.length===1?n[0]:n):undefined);ctx.rerender();};
       l.forEach(function(e,i){w.appendChild(rsEl('div',{class:'pf-srow'},[rsEntityInput(ctx,e,r[2],function(v){const n=l.slice();if(v)n[i]=v;else n.splice(i,1);put(n);}),
@@ -195,13 +202,19 @@ function rsGuessSee(self,c,type){
       const p=Object.keys(S).filter(function(i){const b=String(a.state).replace(/_(operation_state|machine_state|job_state|state|status)$/,'');return i.indexOf(b)===0&&/(process_phase|job_state|program_phase|phase)$/.test(i)&&i!==a.state;}).sort()[0];if(p)o.phase=p;return o;}}
   if(type==='door_lock'){const p=L.map(function(s){return s&&s.arrivals;}).find(Boolean);if(p){const l=(p.log||[]).map(function(x){return typeof x==='string'?{entity:x}:x;}).filter(function(x){return x&&x.entity;}),u=l.filter(function(x){return x.how!=='bell'&&x.how!=='alarm';}).map(function(x){return x.entity;}),b=l.find(function(x){return x.how==='bell';});
     if(u.length)o.unlocked=u.length>1?u:u[0];if(b)o.doorbell=b.entity;if(p.lock)o.lock=p.lock;return o;}}
+  if(type==='oven'||type==='dishwasher'){
+    const re=type==='oven'?/oven|trouba|stove/i:/dish|myc|n.dob/i,l=[].concat.apply([],L.map(function(s){return(s&&s.appliances&&s.appliances.items)||[];})),a=l.find(function(x){return x&&x.state&&re.test([x.id,x.name,x.icon,x.state].join(' '));});
+    if(a){const b=String(a.state).replace(/_(operation_state|machine_state|job_state|state|status)$/,''),f=function(x){return Object.keys(S).filter(function(i){return i.replace(/^[a-z_]+\./,'').indexOf(b.replace(/^[a-z_]+\./,''))===0&&x.test(i);}).sort()[0];};
+      (type==='oven'?['state','active_state','remaining','progress','power']:['state','active_state','remaining','progress','planned','waiting','power','door','phase','image_dry']).forEach(function(k){if(a[k]!==undefined)o[k]=a[k];});
+      if(type==='oven'){const t=f(/^sensor\..*(current|cavity)?_?temperature$/),g=f(/^(number|sensor)\..*(setpoint|target)/);if(t)o.temperature=t;if(g)o.target=g;}else if(!o.phase){const p=f(/^sensor\..*phase$/);if(p)o.phase=p;}
+      return o;}}
   const E=customElements.get(RS_PRESETS[type].def.card.type.slice(7)),s=E&&E.getStubConfig?E.getStubConfig(self.hass||{}):{};Object.keys(s).forEach(function(k){if(s[k])o[k]=s[k];});
   return o;
 }
 // 8.29.0: the buttons both of them have: the corners of the glass, the display of a boiler, and how it looks while it heats
-function rsSeeBtns(ctx,disp){
+function rsSeeBtns(ctx,disp,dkey){
   const b=function(act,icon,text,fn,main){return rsEl('button',{type:'button',class:'btn sm'+(main?' primary':''),'data-act':act,onclick:fn},[rsIcon(icon),rsEl('span',{text:ctx.t(text)})]);},l=[];
-  if(ctx.drawClip){l.push(b('tv-corners','mdi:cursor-move','see_fit',function(){ctx.drawClip();},true));if(disp)l.push(b('bo-display','mdi:monitor-small','bo_display',function(){ctx.drawClip('display');}));}
+  if(ctx.drawClip){l.push(b('tv-corners','mdi:cursor-move','see_fit',function(){ctx.drawClip();},true));if(disp)l.push(b('bo-display','mdi:monitor-small',dkey?'se_floor_set':'bo_display',function(){ctx.drawClip('display');}));}
   if(ctx.tryOut)l.push(b('heat-try','mdi:play','wh_try',function(){ctx.tryOut('heat');}));
   return rsEl('div',{class:'pf-field wide pf-tv-b'},l);
 }

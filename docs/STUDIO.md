@@ -254,6 +254,13 @@ are sliders in the form. The button is also in the bar above the canvas; a TV, a
 
 A tap zone usually lies over the picture. Click once more on the same place, or press *Under it: …* in the bar, to select the picture.
 
+### The kitchen
+
+*(8.32.0)* **+ Add → Oven, Dishwasher, Cooking** or **Parked robot vacuum**. The box of an oven is the glass of its door, the one of a dishwasher
+its whole front, the one of cooking reaches from the cooker hood down to the hob. The dashed circle is where the steam rises from, or the
+light of the robot. *Set the time on the floor* lays the time of the dishwasher in front of it. A glass door becomes a wall of glass blocks
+under **It is**.
+
 ### A washing machine, doors, the network, the switchboard and the lock
 
 *(8.31.0)* **+ Add → Washing machine, Glass door, Network cabinet, Power of the home** or **Door lock**, draw a box over it on the photo, then

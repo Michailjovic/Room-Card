@@ -5,7 +5,7 @@
  * GENERATED FILE — assembled from src/ by `npm run assemble` (tools/assemble.js).
  * Edit the parts under src/ and re-assemble; CI fails when this file is out of date.
  */
-const ROC_VERSION='8.31.0';
+const ROC_VERSION='8.32.0';
 // 8.0.0: the user's time format from Home Assistant's profile (12 / 24 hours, else the language's);
 // set from every card's hass, read by the panels' clock times (rocTO)
 let ROC_TIME_FMT='';
@@ -7164,7 +7164,7 @@ function rocAaUpdate(card){
   const low=function(s){return lang==='cs'?s.charAt(0).toLowerCase()+s.slice(1):s;},cap=function(s){return s.charAt(0).toUpperCase()+s.slice(1);};
   q('[data-ap="back"]').hidden=!o;q('[data-aa-main]').hidden=!!o;q('[data-aa-det]').hidden=!o;
   const tar=X.tar?rocApT(lang,isFinite(X.tar.until)?(X.tar.high?'high':'low'):(X.tar.high?'high0':'low0'),{t:isFinite(X.tar.until)?tm(X.tar.until):''}):'';
-  const pic=function(m){const i=(m.door&&m.kind!=='run'&&m.q.image_open)||(m.kind==='run'&&m.q.image_active)||m.q.image;return i?'<img src="'+E(i)+'" alt="" draggable="false">':'<ha-icon icon="'+E(m.q.icon||'mdi:power-socket-eu')+'"></ha-icon>';};
+  const pic=function(m){const i=(m.door&&m.kind!=='run'&&m.q.image_open)||(m.kind==='run'&&(m.q.image_dry&&m.q.phase&&card._hass.states[m.q.phase]&&rocWaPhase(card._hass.states[m.q.phase].state)==='dry'&&m.q.image_dry||m.q.image_active))||m.q.image;return i?'<img src="'+E(i)+'" alt="" draggable="false">':'<ha-icon icon="'+E(m.q.icon||'mdi:power-socket-eu')+'"></ha-icon>';};
   const hourly=function(a,b,min){const f=new Date(a);f.setMinutes(0,0,0);let t=Math.max(b,f.getTime()+min*3600000);t=Math.ceil(t/3600000)*3600000;return[f.getTime(),t];};
   if(!o){
     const act=M.filter(function(m){return m.kind==='run'||m.kind==='wait';}).map(function(m){return rocAaT(lang,m.kind==='run'?'h_run':'h_wait',{n:low(m.name)});});
@@ -7653,10 +7653,12 @@ const ROC_AR_STR={
   en:{title:'Arrivals',last:'Last unlocked {t}.',none:'Nobody unlocked it lately.',wait:'Reading the history…',err:'The history could not be read.',h_last:'Last arrival',h_list:'Last {n} unlocks',h_who:'Last seen',h_lock:'Lock',
     today:'Today',yest:'Yesterday',at_today:'today at {t}',at_yest:'yesterday at {t}',at:'{d} at {t}',old:'Home Assistant has no older records.',somebody:'Somebody',lo:'locked',un:'unlocked',jam:'jammed',bat:'Battery',bat_low:'running low',bat_ok:'fine',
     card:'with a card',fingerprint:'with a fingerprint',code:'with a code',temporary:'with a one-time code',app:'from the app',key:'with a key',face:'with the face',unlock:'unlocked',bell:'Somebody rang',alarm:'Alarm of the lock',n_card:'Card {n}',n_fingerprint:'Fingerprint {n}',n_code:'Code {n}',n_temporary:'One-time code {n}',n_x:'No. {n}',
+    names:'Names',names_h:'Whose cards and fingerprints',names_new:'A new card or fingerprint appears here once somebody unlocks with it.',names_p:'Name',save:'Save',cancel:'Cancel',saving:'Saving…',never:'not used lately',n_all:'All of them',
     wrong_finger:'Unknown fingerprint',wrong_password:'Wrong code',wrong_card:'Unknown card',wrong_face:'Unknown face',low_battery:'Low battery',pry:'Somebody tampers with the lock',unclosed_time:'The door stayed open',power_off:'The lock has no power',shock:'The door was shaken',key_in:'A key was left in the lock'},
   cs:{title:'Příchody',last:'Naposledy odemčeno {t}.',none:'V poslední době nikdo neodemykal.',wait:'Načítám historii…',err:'Historie se nepodařila načíst.',h_last:'Poslední příchod',h_list:'Posledních {n} odemčení',h_who:'Kdo přišel naposledy kdy',h_lock:'Zámek',
     today:'Dnes',yest:'Včera',at_today:'dnes v {t}',at_yest:'včera v {t}',at:'{d} v {t}',old:'Starší záznamy už Home Assistant nemá.',somebody:'Někdo',lo:'zamčeno',un:'odemčeno',jam:'zaseknutý',bat:'Baterie',bat_low:'dochází',bat_ok:'v pořádku',
     card:'kartou',fingerprint:'otiskem prstu',code:'kódem',temporary:'jednorázovým kódem',app:'z aplikace',key:'klíčem',face:'obličejem',unlock:'odemkl',bell:'Někdo zvonil',alarm:'Zámek hlásil poplach',n_card:'Karta {n}',n_fingerprint:'Otisk {n}',n_code:'Kód {n}',n_temporary:'Jednorázový kód {n}',n_x:'Číslo {n}',
+    names:'Jména',names_h:'Čí jsou karty a otisky',names_new:'Nová karta nebo otisk se tu objeví, jakmile se jimi poprvé odemkne.',names_p:'Jméno',save:'Uložit',cancel:'Zrušit',saving:'Ukládám…',never:'dlouho nepoužito',n_all:'Všechny',
     wrong_finger:'Neznámý otisk prstu',wrong_password:'Špatný kód',wrong_card:'Neznámá karta',wrong_face:'Neznámý obličej',low_battery:'Slabá baterie',pry:'Se zámkem někdo manipuluje',unclosed_time:'Dveře zůstaly otevřené',power_off:'Zámek je bez napájení',shock:'Někdo dveřmi lomcoval',key_in:'V zámku zůstal klíč'},
 };
 const ROC_AR_ICON={card:'mdi:card-account-details-outline',fingerprint:'mdi:fingerprint',code:'mdi:dialpad',temporary:'mdi:dialpad',app:'mdi:cellphone-key',key:'mdi:key-variant',face:'mdi:face-recognition',unlock:'mdi:lock-open-variant',bell:'mdi:bell-ring',alarm:'mdi:shield-alert-outline'};
@@ -7685,6 +7687,22 @@ function rocArRows(c,hist,now){
   });
   return out.sort(function(a,b){return b.t-a.t;});
 }
+// 8.32.0: every card, fingerprint and code there is – with a name already, or seen in the history – and when it was last used (pure)
+function rocArWho(c,rows){
+  const out=[];rocArLog(c).forEach(function(q,i){
+    const how=rocArHow(q,'');if(how==='bell'||how==='alarm')return;const w=q.who,own=(rows||[]).filter(function(r){return r.e===q.entity&&r.un;}),at={};own.forEach(function(r){if(!(at[r.v]>=r.t))at[r.v]=r.t;});
+    if(typeof w==='string'){out.push({i:i,e:q.entity,how:how,v:'',name:w,t:Math.max.apply(null,own.map(function(r){return r.t;}).concat(0))});return;}
+    const ids=Object.keys(w&&typeof w==='object'?w:{}).concat(Object.keys(at)).filter(function(x,k,l){return l.indexOf(x)===k;});
+    ids.sort(function(a,b){return(parseFloat(a)||0)-(parseFloat(b)||0)||(a<b?-1:1);}).forEach(function(v){out.push({i:i,e:q.entity,how:how,v:v,name:w&&w[v]!=null?String(w[v]):'',t:at[v]||0});});});
+  return out;
+}
+// the names into a `log` (pure): [{e, v, name}]
+function rocArNames(log,l){
+  return(Array.isArray(log)?log:[]).map(function(q){const e=typeof q==='string'?q:q&&q.entity,m=l.filter(function(x){return x.e===e;});if(!m.length)return q;
+    const o=typeof q==='string'?{entity:q}:Object.assign({},q);if(m.length===1&&m[0].v===''){if(m[0].name)o.who=m[0].name;else delete o.who;}
+    else{const w={};m.forEach(function(x){if(x.name&&x.v!=='')w[x.v]=x.name;});if(Object.keys(w).length)o.who=w;else delete o.who;}
+    return Object.keys(o).length===1&&typeof q==='string'?q:o;});
+}
 function rocArDay(lang,t,now){const k=rocAnDay(t);return k===rocAnDay(now)?'today':k===rocAnDay(now-864e5)?'yest':'';}
 function rocArWhen(lang,t,now){const k=rocArDay(lang,t,now),h=rocO2Time(lang,new Date(t));return k?rocArT(lang,'at_'+k,{t:h}):rocArT(lang,'at',{d:new Date(t).toLocaleDateString(lang,{weekday:'short',day:'numeric',month:'numeric'}),t:h});}
 // what the panel says (pure)
@@ -7702,6 +7720,7 @@ function rocArModel(lang,c,S,rows,now){
 const ROC_AR_CSS='.ar-g{display:grid;gap:12px;}.ar-g .ap-b{gap:14px;align-content:start;}.ar-l{display:flex;align-items:center;gap:16px;}.ar-l b{display:block;font-size:30px;line-height:1.15;font-weight:700;letter-spacing:-.02em;}.ar-l span{display:block;font-size:17px;color:#aab2bd;margin-top:3px;}'
   +'.ar-i{flex:none;width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(255,179,92,.16);color:var(--roc-active-c);--mdc-icon-size:23px;}.ar-l .ar-i{width:72px;height:72px;--mdc-icon-size:36px;}.ar-i.bell{background:rgba(94,179,255,.16);color:#8cc8ff;}.ar-i.alarm{background:rgba(255,122,110,.18);color:#ff9d93;}'
   +'.ar-d{display:grid;gap:2px;}.ar-d h5{margin:8px 0 2px;font-size:15px;font-weight:600;color:#aab2bd;}.ar-d h5::first-letter{text-transform:uppercase;}.ar-d:first-child h5{margin-top:0;}.ar-r{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:14px;align-items:center;min-height:56px;}.ar-r+.ar-r{border-top:1px solid rgba(255,255,255,.07);}.ar-r b{font-size:18px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block;}.ar-r small{font-size:15px;color:#aab2bd;}.ar-r time{font-size:18px;font-variant-numeric:tabular-nums;}.ar-r.alarm b{color:#ff9d93;}'
+  +'.ar-n{display:grid;}.ar-n input{width:min(35vw,220px);box-sizing:border-box;min-height:46px;padding:0 14px;border-radius:12px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:#e8ecf1;font:500 17px/1.2 inherit;font-family:inherit;font-size:17px;outline:none;}.ar-n input:focus{border-color:var(--roc-active-c);}.ar-b{display:flex;gap:10px;justify-content:flex-end;}.ar-m{margin:0;min-height:1.3em;font-size:15px;color:#aab2bd;}'
   +'.ar-g .ap-kv .low b{color:var(--roc-active-c);}@container (min-width:820px){.ar-g{grid-template-columns:minmax(280px,.8fr) minmax(0,1.3fr);align-items:start;}}';
 function rocArOpen(card,id){
   const sec=rocArSec(card&&card._config,id);if(!sec||!card._hass)return;const lang=rocHcLang(card._hass),c=sec.arrivals;
@@ -7716,7 +7735,16 @@ function rocArLoad(card,c){
   try{p=Promise.resolve(hass.callWS({type:'history/history_during_period',start_time:new Date(now-days*864e5).toISOString(),end_time:new Date(now).toISOString(),entity_ids:ids,minimal_response:false,no_attributes:false,significant_changes_only:false,include_start_time_state:true}));}catch(e){p=Promise.reject(e);}
   p.then(function(r){N.h=r||{};done();}).catch(function(e){N.err=!N.h;N.h=N.h||{};console.warn('[room-overlay-card] arrivals panel:',e);done();});
 }
-function rocArClick(card,k){const P=card._ap,sec=rocArSec(card._config,P.id);if(sec&&k==='more'&&sec.arrivals.more){rocApClose(card);card._exec(sec.arrivals.more,null);}}
+function rocArClick(card,k){const P=card._ap,sec=rocArSec(card._config,P.id);
+  if(sec&&(k==='names'||k==='names-x')){P.edit=k==='names'?rocArWho(sec.arrivals,card._arSt&&card._arSt.h?rocArRows(sec.arrivals,card._arSt.h,Date.now()):[]):null;P.msg='';rocApUpdate(card);const i=P.el.querySelector('.ar-n input');if(i)try{i.focus();}catch(_){}return;}
+  if(sec&&k==='names-ok'&&P.edit){
+    const lang=rocHcLang(card._hass),l=P.edit;P.el.querySelectorAll('.ar-n input').forEach(function(x,i){l[i].name=x.value.trim();});
+    const say=function(t){P.msg=t;const m=P.el.querySelector('.ar-m');if(m)m.textContent=t;};say(rocArT(lang,'saving'));
+    rocCfgSave(card,function(c){const s=rocArSec(c,sec.id);if(!s)throw new Error(rocLsT(lang,'e_card'));s.arrivals.log=rocArNames(s.arrivals.log,l);})
+      .then(function(){const s=rocArSec(card._config,sec.id);if(s)s.arrivals=Object.assign({},s.arrivals,{log:rocArNames(s.arrivals.log,l)});P.edit=null;rocApUpdate(card);},function(e){say((e&&e.message)||String(e));});
+    return;
+  }
+  if(sec&&k==='more'&&sec.arrivals.more){rocApClose(card);card._exec(sec.arrivals.more,null);}}
 function rocArUpdate(card){
   const P=card._ap,sec=rocArSec(card._config,P.id);if(!sec){rocApClose(card);return;}
   const c=sec.arrivals,lang=rocHcLang(card._hass),now=Date.now(),E=rocHcEsc,T=function(k,v){return E(rocArT(lang,k,v));},q=function(k){return P.el.querySelector('[data-ar="'+k+'"]');};
@@ -7725,8 +7753,10 @@ function rocArUpdate(card){
   const kv=M.lock.slice();(Array.isArray(c.info)?c.info:[]).forEach(function(x){const n=x&&val(x.name),v=x&&val(x.value);if(n&&v)kv.push([n,v]);});
   const KV=function(l){return'<div class="ap-kv">'+l.map(function(r){return'<div'+(r[2]?' class="low"':'')+'><span>'+E(r[0])+'</span><b>'+E(r[1])+'</b></div>';}).join('')+'</div>';};
   rocApHtml(q('a'),(M.last?'<h4>'+T('h_last')+'</h4><div class="ar-l"><i class="ar-i"><ha-icon icon="'+M.last.icon+'"></ha-icon></i><div><b>'+E(M.last.name)+'</b><span>'+E(M.last.when)+'</span><span>'+E(M.last.text)+'</span></div></div>':'')
-    +(M.who.length?'<h4>'+T('h_who')+'</h4>'+KV(M.who.map(function(w){return[w.name,w.when];})):'')+(kv.length?KV(kv):'')+(c.more?'<button class="ap-bt end" data-ap="more">'+E(rocWpT(lang,'more'))+'</button>':''));
+    +(M.who.length?'<h4>'+T('h_who')+'</h4>'+KV(M.who.map(function(w){return[w.name,w.when];})):'')+(kv.length?KV(kv):'')+(!P.edit&&D&&D.h&&card._hass.user&&card._hass.user.is_admin?'<button class="ap-bt end" data-ap="names">'+T('names')+'</button>':'')+(c.more?'<button class="ap-bt end" data-ap="more">'+E(rocWpT(lang,'more'))+'</button>':''));
   q('a').style.display=q('a').firstChild?'':'none';
+  if(P.edit){rocApHtml(q('b'),'<h4>'+T('names_h')+'</h4><div class="ar-n">'+P.edit.map(function(r){const t=r.v===''?rocArT(lang,'n_all'):rocArT(lang,ROC_AR_STR.en['n_'+r.how]?'n_'+r.how:'n_x',{n:r.v});
+    return'<label class="ar-r"><i class="ar-i"><ha-icon icon="'+ROC_AR_ICON[r.how]+'"></ha-icon></i><div><b>'+E(t)+'</b><small>'+(r.t?E(rocArWhen(lang,r.t,now)):T('never'))+'</small></div><input type="text" autocomplete="off" aria-label="'+E(t)+'" placeholder="'+T('names_p')+'" value="'+E(r.name)+'"></label>';}).join('')+'</div><p class="mu">'+T('names_new')+'</p><p class="ar-m" role="status">'+E(P.msg||'')+'</p><div class="ar-b"><button class="ap-bt" data-ap="names-x">'+T('cancel')+'</button><button class="ap-bt on" data-ap="names-ok">'+T('save')+'</button></div>');return;}
   rocApHtml(q('b'),'<h4>'+T('h_list',{n:M.n})+'</h4>'+(M.days.length?M.days.map(function(d){return'<div class="ar-d"><h5>'+E(d.name)+'</h5>'+d.rows.map(function(r){const x=r.how==='bell'||r.how==='alarm'?' '+r.how:'';return'<div class="ar-r'+x+'"><i class="ar-i'+x+'"><ha-icon icon="'+r.icon+'"></ha-icon></i><div><b>'+E(r.name)+'</b>'+(r.text?'<small>'+E(r.text)+'</small>':'')+'</div><time>'+E(r.time)+'</time></div>';}).join('')+'</div>';}).join('')+(M.short?'<p class="mu">'+T('old')+'</p>':''):'<p class="mu">'+T(rows?'none':'wait')+'</p>'));
 }
 // ---- The panel for the weather, and any card in the wide panel (8.14.0) ---------------------------
@@ -8455,8 +8485,16 @@ function rocLsPresets(lc){
     const c=parseCssColor(String(v));return c?{rgb:c.slice(0,3),css:'rgb('+c.slice(0,3).join(',')+')',v:v}:null;}).filter(Boolean);
 }
 // ---- into the dashboard: the light_controls this strip comes from ----
-// Only that one key of this one card is changed, in the configuration as it is on the server now. Throws what to tell the user.
-async function rocLsSave(card,mut){
+// Only that one key of this one card is changed
+function rocLsSave(card,mut){
+  const T=function(k){return rocLsT(rocHcLang(card._hass),k);};
+  return rocCfgSave(card,function(c){
+    const cur=(card._config.rooms||[])[card._roomIdx],r=cur&&Array.isArray(c.rooms)?c.rooms.find(function(x){return x&&String(x.id)===String(cur.id);})||null:null;
+    const own=r&&r.light_controls?r:c.light_controls?c:null;if(!own)throw new Error(T('e_card'));
+    mut(own.light_controls);});
+}
+// this card in its dashboard, in the configuration as it is on the server now: `mut` changes it. Throws what to tell the user.
+async function rocCfgSave(card,mut){
   const T=function(k,v){return rocLsT(rocHcLang(card._hass),k,v);},H=card._hass;
   if(!H.user||!H.user.is_admin)throw new Error(T('e_admin'));
   let host=card;while(host&&!(host!==card&&host.lovelace&&host.lovelace.config))host=host.assignedSlot||host.parentNode||host.host;
@@ -8471,9 +8509,7 @@ async function rocLsSave(card,mut){
   };
   walk(nc.views);
   const c=same.length===1?same[0]:!same.length&&key.length===1?key[0]:null;if(!c)throw new Error(T('e_card'));
-  const cur=(card._config.rooms||[])[card._roomIdx],r=cur&&Array.isArray(c.rooms)?c.rooms.find(function(x){return x&&String(x.id)===String(cur.id);})||null:null;
-  const own=r&&r.light_controls?r:c.light_controls?c:null;if(!own)throw new Error(T('e_card'));
-  mut(own.light_controls);
+  mut(c);
   if(ll&&typeof ll.saveConfig==='function')await ll.saveConfig(nc);
   else await H.callWS({type:'lovelace/config/save',url_path:url,config:nc});
 }
@@ -8789,6 +8825,7 @@ function rocBuildMiniConfig(cAll,ri){
     });
     if(isCustom&&!_wxOptIn)delete o.weather_overlay;
   };
+  rocGdFill(gcfg,cAll); // 8.32.0: before their light strips are gone
   stripAlways(gcfg);
   if(Array.isArray(gcfg.rooms))gcfg.rooms.forEach(stripAlways);
   // camera_refresh — clamp >= 30s for a persistent mini (room-scoped key;
@@ -9867,13 +9904,31 @@ function rocGdLights(cfg,room){
   if(!cfg||room===undefined||room===null||room==='')return[];const i=Array.isArray(cfg.rooms)?roomMatch(cfg,room):-1;if(i<0)return[];
   return lcNormEnts(roomMerge(cfg,i).light_controls).map(function(e){return e.entity;}).filter(function(id){return/^(light|switch)\./.test(id);});
 }
-function rocGdBars(v,d){const a=Array.isArray(v)?v.map(parseFloat).filter(function(x){return x>0;}):[],n=Math.max(1,Math.min(8,Math.round(a.length||parseFloat(v)||d))),l=a.length?a:Array(n).fill(1),s=l.reduce(function(x,y){return x+y;},0);return l.map(function(x){return x/s;});}
+// 8.32.0: a picture of a room made smaller has no light strip of its own, so its doors are told their lights (`from`: the whole card)
+function rocGdFill(cfg,from){
+  const one=function(o){if(o&&Array.isArray(o.elements))o.elements=o.elements.map(function(e){const c=e&&e.card;if(!c||c.type!=='custom:room-glass-door'||c.lights||c.when!==undefined)return e;const l=rocGdLights(from,c.room);return l.length?Object.assign({},e,{card:Object.assign({},c,{lights:l})}):e;});};
+  one(cfg);(Array.isArray(cfg.rooms)?cfg.rooms:[]).forEach(one);return cfg;
+}
+function rocGdBars(v,d){ // at most 24, a wall of glass blocks is long
+  const a=Array.isArray(v)?v.map(parseFloat).filter(function(x){return x>0;}):[],n=Math.max(1,Math.min(24,Math.round(a.length||parseFloat(v)||d))),l=a.length?a:Array(n).fill(1),s=l.reduce(function(x,y){return x+y;},0);return l.map(function(x){return x/s;});}
 function rocGdModel(c,S,lang,now,unit,demo,cfg){
   const ids=[].concat(c.lights||rocGdLights(cfg,c.room)),on=ids.filter(function(id){return S[id]&&S[id].state==='on';});
   const lit=demo||(c.when!==undefined?!!evalCond(c.when,S):on.length>0);let b=0,rgb=[0,0,0],n=0;
   on.forEach(function(id){const x=rocLsRead(S[id]),q=/^light\./.test(id)?rocLsRgb(x,S[id]):null;b=Math.max(b,x.b||1);if(q){n++;for(let k=0;k<3;k++)rgb[k]+=q[k];}});
   const col=n?rocWhMix(rgb.map(function(v){return v/n;}),ROC_HA_WARM,.45):ROC_HA_WARM,i=cfg&&Array.isArray(cfg.rooms)&&c.room!=null?roomMatch(cfg,c.room):-1,r=i>=0?cfg.rooms[i]:null;
   return{na:false,on:lit,a:lit?.45+.55*Math.sqrt(demo?.8:Math.max(.02,b||.7)):0,c:col.map(Math.round),say:(r&&(r.name||r.id)||'')+(r?': ':'')+(lit?(lang==='cs'?'svítí se':'lit'):(lang==='cs'?'tma':'dark')),glow:rocStPc(c.glow,50)/50};
+}
+// a wall of glass blocks (8.32.0): thick glass, light at the edge of each, and waves in it that no two of them have alike
+function rocGdBlocks(g,w,h,X,Y,b,c,a){
+  const css=rocWhCss,mix=rocWhMix,W=w-b*(X.length-1),H=h-b*(Y.length-1),R=rocWhRnd(31);let y=0;
+  g.save();g.fillStyle=css(mix([30,22,16],c,.16),.9*a);g.fillRect(0,0,w,h);
+  Y.forEach(function(ry){let x=0;const ch=ry*H;X.forEach(function(cx){const cw=cx*W,r=Math.min(cw,ch)*.1,e=Math.min(cw,ch)*.13,k=.8+.35*R();let q=g.createLinearGradient(x,y,x+cw,y+ch);
+    q.addColorStop(0,css(mix(c,[255,248,232],.62*k),.94*a));q.addColorStop(.5,css(mix(c,[196,150,104],.12+.3*R()),.9*a));q.addColorStop(1,css(mix(c,[255,244,222],.5*k),.94*a));
+    g.save();g.beginPath();g.roundRect(x,y,cw,ch,r);g.clip();g.fillStyle=q;g.fillRect(x,y,cw,ch);
+    // the edge of thick glass: bright above and left, dark below and right
+    g.lineWidth=e;g.strokeStyle=css([255,250,236],.42*a);g.beginPath();g.moveTo(x+cw,y+e*.3);g.lineTo(x+e*.3,y+e*.3);g.lineTo(x+e*.3,y+ch);g.stroke();g.strokeStyle=css([70,38,16],.36*a);g.beginPath();g.moveTo(x+cw-e*.3,y);g.lineTo(x+cw-e*.3,y+ch-e*.3);g.lineTo(x,y+ch-e*.3);g.stroke();
+    for(let i=0;i<3;i++){const u=R(),v=R(),s=(R()-.5)*.6,l=i!==1;g.lineWidth=Math.min(cw,ch)*(.05+.09*R());g.strokeStyle=css(l?[255,253,244]:[150,104,64],(l?.26:.16)*a);g.beginPath();g.moveTo(x+cw*u,y+ch*.06);g.bezierCurveTo(x+cw*(u+s),y+ch*.35,x+cw*(v-s),y+ch*.65,x+cw*v,y+ch*.94);g.stroke();}
+    g.restore();x+=cw+b;});y+=ch+b;});g.restore();
 }
 class RoomGlassDoor extends RocSeeThrough{
   static getStubConfig(){return{room:''};}
@@ -9883,7 +9938,7 @@ class RoomGlassDoor extends RocSeeThrough{
   _now(o,T,q){if(!T)return{a:o.a,c:o.c};const d=o.a-T.a;T.a=Math.abs(d)<.01?o.a:T.a+d*Math.min(1,q*3);if(o.on)T.c=rocWhMix(T.c,o.c,Math.min(1,q*3));return T;}
   _draw(g,w,h,m){
     const a=m.a;if(a<=.005)return;const X=rocGdBars(this._cfg.columns,2),Y=rocGdBars(this._cfg.rows,3),b=Math.max(0,Math.min(40,isFinite(parseFloat(this._cfg.bar))?parseFloat(this._cfg.bar):8))/100*w,css=rocWhCss,u=Math.min(w,h*.6);
-    rocStGlow(g,w,h,h*.5,m.c,.42*a*m.glow);
+    rocStGlow(g,w,h,h*.5,m.c,.42*a*m.glow);if(this._cfg.style==='blocks'){rocGdBlocks(g,w,h,X,Y,b||w*.012,m.c,a);return;}
     const W=w-b*(X.length-1),H=h-b*(Y.length-1);let y=0;g.save();
     const q=g.createRadialGradient(w*.5,h*.34,0,w*.5,h*.45,h*.72);q.addColorStop(0,css(rocWhMix(m.c,[255,250,235],.6),.94*a));q.addColorStop(.42,css(rocWhMix(m.c,[255,240,215],.12),.86*a));q.addColorStop(1,css(rocWhMix(m.c,[96,52,22],.5),.78*a));g.fillStyle=q;g.shadowColor=css(m.c,.55*a);g.shadowBlur=u*.05;
     const s=Math.max(.5,w*.006),R=rocWhRnd(7);
@@ -9941,12 +9996,15 @@ class RoomPower extends RocSeeThrough{
 // ---- the lock ----
 // when something last happened to an entity: an event says it in its state, the rest when it turned on (pure)
 function rocLkAt(id,S,act){const s=id?S[id]:null;if(rocWhGone(s))return NaN;if(/^(event|button|input_button)\./.test(id)||/^\d{4}-\d\d-\d\dT/.test(s.state))return Date.parse(s.state);return(act||/^(on|unlocked|open|ringing)$/).test(s.state)?Date.parse(s.last_changed):NaN;}
+// a battery that runs low: a number in %, or the word of the lock for it (pure)
+function rocLkLow(s,below){if(rocWhGone(s))return false;const n=rocHcNum(s.state);return isFinite(n)?n<=(rocHcNum(below)>0?rocHcNum(below):20):/^(low|very_low|critical|poweroff|empty|on)$/i.test(s.state);}
 function rocLkModel(c,S,lang,now,unit,demo){
-  const T=lang==='cs'?{un:'odemčeno',lo:'zamčeno',open:'právě odemčeno',bell:'někdo zvoní',jam:'zámek se zasekl'}:{un:'unlocked',lo:'locked',open:'just unlocked',bell:'somebody rings',jam:'the lock is jammed'},H=(rocHcNum(c.hold)>0?rocHcNum(c.hold):60)*1000;
-  const age=function(l,a){const t=Math.max.apply(null,[].concat(l||[]).map(function(id){const v=rocLkAt(id,S,a);return isFinite(v)?v:-Infinity;}).concat(-Infinity));return now-t;},u=age(c.unlocked),b=age(c.doorbell),ls=c.lock?S[c.lock]:null,l=rocWhGone(ls)?'':ls.state;
-  const st=demo?(Math.floor(now/4000)%2?'bell':'open'):b>=-5000&&b<H&&b<=u?'bell':u>=-5000&&u<H?'open':/jam/.test(l)?'jam':/^(unlocked|open)$/.test(l)?'un':/^locked$/.test(l)?'lo':'';
-  const until=demo?(Math.floor(now/4000)+1)*4000:st==='bell'?now-b+H:st==='open'?now-u+H:0;
-  return{na:!st,st:st,until:until,say:T[st]||'',c:{bell:[255,200,110],open:[80,170,255],un:[255,170,80],jam:[255,80,70],lo:[90,225,140]}[st]||[80,170,255],a:{bell:1,open:1,un:.8,jam:1,lo:.34}[st]||0,glow:rocStPc(c.glow,50)/50};
+  const T=lang==='cs'?{un:'odemčeno',lo:'zamčeno',open:'právě odemčeno',bell:'někdo zvoní',jam:'zámek se zasekl',bad:'zámek hlásí problém',bat:'v zámku dochází baterie'}:{un:'unlocked',lo:'locked',open:'just unlocked',bell:'somebody rings',jam:'the lock is jammed',bad:'the lock reports a problem',bat:'the battery of the lock runs low'},H=(rocHcNum(c.hold)>0?rocHcNum(c.hold):60)*1000;
+  const age=function(l,a){const t=Math.max.apply(null,[].concat(l||[]).map(function(id){const v=rocLkAt(id,S,a);return isFinite(v)?v:-Infinity;}).concat(-Infinity));return now-t;},u=age(c.unlocked),b=age(c.doorbell),ls=c.lock?S[c.lock]:null,l=rocWhGone(ls)?'':ls.state,
+    al=age(c.alarm),AH=Math.max(H,6e5),bad=c.problem!==undefined&&!!evalCond(c.problem,S),low=rocLkLow(c.battery&&S[c.battery],c.battery_below);
+  const st=demo?(Math.floor(now/4000)%2?'bell':'open'):b>=-5000&&b<H&&b<=u?'bell':u>=-5000&&u<H?'open':/jam/.test(l)?'jam':bad||al>=-5000&&al<AH?'bad':low?'bat':/^(unlocked|open)$/.test(l)?'un':/^locked$/.test(l)?'lo':'';
+  const until=demo?(Math.floor(now/4000)+1)*4000:st==='bell'?now-b+H:st==='open'?now-u+H:st==='bad'&&!bad?now-al+AH:0;
+  return{na:!st,st:st,until:until,say:T[st]||'',c:{bell:[255,200,110],open:[80,170,255],un:[255,170,80],jam:[255,80,70],bad:[255,80,70],bat:[255,80,70],lo:[90,225,140]}[st]||[80,170,255],a:{bell:1,open:1,un:.8,jam:1,bad:1,bat:.85,lo:.34}[st]||0,glow:rocStPc(c.glow,50)/50};
 }
 class RoomLock extends RocSeeThrough{
   static getStubConfig(h){const s=(h&&h.states)||{};return{lock:Object.keys(s).filter(function(i){return i.indexOf('lock.')===0;}).sort()[0]||''};}
@@ -9954,16 +10012,205 @@ class RoomLock extends RocSeeThrough{
   _model(S,lang,now,unit,demo){return rocLkModel(this._cfg,S,lang,now,unit,demo);}
   _says(o){return o.say;}
   _draw(g,w,h,m,t){
-    if(!m.a)return;const bell=m.st==='bell',pu=bell?.6+.4*Math.sin(t*5):m.st==='jam'?.6+.4*Math.sin(t*4):1,r=Math.max(w,h*.4)*1.45,css=rocWhCss,s=Math.min(w/5.2,h/11);
+    if(!m.a)return;const bell=m.st==='bell',pu=bell?.6+.4*Math.sin(t*5):m.st==='jam'||m.st==='bad'?.6+.4*Math.sin(t*4):m.st==='bat'?.72+.28*Math.sin(t*1.3):1,r=Math.max(w,h*.4)*1.45,css=rocWhCss,s=Math.min(w/5.2,h/11);
     g.globalCompositeOperation='screen';rocWhBlob(g,m.c,w/2,h*.34,r,r*1.25,.6*m.a*pu*m.glow);
     if(bell)for(let i=0;i<2;i++){const p=(t*.7+i/2)%1;g.beginPath();g.ellipse(w/2,h*.34,r*.2+r*.7*p,(r*.2+r*.7*p)*1.1,0,0,7);g.lineWidth=Math.max(1,s*.5);g.strokeStyle=css(m.c,.5*Math.sin(Math.PI*p));g.stroke();}
     g.globalCompositeOperation='source-over';g.fillStyle=css(rocWhMix(m.c,[255,255,255],.7),m.a*pu);
     if(m.st==='lo'){g.beginPath();g.arc(w/2,h*.12,s*.7,0,7);g.fill();return;}
     for(let j=0;j<4;j++)for(let i=0;i<3;i++){g.beginPath();g.arc(w/2+(i-1)*w*.27,h*(.12+.13*j),s*.55,0,7);g.fill();}
   }
-  _every(o){return o.st==='bell'||o.st==='jam'?50:3000;}
+  _every(o){return o.st==='bell'||o.st==='jam'||o.st==='bad'?50:o.st==='bat'?90:3000;}
 }
 [['room-glass-door',RoomGlassDoor],['room-network',RoomNetwork],['room-power',RoomPower],['room-lock',RoomLock]].forEach(function(x){if(!customElements.get(x[0]))customElements.define(x[0],x[1]);ROC_SEE.push(x[0]);});
+// ---- The kitchen on the photo (v8.32.0) -------------------------------------------------------------------
+// Four more small cards for `elements:`, drawn and fitted like the water heater (88-see-through.js):
+// `custom:room-oven`        inside the oven: the heating glows as it heats, and the loaf browns as it bakes
+// `custom:room-dishwasher`  inside the dishwasher: washing, rinsing, drying, and on the floor in front of it when it ends
+// `custom:room-cooking`     the light of the cooker hood, and steam from the pot, while somebody cooks
+// `custom:room-robot-dock`  a robot vacuum parked on the photo: its light says how it is, and while it works its place is empty
+const ROC_KI_STR={en:{until:'until {t}',from:'from {t}',fin:'done',err:'fault',act:'check it',pause:'paused',heat:'heating up',bake:'baking',hot:'still hot',light:'lit',wash:'washing',rinse:'rinsing',dry:'drying',tumble:'running',spin:'running',wait:'waiting',cook:'somebody cooks',home:'in its dock',charge:'charging',away:'away',bad:'needs help',busy:'busy in its dock'},
+  cs:{until:'do {t}',from:'od {t}',fin:'hotovo',err:'porucha',act:'zkontroluj',pause:'pauza',heat:'nahřívá se',bake:'peče',hot:'ještě horká',light:'svítí',wash:'myje',rinse:'oplachuje',dry:'suší',tumble:'běží',spin:'běží',wait:'čeká',cook:'vaří se',home:'v doku',charge:'nabíjí se',away:'je pryč',bad:'potřebuje pomoc',busy:'v doku má práci'}};
+function rocKiT(lang){return ROC_KI_STR[lang]||ROC_KI_STR.en;}
+function rocKiTime(lang,t){return rocO2Time(lang,new Date(Math.round(t/60000)*60000));}
+// soft clouds that rise from x, y: w wide at the start, h high, a strong (t: seconds)
+function rocKiSteam(g,x,y,w,h,a,t,n,c){
+  if(!(a>.01))return;g.save();g.globalCompositeOperation='screen';n=Math.round((n||16)*1.7);
+  for(let i=0;i<n;i++){const R=rocWhRnd(i*7+3),s=.15,p=(t*s+(i+.6*R())/n)%1,o=R()-.5,x1=x+o*w*.8*(1-.25*p)+Math.sin(p*5.2-t*.6+o*2)*w*.22*p,r=w*(.24+.5*p)*(.8+.4*R());
+    rocWhBlob(g,c||[222,232,246],x1,y-h*p,r,r*1.15,a*.2*Math.sin(Math.PI*Math.pow(p,.6))*(1-.4*p));}
+  g.restore();
+}
+// how a number gets where it goes, and a colour too
+function rocKiMove(T,o,keys,q){if(!T)return Object.assign({},o);keys.forEach(function(k){if(Array.isArray(o[k]))T[k]=rocWhMix(T[k],o[k],Math.min(1,q));else{const d=o[k]-T[k];T[k]=Math.abs(d)<.004?o[k]:T[k]+d*Math.min(1,q);}});return T;}
+// a line of text laid into four corners of the box, as large as it fits
+function rocKiText(el,q,bw,bh,txt,c,fill){
+  const on=!!(q&&txt);el.style.display=on?'flex':'none';if(!on)return;const s=rocStQuad(el,q,bw,bh);if(el.textContent!==txt)el.textContent=txt;el.style.setProperty('--c',c.map(Math.round).join());
+  el.style.fontSize=Math.min(s[1]*(fill||.8),s[0]*.94/Math.max(2,txt.length*.56)).toFixed(1)+'px';
+}
+const ROC_KI_TXT='position:absolute;left:0;top:0;transform-origin:0 0;display:none;box-sizing:border-box;align-items:center;justify-content:center;overflow:hidden;white-space:nowrap;line-height:1;font-variant-numeric:tabular-nums;color:color-mix(in srgb,rgb(var(--c)) 32%,#fff);';
+
+// ---- the oven ----
+const ROC_OV_DISP=[[36,-58],[64,-58],[64,-36],[36,-36]];
+function rocOvModel(c,S,lang,now,unit,demo){
+  const T=rocKiT(lang),A=rocAaModel(lang,Object.assign({},c,{programs:undefined}),S,now),ts=c.temperature?S[c.temperature]:null,F=/F/.test(String(ts&&ts.attributes&&ts.attributes.unit_of_measurement||unit||'')),C=function(v){return F?(v-32)/1.8:v;};
+  let v=rocWhGone(ts)?NaN:rocHcNum(ts.state),g=rocHcNum(c.target&&S[c.target]&&S[c.target].state),k=A.kind,p=A.p/100,until=0;const lamp=c.light&&S[c.light]&&S[c.light].state==='on';
+  if(demo){const i=Math.floor(now/4000)%4;k=i===3?'fin':'run';v=F?[240,330,356,356][i]:[120,165,180,180][i];g=F?356:180;p=[.1,.45,.85,1][i];until=(Math.floor(now/4000)+1)*4000;}
+  const run=k==='run',t=C(v),tg=C(g),cold=run&&isFinite(t)&&isFinite(tg)&&t<tg-6,st=k==='err'||k==='act'||k==='fin'||k==='pause'?k:run?(cold?'heat':'bake'):isFinite(t)&&t>=(rocHcNum(c.hot_above)>0?C(rocHcNum(c.hot_above)):60)?'hot':lamp?'light':'off';
+  // the temperature and the end take turns on the display
+  const deg=isFinite(v)?Math.round(v)+'°':'',end=demo?now+24e5:A.end,e=isFinite(end)?rocKiTime(lang,end):'';let txt=st==='fin'||st==='err'||st==='act'||st==='pause'?T[st]:st==='hot'||st==='heat'?deg:st==='bake'?deg||e:'';
+  if(st==='bake'&&deg&&e&&!demo){const i=Math.floor(now/6000);txt=i%2?e:deg;until=(i+1)*6000;}
+  return{na:st==='off',st:st,txt:txt,p:st==='fin'?1:isFinite(p)?Math.round(p*100)/100:-1,hot:!isFinite(t)?(run?.75:0):Math.round(Math.max(0,Math.min(1,(t-40)/190))*50)/50,until:until,glow:rocStPc(c.glow,50)/50,say:T[st==='off'?'':st]?T[st]+(deg?', '+deg:'')+(run&&e?', '+T.until.replace('{t}',e):''):''};
+}
+// [light inside, the elements, food]
+const ROC_OV_LOOK={heat:[1,1,1],bake:[1,.5,1],fin:[.9,0,1],pause:[.75,.1,1],act:[.9,.2,1],err:[.6,0,1],hot:[0,.16,0],light:[1,0,0],off:[0,0,0]};
+class RoomOven extends RocSeeThrough{
+  static getStubConfig(h){const s=(h&&h.states)||{};return{state:Object.keys(s).filter(function(i){return/^sensor\..*(oven|trouba).*(operation_state|machine_state|status|state)$/.test(i);}).sort()[0]||''};}
+  _check(c){if(c.display!==undefined&&c.display!==false&&!rocTvCorners(c.display))throw new Error('room-oven: `display` are four [x, y] pairs in %, from the top left clockwise');}
+  _html(){return'<style>.d{'+ROC_KI_TXT+'font-weight:600;border-radius:.2em;background:radial-gradient(closest-side,rgba(var(--c),.3),rgba(var(--c),0)),rgba(4,6,12,.94);text-shadow:0 0 .35em rgb(var(--c));}</style><div class="d" aria-hidden="true"></div>';}
+  _model(S,lang,now,unit,demo){return rocOvModel(this._cfg,S,lang,now,unit,demo);}
+  _says(o){return o.say;}
+  _place(bw,bh){this._bx=[bw,bh];this._show(this._o);}
+  _show(o){const c=this._cfg.display;if(this._bx)rocKiText(this.shadowRoot.querySelector('.d'),c===false?null:rocTvCorners(c||ROC_OV_DISP),this._bx[0],this._bx[1],o&&o.txt,o&&(o.st==='fin'?[90,225,140]:o.st==='err'||o.st==='act'?[255,90,80]:[255,160,80])||[255,160,80],.74);}
+  _now(o,T,q){const l=ROC_OV_LOOK[o.st];return rocKiMove(T,{lit:l[0],el:l[1],food:l[2]&&this._cfg.food!==false?1:0,br:o.p<0?.55:o.p,heat:o.hot},['lit','el','food','br','heat'],q*3);}
+  _draw(g,w,h,m,t){
+    const css=rocWhCss,mix=rocWhMix,lit=m.lit,el=m.el,pu=.86+.14*Math.sin(t*1.7)+.03*Math.sin(t*7.3),warm=mix([255,186,110],[255,120,40],.35+.4*m.heat);let q;
+    if(lit+el<.01)return;rocStGlow(g,w,h,h*.55,warm,(.3*lit+.14*el*pu)*m.glow);
+    g.save();g.beginPath();g.roundRect(0,0,w,h,Math.min(w,h)*.03);g.clip();
+    // the walls, lit by the lamp and by the heat
+    q=g.createLinearGradient(0,0,0,h);q.addColorStop(0,css(mix([10,6,6],[150,74,24],lit*.9)));q.addColorStop(.38,css(mix([8,5,6],[196,112,42],lit*.86)));q.addColorStop(.74,css(mix([6,4,5],[128,62,20],lit*.9)));q.addColorStop(1,css(mix([4,3,4],[48,22,8],lit)));g.globalAlpha=Math.min(1,lit+el*1.6);g.fillStyle=q;g.fillRect(0,0,w,h);g.globalAlpha=1;
+    // the back wall with the fan
+    const bx=w*.13,by=h*.1,bw=w*.74,bh=h*.62;q=g.createRadialGradient(w/2,h*.34,0,w/2,h*.36,w*.5);q.addColorStop(0,css([255,206,140],.42*lit));q.addColorStop(1,css([120,50,14],.1*lit));g.fillStyle=q;g.fillRect(bx,by,bw,bh);g.strokeStyle=css([40,16,4],.4*lit);g.lineWidth=Math.max(.6,w*.004);g.strokeRect(bx,by,bw,bh);
+    g.save();g.translate(w/2,h*.38);g.strokeStyle=css([60,26,8],.42*lit);for(let i=1;i<4;i++){g.beginPath();g.arc(0,0,h*.055*i,0,7);g.stroke();}if(m.st==='heat'||m.st==='bake'){g.rotate(t*2.2%6.2832);g.strokeStyle=css([40,16,4],.3*lit);for(let i=0;i<6;i++){g.rotate(1.0472);g.beginPath();g.moveTo(h*.03,0);g.quadraticCurveTo(h*.09,h*.02,h*.15,-h*.01);g.stroke();}}g.restore();
+    // the rails at the sides
+    g.strokeStyle=css([255,214,160],.3*lit);g.lineWidth=Math.max(.7,h*.012);g.beginPath();for(let i=0;i<5;i++){const y=h*(.16+.155*i);g.moveTo(0,y);g.lineTo(w*.115,y+h*.02);g.moveTo(w,y);g.lineTo(w*.885,y+h*.02);}g.stroke();
+    // the elements, above and below
+    if(el>.01)[[h*.065,1],[h*.93,.8]].forEach(function(e){const a=el*pu*e[1];g.save();g.lineCap='round';g.shadowColor=css([255,90,20],a);g.shadowBlur=h*.16;g.strokeStyle=css([255,96,28],a);g.lineWidth=h*.034;g.beginPath();g.moveTo(w*.1,e[0]);g.lineTo(w*.9,e[0]);g.stroke();g.shadowBlur=0;g.strokeStyle=css([255,214,140],a*a);g.lineWidth=h*.013;g.stroke();g.restore();rocWhBlob(g,[255,90,24],w/2,e[0],w*.6,h*.34,.34*a);});
+    // the rack, and the loaf on it: pale dough at first, it rises and browns
+    const ry=h*.745;
+    if(m.food>.02){const b=m.br,r=Math.min(1,b*2.2),lw=w*(.27+.05*r),lh=h*(.2+.17*r),cx=w/2,col=b<.5?mix([240,216,172],[222,160,84],b*2):mix([222,160,84],[138,72,24],(b-.5)*1.7),f=m.food*Math.max(.25,lit);
+      g.globalAlpha=f;q=g.createRadialGradient(cx,ry,0,cx,ry,lw*1.25);q.addColorStop(0,'rgba(20,6,0,.7)');q.addColorStop(1,'rgba(20,6,0,0)');g.fillStyle=q;g.fillRect(cx-lw*1.3,ry-h*.05,lw*2.6,h*.12);
+      q=g.createRadialGradient(cx-lw*.2,ry-lh*.95,lh*.06,cx,ry-lh*.35,lw*1.08);q.addColorStop(0,css(mix(col,[255,240,205],.5)));q.addColorStop(.45,css(col));q.addColorStop(1,css(mix(col,[46,18,4],.68)));g.fillStyle=q;
+      g.beginPath();g.moveTo(cx-lw,ry-h*.01);g.bezierCurveTo(cx-lw*1.1,ry-lh*.8,cx-lw*.62,ry-lh*1.04,cx,ry-lh);g.bezierCurveTo(cx+lw*.62,ry-lh*1.04,cx+lw*1.1,ry-lh*.8,cx+lw,ry-h*.01);g.quadraticCurveTo(cx,ry+h*.025,cx-lw,ry-h*.01);g.fill();
+      g.strokeStyle=css(mix(col,[255,238,200],.55),.35+.5*r);g.lineWidth=h*.022;g.lineCap='round';[-.5,-.12,.26].forEach(function(s){g.beginPath();g.moveTo(cx+lw*s,ry-lh*.86);g.quadraticCurveTo(cx+lw*(s+.2),ry-lh*.76,cx+lw*(s+.25),ry-lh*.44);g.stroke();});g.globalAlpha=1;}
+    g.strokeStyle=css(mix([90,70,60],[255,226,180],lit),.3+.5*Math.max(lit,el));g.lineWidth=Math.max(.8,h*.017);g.beginPath();g.moveTo(w*.02,ry+h*.012);g.lineTo(w*.98,ry+h*.012);g.stroke();
+    // warm air while it heats
+    if(m.st==='heat'||m.st==='bake'){g.globalCompositeOperation='screen';for(let i=0;i<5;i++){const R=rocWhRnd(i+21),p=(t*.2*(.7+.6*R())+R())%1;rocWhBlob(g,[255,150,70],w*(.15+.7*R())+Math.sin(t+i)*w*.03,h*(1-p),w*.13,h*.3,.13*Math.sin(Math.PI*p));}g.globalCompositeOperation='source-over';}
+    if(m.st==='fin')rocKiSteam(g,w/2,ry-h*.3,w*.3,h*.5,.35,t,8);
+    // the glass: dark at the edges, one reflection
+    q=g.createRadialGradient(w/2,h*.5,Math.min(w,h)*.42,w/2,h*.5,w*.66);q.addColorStop(0,'rgba(0,0,0,0)');q.addColorStop(1,'rgba(4,2,2,.62)');g.fillStyle=q;g.fillRect(0,0,w,h);
+    q=g.createLinearGradient(w*.1,0,w*.75,h);q.addColorStop(.34,'rgba(255,255,255,0)');q.addColorStop(.46,css([255,244,228],.12*lit));q.addColorStop(.56,css([255,244,228],.05*lit));q.addColorStop(.58,'rgba(255,255,255,0)');g.fillStyle=q;g.fillRect(0,0,w,h);g.restore();
+    // how far it is, along the lower edge
+    if(m.p>=0&&(m.st==='heat'||m.st==='bake'||m.st==='fin'||m.st==='pause')){const c=m.st==='fin'?[90,225,140]:[255,160,80],y=h*1.05,l=Math.max(1.2,h*.026);g.lineCap='round';g.lineWidth=l;g.strokeStyle='rgba(200,180,170,.18)';g.beginPath();g.moveTo(l,y);g.lineTo(w-l,y);g.stroke();if(m.p>.01){g.shadowColor=css(c,.9);g.shadowBlur=h*.09;g.strokeStyle=css(mix(c,[255,255,255],.35));g.beginPath();g.moveTo(l,y);g.lineTo(l+(w-2*l)*m.p,y);g.stroke();g.shadowBlur=0;}}
+  }
+  _every(o){return o.st==='heat'||o.st==='bake'?60:o.st==='fin'?80:o.st==='hot'?120:1000;}
+}
+
+// ---- the dishwasher ----
+const ROC_DW_WIN=[11,15,78,78],ROC_DW_FLOOR=[[14,122],[86,122],[87.5,138],[12.5,138]];
+const ROC_DW_LOOK={wash:{lit:1,jet:1,warm:0,c:[120,200,255]},rinse:{lit:1,jet:.75,warm:0,c:[120,225,245]},dry:{lit:1,jet:0,warm:1,c:[255,186,120]},wait:{lit:0,jet:0,warm:0,c:[255,170,130]},pause:{lit:.7,jet:0,warm:0,c:[255,190,110]},fin:{lit:0,jet:0,warm:.3,c:[90,225,140]},act:{lit:0,jet:0,warm:0,c:[255,150,80]},err:{lit:0,jet:0,warm:0,c:[255,90,80]},off:{lit:0,jet:0,warm:0,c:[120,200,255]}};
+function rocKiRect(v,d){const a=Array.isArray(v)&&v.length===4?v.map(parseFloat):null;return a&&a.every(isFinite)&&a[2]>0&&a[3]>0?a:d||null;}
+function rocDwModel(c,S,lang,now,unit,demo){
+  const T=rocKiT(lang),A=rocAaModel(lang,Object.assign({},c,{programs:undefined}),S,now),ps=c.phase?S[c.phase]:null;let until=0,open=A.door;
+  let st=A.kind==='run'?rocWaPhase(rocWhGone(ps)?'':ps.state,false):{wait:'wait',pause:'pause',fin:'fin',act:'act',err:'err'}[A.kind]||'off';if(st==='spin'||st==='tumble')st='wash';
+  if(!demo&&st==='off'&&c.done!==undefined&&evalCond(c.done,S))st='fin';
+  let txt=st==='fin'||st==='err'||st==='act'||st==='pause'?T[st]:st==='wait'?(isFinite(A.start)&&A.start>now?T.from.replace('{t}',rocKiTime(lang,A.start)):T.wait):st!=='off'&&isFinite(A.end)?T.until.replace('{t}',rocKiTime(lang,A.end)):'';
+  if(demo){const i=Math.floor(now/5000);st=['wash','rinse','dry','dry'][i%4];open=i%4===3;txt=T.until.replace('{t}',rocKiTime(lang,now+27e5));until=(i+1)*5000;}
+  return{na:st==='off',st:st,open:open&&(st==='dry'||st==='fin'),txt:txt,until:until,glow:rocStPc(c.glow,50)/50,say:st==='off'?'':T[st]+(txt&&txt!==T[st]?', '+txt:'')};
+}
+class RoomDishwasher extends RocSeeThrough{
+  static getStubConfig(h){const s=(h&&h.states)||{};return{state:Object.keys(s).filter(function(i){return/^sensor\..*(dishwasher|mycka).*(operation_state|machine_state|status|state)$/.test(i);}).sort()[0]||''};}
+  _check(c){if(c.floor!==undefined&&c.floor!==false&&!rocTvCorners(c.floor))throw new Error('room-dishwasher: `floor` are four [x, y] pairs in %, from the top left clockwise');['window','crop'].forEach(function(k){if(c[k]!==undefined&&!rocKiRect(c[k]))throw new Error('room-dishwasher: `'+k+'` is [x, y, width, height] in %');});this._bad={};}
+  _html(){return'<style>.d{'+ROC_KI_TXT+'font-weight:700;letter-spacing:.01em;color:color-mix(in srgb,rgb(var(--c)) 45%,#fff);text-shadow:0 0 .25em rgb(var(--c)),0 0 .7em rgba(var(--c),.8);overflow:visible;mix-blend-mode:screen;opacity:.92;}.p{position:absolute;overflow:hidden;opacity:0;transition:opacity 1.2s ease;}.p img{position:absolute;max-width:none;display:block;}@media(prefers-reduced-motion:reduce){.p{transition:none;}}</style><div class="d" aria-hidden="true"></div>';}
+  _reach(w,h){return[[0,h*.95]];}
+  _model(S,lang,now,unit,demo){return rocDwModel(this._cfg,S,lang,now,unit,demo);}
+  _says(o){return o.say;}
+  _place(bw,bh){this._bx=[bw,bh];this._show(this._o);}
+  // a picture of the inside, when there is one: `image` while it washes, `image_dry` while it dries
+  _pic(o){const c=this._cfg,u=o&&!o.na&&ROC_DW_LOOK[o.st].lit?(o.st==='dry'&&c.image_dry&&!this._bad[c.image_dry]?c.image_dry:c.image):'';return u&&!this._bad[u]?u:'';}
+  _show(o){
+    const sr=this.shadowRoot,c=this._cfg,B=this._b,u=this._pic(o),self=this;let p=this._pw;
+    if(u&&!p){p=this._pw=document.createElement('div');p.className='p';p.appendChild(document.createElement('img'));p.firstChild.alt='';p.firstChild.addEventListener('error',function(){self._bad[self._pu]=1;self._show(self._o);self._paint();});this._g.insertBefore(p,this._cv);}
+    if(p){p.style.opacity=u?'1':'0';if(u&&this._pu!==u){this._pu=u;p.firstChild.src=u;}
+      if(B){const W=rocKiRect(c.window,ROC_DW_WIN),k=rocKiRect(c.crop,[0,0,100,100]),pw=W[2]/100*B.w,ph=W[3]/100*B.h,i=p.firstChild.style;p.style.cssText+=';left:'+(W[0]/100*B.w).toFixed(1)+'px;top:'+(W[1]/100*B.h).toFixed(1)+'px;width:'+pw.toFixed(1)+'px;height:'+ph.toFixed(1)+'px;border-radius:'+(Math.min(pw,ph)*.05).toFixed(1)+'px;';
+        i.width=(pw*100/k[2]).toFixed(1)+'px';i.height=(ph*100/k[3]).toFixed(1)+'px';i.left=(-k[0]/k[2]*pw).toFixed(1)+'px';i.top=(-k[1]/k[3]*ph).toFixed(1)+'px';}}
+    if(this._bx)rocKiText(sr.querySelector('.d'),c.floor===false?null:rocTvCorners(c.floor||ROC_DW_FLOOR),this._bx[0],this._bx[1],o&&o.txt,ROC_DW_LOOK[o?o.st:'off'].c,1.02);
+  }
+  _now(o,T,q){const k=ROC_DW_LOOK[o.st];return rocKiMove(T,{lit:k.lit,jet:k.jet,warm:k.warm,c:k.c.slice(),op:o.open?1:0},['lit','jet','warm','c','op'],q*2.6);}
+  _draw(g,w,h,m,t){
+    const css=rocWhCss,mix=rocWhMix,W=rocKiRect(this._cfg.window,ROC_DW_WIN),x=W[0]/100*w,y=W[1]/100*h,a=W[2]/100*w,b=W[3]/100*h,pic=!!this._pic(m),lit=m.lit;let q;
+    rocStGlow(g,w,h,h*.55,m.c,(.13*lit+.05)*m.glow);
+    if(this._cfg.floor!==false&&m.txt){const f=rocTvCorners(this._cfg.floor||ROC_DW_FLOOR),fx=(f[0][0]+f[1][0])/200*w,fy=(f[0][1]+f[2][1])/200*h;g.save();g.globalCompositeOperation='screen';rocWhBlob(g,m.c,fx,fy,w*.62,h*.15,.34);g.restore();}
+    if(lit>.01){g.save();g.beginPath();g.roundRect(x,y,a,b,Math.min(a,b)*.05);g.clip();
+      if(!pic)this._inside(g,x,y,a,b,m,t);
+      g.globalCompositeOperation='screen';
+      if(m.jet>.02){ // the water: drops that fly, and run down the glass
+        rocWhBlob(g,m.c,x+a/2,y+b*.95,a*.7,b*.42,.26*m.jet);
+        for(let i=0;i<46;i++){const R=rocWhRnd(i+5),s=.55+.7*R(),p=(t*s*.5+R())%1,x0=x+a*(.18+.64*R()),dx=(R()-.5)*a*.5,px=x0+dx*p,py=y+b*(.9-1.5*p*(1-p*.72)),r=Math.max(.5,a*.0052*(.6+R()));g.fillStyle=css([216,240,255],.62*m.jet*Math.sin(Math.PI*p));g.beginPath();g.arc(px,py,r,0,7);g.fill();}
+        for(let i=0;i<9;i++){const R=rocWhRnd(i+71),p=(t*(.05+.06*R())+R())%1,px=x+a*(.05+.9*R()),py=y+b*p,l=b*.05;q=g.createLinearGradient(0,py-l,0,py);q.addColorStop(0,css([200,230,255],0));q.addColorStop(1,css([225,242,255],.4*m.jet));g.fillStyle=q;g.fillRect(px,py-l,Math.max(.8,a*.008),l);}}
+      if(m.warm>.02){q=g.createRadialGradient(x+a/2,y+b*.9,0,x+a/2,y+b*.8,a*.8);q.addColorStop(0,css([255,150,70],.3*m.warm*lit));q.addColorStop(1,css([255,140,60],0));g.fillStyle=q;g.fillRect(x,y,a,b);rocKiSteam(g,x+a/2,y+b*1.02,a*.8,b*1.05,.62*m.warm*lit,t,18,[236,226,214]);}
+      g.globalCompositeOperation='source-over';q=g.createLinearGradient(x,y,x+a,y+b);q.addColorStop(.28,'rgba(255,255,255,0)');q.addColorStop(.42,'rgba(255,255,255,.11)');q.addColorStop(.5,'rgba(255,255,255,0)');g.fillStyle=q;g.fillRect(x,y,a,b);g.restore();
+      g.strokeStyle=css(mix(m.c,[200,215,235],.6),.5*lit);g.lineWidth=Math.max(.8,a*.008);g.beginPath();g.roundRect(x,y,a,b,Math.min(a,b)*.05);g.stroke();}
+    // the door ajar: a gap at its top, and the steam that comes out of it
+    if(m.op>.02){q=g.createLinearGradient(0,-h*.035,0,h*.03);q.addColorStop(0,'rgba(6,8,12,0)');q.addColorStop(.35,css([8,8,12],.95*m.op));q.addColorStop(.8,css([255,190,120],.5*m.op));q.addColorStop(1,css([255,210,160],0));g.fillStyle=q;g.fillRect(w*.01,-h*.035,w*.98,h*.065);if(m.st==='dry')rocKiSteam(g,w/2,h*.01,w*.6,h*.46,.5*m.op,t,20);}
+  }
+  // without a picture: two racks with glasses and plates, and the arm that turns below them
+  _inside(g,x,y,w,h,m,t){
+    const css=rocWhCss,mix=rocWhMix,L=m.lit,c=m.c;let q=g.createLinearGradient(0,y,0,y+h);q.addColorStop(0,css(mix([8,16,28],c,.09),L));q.addColorStop(.6,css(mix([10,30,48],c,.15),L));q.addColorStop(1,css(mix([14,44,62],c,.24),L));g.fillStyle=q;g.fillRect(x,y,w,h);
+    g.save();g.globalCompositeOperation='screen';rocWhBlob(g,mix(c,[255,255,255],.4),x+w/2,y+h*.03,w*.5,h*.3,.34*L);g.restore();
+    const rack=function(v){g.strokeStyle=css([176,206,230],.55*L);g.lineWidth=Math.max(.6,w*.008);g.beginPath();g.moveTo(x+w*.05,v);g.lineTo(x+w*.95,v);for(let i=0;i<=16;i++){const a=x+w*(.06+.88*i/16);g.moveTo(a,v);g.lineTo(a,v-h*.055);}g.stroke();};
+    for(let i=0;i<5;i++){const a=x+w*(.1+.172*i);g.fillStyle=css([190,220,240],.25*L);g.strokeStyle=css([220,238,250],.7*L);g.lineWidth=Math.max(.6,w*.007);g.beginPath();g.roundRect(a,y+h*.15,w*.11,h*.17,[w*.01,w*.01,w*.03,w*.03]);g.fill();g.stroke();}rack(y+h*.35);
+    for(let i=0;i<9;i++){const a=x+w*(.12+.094*i);q=g.createLinearGradient(a-w*.04,0,a+w*.04,0);q.addColorStop(0,css([242,248,255],.92*L));q.addColorStop(1,css([126,160,190],.7*L));g.fillStyle=q;g.beginPath();g.ellipse(a,y+h*.63,w*.029,h*.155,.1,0,7);g.fill();}rack(y+h*.79);
+    const s=Math.abs(Math.cos(t*2.4))*.3+.04;g.fillStyle=css([190,214,230],.95*L);g.beginPath();g.roundRect(x+w*(.5-s),y+h*.86,w*s*2,h*.028,h*.014);g.fill();
+    if(m.jet>.02){g.save();g.globalCompositeOperation='screen';for(let i=0;i<7;i++){const u=(i-3)/3,a=x+w*(.5+u*s*.95),an=-Math.PI/2+u*.5+Math.sin(t*3+i)*.1,l=h*.62;q=g.createLinearGradient(a,y+h*.86,a+Math.cos(an)*l,y+h*.86+Math.sin(an)*l);q.addColorStop(0,css([200,236,255],.6*m.jet));q.addColorStop(1,css([160,218,255],0));g.fillStyle=q;g.beginPath();g.moveTo(a,y+h*.86);g.lineTo(a+Math.cos(an-.07)*l,y+h*.86+Math.sin(an-.07)*l);g.lineTo(a+Math.cos(an+.07)*l,y+h*.86+Math.sin(an+.07)*l);g.fill();}g.restore();}
+  }
+  _every(o,T){return o.st==='wash'||o.st==='rinse'||o.st==='dry'||o.open?50:T&&(T.lit>.01||T.warm>.31)?80:3000;}
+}
+
+// ---- cooking ----
+function rocCkModel(c,S,lang,now,unit,demo,last){const on=demo||(c.when!==undefined&&!!evalCond(c.when,S)),h=(rocHcNum(c.hold)>=0?rocHcNum(c.hold):120)*1000,z=!on&&last>0&&now-last<h;return{na:!on&&!z,on:on||z,now:on,until:z?last+h:0,glow:rocStPc(c.glow,50)/50,say:on||z?rocKiT(lang).cook:''};}
+class RoomCooking extends RocSeeThrough{
+  static getStubConfig(){return{when:{entity:'',state:'on'}};}
+  _check(c){if(c.steam!==undefined&&c.steam!==false&&!rocWhSpot(c.steam))throw new Error('room-cooking: `steam` is [x, y, width] in %');}
+  // it goes on for a while after the last sign of it: a hob switches itself on and off all the time
+  _model(S,lang,now,unit,demo){const o=rocCkModel(this._cfg,S,lang,now,unit,demo,this._last);if(o.now&&!demo)this._last=now;delete o.now;return o;}
+  _says(o){return o.say;}
+  _now(o,T,q){return rocKiMove(T,{a:o.on?1:0},['a'],q*1.6);}
+  _draw(g,w,h,m,t){
+    const a=m.a,css=rocWhCss,c=parseCssColor(String(this._cfg.color||''))||[255,232,198],s=this._cfg.steam===false?null:rocWhSpot(this._cfg.steam)||[56,52,14];if(a<.01)return;
+    if(this._cfg.light!==false){g.save();g.globalCompositeOperation='screen';
+      // soft sides without a filter: the cone, a few times, each a little wider
+      for(let i=0;i<18;i++){const k=(i-12)*.008*w,q=g.createLinearGradient(0,0,0,h);q.addColorStop(0,css(c,.034*a*m.glow));q.addColorStop(.4,css(c,.0125*a*m.glow));q.addColorStop(1,css(c,.008*a*m.glow));g.fillStyle=q;g.beginPath();g.moveTo(w*.15-k,0);g.lineTo(w*.85+k,0);g.lineTo(w+k,h);g.lineTo(-k,h);g.fill();}
+      rocWhBlob(g,c,w/2,0,w*.42,h*.07,.75*a);rocWhBlob(g,c,w/2,h*.985,w*.62,h*.1,.46*a*m.glow);g.restore();}
+    if(s)rocKiSteam(g,s[0]/100*w,s[1]/100*h,s[2]/100*w*1.5,Math.max(h*.2,s[1]/100*h*1.02),a*.95,t,18);
+  }
+  _every(o,T){return o.on||T&&T.a>.01?50:2000;}
+}
+
+// ---- the robot in its place ----
+function rocRdModel(c,S,lang,now,unit,demo){
+  const T=rocKiT(lang),v=c.vacuum?S[c.vacuum]:null,gone=rocWhGone(v),s=gone?'':String(v.state),b=rocHcNum(c.battery&&S[c.battery]?S[c.battery].state:v&&v.attributes&&v.attributes.battery_level),x=c.status&&S[c.status]?String(S[c.status].state):'',e=c.error&&S[c.error]?String(S[c.error].state):'';
+  const bad=s==='error'||!/^(|none|ok|off|no_error|unknown|unavailable|0)$/i.test(e),busy=/emptying|washing_the_mop|wash|drying|duster/i.test(x);let st=demo?['charge','away'][Math.floor(now/4000)%2]:gone?'off':/^(cleaning|returning|paused|idle)$/.test(s)&&!(s==='idle'&&/charg/.test(x))?'away':'home';
+  if(st==='home')st=busy?'busy':isFinite(b)&&b<100?'charge':'home';if(bad&&st!=='off')st=st==='away'?'lost':'bad';
+  return{na:st==='off',st:st,away:st==='away'||st==='lost',until:demo?(Math.floor(now/4000)+1)*4000:0,glow:rocStPc(c.glow,50)/50,say:st==='off'?'':T[st==='lost'?'bad':st]+(isFinite(b)?', '+Math.round(b)+' %':'')};
+}
+const ROC_RD_COL={home:[70,235,140],charge:[70,235,140],busy:[90,180,255],bad:[255,80,70],lost:[255,80,70],away:[90,180,255],off:[0,0,0]};
+class RoomRobotDock extends RocSeeThrough{
+  static getStubConfig(h){const s=(h&&h.states)||{};return{vacuum:Object.keys(s).filter(function(i){return i.indexOf('vacuum.')===0;}).sort()[0]||''};}
+  _reach(w,h){return[[0,h*3]];}
+  _check(c){if(c.dot!==undefined&&!rocWhSpot(c.dot))throw new Error('room-robot-dock: `dot` is [x, y, radius] in %');}
+  _model(S,lang,now,unit,demo){return rocRdModel(this._cfg,S,lang,now,unit,demo);}
+  _says(o){return o.say;}
+  _now(o,T,q){return rocKiMove(T,{out:o.away?1:0,c:ROC_RD_COL[o.st].slice()},['out','c'],q*2);}
+  _draw(g,w,h,m,t){
+    const d=rocWhSpot(this._cfg.dot)||[50,30,2],css=rocWhCss,x=d[0]/100*w,y=d[1]/100*h,r=Math.max(1,d[2]/100*w),bad=m.st==='bad'||m.st==='lost',pu=bad?.55+.45*Math.sin(t*4):m.st==='charge'?.55+.45*Math.sin(t*1.6):m.st==='busy'?.6+.4*Math.sin(t*2.6):.75,u=Math.min(w,h*.6);
+    if(m.out>.01&&this._cfg.gap!==false){ // it is gone: the dark of the gap, soft at its sides
+      const c=parseCssColor(String(this._cfg.gap||''))||[7,9,15],q=g.createLinearGradient(0,0,w,0);q.addColorStop(0,css(c,0));q.addColorStop(.07,css(c,m.out));q.addColorStop(.93,css(c,m.out));q.addColorStop(1,css(c,0));g.fillStyle=q;g.fillRect(0,0,w,h);}
+    const a=bad?1:1-m.out;if(a<.01)return;g.save();g.globalCompositeOperation='screen';
+    rocWhBlob(g,m.c,x,y+h*.1,Math.min(w*.45,h*3),h*.75,.42*a*pu*m.glow);rocWhBlob(g,m.c,x,h*1.25,w*.5,h*.5,.18*a*pu*m.glow);rocWhBlob(g,m.c,x,y,r*4,r*4,.9*a*pu);g.restore();
+    g.fillStyle=css(rocWhMix(m.c,[255,255,255],.72),a*(.35+.65*pu));g.beginPath();g.arc(x,y,r,0,7);g.fill();
+  }
+  _every(o,T){return o.st==='home'||o.st==='away'&&T&&T.out>.995?4000:60;}
+}
+[['room-oven',RoomOven],['room-dishwasher',RoomDishwasher],['room-cooking',RoomCooking],['room-robot-dock',RoomRobotDock]].forEach(function(x){if(!customElements.get(x[0]))customElements.define(x[0],x[1]);ROC_SEE.push(x[0]);});
 // ---- Cover control (roleta) ------------------------------------------------
 const CC_COLORS={red:'#f44336',pink:'#e91e63',purple:'#926bc7','deep-purple':'#674fa1',indigo:'#4e5cb5',blue:'#2196f3','light-blue':'#03a9f4',cyan:'#00bcd4',teal:'#009688',green:'#4caf50','light-green':'#8bc34a',lime:'#cddc39',yellow:'#ffeb3b',amber:'#ffc107',orange:'#ff9800','deep-orange':'#ff5722',brown:'#795548',grey:'#9e9e9e',gray:'#9e9e9e','blue-grey':'#607d8b','blue-gray':'#607d8b',black:'#000000',white:'#ffffff'};
 function ccColor(x){if(!x)return'';const k=String(x).trim().toLowerCase();return CC_COLORS[k]||x;}
@@ -14245,6 +14492,7 @@ navSelf._navChipInto(chipCont,chCfg,r);
         heating:undefined,cards_above:undefined,cards_below:undefined,light_controls:undefined,elements:wx(cAll.elements),
         sections:Array.isArray(cAll.sections)?cAll.sections.map(function(d){return d?Object.assign({},d,{card:undefined,content:undefined}):d;}):cAll.sections,
         rooms:cAll.rooms.map(function(x,i){return !x||i!==idx?{id:x&&x.id,name:x&&x.name}:Object.assign({},x,{elements:wx(x.elements),cards_above:[],cards_below:[],light_controls:null});})}));
+      rocGdFill(gcfg,cAll); // 8.32.0
       gcfg.follow_mode='manual';                              // no presence jumps in the ghost
       gcfg._roc_preview=true;                                 // suppress Save button etc.
       gcfg._roc_ghost=true;                                   // skip template subscriptions & camera timers (<0.5 s lifetime)

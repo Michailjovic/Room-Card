@@ -63,6 +63,7 @@ function rocBuildMiniConfig(cAll,ri){
     });
     if(isCustom&&!_wxOptIn)delete o.weather_overlay;
   };
+  rocGdFill(gcfg,cAll); // 8.32.0: before their light strips are gone
   stripAlways(gcfg);
   if(Array.isArray(gcfg.rooms))gcfg.rooms.forEach(stripAlways);
   // camera_refresh — clamp >= 30s for a persistent mini (room-scoped key;

@@ -44,8 +44,16 @@ function rocLsPresets(lc){
     const c=parseCssColor(String(v));return c?{rgb:c.slice(0,3),css:'rgb('+c.slice(0,3).join(',')+')',v:v}:null;}).filter(Boolean);
 }
 // ---- into the dashboard: the light_controls this strip comes from ----
-// Only that one key of this one card is changed, in the configuration as it is on the server now. Throws what to tell the user.
-async function rocLsSave(card,mut){
+// Only that one key of this one card is changed
+function rocLsSave(card,mut){
+  const T=function(k){return rocLsT(rocHcLang(card._hass),k);};
+  return rocCfgSave(card,function(c){
+    const cur=(card._config.rooms||[])[card._roomIdx],r=cur&&Array.isArray(c.rooms)?c.rooms.find(function(x){return x&&String(x.id)===String(cur.id);})||null:null;
+    const own=r&&r.light_controls?r:c.light_controls?c:null;if(!own)throw new Error(T('e_card'));
+    mut(own.light_controls);});
+}
+// this card in its dashboard, in the configuration as it is on the server now: `mut` changes it. Throws what to tell the user.
+async function rocCfgSave(card,mut){
   const T=function(k,v){return rocLsT(rocHcLang(card._hass),k,v);},H=card._hass;
   if(!H.user||!H.user.is_admin)throw new Error(T('e_admin'));
   let host=card;while(host&&!(host!==card&&host.lovelace&&host.lovelace.config))host=host.assignedSlot||host.parentNode||host.host;
@@ -60,9 +68,7 @@ async function rocLsSave(card,mut){
   };
   walk(nc.views);
   const c=same.length===1?same[0]:!same.length&&key.length===1?key[0]:null;if(!c)throw new Error(T('e_card'));
-  const cur=(card._config.rooms||[])[card._roomIdx],r=cur&&Array.isArray(c.rooms)?c.rooms.find(function(x){return x&&String(x.id)===String(cur.id);})||null:null;
-  const own=r&&r.light_controls?r:c.light_controls?c:null;if(!own)throw new Error(T('e_card'));
-  mut(own.light_controls);
+  mut(c);
   if(ll&&typeof ll.saveConfig==='function')await ll.saveConfig(nc);
   else await H.callWS({type:'lovelace/config/save',url_path:url,config:nc});
 }

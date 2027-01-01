@@ -1,5 +1,29 @@
 # Changelog
 
+## [8.32.0] - 2027-01-02
+
+Release notes: [`RELEASE_NOTES_v8.32.0.md`](docs/releases/RELEASE_NOTES_v8.32.0.md).
+
+### Added
+- **The oven on the photo:** `custom:room-oven`. Inside it the heating glows while it heats, and a loaf rises and browns as far as the
+  programme is. Its display says the temperature and the end in turns. Off, it goes on warning while it is still hot (`hot_above`).
+- **The dishwasher on the photo:** `custom:room-dishwasher`, a window into it while it washes, rinses and dries, drawn or with a picture of
+  your own (`image`, `image_dry`, `crop`). On the floor in front of it lies the time when it ends (`floor`). With its door ajar at the end of
+  the programme steam comes out.
+- **Cooking on the photo:** `custom:room-cooking`, the light of the cooker hood and steam from the pot while a condition holds, and `hold`
+  seconds after it, as a hob switches itself on and off.
+- **The parked robot on the photo:** `custom:room-robot-dock`, a light for charging, full, busy and a fault; while it works its place is empty.
+- **Glass blocks:** `style: blocks` of `custom:room-glass-door`, up to 24 columns.
+- **Door lock:** `battery`, `alarm` and `problem` of `custom:room-lock`: the keypad turns red.
+- **Arrivals:** a button *Names* in the panel (for administrators): every card, fingerprint and code with the time it was last used and a
+  field for its name. A new one appears there by itself. Saved into the dashboard.
+- **Appliances panel:** `phase` and `image_dry`, another picture while an appliance dries.
+- **Studio:** all of them under *+ Add* with their forms, filled in from the appliances panel.
+
+### Fixed
+- **Room strip and overview:** a glass door was dark in the small pictures of the rooms, also with light behind it.
+- **Studio:** *Without a display* on a washing machine brought its default display back.
+
 ## [8.31.0] - 2027-01-01
 
 Release notes: [`RELEASE_NOTES_v8.31.0.md`](docs/releases/RELEASE_NOTES_v8.31.0.md).

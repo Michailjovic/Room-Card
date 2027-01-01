@@ -4147,6 +4147,7 @@ navSelf._navChipInto(chipCont,chCfg,r);
         heating:undefined,cards_above:undefined,cards_below:undefined,light_controls:undefined,elements:wx(cAll.elements),
         sections:Array.isArray(cAll.sections)?cAll.sections.map(function(d){return d?Object.assign({},d,{card:undefined,content:undefined}):d;}):cAll.sections,
         rooms:cAll.rooms.map(function(x,i){return !x||i!==idx?{id:x&&x.id,name:x&&x.name}:Object.assign({},x,{elements:wx(x.elements),cards_above:[],cards_below:[],light_controls:null});})}));
+      rocGdFill(gcfg,cAll); // 8.32.0
       gcfg.follow_mode='manual';                              // no presence jumps in the ghost
       gcfg._roc_preview=true;                                 // suppress Save button etc.
       gcfg._roc_ghost=true;                                   // skip template subscriptions & camera timers (<0.5 s lifetime)

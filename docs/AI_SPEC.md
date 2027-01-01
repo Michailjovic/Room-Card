@@ -35,7 +35,10 @@ card's schema. If a key is not in the grammar, the card does not know it.
   A washing machine: `card: {type: custom:room-washer, state: sensor.x, phase, remaining, progress, finish, planned, waiting, power, active_state, dryer, done: <cond>, drum: [x,y,r],
   display: [4 corners]|false, glow, corners}`. A glass door: `card: {type: custom:room-glass-door, room: <room id>, lights, when: <cond>, columns: n|[widths], rows: n|[heights], bar, tap: false, glow, corners}`
   (a tap switches to the room by itself, no zone needed). Small lights: `custom:room-network {online, problem: <cond>, traffic, traffic_max, columns, rows}`, `custom:room-power {power, high: <cond>, overload: <cond>}`,
-  `custom:room-lock {unlocked: [event.x…], doorbell, lock, hold}` (all 8.31.0).
+  `custom:room-lock {unlocked: [event.x…], doorbell, lock, hold, battery, battery_below, alarm, problem: <cond>}` (all 8.31.0; the battery and the alarm, and `style: blocks` of the door, 8.32.0).
+  The kitchen (8.32.0): `custom:room-oven {state, temperature, target, remaining, progress, light, food, hot_above, display}`, `custom:room-dishwasher {state, phase, remaining, progress, door, planned, waiting,
+  done: <cond>, window: [x,y,w,h], image, image_dry, crop: [x,y,w,h], floor: [4 corners]|false}`, `custom:room-cooking {when: <cond>, hold, steam: [x,y,w]|false, light, color}`,
+  `custom:room-robot-dock {vacuum, battery, status, error, dot: [x,y,r], gap}`.
   The boiler of the heating seen through: `card: {type: custom:room-boiler, power: sensor.x, max: <kW>, steps, rooms: [{entity: climate.x | valve.x, icon, when}],
   blocked: <cond>, blocked_until: <time sensor>, heating, pump, heat_above, pump_above, temperature, errors, corners, display: [[x,y] ×4], glow}` (8.29.0).
 - **Layout:** two profiles, `portrait` and `landscape`, chosen by the shape of the space the card
@@ -1061,6 +1064,8 @@ appliance {
   image: url;
   image_active: url;
   image_open: url;
+  phase: entity @8.32.0;
+  image_dry: url @8.32.0;
   text: tmpl;
   remaining: entity;
   progress: entity;

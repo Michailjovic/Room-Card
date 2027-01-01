@@ -191,7 +191,8 @@ entities of a smart lock, so it needs nothing else in Home Assistant.
         - event.front_door_bell
 ```
 
-Leave `who` out at first: the list then says *Card 10*, and you see which number belongs to whom.
+Leave `who` out at first: the list then says *Card 10*. The button **Names** *(8.32.0)* in the panel shows every card and fingerprint with
+the time it was last used, and you write whose it is.
 
 All keys: [Arrivals](CONFIGURATION.md#arrivals-arrivals).
 

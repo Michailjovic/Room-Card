@@ -44,6 +44,8 @@ export function addHome(S){
   // appliances: the dishwasher runs, the washer waits for you to choose
   st('sensor.bosch_mycka_operation_state','run',{},68);st('sensor.bosch_mycka_program_progress','45',{unit_of_measurement:'%'});st('sensor.dishwasher_time_left','83',n('Time left',{unit_of_measurement:'min'}));
   st('sensor.bosch_washerdryer_operation_state','run',{},.8);st('sensor.bosch_washerdryer_program_progress','38',{unit_of_measurement:'%'});st('sensor.washer_time_left','78',n('Time left',{unit_of_measurement:'min'}));st('sensor.washer_phase','washing',n('Phase'));
+  // 8.32.0: the kitchen: what the dishwasher and the oven do, and the hob
+  st('sensor.dishwasher_phase','mainwash',n('Dishwasher phase'));st('sensor.oven_temperature','24',n('Oven temperature',{unit_of_measurement:'°C'}));st('number.oven_target','180',n('Oven target',{unit_of_measurement:'°C'}));st('sensor.oven_time_left','unavailable',n('Time left',{unit_of_measurement:'min'}));st('sensor.hob_power','3',n('Hob power',{unit_of_measurement:'W'}));
   // 8.31.0: the hall: the network, the whole home's power, the lock of the front door
   st('binary_sensor.internet','on',n('Internet'));st('sensor.internet_download','24',n('Download',{unit_of_measurement:'Mbit/s'}));st('sensor.home_power','1.24',n('Home power',{unit_of_measurement:'kW'}));
   st('event.front_door_card',new Date(Date.now()-52*6e4).toISOString(),n('Front door card',{event_type:'unlock_card',value:2}));st('event.front_door_fingerprint',new Date(Date.now()-5*HR).toISOString(),n('Front door fingerprint',{event_type:'unlock_fingerprint',value:1}));st('event.front_door_bell',new Date(Date.now()-26*HR).toISOString(),n('Doorbell',{event_type:'doorbell'}));

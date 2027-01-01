@@ -1266,6 +1266,7 @@ elements:
 - **`lights`** — other lights than those of the room, or for a door without a `room`. **`when`** — a [condition](#conditions) instead of lights.
 - **`columns`**, **`rows`** — how many panes, 2 and 3 when they are not set, or a list of how wide and how high they are. **`bar`** — the bar
   between them in percent of the width, 8 when it is not set.
+- **`style: blocks`** *(8.32.0)* — a wall of glass blocks instead of panes; up to 24 `columns` and `rows`.
 
 **`custom:room-network`**
 
@@ -1284,8 +1285,93 @@ elements:
 - **`unlocked`** — what the lock reports when it is unlocked: event entities, a sensor, or the `lock` itself. **`doorbell`** — the same for a ring.
   The keypad is lit for **`hold`** seconds after it, 60 when it is not set.
 - **`lock`** — a `lock` entity, only if it really knows: a small green light while it is locked, an orange keypad while it is not.
+- **`battery`** *(8.32.0)* — a percentage, or a word such as `low`: the keypad is red while it runs low. **`battery_below`** — from how many
+  percent, 20 when it is not set.
+- **`alarm`** *(8.32.0)* — event entities, or a sensor: red for ten minutes after it. **`problem`** — a [condition](#conditions): red while it holds.
 
 Who came is in the panel of [arrivals](#arrivals-arrivals): a tap zone over the door can open it.
+
+### The kitchen on the photo (v8.32.0)
+
+Four more small cards, in the same file. All of them take `corners` and `glow` like the ones above.
+
+```yaml
+elements:
+  - id: oven                    # the glass of its door
+    top: "46.4%"
+    left: "66.1%"
+    width: "7.1%"
+    height: "8.5%"
+    card:
+      type: custom:room-oven
+      state: sensor.oven_operation_state
+      temperature: sensor.oven_current_temperature
+      target: number.oven_setpoint_temperature
+      remaining: sensor.oven_remaining_time
+      progress: sensor.oven_progress
+      display: [[32, -65], [72, -65], [72, -38], [32, -38]]
+  - id: dishwasher              # the front of its door
+    top: "58%"
+    left: "40.8%"
+    width: "11.4%"
+    height: "19%"
+    card:
+      type: custom:room-dishwasher
+      state: sensor.dishwasher_operation_state
+      phase: sensor.dishwasher_program_phase
+      remaining: sensor.dishwasher_remaining_time
+      door: binary_sensor.dishwasher_door
+      floor: [[2, 121], [98, 121], [100, 141], [0, 141]]
+  - id: cooking                 # from the cooker hood down to the hob
+    top: "34.4%"
+    left: "52.2%"
+    width: "12%"
+    height: "21.6%"
+    card:
+      type: custom:room-cooking
+      when: { entity: sensor.hob_power, operator: ">", value: 200 }
+      steam: [56, 52, 14]
+  - id: robot                   # the place where it parks
+    top: "77.2%"
+    left: "30.1%"
+    width: "10.5%"
+    height: "2.4%"
+    card:
+      type: custom:room-robot-dock
+      vacuum: vacuum.kitchen
+      battery: sensor.kitchen_vacuum_battery
+      dot: [50, 25, 1.3]
+```
+
+**`custom:room-oven`**
+
+- **`state`**, **`remaining`**, **`progress`**, **`power`**, **`active_state`** — as for an [appliance](#appliances-appliances). Only `state` is needed.
+- **`temperature`**, **`target`** — how hot it is inside and how hot it should be. While it is colder than that, the heating glows at its
+  brightest. **`hot_above`** — switched off, it shows that it is still hot above this temperature, 60 °C when it is not set.
+- **`light`** — its lamp. **`food: false`** — without the loaf. **`display`** — four `[x, y]` pairs in percent of the box, where the temperature
+  is written; `false` for none.
+
+**`custom:room-dishwasher`**
+
+- **`state`**, **`remaining`**, **`progress`**, **`planned`**, **`waiting`**, **`power`**, **`active_state`** — as for an appliance. **`phase`** — a sensor of
+  what it does: washing, rinsing or drying. **`door`** — open while it dries, steam comes out above it. **`done`** — a [condition](#conditions): the
+  dishes still wait in it.
+- **`window`** — `[x, y, width, height]` of the window in percent of the box, `[11, 15, 78, 78]` when it is not set.
+- **`image`** — a picture for the window instead of the drawn inside; it may move. **`image_dry`** — another one while it dries. **`crop`** —
+  `[x, y, width, height]` of the part of the picture to show, in percent of it.
+- **`floor`** — four `[x, y]` pairs in percent of the box, where the time lies on the floor; `false` for none.
+
+**`custom:room-cooking`**
+
+- **`when`** — a [condition](#conditions), or a list: somebody cooks. **`hold`** — for how many seconds it goes on after it, 120 when it is not set.
+- **`steam`** — `[x, y, width]` in percent of the box, where the steam rises from; `false` for none. **`light: false`** — without the light of the
+  hood. **`color`** — the colour of that light.
+
+**`custom:room-robot-dock`**
+
+- **`vacuum`** — the vacuum. **`battery`** — a sensor, when the vacuum does not say it itself. **`status`** — a sensor of what it does in its dock
+  (emptying, washing the mop): a blue light. **`error`** — a sensor of its faults: a red light.
+- **`dot`** — `[x, y, radius]` of its light in percent of the box. **`gap`** — the colour of its place while it is away, or `false` to leave the photo.
 
 ### Companion cards (above / below the image)
 
@@ -1896,6 +1982,8 @@ sections:
           image: /local/washer.webp
           image_active: /local/washer-on.webp
           image_open: /local/washer-open.webp      # while the door is open
+          phase: sensor.washer_process_phase       # (8.32.0) with image_dry: another picture while it dries
+          image_dry: /local/washer-dry.webp
           remaining: sensor.washer_time_left       # hours, minutes or a finish time
           progress: sensor.washer_progress         # %
           program: select.washer_program
@@ -2066,7 +2154,8 @@ sections:
 - `log` — the entities that report it, an entity alone or with more: event entities (Tuya, Aqara, Nuki, ZHA…), a `lock`, or a sensor that turns on.
   `how`: `card`, `fingerprint`, `code`, `temporary`, `app`, `key`, `face`, `unlock`, `bell` or `alarm`; worked out from the name when it is not set.
 - `who` — names for the numbers the lock reports (the attribute `value`, `code_slot`, `user_id`, `user`, `card_id` or `changed_by`), or one name
-  for the whole entity. Without it the list says *Card 10*, so this is also how to find out the numbers.
+  for the whole entity. Without it the list says *Card 10*, so this is also how to find out the numbers. *(8.32.0)*
+  An administrator sets them in the panel itself, with the button *Names*.
 - `count` — how many unlocks are listed, 10 when it is not set. `days` — how far back it looks, 14; never further than the recorder keeps
   (10 days unless you changed it).
 - `lock` — only for a lock that reports whether it is locked. `battery` — a percentage, or a word such as `low`. `info` — more rows, like in the

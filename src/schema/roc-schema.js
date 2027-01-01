@@ -221,7 +221,7 @@ const S={
   devControl:{keys:{entity:{t:'entity',req:true},name:{t:'str'}},scalar:'entity'},
   // 8.12.0: a wide panel for the appliances: programmes, a time line over the tariff, when to start
   applPanel:{keys:{items:{t:'list:appliance',req:true}}},
-  appliance:{keys:{id:{t:'str'},name:{t:'str'},icon:{t:'str'},state:{t:'entity',req:true},active_state:{t:'str|list:str'},power:{t:'entity'},door:{t:'entity'},remote:{t:'entity'},image:{t:'url'},image_active:{t:'url'},image_open:{t:'url'},
+  appliance:{keys:{id:{t:'str'},name:{t:'str'},icon:{t:'str'},state:{t:'entity',req:true},active_state:{t:'str|list:str'},power:{t:'entity'},door:{t:'entity'},remote:{t:'entity'},image:{t:'url'},image_active:{t:'url'},image_open:{t:'url'},phase:{t:'entity',since:'8.32.0'},image_dry:{t:'url',since:'8.32.0'},
     text:{t:'tmpl'},remaining:{t:'entity'},progress:{t:'entity'},duration:{t:'entity'},finish:{t:'entity'},program:{t:'entity'},programs:{t:'list:applProgram'},modes:{t:'list:str'},mode:{t:'entity'},
     start:{t:'entity'},cancel:{t:'entity'},waiting:{t:'entity'},planned:{t:'entity'},autostart:{t:'bool',d:false},info:{t:'list:waterInfo'},controls:{t:'list:devControl'},more:{t:'action'}}},
   // 8.14.0: a wide panel for the weather
