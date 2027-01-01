@@ -19,7 +19,7 @@ RocStudio.prototype._clipStart=function(id,quad,key){
   if(this.mode!=='arrange')this._setMode('arrange');
   const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
   svg.setAttribute('class','clip'+(quad?' q':''));svg.setAttribute('role','application');
-  const q0=quad&&(this._findItem('element',id)||{}).item,rl=!!q0&&rsIsRl(q0),see=!!q0&&(rsIsWh(q0)||rsIsBo(q0)),k0=quad?key==='display'?'display':'corners':null,hint=!quad?'clip_hint':k0==='display'?'bo_disp_hint':see?'bo_hint':rl?'rl_hint':'tv_hint';svg.setAttribute('aria-label',this.t(hint));
+  const q0=quad&&(this._findItem('element',id)||{}).item,rl=!!q0&&rsIsRl(q0),see=!!q0&&!!rsSee(q0),k0=quad?key==='display'?'display':'corners':null,hint=!quad?'clip_hint':k0==='display'?'bo_disp_hint':see?'bo_hint':rl?'rl_hint':'tv_hint';svg.setAttribute('aria-label',this.t(hint));
   this._cutS={id:String(id),type:quad?'element':'blind',rl:rl,quad:!!quad,key:k0,hint:hint,svg:svg,v:-1,tmp:null,drag:null,wi:this.wi?Object.assign({},this.wi):null};
   // it is only seen while it is down
   if(rl)this.setWhatIf({lit:'on'});else if(see)this.setWhatIf({heat:'on'});else if(quad)this.setWhatIf({film:'on'});
@@ -89,8 +89,8 @@ RocStudio.prototype._quadMove=function(e,b){
 };
 // the thermometer and the fan of a water heater, where they lie in % of the box
 RocStudio.prototype._spots=function(pts){
-  const C=this._cutS,f=C&&C.key==='corners'&&this._findItem(C.type,C.id),c=f&&rsIsWh(f.item)?f.item.card:null,H=c&&rsQuadH(pts);if(!H)return[];
-  return RS_SPOTS.filter(function(k){return Array.isArray(c[k])&&c[k].length===3;}).map(function(k){
+  const C=this._cutS,f=C&&C.key==='corners'&&this._findItem(C.type,C.id),D=f&&rsSee(f.item),c=D&&D.spots?f.item.card:null,H=c&&rsQuadH(pts);if(!H)return[];
+  return D.spots.filter(function(k){return Array.isArray(c[k])&&c[k].length===3;}).map(function(k){
     const s=c[k].map(Number),at=C.grab&&C.grab.spot===k&&C.tmp?C.grab.at:H.to(s[0]/100,s[1]/100);return{k:k,at:at,r:s[2]/100*(Math.hypot(pts[1][0]-pts[0][0],0)+Math.hypot(pts[2][0]-pts[3][0],0))/2};});
 };
 RocStudio.prototype._spotSet=function(k,at){
@@ -175,7 +175,7 @@ RocStudio.prototype._clipLimits=function(b){
 };
 RocStudio.prototype._clipPts=function(){
   const C=this._cutS,f=C&&this._findItem(C.type,C.id);
-  if(C&&C.quad&&!C.tmp){const q=f&&f.item.card&&f.item.card[C.key];return(Array.isArray(q)&&q.length===4&&q.every(function(p){return Array.isArray(p)&&p.length===2;})?q:C.key==='display'?[[25,108],[75,108],[75,128],[25,128]]:RS_CLIP_FULL).map(function(p){return p.map(Number);});}
+  if(C&&C.quad&&!C.tmp){const q=f&&f.item.card&&f.item.card[C.key];return(Array.isArray(q)&&q.length===4&&q.every(function(p){return Array.isArray(p)&&p.length===2;})?q:C.key==='display'?(rsSee(f.item)&&rsSee(f.item).display)||[[25,108],[75,108],[75,128],[25,128]]:RS_CLIP_FULL).map(function(p){return p.map(Number);});}
   return(C&&C.tmp)||(rsClipParse(f&&f.item.clip_path)||RS_CLIP_FULL).map(function(p){return p.slice();});
 };
 // four corners → the element's box around them (in % of the photo) and the corners in it (pure)
@@ -204,7 +204,6 @@ function rsQuadSpot(s,q,p,w,h){
   const A=rsQuadH(q),B=rsQuadH(p),L=function(c){const l=function(i,j){return Math.hypot((c[i][0]-c[j][0])*w,(c[i][1]-c[j][1])*h);};return(l(0,1)+l(3,2))/2;};if(!A||!B||!(L(p)>0))return s;
   const a=A.to(s[0]/100,s[1]/100),b=B.back(a[0],a[1]),R=function(v){return Math.round(v*10)/10;};return[R(b[0]*100),R(b[1]*100),R(Math.max(.5,s[2]*L(q)/L(p)))];
 }
-const RS_SPOTS=['dial','fan'];
 function rsQuadOk(q){return q.every(function(p,i){const a=q[(i+1)%4],b=q[(i+2)%4];return(a[0]-p[0])*(b[1]-a[1])-(a[1]-p[1])*(b[0]-a[0])>1;});}
 RocStudio.prototype._quadSet=function(pts,all){
   const C=this._cutS,b=this._clipBox(),r=this._card.shadowRoot.querySelector('.content').getBoundingClientRect(),tg=this._propsTarget();
@@ -219,7 +218,7 @@ RocStudio.prototype._quadSet=function(pts,all){
     Object.assign(o,n.pos);if(!own)delete it.bottom;
     it.card=Object.assign({},it.card);
     // the display, the thermometer and the fan stay where they are on the photo; only what is moved as a whole takes them along
-    if(!all&&rsIsWh(it))RS_SPOTS.forEach(function(k){if(Array.isArray(it.card[k])&&it.card[k].length===3)it.card[k]=rsQuadSpot(it.card[k].map(Number),q0,pts,b.w,b.h);});
+    if(!all&&rsSee(it))(rsSee(it).spots||[]).forEach(function(k){if(Array.isArray(it.card[k])&&it.card[k].length===3)it.card[k]=rsQuadSpot(it.card[k].map(Number),q0,pts,b.w,b.h);});
     if(!all&&Array.isArray(it.card.display)){const d=rsQuadIn(it.card.display,pts);if(d)it.card.display=d;}
     if(rsClipIsFull(n.corners))delete it.card.corners;else it.card.corners=n.corners;
   },'corners#'+Date.now());

@@ -929,7 +929,7 @@ class RoomOverlayCard extends HTMLElement{
     const secs=this._getSections(this._config);
     if(id===ROC_NS?!this._navStV:!secs.some(function(sx){return sx.def.id===id;}))return;
     if(this._secVisMap&&this._secVisMap[id]===false)return; // visible_template says hidden
-    {const _ws=id!==ROC_NS&&secs.find(function(sx){return sx.def.id===id;});if(_ws&&_ws.def.air){rocApOpen(this,id);return;}if(_ws&&_ws.def.water){rocWpOpen(this,id);return;}if(_ws&&_ws.def.appliances){rocAaOpen(this,id,item);return;}if(_ws&&_ws.def.cleaning){rocCvOpen(this,id,item);return;}if(_ws&&_ws.def.weather){rocWeOpen(this,id);return;}if(_ws&&_ws.def.computer){rocPcOpen(this,id);return;}if(_ws&&_ws.def.wide&&_ws.def.card){rocCwOpen(this,id);return;}} // 8.10.0: the wide panels: dehumidifiers, 8.11.0: water
+    {const _ws=id!==ROC_NS&&secs.find(function(sx){return sx.def.id===id;});if(_ws&&_ws.def.air){rocApOpen(this,id);return;}if(_ws&&_ws.def.water){rocWpOpen(this,id);return;}if(_ws&&_ws.def.appliances){rocAaOpen(this,id,item);return;}if(_ws&&_ws.def.cleaning){rocCvOpen(this,id,item);return;}if(_ws&&_ws.def.weather){rocWeOpen(this,id);return;}if(_ws&&_ws.def.computer){rocPcOpen(this,id);return;}if(_ws&&_ws.def.arrivals){rocArOpen(this,id);return;}if(_ws&&_ws.def.wide&&_ws.def.card){rocCwOpen(this,id);return;}} // 8.10.0: the wide panels: dehumidifiers, 8.11.0: water
     // remember what opened it (a launcher icon / tile) to hand focus back on close
     if(!this._sectionOpen){try{this._secReturnFocus=this.shadowRoot&&this.shadowRoot.activeElement||null;}catch(_){this._secReturnFocus=null;}}
     this._sectionOpen=id;
@@ -1862,7 +1862,7 @@ class RoomOverlayCard extends HTMLElement{
   // `set hass`, visible only in the console). It now shows Home Assistant-style error text in the
   // card and stays quiet until the next setConfig() (7.0.0-beta.4).
   _render(){
-    try{this._renderInner();this._rocErr=null;}
+    try{this._renderInner();this._rocErr=null;rocPanelKeep(this);}
     catch(e){
       this._rocErr=e;
       try{console.error('[room-overlay-card] render failed:',e);}catch(_){}
@@ -2113,7 +2113,8 @@ class RoomOverlayCard extends HTMLElement{
       const _tfTr=_tf?(',transform '+(_tf.transition||'0.8s ease')):'';
       return'<div class="layer ov" data-ov="'+escA(ov.id)+'" style="'+escA('z-index:'+(ov.z_index??i+1)+';opacity:0;'+_tfSt+'transition:opacity '+(ov.transition??'2s ease')+',filter '+(ov.transition??'2s ease')+_tfTr+';')+'"></div>';
     }).join('');
-    const zHtml=(c.zones||[]).map(z0=>{const z=tApply(z0,_tier);const act=z.tap_action||z.hold_action||z.double_tap_action||z.slider;const a11y=act?` tabindex="0" role="button" aria-label="${escA(z.id)}"`:'';return`<div class="zone" data-z="${escA(z.id)}"${a11y} style="${escA(`top:${z.top};left:${z.left};width:${z.width};height:${z.height};z-index:${z.z_index??50};cursor:${act?'pointer':'default'};box-sizing:border-box;-webkit-tap-highlight-color:transparent;${tm?'outline:3px solid red;background:rgba(255,0,0,0.08);':''}`)}" title="${tm?escA(`[${z.id}] ${z.top} ${z.left} ${z.width}x${z.height}`):''}">${tm?`<span class="zlabel">${escA(z.id)}</span>`:''}</div>`;}).join('');
+    const _doorZ=tm?[]:rocGdZones(c,_tier); // 8.31.0: a door on the photo is tapped like a zone
+    const zHtml=(c.zones||[]).concat(_doorZ).map(z0=>{const z=tApply(z0,_tier);const act=z.tap_action||z.hold_action||z.double_tap_action||z.slider;const a11y=act?` tabindex="0" role="button" aria-label="${escA(z.id)}"`:'';return`<div class="zone" data-z="${escA(z.id)}"${a11y} style="${escA(`top:${z.top};left:${z.left};width:${z.width};height:${z.height};z-index:${z.z_index??50};cursor:${act?'pointer':'default'};box-sizing:border-box;-webkit-tap-highlight-color:transparent;${tm?'outline:3px solid red;background:rgba(255,0,0,0.08);':''}`)}" title="${tm?escA(`[${z.id}] ${z.top} ${z.left} ${z.width}x${z.height}`):''}">${tm?`<span class="zlabel">${escA(z.id)}</span>`:''}</div>`;}).join('');
     const bHtml=(c.badges||[]).map(b=>{const animSt=rocAnimCss(b);const _bAct=b.tap_action||b.hold_action||b.double_tap_action;const _bA11y=_bAct?' tabindex="0" role="button" aria-label="'+escA(b.id)+'"':'';return'<div class="badge" data-b="'+escA(b.id)+'"'+_bA11y+' style="'+escA(''+makeBadgePos(tApply(b,_tier))+';cursor:'+(_bAct?'pointer':'default')+';-webkit-tap-highlight-color:transparent;'+animSt+'')+'">'+(b.icon?'<ha-icon data-bi="'+escA(b.id)+'" icon="'+escA(b.icon)+'" style="color:white;--mdc-icon-size:14px;width:14px;height:14px;display:flex;"></ha-icon>':'')+(b.label!==undefined||b.label_template!==undefined?'<span class="blabel" data-bl="'+escA(b.id)+'"></span>':'')+'</div>';}).join('');
     const _cardW=this.offsetWidth||300;
     const icoHtml=(c.icons||[]).map(ico0=>{const ico=tApply(ico0,_tier);const sz=resolveSize(ico.size||'20px',_cardW);const isChip=!!ico.chip;const _ibg=isChip?'border-radius:50%;padding:9px;box-sizing:content-box;':(ico.background?'background:'+ico.background+';border-radius:50%;padding:7px;box-sizing:content-box;':'');const _icoAct=ico.tap_action||ico.hold_action||ico.double_tap_action;const a11y=_icoAct?' tabindex="0" role="button" aria-label="'+escA(ico.id)+'"':'';return'<div class="ico'+(isChip?' ico-chip':'')+'" data-ico="'+escA(ico.id)+'"'+a11y+' style="'+escA('position:absolute;top:'+ico.top+';left:'+ico.left+';z-index:'+(ico.z_index??6)+';cursor:'+(_icoAct?'pointer':'default')+';-webkit-tap-highlight-color:transparent;display:flex;align-items:center;justify-content:center;'+_ibg+rocAnimCss(ico))+'"><ha-icon data-icoicon="'+escA(ico.id)+'" icon="'+escA(ico.icon||'')+'" style="'+escA('--mdc-icon-size:'+sz+';width:'+sz+';height:'+sz+';display:flex;color:var(--roc-icon-color,#fff);pointer-events:none;position:relative;z-index:2;')+'"></ha-icon>'+(rocIcoSection(ico,this._config)?'<span class="ico-ring" data-ico-ring></span><span class="ico-badge" data-ico-badge></span>':'')+'</div>';}).join('');
@@ -2692,7 +2693,7 @@ navSelf._navChipInto(chipCont,chCfg,r);
     this._grpPanelEls={};
     for(const g of(c.groups||[])){if(g.style)this._grpPanelEls[g.id]=this.shadowRoot.querySelector('[data-grp-panel="'+escSel(g.id)+'"]');}
     this._zoneEls={};
-    for(const z of(c.zones||[])){
+    for(const z of(c.zones||[]).concat(_doorZ)){
       const el=this.shadowRoot.querySelector('[data-z="'+escSel(z.id)+'"]');
       if(!el)continue;this._zoneEls[z.id]=el;
       if(z.tap_action||z.hold_action||z.double_tap_action)
@@ -2770,6 +2771,7 @@ navSelf._navChipInto(chipCont,chCfg,r);
       const wrap=this._haCard(el.card,function(cardEl){
         if(self._renderGen!==_gen)return; // stale render
         self._cardEls[elId]=cardEl;
+        if(el.card&&el.card.type==='custom:room-glass-door')try{cardEl.roomCard=self._config;}catch(_){} // 8.31.0
         if(self._hass)try{cardEl.hass=self._hass;}catch(_){}
       });
       if(wrap)cont.appendChild(wrap);

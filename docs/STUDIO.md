@@ -137,7 +137,7 @@ does** — the same colour marks its form in the inspector:
 | | In the room strip | hidden, the room's mini, its chips |
 | | Tile on the overview | `overview_tile`: name, chips, focus, what a tap does |
 | **Whole card** | Room strip | `nav:` — style, position, live minis, chips, cards |
-| | Section panels | each section; **+** adds one, blank or from a recipe. Under *Content*: a [panel](PANELS.md) for appliances, water, dehumidifiers, cleaning, the weather or a computer *(8.10.0 – 8.16.0)*, tiles, or one card |
+| | Section panels | each section; **+** adds one, blank or from a recipe. Under *Content*: a [panel](PANELS.md) for appliances, water, dehumidifiers, cleaning, the weather, a computer *(8.10.0 – 8.16.0)* or arrivals *(8.31.0)*, tiles, or one card |
 | | Heating | `heating:` — rooms, quick setting, quick mode, house panel, administration |
 | | Shared actions *(8.5.0)* | `actions:` — popups and actions used in many places; each is a row of its own under it *(8.20.0)*, so a remote is one click away |
 | | Layout | rows, columns and regions per orientation; the image frame |
@@ -253,6 +253,13 @@ it the way the boiler stands. The thermometer and the fan (dashed circles) are d
 are sliders in the form. The button is also in the bar above the canvas; a TV, a lit surface and a boiler of the heating are fitted the same way.
 
 A tap zone usually lies over the picture. Click once more on the same place, or press *Under it: …* in the bar, to select the picture.
+
+### A washing machine, doors, the network, the switchboard and the lock
+
+*(8.31.0)* **+ Add → Washing machine, Glass door, Network cabinet, Power of the home** or **Door lock**, draw a box over it on the photo, then
+fit it: inside moves it, an edge resizes it, a corner turns it. The box of a washing machine is its round door; the dashed circle is the glass
+with the laundry, and *Set its display on the photo* says where the time is written. For a glass door choose the room under **Leads to**.
+What a panel of the card already knows (the appliance, the lock) is filled in. **Show it at work** tries it on the canvas.
 
 ### A boiler of the heating
 

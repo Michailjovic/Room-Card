@@ -27,7 +27,7 @@ function rsActTypes(ctx){
 }
 
 // the keys that make a section a panel for one part of the home (8.10.0 – 8.16.0)
-const RS_SEC_PANELS=['appliances','water','air','cleaning','weather','computer'];
+const RS_SEC_PANELS=['appliances','water','air','cleaning','weather','computer','arrivals'];
 function rsSecKeys(sec){
   const has=function(k){return sec[k]!==undefined&&sec[k]!==null;},pan=RS_SEC_PANELS.filter(has),til=['tiles','source','domain'],crd=['card','wide'];
   return pan.length?pan:til.some(has)?til:has('card')?crd:RS_SEC_PANELS.concat(til,crd);
@@ -511,6 +511,17 @@ function rsScalarList(ctx,a,arr,onChange,o){
 
 // ---- a slider (8.20.0): [min, max, step, unit, what the canvas shows while it moves] ----
 const RS_RANGE={'blindFilm.light':[0,100,5,' %','filmLight'],'roomLight.radius':[0,50,1,' %','rlRadius'],'roomLight.glow':[0,100,5,' %','rlGlow'],'waterHeater.glow':[0,100,5,' %','whGlow'],'waterHeater.bow':[0,20,.5,' %','whBow'],'waterHeater.round':[0,100,5,' %','whRound']};
+// 8.31.0: whose the numbers of cards, fingerprints and codes are: {number: name}
+function rsWhoWidget(ctx,value,onChange){
+  const box=rsEl('div',{class:'pf-slist'});let m=Object.keys(value||{}).map(function(k){return[k,String(value[k]==null?'':value[k])];});
+  const put=function(re){const o={};m.forEach(function(r){if(r[0]!=='')o[r[0]]=r[1];});onChange(Object.keys(o).length?o:undefined);if(re)ctx.rerender();};
+  const row=function(r,i){
+    const a=rsEl('input',{type:'text',class:'pf-in','data-who':'n',style:'flex:0 0 84px;min-width:0;',placeholder:ctx.t('who_n'),'aria-label':ctx.t('who_n')}),b=rsEl('input',{type:'text',class:'pf-in','data-who':'name',style:'flex:1;min-width:0;',placeholder:ctx.t('who_name'),'aria-label':ctx.t('who_name')});a.value=r[0];b.value=r[1];
+    const ch=function(){r[0]=a.value.trim();r[1]=b.value.trim();if(i<0){if(!r[0]||!r[1])return;m.push(r);put(true);}else put(false);};a.addEventListener('change',ch);b.addEventListener('change',ch);
+    const l=[a,b];if(i>=0)l.push(rsEl('button',{type:'button',class:'pf-ib','data-act':'remove',title:ctx.t('remove'),'aria-label':ctx.t('remove'),onclick:function(){m.splice(i,1);put(true);}},[rsIcon('mdi:close')]));
+    return rsEl('div',{class:'pf-srow'+(i<0?' add':'')},l);};
+  m.forEach(function(r,i){box.appendChild(row(r,i));});box.appendChild(row(['',''],-1));return box;
+}
 function rsRangeWidget(ctx,d,value,dflt,onChange,label){
   const set=value!==undefined&&value!==null&&isFinite(Number(value)),v0=set?Number(value):dflt;
   const out=rsEl('span',{class:'pf-day-v'}),r=rsEl('input',{type:'range',class:'pf-rng',min:String(d[0]),max:String(d[1]),step:String(d[2]),'aria-label':label});r.value=String(v0);
@@ -539,6 +550,7 @@ function rsKeyField(ctx,key,def,value,onChange,o){
   if(key==='card'&&o.lschema==='element'&&rsIsTv({card:value})&&!(ctx.yamlKeys&&ctx.yamlKeys.has(rel)))return ctx.pin(rsTvField(ctx,value,onChange),rel,false); // 8.21.0
   if(key==='card'&&o.lschema==='element'&&rsIsWh({card:value})&&!(ctx.yamlKeys&&ctx.yamlKeys.has(rel)))return ctx.pin(rsWhField(ctx,value,onChange),rel,false); // 8.28.0
   if(key==='card'&&o.lschema==='element'&&rsIsBo({card:value})&&!(ctx.yamlKeys&&ctx.yamlKeys.has(rel)))return ctx.pin(rsBoField(ctx,value,onChange),rel,false); // 8.29.0
+  if(key==='card'&&o.lschema==='element'&&rsSee({card:value})&&RS_SEE_F[rsSee({card:value}).t]&&!(ctx.yamlKeys&&ctx.yamlKeys.has(rel)))return ctx.pin(rsSeeField(ctx,value,onChange),rel,false); // 8.31.0
   if(key==='card'&&o.lschema==='element'&&rsIsRl({card:value})&&!(ctx.yamlKeys&&ctx.yamlKeys.has(rel)))return ctx.pin(rsRlField(ctx,value,onChange),rel,false); // 8.24.0
   const t=String(def.t);
   const isProf=t.indexOf('prof:')===0;
@@ -599,6 +611,7 @@ function rsKeyField(ctx,key,def,value,onChange,o){
     link(ctx.t('as_yaml'),function(){ctx.yamlKeys.add(rel);ctx.rerender();},'as-yaml');
     return done(true);
   }
+  if(key==='who'&&o.schema==='arrLog'&&typeof value!=='string'&&!yamlMode){box.appendChild(rsWhoWidget(ctx,value,onChange));return done(false);} // 8.31.0
   if(key==='player'&&o.schema==='blindFilm'){box.appendChild(rsPlayersInput(ctx,value,onChange));return done(false);} // 8.23.0
   if(asSList){box.appendChild(rsScalarList(ctx,sList.slice(5),value,onChange,{choices:choices}));return done(false);}
   // 8.20.0: conditions, and values that depend on one, are forms (43-conditions.js)
@@ -748,7 +761,7 @@ function rsFormSpec(ctx,target){
   if(target.kind==='element'){
     const T=RS_TYPES[target.type];
     const keys=(S[RS_SCHEMA_OF[target.type]]||{keys:{}}).keys;
-    const wx=target.type!=='element'?null:rsIsWx(item)?'weather_window':rsIsTv(item)?'tv_screen':rsIsRl(item)?'room_light':rsIsWh(item)?'water_heater':rsIsBo(item)?'boiler':null; // 8.2.0: the weather window by its own name
+    const wx=target.type!=='element'?null:rsIsWx(item)?'weather_window':rsIsTv(item)?'tv_screen':rsIsRl(item)?'room_light':rsSee(item)?rsSee(item).t:null; // 8.2.0: the weather window by its own name
     return{keys:keys,title:String(item.id),icon:wx?RS_PRESETS[wx].icon:T.icon,type:ctx.t(wx?'t_'+wx:'t_'+target.type),idRow:true,rest:'element',fn:RS_TYPE_FN[target.type],
       crumb:[place,ctx.t('ol_onimg_s'),ctx.t('fn_'+RS_TYPE_FN[target.type])],desc:ctx.t(wx?'d_'+wx:'d_'+target.type),lschema:RS_SCHEMA_OF[target.type],
       groups:rsElementGroups(Object.keys(keys))};

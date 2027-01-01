@@ -5,6 +5,10 @@ const RS_WX_TYPE='custom:room-weather-window';
 function rsIsTv(it){return!!(it&&it.card&&it.card.type==='custom:room-tv-screen');} // 8.21.0
 function rsIsWh(it){return!!(it&&it.card&&it.card.type==='custom:room-water-heater');} // 8.28.0: a water heater seen through
 function rsIsBo(it){return!!(it&&it.card&&it.card.type==='custom:room-boiler');} // 8.29.0: the boiler of the heating
+// 8.31.0: everything that is seen through or shines on the photo, by its card: what the studio calls it, and what of it lies in its box
+const RS_SEE={'custom:room-water-heater':{t:'water_heater',spots:['dial','fan']},'custom:room-boiler':{t:'boiler'},'custom:room-washer':{t:'washer',spots:['drum'],display:[[22,82],[78,82],[78,95],[22,95]]},
+  'custom:room-glass-door':{t:'glass_door'},'custom:room-network':{t:'network'},'custom:room-power':{t:'power_display'},'custom:room-lock':{t:'door_lock'}};
+function rsSee(it){const c=it&&it.card&&it.card.type;return(typeof c==='string'&&RS_SEE[c])||null;}
 function rsIsRl(it){return!!(it&&it.card&&it.card.type==='custom:room-light');} // 8.24.0: a lit surface
 function rsIsWx(it){return!!(it&&it.card&&it.card.type===RS_WX_TYPE);}
 // the sliders: function, range, step, value when the function is not there
@@ -147,6 +151,52 @@ function rsWhField(ctx,card,onChange){
   f.appendChild(g);
   f.appendChild(rsEl('div',{class:'pf-links'},[rsEl('button',{type:'button',class:'pf-link','data-act':'as-yaml',text:ctx.t('as_yaml'),onclick:function(){ctx.yamlKeys.add('card');ctx.rerender();}})]));
   return f;
+}
+// 8.31.0: the forms of the rest of them, field by field: [key, kind, more]. Words: `se_<key>`, and `se_<key>_h` for a hint
+const RS_SEE_F={
+  washer:[['state','ent',['sensor','binary_sensor']],['phase','ent',['sensor','select']],['remaining','ent',['sensor']],['progress','ent',['sensor','number']],['planned','ent',['input_datetime','sensor']],['power','ent',['switch','binary_sensor']],['dryer','pick',[['','se_washes'],['1','se_dries']],true],['done','cond'],['glow','glow']],
+  glass_door:[['room','room'],['lights','ents',['light','switch']],['columns','parts',2],['rows','parts',3],['bar','num',8],['tap','pick',[['','se_tap_go'],['1','se_tap_no']],false],['glow','glow']],
+  network:[['online','ent',['binary_sensor','device_tracker']],['traffic','ents',['sensor']],['traffic_max','num',100],['problem','cond'],['columns','num',12],['rows','num',2],['glow','glow']],
+  power_display:[['power','ent',['sensor']],['high','cond'],['overload','cond'],['glow','glow']],
+  door_lock:[['unlocked','ents',['event','lock','sensor','binary_sensor']],['doorbell','ents',['event','binary_sensor']],['lock','ent',['lock']],['hold','num',60],['glow','glow']]};
+function rsSeeField(ctx,card,onChange){
+  let cur=card;const T=RS_SEE[card.type],f=rsEl('div',{class:'pf-field wide pf-tv','data-key':'card'}),g=rsEl('div',{class:'pf-grid pf-subgrid'});
+  const set=function(k,v){const n=Object.assign({},cur);if(v===undefined||v===''||v===null)delete n[k];else n[k]=v;cur=n;onChange(n);};
+  const pick=function(l,v,fn,label){const s=rsEl('select',{class:'pf-in','aria-label':label,onchange:function(){fn(s.value);}});l.forEach(function(o){s.appendChild(rsEl('option',{value:o[0],text:o[1]}));});s.value=v;return s;};
+  g.appendChild(rsSeeBtns(ctx,!!T.display));
+  RS_SEE_F[T.t].forEach(function(r){
+    const key=r[0],kind=r[1],own='se_'+T.t+'_'+key,lk=kind==='glow'?'rl_glow':ctx.t(own)!==own?own:'se_'+key,hk=lk+(kind==='parts'?'_p':'_h'),label=ctx.t(lk),b=rsFieldBox(label,key,true);let w;
+    if(kind==='ent')w=rsEntityInput(ctx,card[key],r[2],function(v){set(key,v);});
+    else if(kind==='num'){w=rsEl('input',{class:'pf-in',type:'number',min:'0',step:'any',placeholder:String(r[2]),'aria-label':label});if(typeof card[key]==='number')w.value=String(card[key]);w.addEventListener('change',function(){set(key,w.value===''?undefined:+w.value);});}
+    else if(kind==='glow')w=rsRangeWidget(ctx,RS_RANGE['waterHeater.glow'],card.glow,50,function(v){set('glow',v);},label);
+    else if(kind==='cond')w=rsCondWidget(ctx,card[key],function(v){set(key,v);},{list:true})||rsYamlWidget(ctx,card[key],function(v){set(key,v);},3);
+    else if(kind==='pick')w=pick(r[2].map(function(o){return[o[0],ctx.t(o[1])];}),card[key]===r[3]?'1':'',function(v){set(key,v?r[3]:undefined);},label);
+    else if(kind==='room'){const l=(Array.isArray(ctx.work.rooms)?ctx.work.rooms:[]).filter(Boolean).map(function(x){return[String(x.id||x.name||''),String(x.name||x.id||'')];}).filter(function(x){return x[0];}),v=card.room==null?'':String(card.room);
+      if(v&&!l.some(function(x){return x[0]===v;}))l.push([v,v]);w=pick([['',ctx.t('se_room_none')]].concat(l),v,function(x){set('room',x);},label);}
+    // a number of equal parts, or how wide each of them is
+    else if(kind==='parts'){const v=card[key];w=rsEl('input',{class:'pf-in',type:'text',inputmode:'numeric',placeholder:String(r[2]),'aria-label':label});w.value=v===undefined?'':Array.isArray(v)?v.join(', '):String(v);
+      w.addEventListener('change',function(){const n=(w.value.match(/\d+(\.\d+)?/g)||[]).map(Number).filter(function(x){return x>0;});set(key,!n.length?undefined:n.length===1?Math.min(8,Math.max(1,Math.round(n[0]))):n.slice(0,8));});}
+    else{ // a list of entities
+      let l=[].concat(card[key]||[]).filter(Boolean);w=rsEl('div',{class:'pf-slist'});const put=function(n){l=n;set(key,n.length?(n.length===1?n[0]:n):undefined);ctx.rerender();};
+      l.forEach(function(e,i){w.appendChild(rsEl('div',{class:'pf-srow'},[rsEntityInput(ctx,e,r[2],function(v){const n=l.slice();if(v)n[i]=v;else n.splice(i,1);put(n);}),
+        rsEl('button',{type:'button',class:'pf-ib','data-act':'remove',title:ctx.t('remove'),'aria-label':ctx.t('remove'),onclick:function(){const n=l.slice();n.splice(i,1);put(n);}},[rsIcon('mdi:close')])]));});
+      w.appendChild(rsEl('div',{class:'pf-srow add'},[rsEntityInput(ctx,'',r[2],function(v){if(v)put(l.concat([v]));})]));}
+    b.appendChild(w);if(ctx.t(hk)!==hk)b.appendChild(rsEl('div',{class:'pf-hint',text:ctx.t(hk)}));g.appendChild(b);});
+  f.appendChild(g);
+  f.appendChild(rsEl('div',{class:'pf-links'},[rsEl('button',{type:'button',class:'pf-link','data-act':'as-yaml',text:ctx.t('as_yaml'),onclick:function(){ctx.yamlKeys.add('card');ctx.rerender();}})]));
+  return f;
+}
+// what a new one most likely reads: the appliance or the lock a panel of this card already knows, else what the card itself would take
+function rsGuessSee(self,c,type){
+  const S=(self.hass&&self.hass.states)||{},L=Array.isArray(c.sections)?c.sections:[],o={};
+  if(type==='washer'){
+    const l=[].concat.apply([],L.map(function(s){return(s&&s.appliances&&s.appliances.items)||[];})),a=l.find(function(x){return x&&x.state&&/wash|prac|dryer|su.i.k/i.test([x.id,x.name,x.icon,x.state].join(' '))&&!/dish|myc|n.dob/i.test([x.id,x.name,x.icon,x.state].join(' '));});
+    if(a){['state','active_state','remaining','progress','finish','planned','waiting','power'].forEach(function(k){if(a[k]!==undefined)o[k]=a[k];});
+      const p=Object.keys(S).filter(function(i){const b=String(a.state).replace(/_(operation_state|machine_state|job_state|state|status)$/,'');return i.indexOf(b)===0&&/(process_phase|job_state|program_phase|phase)$/.test(i)&&i!==a.state;}).sort()[0];if(p)o.phase=p;return o;}}
+  if(type==='door_lock'){const p=L.map(function(s){return s&&s.arrivals;}).find(Boolean);if(p){const l=(p.log||[]).map(function(x){return typeof x==='string'?{entity:x}:x;}).filter(function(x){return x&&x.entity;}),u=l.filter(function(x){return x.how!=='bell'&&x.how!=='alarm';}).map(function(x){return x.entity;}),b=l.find(function(x){return x.how==='bell';});
+    if(u.length)o.unlocked=u.length>1?u:u[0];if(b)o.doorbell=b.entity;if(p.lock)o.lock=p.lock;return o;}}
+  const E=customElements.get(RS_PRESETS[type].def.card.type.slice(7)),s=E&&E.getStubConfig?E.getStubConfig(self.hass||{}):{};Object.keys(s).forEach(function(k){if(s[k])o[k]=s[k];});
+  return o;
 }
 // 8.29.0: the buttons both of them have: the corners of the glass, the display of a boiler, and how it looks while it heats
 function rsSeeBtns(ctx,disp){

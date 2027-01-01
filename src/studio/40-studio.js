@@ -833,7 +833,8 @@ class RocStudio{
     if(type==='room_light'){const w=rsGuessRoomLight(this,c);if(w){const c2=JSON.parse(rsJ(this.work)),i2=rsListForNew(c2,this.roomIdx,this.global,T.key).find(function(x){return x&&x.id===it.id;});if(i2){i2.card.entity=w;this._commit(c2,'studio');}}}
     if(type==='water_heater'){const w=rsGuessHeater(this,c),c2=JSON.parse(rsJ(this.work)),i2=rsListForNew(c2,this.roomIdx,this.global,T.key).find(function(x){return x&&x.id===it.id;});if(i2&&w.entity){Object.assign(i2.card,w);this._commit(c2,'studio');}} // 8.28.0
     if(type==='boiler'){const w=rsGuessBoiler(this,c),c2=JSON.parse(rsJ(this.work)),i2=rsListForNew(c2,this.roomIdx,this.global,T.key).find(function(x){return x&&x.id===it.id;});if(i2&&Object.keys(w).length){Object.assign(i2.card,w);this._commit(c2,'studio');}} // 8.29.0
-    if(type==='tv_screen'||type==='room_light'||type==='boiler'||type==='water_heater')this._clipStart(it.id,true); // 8.21.0: straight to its corners
+    if(RS_SEE_F[type]){const w=rsGuessSee(this,c,type),c2=JSON.parse(rsJ(this.work)),i2=rsListForNew(c2,this.roomIdx,this.global,T.key).find(function(x){return x&&x.id===it.id;});if(i2&&Object.keys(w).length){Object.assign(i2.card,w);this._commit(c2,'studio');}} // 8.31.0
+    if(type==='tv_screen'||type==='room_light'||rsSee(it))this._clipStart(it.id,true); // 8.21.0: straight to its corners
     if(type==='weather_window')this._zoomStart(); // 8.22.0
   }
   // what lies under a tap zone, by its middle: the cards, gauges and blinds of the photo (8.30.0)
@@ -882,7 +883,7 @@ class RocStudio{
       const f1=n===1?this._findItem(s.type,s.id):null;
       // 8.30.0: a tap zone lies over what it belongs to: one click to it. And a picture laid into the photo is set right from here
       if(f1&&s.type==='zone')this._under(s).forEach(function(u){b.appendChild(rsEl('button',{class:'btn sm',type:'button','data-act':'under',title:self.t('under_hint'),onclick:function(){self._select(u.type,u.id,'bar');}},[rsIcon('mdi:layers-outline'),rsEl('span',{class:'lbl',text:self.t('under',{n:u.id})})]));});
-      if(f1&&s.type==='element'&&(rsIsTv(f1.item)||rsIsRl(f1.item)||rsIsWh(f1.item)||rsIsBo(f1.item)))b.appendChild(rsEl('button',{class:'btn sm primary',type:'button','data-act':'fit',title:this.t('see_fit_h'),onclick:function(){self._clipStart(s.id,true);}},[rsIcon('mdi:cursor-move'),rsEl('span',{class:'lbl',text:this.t('see_fit')})]));
+      if(f1&&s.type==='element'&&(rsIsTv(f1.item)||rsIsRl(f1.item)||rsSee(f1.item)))b.appendChild(rsEl('button',{class:'btn sm primary',type:'button','data-act':'fit',title:this.t('see_fit_h'),onclick:function(){self._clipStart(s.id,true);}},[rsIcon('mdi:cursor-move'),rsEl('span',{class:'lbl',text:this.t('see_fit')})]));
       if(n===1&&RS_TYPES[s.type].canvas)b.appendChild(rsEl('button',{class:'btn sm'+(this._zoom?' on':''),type:'button','data-act':'zoom','aria-pressed':String(!!this._zoom),title:this.t('zoom_hint'),onclick:function(){if(self._zoom){self._zoomEnd();self._renderSelBar();}else self._zoomStart();self._clipFocus();}},[rsIcon(this._zoom?'mdi:magnify-minus-outline':'mdi:magnify-plus-outline'),rsEl('span',{class:'lbl',text:this.t(this._zoom?'zoom_out':'zoom_in')})])); // 8.22.0
       b.appendChild(rsEl('button',{class:'btn sm',type:'button','data-act':'dup',title:this.t('dup_hint'),onclick:function(){self.duplicateSel();}},[rsIcon('mdi:content-duplicate'),rsEl('span',{class:'lbl',text:this.t('dup')})]));
       b.appendChild(rsEl('button',{class:'btn sm',type:'button','data-act':'copy',title:this.t('copy_hint'),onclick:function(){self.copySel();}},[rsIcon('mdi:content-copy'),rsEl('span',{class:'lbl',text:this.t('copy')})]));
@@ -1096,7 +1097,7 @@ class RocStudio{
       tryFilter:function(f){const c=self._card;if(c&&c._baseEl){c._baseEl.style.transition='none';c._baseEl.style.filter=f;if(c._rocCloth)c._rocCloth(f);}},
       // 8.20.0: the film on the canvas while its light is being set; drawing the visible part of a blind
       tryOut:function(k,v){self._tryOut(k,v);},
-      drawClip:tg.kind==='element'&&(tg.type==='blind'||rsIsTv(item)||rsIsRl(item)||rsIsWh(item)||rsIsBo(item))?function(k){self._clipStart(tg.id,tg.type!=='blind',k);}:null,
+      drawClip:tg.kind==='element'&&(tg.type==='blind'||rsIsTv(item)||rsIsRl(item)||rsSee(item))?function(k){self._clipStart(tg.id,tg.type!=='blind',k);}:null,
       openPart:function(k){self.selectCard(k);self._propsOpen.add('image');self._syncProps(true);},
     };
   }
@@ -1519,7 +1520,7 @@ class RocStudio{
       if(!open){shown+=items.length;return;}
       items.forEach(function(it){
         const cur=self._isSel(type,it.id);
-        const sub=rsIsWx(it)?self.t('t_weather_window'):rsIsTv(it)?self.t('t_tv_screen'):rsIsRl(it)?self.t('t_room_light'):rsIsWh(it)?self.t('t_water_heater'):rsIsBo(it)?self.t('t_boiler'):(it.entity||(it.card&&it.card.entity)||it.icon||'');
+        const sub=rsIsWx(it)?self.t('t_weather_window'):rsIsTv(it)?self.t('t_tv_screen'):rsIsRl(it)?self.t('t_room_light'):rsSee(it)?self.t('t_'+rsSee(it).t):(it.entity||(it.card&&it.card.entity)||it.icon||'');
         box.appendChild(rsEl('button',{class:'ol-item ol-el fn-'+RS_TYPE_FN[type]+(hid?' hid':''),type:'button','data-type':type,'data-id':String(it.id),'aria-current':String(cur),onclick:function(e){if(e.shiftKey||e.ctrlKey||e.metaKey)self._toggleSel(type,String(it.id),'outline');else self._select(type,String(it.id),'outline');}},
           [rsEl('span',{class:'nm',text:String(it.id==null?'':it.id)}),sub?rsEl('span',{class:'sub',text:String(sub)}):null]));
       });

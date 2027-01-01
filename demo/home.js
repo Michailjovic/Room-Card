@@ -43,7 +43,11 @@ export function addHome(S){
   st('select.dry_bedroom_speed','low',n('Speed',{options:['low','high']}));st('switch.dry_bedroom_swing','on',n('Swing'));
   // appliances: the dishwasher runs, the washer waits for you to choose
   st('sensor.bosch_mycka_operation_state','run',{},68);st('sensor.bosch_mycka_program_progress','45',{unit_of_measurement:'%'});st('sensor.dishwasher_time_left','83',n('Time left',{unit_of_measurement:'min'}));
-  st('sensor.bosch_washerdryer_operation_state','ready',{},4);st('sensor.bosch_washerdryer_program_progress','0',{unit_of_measurement:'%'});st('sensor.washer_time_left','unavailable',n('Time left',{unit_of_measurement:'min'}));
+  st('sensor.bosch_washerdryer_operation_state','run',{},.8);st('sensor.bosch_washerdryer_program_progress','38',{unit_of_measurement:'%'});st('sensor.washer_time_left','78',n('Time left',{unit_of_measurement:'min'}));st('sensor.washer_phase','washing',n('Phase'));
+  // 8.31.0: the hall: the network, the whole home's power, the lock of the front door
+  st('binary_sensor.internet','on',n('Internet'));st('sensor.internet_download','24',n('Download',{unit_of_measurement:'Mbit/s'}));st('sensor.home_power','1.24',n('Home power',{unit_of_measurement:'kW'}));
+  st('event.front_door_card',new Date(Date.now()-52*6e4).toISOString(),n('Front door card',{event_type:'unlock_card',value:2}));st('event.front_door_fingerprint',new Date(Date.now()-5*HR).toISOString(),n('Front door fingerprint',{event_type:'unlock_fingerprint',value:1}));st('event.front_door_bell',new Date(Date.now()-26*HR).toISOString(),n('Doorbell',{event_type:'doorbell'}));
+  st('lock.front_door','locked',n('Front door'));st('sensor.front_door_battery','78',n('Lock battery',{unit_of_measurement:'%'}));
   st('switch.washer_power','on',n('Washer'));st('binary_sensor.washer_remote_start','on',n('Remote start'));st('select.washer_program','cotton40',n('Program',{options:['cotton40','cotton60','synthetics','mix','delicate','drum']}));
   st('select.washer_spin','1400 rpm',n('Spin',{options:['800 rpm','1000 rpm','1200 rpm','1400 rpm']}));st('switch.washer_dosing','on',n('Dose the detergent'));st('input_datetime.washer_planned_start',dt(0),n('Planned start'));
   st('sensor.washer_cycles','14',n('Washes since the drum cleaning'));st('select.dishwasher_program','eco',n('Program',{options:['auto','eco','express','intensive']}));
@@ -85,10 +89,14 @@ export function forecast(kind){
   return W.map((w,i)=>{const t=new Date(now);t.setHours(12);t.setDate(t.getDate()+i);return{datetime:t.toISOString(),condition:w[0],temperature:w[1],templow:w[2],precipitation:w[3],precipitation_probability:w[3]?60:5,wind_speed:12,wind_gust_speed:i===4?64:28};});
 }
 // what the recorder would say: the water of the last day, a wave for any other number
+// who came in the last days: [hours ago, number of the card or the finger, what the lock said]
+const DOOR={'event.front_door_card':[[.87,2,'unlock_card'],[24.4,2,'unlock_card'],[49.2,3,'unlock_card'],[73.1,2,'unlock_card'],[98.5,2,'unlock_card']],
+  'event.front_door_fingerprint':[[5,1,'unlock_fingerprint'],[28.3,1,'unlock_fingerprint'],[53.6,1,'unlock_fingerprint'],[77.2,1,'unlock_fingerprint'],[122,1,'unlock_fingerprint']],'event.front_door_bell':[[26,true,'doorbell'],[75,true,'doorbell']]};
 export function history(m,S){
   const n=Date.now(),t0=Date.parse(m.start_time)||n-DAY,r={};
   (m.entity_ids||[]).forEach(id=>{
     if(id==='water_heater.bojler'){const T=[50.4,50,49.4,49,47.7,46.2,45.1,47.9,50.3,52.5,52.8,52.3,51.6,51,50.2,49.6,48.4,45.2,42.1,41,40.4,40,42.6,45.4,48];r[id]=T.map((v,i)=>({s:'eco',a:{current_temperature:v,temperature:53},lu:(n-(24-i)*HR)/1000}));}
+    else if(DOOR[id])r[id]=DOOR[id].slice().reverse().map(q=>({s:new Date(n-q[0]*HR).toISOString(),a:{event_type:q[2],value:q[1]},lu:(n-q[0]*HR)/1000}));
     else if(id==='binary_sensor.ariston_is_heating')r[id]=[[24,'off'],[18,'on'],[14,'off'],[2.8,'on']].map(q=>({s:q[1],lu:(n-q[0]*HR)/1000}));
     else{const v=parseFloat(S[id]&&S[id].state);r[id]=isFinite(v)?Array.from({length:49},(_,i)=>({s:String(Math.round((v+Math.sin((i-48)/8)*v*.03)*10)/10),lu:(t0+(n-t0)*i/48)/1000})):S[id]?[{s:S[id].state,lu:t0/1000}]:[];}});
   return r;

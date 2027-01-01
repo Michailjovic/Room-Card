@@ -1067,6 +1067,36 @@
    "columns": 1
   },
   {
+   "id": "arrivals",
+   "title": "Arrivals",
+   "icon": "mdi:door",
+   "arrivals": {
+    "log": [
+     {
+      "entity": "event.front_door_card",
+      "how": "card",
+      "who": {
+       "2": "Anna",
+       "3": "Grandma"
+      }
+     },
+     {
+      "entity": "event.front_door_fingerprint",
+      "how": "fingerprint",
+      "who": {
+       "1": "Peter"
+      }
+     },
+     {
+      "entity": "event.front_door_bell",
+      "how": "bell"
+     }
+    ],
+    "lock": "lock.front_door",
+    "battery": "sensor.front_door_battery"
+   }
+  },
+  {
    "id": "covers",
    "title": "Blinds",
    "icon": "mdi:window-shutter",
@@ -2298,28 +2328,201 @@
        }
       ]
      }
+    }
+   ],
+   "elements": [
+    {
+     "id": "washer",
+     "top": "57.98%",
+     "left": "18.3%",
+     "width": "9.4%",
+     "height": "18.14%",
+     "card": {
+      "type": "custom:room-washer",
+      "state": "sensor.bosch_washerdryer_operation_state",
+      "phase": "sensor.washer_phase",
+      "remaining": "sensor.washer_time_left",
+      "progress": "sensor.bosch_washerdryer_program_progress",
+      "planned": "input_datetime.washer_planned_start",
+      "drum": [
+       42.8,
+       46.2,
+       35.4
+      ],
+      "display": [
+       [
+        37.5,
+        -26
+       ],
+       [
+        87.5,
+        -26
+       ],
+       [
+        87.5,
+        -11.4
+       ],
+       [
+        37.5,
+        -11.4
+       ]
+      ]
+     }
     },
     {
-     "id": "overlay_drum",
-     "transition": "2s ease",
-     "image": "img/Rooms/overlay_drum_spin.webp",
-     "conditions": {
-      "opacity": [
-       {
-        "condition": {
-         "entity": "sensor.bosch_washerdryer_operation_state",
-         "state": "run"
-        },
-        "value": 1
-       },
-       {
-        "value": 0
-       }
+     "id": "door_kitchen",
+     "top": "17.77%",
+     "left": "3.22%",
+     "width": "7.12%",
+     "height": "58.4%",
+     "card": {
+      "type": "custom:room-glass-door",
+      "room": "kitchen",
+      "columns": [
+       54,
+       46
+      ],
+      "rows": [
+       36,
+       32,
+       32
+      ],
+      "bar": 8.5,
+      "corners": [
+       [
+        0,
+        0
+       ],
+       [
+        100,
+        8.2
+       ],
+       [
+        100,
+        95.4
+       ],
+       [
+        0,
+        100
+       ]
       ]
+     }
+    },
+    {
+     "id": "door_living_room",
+     "top": "17.77%",
+     "left": "90.94%",
+     "width": "7.42%",
+     "height": "58.68%",
+     "card": {
+      "type": "custom:room-glass-door",
+      "room": "living_room",
+      "columns": [
+       48,
+       52
+      ],
+      "rows": [
+       36,
+       31,
+       33
+      ],
+      "bar": 9.5,
+      "corners": [
+       [
+        0,
+        6.7
+       ],
+       [
+        100,
+        0
+       ],
+       [
+        100,
+        100
+       ],
+       [
+        0,
+        95.2
+       ]
+      ]
+     }
+    },
+    {
+     "id": "network",
+     "top": "28.64%",
+     "left": "24.58%",
+     "width": "6.45%",
+     "height": "5.64%",
+     "card": {
+      "type": "custom:room-network",
+      "online": "binary_sensor.internet",
+      "traffic": "sensor.internet_download",
+      "columns": 12,
+      "rows": 2
+     }
+    },
+    {
+     "id": "switchboard",
+     "top": "44.15%",
+     "left": "59.7%",
+     "width": "4.3%",
+     "height": "4.37%",
+     "card": {
+      "type": "custom:room-power",
+      "power": "sensor.home_power",
+      "high": {
+       "entity": "switch.hdo",
+       "state": "off"
+      },
+      "corners": [
+       [
+        0,
+        0
+       ],
+       [
+        100,
+        6.5
+       ],
+       [
+        100,
+        96.8
+       ],
+       [
+        0,
+        100
+       ]
+      ]
+     }
+    },
+    {
+     "id": "lock",
+     "top": "44.86%",
+     "left": "52.7%",
+     "width": "1.27%",
+     "height": "7.34%",
+     "card": {
+      "type": "custom:room-lock",
+      "unlocked": [
+       "event.front_door_card",
+       "event.front_door_fingerprint"
+      ],
+      "doorbell": "event.front_door_bell",
+      "lock": "lock.front_door"
      }
     }
    ],
    "zones": [
+    {
+     "id": "Front_door",
+     "top": "19%",
+     "left": "41%",
+     "width": "15.5%",
+     "height": "57%",
+     "tap_action": {
+      "action": "open-section",
+      "section": "arrivals"
+     }
+    },
     {
      "id": "Washer",
      "top": "49.5%",

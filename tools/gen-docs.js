@@ -94,6 +94,8 @@ const CHAPTERS=[
     ['cleanVacuum','A vacuum of `cleaning.vacuums`',CFG+'#cleaning-cleaning'],
     ['cleanPart','A part of a vacuum',CFG+'#cleaning-cleaning'],
     ['weatherPanel','Weather (`sections[].weather`)',CFG+'#weather-weather'],
+    ['arrPanel','Arrivals (`sections[].arrivals`)',CFG+'#arrivals-arrivals'],
+    ['arrLog','`arrivals.log[]`',CFG+'#arrivals-arrivals'],
     ['pcPanel','A computer (`sections[].computer`)',CFG+'#a-computer-computer'],
     ['pcScreen','A screen of `computer.screens`',CFG+'#a-computer-computer'],
     ['tileOverlay','An image tile overlay',CFG+'#image-tiles'],

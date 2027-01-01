@@ -1,6 +1,6 @@
 # Room Overlay Card — Roadmap
 
-Current release: **8.30.0** (2027-01-01). Verified against Home Assistant 2026.11.3, installed from
+Current release: **8.31.0** (2027-01-01). Verified against Home Assistant 2026.11.3, installed from
 its Marketplace.
 
 The full record of every release is [`CHANGELOG.md`](CHANGELOG.md). Finished plans live in
@@ -89,6 +89,7 @@ author through the betas; 8.0.0 adds the embedded cards' own editors.
 - ✅ **8.28.0** — a water heater seen through on the photo: `custom:room-water-heater`.
 - ✅ **8.29.0** — the boiler of the heating seen through: `custom:room-boiler`; both fit a device of any shape, seen from any angle.
 - ✅ **8.30.0** — pictures fitted on the photo with the mouse or a finger: moved, resized and turned in one place, and found under their tap zone.
+- ✅ **8.31.0** — the hall comes alive: a washing machine with its laundry, glass doors that say where there is light and lead there, the network, the switchboard, the door lock, and a panel of arrivals.
 
 ## 🎯 Next — 8.x
 - **A walk through the studio together** — is everything where one looks for it; the map in the

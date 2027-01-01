@@ -32,6 +32,10 @@ card's schema. If a key is not in the grammar, the card does not know it.
   (8.24.0), instead of an overlay image of a lit lamp.
   A boiler seen through: `card: {type: custom:room-water-heater, entity: water_heater.x, low, full, heating, heat_pump, power, element_above, showers,
   showers_max, ready, drawing: <cond>, hygiene, errors, dial: [x,y,r], fan: [x,y,r], glow, bow, round, temperature, corners}` (8.28.0), instead of a gauge and a label.
+  A washing machine: `card: {type: custom:room-washer, state: sensor.x, phase, remaining, progress, finish, planned, waiting, power, active_state, dryer, done: <cond>, drum: [x,y,r],
+  display: [4 corners]|false, glow, corners}`. A glass door: `card: {type: custom:room-glass-door, room: <room id>, lights, when: <cond>, columns: n|[widths], rows: n|[heights], bar, tap: false, glow, corners}`
+  (a tap switches to the room by itself, no zone needed). Small lights: `custom:room-network {online, problem: <cond>, traffic, traffic_max, columns, rows}`, `custom:room-power {power, high: <cond>, overload: <cond>}`,
+  `custom:room-lock {unlocked: [event.x…], doorbell, lock, hold}` (all 8.31.0).
   The boiler of the heating seen through: `card: {type: custom:room-boiler, power: sensor.x, max: <kW>, steps, rooms: [{entity: climate.x | valve.x, icon, when}],
   blocked: <cond>, blocked_until: <time sensor>, heating, pump, heat_above, pump_above, temperature, errors, corners, display: [[x,y] ×4], glow}` (8.29.0).
 - **Layout:** two profiles, `portrait` and `landscape`, chosen by the shape of the space the card
@@ -40,7 +44,7 @@ card's schema. If a key is not in the grammar, the card does not know it.
 - **Overview page:** `overview: {weather, status: {rows}, grid, dock: {items}}` (8.4.0+). Rows are types (`heating`, `hot_water`, `tariff`,
   `appliances`, `vacuums`, `dehumidifiers`, `battery`, `updates`) or any entity; `task: true` puts one in a card of its own, `chart: true`
   adds a small chart. `dock.items` are launchers: `{section|lens, image, image_active, active, visible}`.
-- **Panels:** a section with one of `appliances`, `water`, `air`, `cleaning`, `weather`, `computer` is a wide panel made for that part
+- **Panels:** a section with one of `appliances`, `water`, `air`, `cleaning`, `weather`, `computer`, `arrivals` is a wide panel made for that part
   of the home (docs/PANELS.md); `wide: true` with `card` shows any card across the width. They do not automate anything: the start
   script, the drying rules or the usual water target are the user's automations.
 - **Sections** without those keys are pop-up panels of tiles. Elements join one with
@@ -950,6 +954,7 @@ section {
   weather: weatherPanel @8.14.0;
   wide: bool = false @8.14.0;
   computer: pcPanel @8.16.0;
+  arrivals: arrPanel @8.31.0;
 }
 tile {
   id: str;
@@ -1111,6 +1116,20 @@ weatherPanel {
   warning: tmpl;
   info: waterInfo[];
   more: action;
+}
+arrPanel {
+  log!: arrLog[];
+  count: num = 10;
+  days: num = 14;
+  lock: entity;
+  battery: entity;
+  info: waterInfo[];
+  more: action;
+}
+arrLog (or a bare entity string) {
+  entity!: entity;
+  how: "card"|"fingerprint"|"code"|"temporary"|"app"|"key"|"face"|"unlock"|"bell"|"alarm";
+  who: map | str;
 }
 pcPanel {
   name: str;

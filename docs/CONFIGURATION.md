@@ -1179,6 +1179,114 @@ elements:
 
 A tap on it belongs to the room. In the studio: *+ Add → Heating boiler*, draw a box over the front of the boiler, then drag its corners.
 
+### A washing machine on the photo (v8.31.0)
+
+The laundry tumbles behind the glass of its door: in foam, in clear water, in the spin, in warm air. The edge of the door fills as it goes on.
+`custom:room-washer`, in the same file; its box is the round door. While the machine is off, the photo stays as it is.
+
+```yaml
+elements:
+  - id: washer
+    top: "58%"
+    left: "18.3%"
+    width: "9.4%"
+    height: "18.1%"
+    card:
+      type: custom:room-washer
+      state: sensor.washer_operation_state
+      phase: sensor.washer_process_phase
+      remaining: sensor.washer_remaining_time
+      progress: sensor.washer_progress
+      drum: [43, 46, 35]
+      display: [[37, -26], [87, -26], [87, -11], [37, -11]]
+      done: { entity: input_boolean.laundry_waits, state: "on" }
+```
+
+- **`state`**, **`remaining`**, **`progress`**, **`finish`**, **`planned`**, **`waiting`**, **`power`**, **`active_state`** — the same as for an
+  [appliance](#appliances-appliances). Only `state` is needed.
+- **`phase`** — a sensor of what it does right now. Words of Home Connect, SmartThings, Miele and LG are understood. Without it the laundry just washes.
+- **`dryer: true`** — it is a dryer.
+- **`done`** — a [condition](#conditions): the laundry still waits in it. For a machine that turns itself off soon after it finishes; it goes on
+  showing that it is done.
+- **`drum`** — `[x, y, radius]` of the glass in percent of the door (the radius of its width), `[46, 46, 36]` when it is not set.
+- **`display`** — four `[x, y]` pairs in percent of the box, where the time is written; usually the machine's own display, outside the box.
+  `false` for none.
+- **`corners`** — the same as for a boiler, for a machine seen at an angle. **`glow`** — its light, 0 – 100 %, 50 when it is not set.
+
+### Doors, the network, the switchboard and the lock on the photo (v8.31.0)
+
+Four small cards, in the same file. All of them take `corners` and `glow` like the ones above.
+
+```yaml
+elements:
+  - id: door_kitchen            # shines while the kitchen is lit; a tap goes there
+    top: "17.8%"
+    left: "3.2%"
+    width: "7.1%"
+    height: "58.4%"
+    card:
+      type: custom:room-glass-door
+      room: kitchen
+      columns: [54, 46]
+      rows: [36, 32, 32]
+  - id: network
+    top: "28.6%"
+    left: "24.6%"
+    width: "6.5%"
+    height: "5.6%"
+    card:
+      type: custom:room-network
+      online: binary_sensor.internet
+      traffic: [sensor.wan_download, sensor.wan_upload]
+  - id: switchboard
+    top: "44%"
+    left: "59.7%"
+    width: "4.3%"
+    height: "4.4%"
+    card:
+      type: custom:room-power
+      power: sensor.home_power
+      high: { entity: binary_sensor.low_tariff, state: "off" }
+  - id: lock
+    top: "44.9%"
+    left: "52.7%"
+    width: "1.3%"
+    height: "7.3%"
+    card:
+      type: custom:room-lock
+      unlocked: [event.front_door_card, event.front_door_fingerprint]
+      doorbell: event.front_door_bell
+      lock: lock.front_door
+```
+
+**`custom:room-glass-door`**
+
+- **`room`** — the `id` of the room behind the door. The glass shines while one of its lights (`light_controls`) is on, in their colour and as
+  strong as they are. A tap switches to the room; **`tap: false`** leaves it to the photo.
+- **`lights`** — other lights than those of the room, or for a door without a `room`. **`when`** — a [condition](#conditions) instead of lights.
+- **`columns`**, **`rows`** — how many panes, 2 and 3 when they are not set, or a list of how wide and how high they are. **`bar`** — the bar
+  between them in percent of the width, 8 when it is not set.
+
+**`custom:room-network`**
+
+- **`online`** — a sensor that is off without the internet, or a [condition](#conditions) that holds with it. Then all lights are red.
+- **`traffic`** — one or more sensors of the speed (bit/s to GB/s): the more goes through, the livelier the lights. **`traffic_max`** — full speed
+  in Mbit/s, 100 when it is not set.
+- **`problem`** — a [condition](#conditions): one of the lights is orange. **`columns`**, **`rows`** — the number of lights, 12 and 2.
+
+**`custom:room-power`**
+
+- **`power`** — a sensor in W or kW. **`high`** — a [condition](#conditions): the expensive tariff; red while it holds, green while it does not.
+  **`overload`** — a condition: the number turns red and pulses.
+
+**`custom:room-lock`**
+
+- **`unlocked`** — what the lock reports when it is unlocked: event entities, a sensor, or the `lock` itself. **`doorbell`** — the same for a ring.
+  The keypad is lit for **`hold`** seconds after it, 60 when it is not set.
+- **`lock`** — a `lock` entity, only if it really knows: a small green light while it is locked, an orange keypad while it is not.
+
+Who came is in the panel of [arrivals](#arrivals-arrivals): a tap zone over the door can open it.
+
 ### Companion cards (above / below the image)
 
 Stack full HA cards above or below the room image — handy on mobile where positioned overlays
@@ -1507,7 +1615,7 @@ A section is a pop-up panel. It has one of three forms:
 
 | Form | What it is | Keys |
 |---|---|---|
-| **A panel for one part of the home** | a wide panel made for it; the pictured guide is [PANELS.md](PANELS.md) | [`appliances`](#appliances-appliances), [`water`](#hot-water-and-the-boiler-water), [`air`](#dehumidifiers-air), [`cleaning`](#cleaning-cleaning), [`weather`](#weather-weather), [`computer`](#a-computer-computer) |
+| **A panel for one part of the home** | a wide panel made for it; the pictured guide is [PANELS.md](PANELS.md) | [`appliances`](#appliances-appliances), [`water`](#hot-water-and-the-boiler-water), [`air`](#dehumidifiers-air), [`cleaning`](#cleaning-cleaning), [`weather`](#weather-weather), [`computer`](#a-computer-computer), [`arrivals`](#arrivals-arrivals) |
 | **Tiles** | a side panel of status and control tiles, below | `tiles`, `source: auto`, or elements tagged with `section:` |
 | **A card** | one Lovelace card, in the side panel or across the whole width | `card`, with [`wide: true`](#any-card-in-the-wide-panel-wide) |
 
@@ -1934,6 +2042,35 @@ sections:
 - Without `power` the computer runs while the sensors of `load` or the button of `turn_off` are available.
 - `load`, `info`, `disks` and `buttons` show only while the computer runs and an agent in it (HASS.Agent, System Bridge…) reports them.
 - `disks` reads the attributes of HASS.Agent, or a sensor of free space in % or in a size. A disk is marked at 10 % and at 5 % free.
+
+### Arrivals (`arrivals:`)
+
+*(8.31.0)* A section with `arrivals:` opens a wide panel for a door lock: who came last, when each of them was last seen, and the last unlocks
+day by day, with how they were made.
+
+```yaml
+sections:
+  - id: arrivals
+    title: Arrivals
+    icon: mdi:door
+    arrivals:
+      log:
+        - { entity: event.front_door_card, how: card, who: { "10": Anna, "11": Peter } }
+        - { entity: event.front_door_fingerprint, how: fingerprint, who: { "2": Anna } }
+        - { entity: event.front_door_password, how: code }
+        - { entity: event.front_door_bell, how: bell }
+      lock: lock.front_door
+      battery: sensor.front_door_battery
+```
+
+- `log` — the entities that report it, an entity alone or with more: event entities (Tuya, Aqara, Nuki, ZHA…), a `lock`, or a sensor that turns on.
+  `how`: `card`, `fingerprint`, `code`, `temporary`, `app`, `key`, `face`, `unlock`, `bell` or `alarm`; worked out from the name when it is not set.
+- `who` — names for the numbers the lock reports (the attribute `value`, `code_slot`, `user_id`, `user`, `card_id` or `changed_by`), or one name
+  for the whole entity. Without it the list says *Card 10*, so this is also how to find out the numbers.
+- `count` — how many unlocks are listed, 10 when it is not set. `days` — how far back it looks, 14; never further than the recorder keeps
+  (10 days unless you changed it).
+- `lock` — only for a lock that reports whether it is locked. `battery` — a percentage, or a word such as `low`. `info` — more rows, like in the
+  [water panel](#hot-water-and-the-boiler-water). `more` — an [action](#action-types) for a button.
 
 ### Any card in the wide panel (`wide:`)
 

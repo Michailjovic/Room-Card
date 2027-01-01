@@ -8,14 +8,14 @@ what each one does and the shortest way to have it; every key is in the configur
 panel.
 
 - [How a panel is made](#how-a-panel-is-made)
-- [Appliances](#appliances) · [Hot water and the boiler](#hot-water-and-the-boiler) · [Dehumidifiers](#dehumidifiers) · [Cleaning](#cleaning) · [Weather](#weather) · [A computer](#a-computer) · [Any card](#any-card)
+- [Appliances](#appliances) · [Hot water and the boiler](#hot-water-and-the-boiler) · [Dehumidifiers](#dehumidifiers) · [Cleaning](#cleaning) · [Weather](#weather) · [A computer](#a-computer) · [Arrivals](#arrivals) · [Any card](#any-card)
 - [Heating](HEATING.md) and [lights](LIGHTS.md) have panels of their own
 - [What the card does and what your automations do](#what-the-card-does-and-what-your-automations-do)
 
 ## How a panel is made
 
 A panel is a [section](CONFIGURATION.md#sections--panels-cockpit-tiles) with one of the keys `appliances`, `water`,
-`air`, `cleaning`, `weather`, `computer`, or with `wide: true` and a card. A section without any of them stays a
+`air`, `cleaning`, `weather`, `computer`, `arrivals`, or with `wide: true` and a card. A section without any of them stays a
 side panel of tiles.
 
 ```yaml
@@ -28,7 +28,7 @@ sections:
 ```
 
 **In the studio:** *Section panels → + → Blank*, then fill in the panel you want under *Content*: *Appliances*, *Water*,
-*Dehumidifiers*, *Cleaning*, *Weather*, *Computer*. The recipes beside *Blank* make sections of tiles.
+*Dehumidifiers*, *Cleaning*, *Weather*, *Computer*, *Arrivals*. The recipes beside *Blank* make sections of tiles.
 
 **Open it** from anywhere with an action. `item` opens one appliance or one vacuum at once:
 
@@ -174,6 +174,26 @@ Bridge…).
 ```
 
 All keys: [A computer](CONFIGURATION.md#a-computer-computer).
+
+## Arrivals
+
+Who unlocked the door, when and how: the last ten of them, day by day, with rings and alarms between them. It reads the history of the
+entities of a smart lock, so it needs nothing else in Home Assistant.
+
+```yaml
+  - id: arrivals
+    title: Arrivals
+    icon: mdi:door
+    arrivals:
+      log:
+        - { entity: event.front_door_card, who: { "10": Anna, "11": Peter } }
+        - event.front_door_fingerprint
+        - event.front_door_bell
+```
+
+Leave `who` out at first: the list then says *Card 10*, and you see which number belongs to whom.
+
+All keys: [Arrivals](CONFIGURATION.md#arrivals-arrivals).
 
 ## Any card
 

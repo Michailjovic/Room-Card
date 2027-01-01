@@ -100,7 +100,8 @@ aspect_ratio: "16/9"
 | **Lit surface** | The shade of a lamp on the photo shines in the light's colour while the light is on |
 | **Water heater** | Look inside the boiler on the photo: how much hot water is left, for how many showers, and what heats it |
 | **Heating boiler** | Look inside the boiler on the photo: how much it takes, which rooms the heat goes to, and what it waits for |
-| **Panels** | Wide panels that run one part of the home: [appliances](docs/PANELS.md#appliances), [hot water and the boiler](docs/PANELS.md#hot-water-and-the-boiler), [dehumidifiers](docs/PANELS.md#dehumidifiers), [cleaning](docs/PANELS.md#cleaning), [weather](docs/PANELS.md#weather), a [computer](docs/PANELS.md#a-computer), or [any card](docs/PANELS.md#any-card) across the whole width ([guide](docs/PANELS.md)) |
+| **Washing machine, doors, lock…** | The laundry tumbles behind the glass, a glass door shines when the room behind it is lit and leads there, the network flickers, the switchboard says what the home takes ([guide](docs/CONFIGURATION.md#a-washing-machine-on-the-photo-v8310)) |
+| **Panels** | Wide panels that run one part of the home: [appliances](docs/PANELS.md#appliances), [hot water and the boiler](docs/PANELS.md#hot-water-and-the-boiler), [dehumidifiers](docs/PANELS.md#dehumidifiers), [cleaning](docs/PANELS.md#cleaning), [weather](docs/PANELS.md#weather), a [computer](docs/PANELS.md#a-computer), [arrivals](docs/PANELS.md#arrivals), or [any card](docs/PANELS.md#any-card) across the whole width ([guide](docs/PANELS.md)) |
 | **Sections of tiles** | Pop-up side panels of status and control tiles (device photos with moving parts, quick buttons), opened from launchers that show what is running inside |
 | **Heating** | Versatile Thermostat rooms with a controller each, the house panel, a warning when the heater was called and does not heat, a settings check, an event log and a strategy with its own heating curve ([guide](docs/HEATING.md)) |
 | **Multi-room** | One card for the whole home: rooms, swipe, an automatic room strip with live thumbnails and the state of the home beside them, a page that shows only in one orientation, a return to the overview after a while |
@@ -285,7 +286,7 @@ Guide: [docs/FLOORPLAN.md](docs/FLOORPLAN.md).
 | **[docs/CONFIGURATION.md](docs/CONFIGURATION.md)** | The YAML guide with examples: layout, filters, overlays, gauges, blinds and cover control, zones, badges, icons and labels, embedded cards, light controls, sections, multi-room, theming |
 | **[docs/REFERENCE.md](docs/REFERENCE.md)** | Every key, its type, default and since which version — generated from the config schema |
 | **[docs/OVERVIEW.md](docs/OVERVIEW.md)** | The overview page: rooms, weather, status rows and charts, tasks, the dock, the phone |
-| **[docs/PANELS.md](docs/PANELS.md)** | The panels: appliances, hot water and the boiler, dehumidifiers, cleaning, weather, a computer, any card |
+| **[docs/PANELS.md](docs/PANELS.md)** | The panels: appliances, hot water and the boiler, dehumidifiers, cleaning, weather, a computer, arrivals, any card |
 | **[docs/FLOORPLAN.md](docs/FLOORPLAN.md)** | The floor plan page: AnyVac import, drawing and tracing, themes, lenses, bindings, vacuums and cleaning, the photo background |
 | **[docs/HEATING.md](docs/HEATING.md)** | The heating controller, the quick mode, the house panel, the strategy (verdict, journal, analysis, experiments), the settings check with the relays by hand, the event log, and the warning when the heater does not heat |
 | **[docs/LIGHTS.md](docs/LIGHTS.md)** | The light controller and the lights lens |

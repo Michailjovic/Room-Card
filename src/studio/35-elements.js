@@ -39,6 +39,11 @@ const RS_PRESETS={
   tv_screen:{is:'element',after:'blind',key:'elements',icon:'mdi:television',canvas:true,draw:'box',idp:'tv_',def:{width:'16%',height:'16%',card:{type:'custom:room-tv-screen'}}}, // 8.21.0
   water_heater:{is:'element',after:'blind',key:'elements',icon:'mdi:water-boiler',canvas:true,draw:'box',idp:'boiler_',def:{width:'10%',height:'30%',card:{type:'custom:room-water-heater'}}}, // 8.28.0
   boiler:{is:'element',after:'blind',key:'elements',icon:'mdi:radiator',canvas:true,draw:'box',idp:'heating_',def:{width:'9%',height:'26%',card:{type:'custom:room-boiler'}}}, // 8.29.0
+  washer:{is:'element',after:'blind',key:'elements',icon:'mdi:washing-machine',canvas:true,draw:'box',idp:'washer_',def:{width:'9%',height:'17%',card:{type:'custom:room-washer',drum:[46,46,36]}}}, // 8.31.0, and the four below
+  glass_door:{is:'element',after:'blind',key:'elements',icon:'mdi:door',canvas:true,draw:'box',idp:'glass_',def:{width:'7%',height:'50%',card:{type:'custom:room-glass-door'}}},
+  network:{is:'element',after:'blind',key:'elements',icon:'mdi:server-network',canvas:true,draw:'box',idp:'network_',def:{width:'7%',height:'6%',card:{type:'custom:room-network'}}},
+  power_display:{is:'element',after:'blind',key:'elements',icon:'mdi:flash',canvas:true,draw:'box',idp:'power_',def:{width:'6%',height:'5%',card:{type:'custom:room-power'}}},
+  door_lock:{is:'element',after:'blind',key:'elements',icon:'mdi:lock-smart',canvas:true,draw:'box',idp:'lock_',def:{width:'2%',height:'8%',card:{type:'custom:room-lock'}}},
   room_light:{is:'element',after:'blind',key:'elements',icon:'mdi:wall-sconce-flat-variant',canvas:true,draw:'box',idp:'light_',def:{width:'12%',height:'8%',card:{type:'custom:room-light'}}}, // 8.24.0
 };
 const RS_TYPE_ORDER=['zone','icon','label','gauge','glow','blind','element','vacuum_widget','badge','overlay','group'];

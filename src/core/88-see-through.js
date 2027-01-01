@@ -10,6 +10,15 @@ function rocStGlow(g,w,h,cy,c,a){
   g.save();g.translate(w/2,cy);g.scale(rx,ry);const q=g.createRadialGradient(0,0,0,0,0,1);[[0,1],[.2,.92],[.45,.46],[.7,.13],[.88,.025],[1,0]].forEach(function(s){q.addColorStop(s[0],rocWhCss(c,Math.min(1,a*s[1])));});
   g.globalCompositeOperation='screen';g.fillStyle=q;g.fillRect(-1,-1,2,2);g.restore();
 }
+// the small cards of this family, by their tag (8.31.0)
+const ROC_SEE=[];
+const rocIsSee=function(el){return!!(el&&el.card&&typeof el.card.type==='string'&&ROC_SEE.indexOf(el.card.type.replace(/^custom:/,''))>=0);};
+function rocStPc(v,d){const n=rocHcNum(v);return isFinite(n)?Math.max(0,Math.min(100,n)):d;}
+// lays an element into four corners in % of a bw × bh box; gives back how large it is, lying flat
+function rocStQuad(el,q,bw,bh){
+  const p=q.map(function(v){return[v[0]/100*bw,v[1]/100*bh];}),L=function(a,b){return Math.hypot(p[a][0]-p[b][0],p[a][1]-p[b][1]);},w=Math.max(4,(L(0,1)+L(3,2))/2),h=Math.max(4,(L(0,3)+L(1,2))/2);
+  el.style.width=w.toFixed(1)+'px';el.style.height=h.toFixed(1)+'px';el.style.transform=rocTvMatrix(w,h,p)||'none';return[w,h];
+}
 class RocSeeThrough extends HTMLElement{
   setConfig(c){
     const n=this.localName;
@@ -18,6 +27,7 @@ class RocSeeThrough extends HTMLElement{
     this._check(c);this._cfg=c;this._k=null;this._size();this._sync();
   }
   _check(){}
+  _now(o,T){return T;} // how what it shows moves to what it is to show; by default at once
   _reach(){return[];} // what is drawn outside the glass, [beside it, above or below it] in px
   _html(){return'';}
   _place(){}
@@ -40,7 +50,7 @@ class RocSeeThrough extends HTMLElement{
   disconnectedCallback(){
     if(this._ro){this._ro.disconnect();this._ro=null;}if(this._io){this._io.disconnect();this._io=null;}
     if(this._vis){document.removeEventListener('visibilitychange',this._vis);this._vis=null;}
-    cancelAnimationFrame(this._raf);this._raf=0;
+    cancelAnimationFrame(this._raf);this._raf=0;clearTimeout(this._tm);
   }
   // the glass lies flat, as large as it is on the page, and its corners put it into the perspective of the photo
   _size(){
@@ -56,7 +66,8 @@ class RocSeeThrough extends HTMLElement{
   }
   _sync(){
     if(!this._cv||!this._cfg||!this._hass||!this.isConnected)return;
-    const h=this._hass,o=this._model(h.states||{},rocHcLang(h),Date.now(),h.config&&h.config.unit_system&&h.config.unit_system.temperature,!!h._rocHeat),k=JSON.stringify(o);
+    const h=this._hass,o=this._model(h.states||{},rocHcLang(h),Date.now(),h.config&&h.config.unit_system&&h.config.unit_system.temperature,!!h._rocHeat),k=JSON.stringify(o),self=this;
+    clearTimeout(this._tm);if(o.until>0)this._tm=setTimeout(function(){self._sync();},Math.max(200,Math.min(36e5,o.until-Date.now()+60))); // what it shows ends by itself (8.31.0)
     if(k===this._k)return;const first=!this._k;this._k=k;this._o=o;if(first||o.na||this._still())this._T=null; // it moves to its new state, except for the first one
     this._cv.setAttribute('aria-label',this._says(o));this._show(o);
     this._paint();this._run();
@@ -64,7 +75,7 @@ class RocSeeThrough extends HTMLElement{
   _still(){return rocReducedMotion()||this.offsetWidth<40;} // a stamp in the strip stands still
   _paint(){
     const c=this._cv,o=this._o,b=this._b;if(!c||!o||!b||!c.width)return;
-    const now=performance.now(),dt=Math.min(.25,(now-(this._at||now))/1000);this._at=now;this._T=this._now(o,this._T,1-Math.exp(-dt*.9));
+    const now=performance.now(),dt=Math.min(.25,(now-(this._at||now))/1000);this._at=now;this._dt=dt;this._T=this._now(o,this._T,1-Math.exp(-dt*.9));
     const m=Object.assign({},o,this._T,{font:this._font}),t=this._still()?3.1:now/1000%3600,g=c.getContext('2d');if(!g)return;
     g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,c.width,c.height);g.setTransform(b.d,0,0,b.d,b.x*b.d,b.y*b.d);
     this._draw(g,b.w,b.h,m,t);

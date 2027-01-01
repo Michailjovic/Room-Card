@@ -208,7 +208,10 @@ const S={
   // ---------------------------------------------------------------- cockpit sections (v6.8.0)
   section:{keys:{id:{t:'str',req:true},title:{t:'str'},icon:{t:'str'},subtitle:{t:'str'},placement:{t:'enum:sheet-right|sheet-bottom|full|dialog'},
     placement_portrait:{t:'enum:screen|inline'},size:{t:'len'},columns:{t:'num'},badge:{t:'enum:auto|none'},backdrop:{t:'bool'},
-    visible_template:{t:'tmpl'},source:{t:'enum:auto'},domain:{t:'str'},card:{t:'card'},tiles:{t:'list:tile'},air:{t:'obj:airPanel',since:'8.10.0'},water:{t:'obj:waterPanel',since:'8.11.0'},appliances:{t:'obj:applPanel',since:'8.12.0'},cleaning:{t:'obj:cleanPanel',since:'8.13.0'},weather:{t:'obj:weatherPanel',since:'8.14.0'},wide:{t:'bool',d:false,since:'8.14.0'},computer:{t:'obj:pcPanel',since:'8.16.0'}}},
+    visible_template:{t:'tmpl'},source:{t:'enum:auto'},domain:{t:'str'},card:{t:'card'},tiles:{t:'list:tile'},air:{t:'obj:airPanel',since:'8.10.0'},water:{t:'obj:waterPanel',since:'8.11.0'},appliances:{t:'obj:applPanel',since:'8.12.0'},cleaning:{t:'obj:cleanPanel',since:'8.13.0'},weather:{t:'obj:weatherPanel',since:'8.14.0'},wide:{t:'bool',d:false,since:'8.14.0'},computer:{t:'obj:pcPanel',since:'8.16.0'},arrivals:{t:'obj:arrPanel',since:'8.31.0'}}},
+  // 8.31.0: a wide panel for a door lock: who unlocked it, when and how
+  arrPanel:{keys:{log:{t:'list:arrLog',req:true},count:{t:'num',d:10},days:{t:'num',d:14},lock:{t:'entity'},battery:{t:'entity'},info:{t:'list:waterInfo'},more:{t:'action'}}},
+  arrLog:{keys:{entity:{t:'entity',req:true},how:{t:'enum:card|fingerprint|code|temporary|app|key|face|unlock|bell|alarm'},who:{t:'map|str'}},scalar:'entity'},
   // 8.10.0: a wide panel for the dehumidifiers instead of tiles
   airPanel:{keys:{rooms:{t:'list:airRoom',req:true},start_above:{t:'num',d:60},stop_below:{t:'num',d:49},window:{t:'entity|list:str'},quiet_from:{t:'entity'},quiet_to:{t:'entity'},hours:{t:'list:num'}}},
   airRoom:{keys:{entity:{t:'entity',req:true},name:{t:'str'},humidity:{t:'entity'},power:{t:'entity',since:'8.27.0'},image:{t:'url'},image_active:{t:'url'},timer:{t:'entity'},quiet:{t:'entity'},

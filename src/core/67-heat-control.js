@@ -228,6 +228,11 @@ function rocPanelAttach(card,wrap,bd,el){
   if(card._profile!=='portrait')return;
   bd.style.position='fixed';el.style.position='fixed';el.style.paddingBottom='calc(env(safe-area-inset-bottom,0px) + '+(getComputedStyle(el).paddingBottom||'0px')+')';
 }
+// 8.31.0: a wide panel that is open stays open when the card is drawn anew (a phone turned to its side, a changed configuration)
+function rocPanelKeep(card){
+  const wrap=card.shadowRoot&&card.shadowRoot.querySelector('.wrap');if(!wrap)return;
+  ['_ap','_hp','_xp','_hs','_ad'].forEach(function(k){const P=card[k];if(!P||!P.el||!P.bd||P.el.isConnected)return;[P.bd,P.el].forEach(function(x){x.style.position='';});P.el.style.paddingBottom='';rocPanelAttach(card,wrap,P.bd,P.el);});
+}
 // The last 24 h: temperature, target (dashed) and when it heated (bands).
 function rocHcHistory(card){
   const H=card._heat;if(!H||!card._hass||typeof card._hass.callWS!=='function')return;

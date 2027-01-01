@@ -1,5 +1,28 @@
 # Changelog
 
+## [8.31.0] - 2027-01-01
+
+Release notes: [`RELEASE_NOTES_v8.31.0.md`](docs/releases/RELEASE_NOTES_v8.31.0.md).
+
+### Added
+- **The washing machine on the photo:** `custom:room-washer`, a small card for `elements:` in the same file. Behind the glass of its door the
+  laundry tumbles: in foam while it washes, in clear water while it rinses, pressed to the drum while it spins, in warm air while it dries.
+  The edge of the door shows how far it is, `display` when it ends. Off, it leaves the photo as it is. `done` keeps it at *done* for a machine
+  that turns itself off while the laundry is still in it. `dryer: true` for a dryer.
+- **A glass door on the photo:** `custom:room-glass-door` shines while there is light in the `room` behind it, in the colour and strength of
+  its lights. A tap goes to that room.
+- **The network on the photo:** `custom:room-network`, rows of small lights that flicker with the real traffic, and turn red without the internet.
+- **The switchboard on the photo:** `custom:room-power`, what the home takes right now, in the colour of the tariff; it pulses on an overload.
+- **The door lock on the photo:** `custom:room-lock`, the keypad lights up for a while when somebody unlocks the door or rings. With `lock` also
+  whether it is locked, for locks that report it.
+- **Arrivals:** `sections[].arrivals`, a wide panel with the last ten unlocks – when, who and how – read from the history of the lock's
+  entities. `who` gives names to the numbers of cards, fingerprints and codes. Rings and alarms stand in the list too.
+- **Studio:** all of them under *+ Add*, with a form, filled in from the panels of the card where they know the device, and fitted on the photo;
+  the drum of the washing machine is dragged there. *What if → Devices on the photo* shows them at work.
+
+### Fixed
+- An open wide panel (appliances, water, the computer…) no longer disappears when a phone or a tablet is turned to its side.
+
 ## [8.30.0] - 2027-01-01
 
 Release notes: [`RELEASE_NOTES_v8.30.0.md`](docs/releases/RELEASE_NOTES_v8.30.0.md).

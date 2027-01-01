@@ -158,3 +158,4 @@ class RoomWaterHeater extends RocSeeThrough{
 }
 if(!customElements.get(ROC_WH_TAG))customElements.define(ROC_WH_TAG,RoomWaterHeater);
 const rocIsHeater=function(el){return!!(el&&el.card&&el.card.type==='custom:'+ROC_WH_TAG);};
+ROC_SEE.push(ROC_WH_TAG);

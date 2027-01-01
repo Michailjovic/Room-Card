@@ -44,7 +44,7 @@ if(SRC){
   e.setConfig(C);give({'sensor.p':st('3.04',kW),'climate.bed':st('heat',{hvac_action:'heating'})});w.document.body.appendChild(e);await new Promise(r=>setTimeout(r,20));
   const q=s=>e.shadowRoot.querySelector(s),lab=()=>q('canvas').getAttribute('aria-label'),r=()=>[...e.shadowRoot.querySelectorAll('.r')].map(x=>x.className+':'+x.getAttribute('icon')).join();
   t('it says its state to a screen reader',lab()==='3 kW, topí',lab());t('the warm room is lit, the display says it heats',r()==='r flow:mdi:bed,r:mdi:sofa,r:mdi:pot-steam'&&q('.d ha-icon').getAttribute('icon')==='mdi:radiator'&&q('.d').className==='d heat',r());
-  const n=q('.r');give({'switch.hdo':st('off')});t('waiting: the cold room is marked, the display has an hourglass, no icon is made anew',r()==='r:mdi:bed,r want:mdi:sofa,r:mdi:pot-steam'&&q('.d ha-icon').getAttribute('icon')==='mdi:timer-sand'&&n===q('.r')&&lab()==='čeká do 22:40',[r(),lab()]);
+  const n=q('.r');give({'switch.hdo':st('off'),'sensor.low':st(new Date(Date.now()+36e5).toISOString())});t('waiting: the cold room is marked, the display has an hourglass, no icon is made anew',r()==='r:mdi:bed,r want:mdi:sofa,r:mdi:pot-steam'&&q('.d ha-icon').getAttribute('icon')==='mdi:timer-sand'&&n===q('.r')&&/^čeká do \d\d?:\d\d$/.test(lab()),[r(),lab()]);
   e.remove();t('leaving the page stops it',!e._raf&&!e._vis&&!e._io);
   console.log(bad?bad+' BOILER TEST(S) FAILED':'all boiler tests passed');process.exit(bad?1:0);
 })().catch(e=>{console.error(e);process.exit(1);});

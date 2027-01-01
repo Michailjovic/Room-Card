@@ -89,8 +89,7 @@ class RoomBoiler extends RocSeeThrough{
   }
   _place(bw,bh){
     const d=this.shadowRoot.querySelector('.d'),q=rocTvCorners(this._cfg.display);d.style.display=q?'flex':'none';
-    if(q){const p=q.map(function(v){return[v[0]/100*bw,v[1]/100*bh];}),L=function(a,b){return Math.hypot(p[a][0]-p[b][0],p[a][1]-p[b][1]);},w=Math.max(4,(L(0,1)+L(3,2))/2),h=Math.max(4,(L(0,3)+L(1,2))/2);
-      d.style.width=w.toFixed(1)+'px';d.style.height=h.toFixed(1)+'px';d.style.setProperty('--i',(Math.min(w*.9,h*.8)).toFixed(1)+'px');d.style.transform=rocTvMatrix(w,h,p)||'none';}
+    if(q){const z=rocStQuad(d,q,bw,bh);d.style.setProperty('--i',(Math.min(z[0]*.9,z[1]*.8)).toFixed(1)+'px');}
     this._icons();
   }
   _show(o){
@@ -109,3 +108,4 @@ class RoomBoiler extends RocSeeThrough{
 }
 if(!customElements.get(ROC_BO_TAG))customElements.define(ROC_BO_TAG,RoomBoiler);
 const rocIsBoiler=function(el){return!!(el&&el.card&&el.card.type==='custom:'+ROC_BO_TAG);};
+ROC_SEE.push(ROC_BO_TAG);
