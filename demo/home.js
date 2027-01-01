@@ -36,6 +36,7 @@ export function addHome(S){
   st('sensor.bathroom_shelly_h_t_gen_3_bathroom_humidity','58');st('sensor.bedroom_shelly_h_t_gen_3_bedroom_humidity','63');
   ['living_room','bathroom','bedroom'].forEach(r=>{st('timer.dry_'+r,'idle',n('Dry '+r.replace('_',' ')));st('switch.quiet_'+r,'on',n('Quiet time '+r.replace('_',' ')));
     ['tank','defrost','problem'].forEach(k=>st('binary_sensor.dry_'+r+'_'+k,'off',n(r+' '+k)));});
+  [['living_room',2],['bathroom',2],['bedroom',214]].forEach(x=>st('sensor.dry_'+x[0]+'_power',x[1],n('Power '+x[0].replace('_',' '),{unit_of_measurement:'W',device_class:'power'})));
   st('binary_sensor.dry_bedroom_filter','on',n('Clean the filter'));st('binary_sensor.window_open','off',n('A window is open'));
   st('input_datetime.quiet_from','23:00:00',n('Quiet from'));st('input_datetime.quiet_to','08:00:00',n('Quiet to'));
   st('fan.dry_living_room','on',n('Speed',{percentage:50,percentage_step:50}));st('switch.dry_living_room_sleep','off',n('Sleep'));st('switch.dry_living_room_ionizer','off',n('Ionizer'));st('lock.dry_living_room_child_lock','unlocked',n('Child lock'));

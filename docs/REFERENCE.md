@@ -1153,6 +1153,7 @@ A bare `entity` string is accepted as the short form (`- light.kitchen`). Guide:
 | `entity` | entity id |  | required |
 | `name` | string |  |  |
 | `humidity` | entity id |  |  |
+| `power` | entity id |  | since 8.27.0 |
 | `image` | image URL |  |  |
 | `image_active` | image URL |  |  |
 | `timer` | entity id |  |  |
@@ -1376,6 +1377,7 @@ Guide: [CONFIGURATION.md](CONFIGURATION.md#a-computer-computer).
 | `since` | entity id |  |  |
 | `load` | list of [`devControl`](#t-devcontrol) |  |  |
 | `screens` | list of [`pcScreen`](#t-pcscreen) |  |  |
+| `screens_title` | string |  | since 8.27.0 |
 | `disks` | list of [`devControl`](#t-devcontrol) |  |  |
 | `buttons` | list of [`devControl`](#t-devcontrol) |  |  |
 | `info` | list of [`waterInfo`](#t-waterinfo) |  |  |

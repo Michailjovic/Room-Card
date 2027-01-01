@@ -1,5 +1,19 @@
 # Changelog
 
+## [8.27.0] - 2027-01-01
+
+Release notes: [`RELEASE_NOTES_v8.27.0.md`](docs/releases/RELEASE_NOTES_v8.27.0.md).
+
+### Added
+- **`air.rooms[].power`:** what each dehumidifier draws right now, beside its state in the panel and in the corner of its settings. Any
+  sensor in W or kW, for example a measuring plug.
+- **`computer.screens_title`:** the heading of the switches in the computer's panel, for a list with more than screens in it (a printer,
+  a lamp).
+
+### Fixed
+- The settings check of the heating no longer says that the central mode stops the rooms at the high tariff when
+  `heating.tariff.blocks_heating` is on.
+
 ## [8.26.0] - 2026-12-31
 
 Release notes: [`RELEASE_NOTES_v8.26.0.md`](docs/releases/RELEASE_NOTES_v8.26.0.md).

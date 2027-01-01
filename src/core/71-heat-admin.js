@@ -51,7 +51,7 @@ const ROC_AD_STR={
     i_msg:'{r}: {m}',
     o_hf:'Heating failure detection everywhere',o_hf_x:'After {d} without warming up a room reports a failure.',
     o_sf:'Safety mode everywhere',o_sf_x:'{d} min without data → {p} % power.',
-    o_central:'Every room follows the central mode',o_central_x:'Stopped at high tariff, cooking and overload, heating otherwise.',
+    o_central:'Every room follows the central mode',o_central_x:'Stopped at high tariff, cooking and overload, heating otherwise.',o_central_y:'Stopped at cooking and overload. In the high tariff they stay on and wait for the low one.',
     o_sens:'Every thermometer reports',o_sens_x:'The newest value of each is younger than its safety delay.',
     k_n:'Pauses',k_sum:'Stopped in total',k_max:'Longest',f_all:'All',f_change:'Changes',c_heater:'Heater',c_manifold:'Manifold',c_note:'Note',c_base:'when the strategy was set up',
     c_auto_x:'Changed outside the card — the card noticed it in the helper\'s history and wrote it here.',c_wait_x:'The verdict waits a few days after a change.',c_note_x:'Written in the Strategy tab.',c_day_x:'Written in the Analysis tab for the day that stood out.',c_point:'Curve point',c_experiment:'Experiment',c_exp_x:'Analysis tab › Experiments: the card compares the experiment\'s days with as many days before it.',c_exclude:'Signature',c_point_x:'Written by the card: this setting held every room with the bottleneck in the ideal range — a point of your heating curve (Analysis tab).',c_excl_x:'Left out of the energy signature in the Analysis tab.',f_cooking:'Cooking',f_overload:'Overload',f_tariff:'High tariff',f_sensor:'Sensors',f_manual:'By hand',f_other:'Other',
@@ -95,7 +95,7 @@ const ROC_AD_STR={
     i_msg:'{r}: {m}',
     o_hf:'Detekce poruchy topení všude',o_hf_x:'Po {d} bez ohřevu místnost ohlásí poruchu.',
     o_sf:'Nouzový režim všude',o_sf_x:'{d} min bez dat → {p} % výkonu.',
-    o_central:'Všechny místnosti poslouchají centrální režim',o_central_x:'Stopped při VT, vaření a přetížení, jinak topí.',
+    o_central:'Všechny místnosti poslouchají centrální režim',o_central_x:'Stopped při VT, vaření a přetížení, jinak topí.',o_central_y:'Stopped při vaření a přetížení. Ve vysokém tarifu zůstanou zapnuté a čekají na nízký.',
     o_sens:'Všechny teploměry hlásí',o_sens_x:'Poslední hodnota každého je mladší než jeho nouzová prodleva.',
     k_n:'Pauzy',k_sum:'Stálo celkem',k_max:'Nejdelší',f_all:'Vše',f_change:'Změny',c_heater:'Kotel',c_manifold:'Rozdělovač',c_note:'Poznámka',c_base:'při nastavení strategie',
     c_auto_x:'Změněno mimo kartu — karta si toho všimla v historii helperu a zapsala to sem.',c_wait_x:'Verdikt po změně pár dní čeká.',c_note_x:'Zapsáno v záložce Strategie.',c_day_x:'Zapsáno v záložce Analýza k vybočujícímu dni.',c_point:'Bod křivky',c_experiment:'Pokus',c_exp_x:'Záložka Analýza › Pokusy: karta porovná dny pokusu se stejným počtem dní předtím.',c_exclude:'Podpis',c_point_x:'Zapsala karta: tohle nastavení udrželo všechny místnosti a úzké hrdlo topilo v ideálním pásmu — bod tvé topné křivky (záložka Analýza).',c_excl_x:'Vynecháno z energetického podpisu v záložce Analýza.',f_cooking:'Vaření',f_overload:'Přetížení',f_tariff:'VT',f_sensor:'Čidla',f_manual:'Ručně',f_other:'Ostatní',
@@ -277,7 +277,7 @@ function rocAdCheck(hass,cAll,lang,now,bz){
   }
   if(V.length&&!hfOff&&V.every(function(x){return x.f.hfCfg;}))out.push({lvl:ok,title:T('o_hf'),text:T('o_hf_x',{d:rocAdDur(lang,V[0].f.hfDelay)})});
   if(V.length&&!sfOff&&V.every(function(x){return x.f.sfCfg;}))out.push({lvl:ok,title:T('o_sf'),text:T('o_sf_x',{d:isFinite(V[0].f.sfDelay)?V[0].f.sfDelay:'?',p:isFinite(V[0].f.sfPct)?Math.round(V[0].f.sfPct*100):'?'})});
-  if(V.length&&!cOff&&V.every(function(x){return x.f.central===true;}))out.push({lvl:ok,title:T('o_central'),text:T('o_central_x')});
+  if(V.length&&!cOff&&V.every(function(x){return x.f.central===true;}))out.push({lvl:ok,title:T('o_central'),text:T(rocHpBlocks(house)?'o_central_y':'o_central_x')});
   if(V.length&&!old&&V.every(function(x){return isFinite(x.f.tempAt);}))out.push({lvl:ok,title:T('o_sens'),text:T('o_sens_x')});
   add('info','i_boost',function(f,x){return!rocHcBoost(hass,x.entity);});
   // 8.0.0-beta.7: the room changes are not written into the strategy's journal

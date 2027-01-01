@@ -49,7 +49,7 @@
  */
 (function(){
 'use strict';
-const ROC_STUDIO_VERSION='8.26.0';
+const ROC_STUDIO_VERSION='8.27.0';
 // The schema registry (src/schema/roc-schema.js) is bundled here for the validation status. Its
 // UMD footer exports to `module.exports` when `module` exists — this wrapper provides one, so the
 // registry stays private to the studio instead of becoming window globals.
@@ -267,7 +267,7 @@ const S={
     visible_template:{t:'tmpl'},source:{t:'enum:auto'},domain:{t:'str'},card:{t:'card'},tiles:{t:'list:tile'},air:{t:'obj:airPanel',since:'8.10.0'},water:{t:'obj:waterPanel',since:'8.11.0'},appliances:{t:'obj:applPanel',since:'8.12.0'},cleaning:{t:'obj:cleanPanel',since:'8.13.0'},weather:{t:'obj:weatherPanel',since:'8.14.0'},wide:{t:'bool',d:false,since:'8.14.0'},computer:{t:'obj:pcPanel',since:'8.16.0'}}},
   // 8.10.0: a wide panel for the dehumidifiers instead of tiles
   airPanel:{keys:{rooms:{t:'list:airRoom',req:true},start_above:{t:'num',d:60},stop_below:{t:'num',d:49},window:{t:'entity|list:str'},quiet_from:{t:'entity'},quiet_to:{t:'entity'},hours:{t:'list:num'}}},
-  airRoom:{keys:{entity:{t:'entity',req:true},name:{t:'str'},humidity:{t:'entity'},image:{t:'url'},image_active:{t:'url'},timer:{t:'entity'},quiet:{t:'entity'},
+  airRoom:{keys:{entity:{t:'entity',req:true},name:{t:'str'},humidity:{t:'entity'},power:{t:'entity',since:'8.27.0'},image:{t:'url'},image_active:{t:'url'},timer:{t:'entity'},quiet:{t:'entity'},
     tank:{t:'entity'},filter:{t:'entity'},filter_note:{t:'str'},defrost:{t:'entity'},fault:{t:'entity'},
     dry_mode:{t:'str',since:'8.11.0'},controls:{t:'list:devControl',since:'8.11.0'}},scalar:'entity'},
   // 8.11.0: an entity as a big control in a wide panel
@@ -281,7 +281,7 @@ const S={
   weatherPanel:{keys:{entity:{t:'entity'},days:{t:'num',d:8},text:{t:'tmpl'},warning:{t:'tmpl'},info:{t:'list:waterInfo'},more:{t:'action'}}},
   // 8.16.0: a wide panel for a computer
   pcPanel:{keys:{name:{t:'str'},icon:{t:'str'},image:{t:'url'},image_active:{t:'url'},power:{t:'entity'},on_above:{t:'num',d:50},energy:{t:'entity'},turn_on:{t:'entity'},turn_off:{t:'entity'},since:{t:'entity'},
-    load:{t:'list:devControl'},screens:{t:'list:pcScreen'},disks:{t:'list:devControl'},buttons:{t:'list:devControl'},info:{t:'list:waterInfo'},more:{t:'action'}}},
+    load:{t:'list:devControl'},screens:{t:'list:pcScreen'},screens_title:{t:'str',since:'8.27.0'},disks:{t:'list:devControl'},buttons:{t:'list:devControl'},info:{t:'list:waterInfo'},more:{t:'action'}}},
   pcScreen:{keys:{entity:{t:'entity',req:true},name:{t:'str'},power:{t:'entity'}},scalar:'entity'},
   // 8.13.0: a wide panel for cleaning: the rooms, the plan on a time line, the vacuums
   cleanPanel:{keys:{vacuums:{t:'list:cleanVacuum'},more:{t:'action'}}},
@@ -1093,7 +1093,7 @@ en:{
   'ovPageDock.items':'Items|The dock as a list in this order, with a picture and a condition each. Replaces the lists of panels and sections','ovDockItem.section':'Opens a section','ovDockItem.lens':'Or a panel of the floor plan','ovDockItem.image':'Picture','ovDockItem.image_active':'Picture while it runs|May be animated; it is loaded when it is first needed',
   'ovDockItem.media':'Screens|phone: under 600 px on its shorter side · large: tablets and computers, held either way · portrait and landscape go by the shape. For another order or picture on a phone, list the item twice','ovDockItem.visible':'Show when|Empty = always','ovDockItem.active':'Runs when|Empty = found by the card: a dehumidifier or a tile is on, a room is heating','ovDockItem.attention':'Dot when|Empty = a dehumidifier has a task',
   'section.air':'Dehumidifiers|A wide panel with a card per room instead of tiles','airPanel.rooms':'Rooms','airPanel.start_above':'Starts above (%)|What your automation uses; the card only shows it','airPanel.stop_below':'Stops below (%)|What your automation uses','airPanel.window':'Window|While it is open nothing dries',
-  'airPanel.quiet_from':'Quiet from|input_datetime','airPanel.quiet_to':'Quiet to|input_datetime','airPanel.hours':'Hours to choose from|For the button For a time','airRoom.entity':'Dehumidifier','airRoom.humidity':'Humidity|A sensor in the room; empty = the dehumidifier\'s own','airRoom.image':'Picture','airRoom.image_active':'Picture while it dries',
+  'airPanel.quiet_from':'Quiet from|input_datetime','airPanel.quiet_to':'Quiet to|input_datetime','airPanel.hours':'Hours to choose from|For the button For a time','airRoom.entity':'Dehumidifier','airRoom.humidity':'Humidity|A sensor in the room; empty = the dehumidifier\'s own','airRoom.power':'Power|A measuring plug; shown beside the state','pcPanel.screens_title':'Heading of the switches|Empty = Screens','airRoom.image':'Picture','airRoom.image_active':'Picture while it dries',
   'airRoom.timer':'Timer|A timer helper for running for a time; the automation must leave the dehumidifier on while it runs. Empty = only the button Turn on','airRoom.quiet':'Quiet time|A switch: the quiet time applies to this room','airRoom.tank':'Tank full','airRoom.filter':'Clean the filter','airRoom.filter_note':'How to reset the filter light|The last step of the instructions','airRoom.defrost':'Defrosting','airRoom.fault':'Fault|A sensor; its attribute description says which',
   'ovPageDock.place':'Place|bottom: under the page · side: in the left column on a wide screen','ovPageDock.labels':'Names under the icons',language:'Language|The card\'s own words: cs or en; empty = Home Assistant\'s',
   'overviewTile.focus':'Focus|Which part of the photo the tile shows','overviewTile.hidden':'Hide the tile',
@@ -1223,7 +1223,7 @@ cs:{
   'ovPageDock.items':'Položky|Dok jako seznam v tomhle pořadí, každá s obrázkem a podmínkou. Nahrazuje seznamy panelů a sekcí','ovDockItem.section':'Otevře sekci','ovDockItem.lens':'Nebo panel z půdorysu','ovDockItem.image':'Obrázek','ovDockItem.image_active':'Obrázek za běhu|Může být animovaný; načte se, až bude poprvé potřeba',
   'ovDockItem.media':'Obrazovky|phone: kratší strana pod 600 px · large: tablet a počítač, na výšku i na šířku · portrait a landscape podle tvaru. Jiné pořadí nebo obrázek na telefonu: položku zapiš dvakrát','ovDockItem.visible':'Ukázat, když|Prázdné = vždy','ovDockItem.active':'Běží, když|Prázdné = karta to pozná: vysoušeč nebo dlaždice běží, místnost topí','ovDockItem.attention':'Tečka, když|Prázdné = vysoušeč má úkol',
   'section.air':'Vysoušeče|Široký panel s kartou pro každou místnost místo dlaždic','airPanel.rooms':'Místnosti','airPanel.start_above':'Zapíná nad (%)|Podle tvé automatizace, karta to jen ukazuje','airPanel.stop_below':'Vypíná pod (%)|Podle tvé automatizace','airPanel.window':'Okno|Dokud je otevřené, nic nesuší',
-  'airPanel.quiet_from':'Klid od|input_datetime','airPanel.quiet_to':'Klid do|input_datetime','airPanel.hours':'Hodiny na výběr|Pro tlačítko Na čas','airRoom.entity':'Vysoušeč','airRoom.humidity':'Vlhkost|Čidlo v místnosti; prázdné = čidlo vysoušeče','airRoom.image':'Obrázek','airRoom.image_active':'Obrázek při sušení',
+  'airPanel.quiet_from':'Klid od|input_datetime','airPanel.quiet_to':'Klid do|input_datetime','airPanel.hours':'Hodiny na výběr|Pro tlačítko Na čas','airRoom.entity':'Vysoušeč','airRoom.humidity':'Vlhkost|Čidlo v místnosti; prázdné = čidlo vysoušeče','airRoom.power':'Spotřeba|Měřicí zásuvka; ukáže se vedle stavu','pcPanel.screens_title':'Nadpis přepínačů|Prázdné = Obrazovky','airRoom.image':'Obrázek','airRoom.image_active':'Obrázek při sušení',
   'airRoom.timer':'Časovač|Pomocník typu časovač pro běh na čas; dokud běží, automatizace musí nechat vysoušeč zapnutý. Prázdné = jen tlačítko Zapnout','airRoom.quiet':'Doba klidu|Vypínač: doba klidu platí pro tuhle místnost','airRoom.tank':'Plná nádržka','airRoom.filter':'Vyčistit filtr','airRoom.filter_note':'Jak zhasnout kontrolku filtru|Poslední krok návodu','airRoom.defrost':'Rozmrazování','airRoom.fault':'Porucha|Čidlo; atribut description řekne jaká',
   'ovPageDock.place':'Místo|bottom: pod stránkou · side: na široké obrazovce v levém sloupci','ovPageDock.labels':'Popisky pod ikonami',language:'Jazyk|Vlastní texty karty: cs nebo en; prázdné = podle Home Assistantu',
   'overviewTile.hidden':'Skrýt dlaždici','overviewTile.chips':'Tlačítka|Záleží na pořadí: první jsou na dlaždici vždy, ostatní jen když v místnosti jsi (sledování: overview)',

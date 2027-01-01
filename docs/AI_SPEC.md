@@ -988,6 +988,7 @@ airRoom (or a bare entity string) {
   entity!: entity;
   name: str;
   humidity: entity;
+  power: entity @8.27.0;
   image: url;
   image_active: url;
   timer: entity;
@@ -1120,6 +1121,7 @@ pcPanel {
   since: entity;
   load: devControl[];
   screens: pcScreen[];
+  screens_title: str @8.27.0;
   disks: devControl[];
   buttons: devControl[];
   info: waterInfo[];

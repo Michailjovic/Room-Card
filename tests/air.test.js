@@ -68,6 +68,13 @@ const flush=()=>new Promise(r=>setTimeout(r,40));
   c._openSection('air');await flush();
   t('the panel opens instead of tiles',!!q('.roc-ap')&&!c._sectionOpen&&q('.roc-ap').querySelectorAll('.ap-r').length===2);
   const click=x=>q('.roc-ap '+x).click();
+  {const pw=()=>[...q('.roc-ap').querySelectorAll('.ap-r .st small')].map(e=>e.textContent);
+   t('8.27.0: without `power` nothing about it',pw().length===0);
+   AIR.rooms[1].power='sensor.pb';S['sensor.pb']=st(214.6,{unit_of_measurement:'W'});await upd();t('…with it what the dehumidifier draws, beside its state',pw().join()==='215 W',pw());
+   t('…its sensor is followed',w.eval('rocApIds')({sections:[{id:'air',air:AIR}]}).includes('sensor.pb'));
+   click('[data-ap="set"][data-v="1"]');t('…and in the corner of its settings',q('.roc-ap .pc .pw').textContent.trim()==='Spotřeba215 W',q('.roc-ap .pc').textContent);
+   S['sensor.pb']=st('unavailable');await upd();t('…nothing when the plug does not answer',!q('.roc-ap .pc .pw'));click('[data-ap="back"]');
+   delete AIR.rooms[1].power;await upd();}
   click('[data-ap="how"]');t('how to clean the filter, with the note of this dehumidifier',/Hold Swing/.test(q('.roc-ap ol').textContent));
   S['sensor.a']=st(52);await upd();click('[data-ap="on"][data-v="0"]');await flush();t('turned on at once, without a timer',JSON.stringify(calls)===JSON.stringify([['humidifier','turn_on',{entity_id:'humidifier.a'}]]),calls);calls.length=0;
   click('[data-ap="time"][data-v="0"]');t('for a time asks for how long',q('.roc-ap').querySelectorAll('[data-ap="run"]').length===2&&calls.length===0);

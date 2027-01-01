@@ -812,6 +812,7 @@ const CFG={type:'custom:room-overlay-card',base_image:'/x.png',heating:{quick:[2
     // the settings check
     const ck=pure('rocAdCheck')(hs('off'),CC(true),'cs',now),row=(k)=>{let v=null;ck.cards.forEach(c=>c.rows.forEach(r=>{if(r.k===k&&v===null)v=r;}));return v;},ti=ck.checks.map(c=>c.lvl+':'+c.title);
     t('check: SmartPI in percent and what its learning waits for, a note per reason',row('A').v==='SmartPI · učí se místnost, 32 %'&&ti.includes('info:A: učení SmartPI čeká')&&ti.includes('info:B: učení SmartPI čeká')&&/při jeho změnách/.test(ck.checks.find(c=>c.title==='A: učení SmartPI čeká').text));
+    t('check: with blocks_heating the central mode is not said to stop the rooms at the high tariff',!ck.checks.some(c=>/Stopped při VT/.test(c.text))&&ck.checks.some(c=>/čekají na nízký/.test(c.text)));
     t('check: whose valve asks for the heater',row('O teplo žádá').v==='A');
     t('check: VTherm without its failure detection (13+) is no finding and no row',!ti.some(x=>/detekce poruchy/.test(x))&&!ck.cards.some(c=>c.rows.some(r=>/detekce poruchy/.test(r.v))));
     const ck2=pure('rocAdCheck')(hs('off',{'sensor.spi_a':spi({waiting_for:'heating unavailable'},{block_reason:'heating unavailable'})}),CC(true),'en',now);

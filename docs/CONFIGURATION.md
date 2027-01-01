@@ -1592,6 +1592,7 @@ sections:
         - entity: humidifier.bedroom
           name: Bedroom
           humidity: sensor.bedroom_humidity
+          power: sensor.bedroom_dehumidifier_power   # (8.27.0) what it draws, shown beside its state
           image: /local/dehumidifier.webp
           image_active: /local/dehumidifier-on.webp
           timer: timer.dry_bedroom
@@ -1826,6 +1827,7 @@ sections:
         - { entity: sensor.pc_memoryusage, name: RAM }
       info:
         - { name: Clock, value: "{{ (states('sensor.pc_clock') | float(0) / 1000) | round(1) }} GHz" }
+      screens_title: Plugs            # (8.27.0) the heading of the switches below (default: Screens)
       screens:
         - { entity: switch.monitor, name: Monitor, power: sensor.monitor_power }
       disks:

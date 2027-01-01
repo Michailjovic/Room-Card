@@ -46,6 +46,7 @@ const flush=n=>new Promise(r=>setTimeout(r,n||30));
   q('[data-ap="btn"]').click();t('a button of his own is pressed',calls.join()==='button.press button.sleep');calls.length=0;
   q('[data-ap="power"]').click();const a=q('[data-ap="power"]').textContent,n=calls.length;q('[data-ap="power"]').click();
   t('shutting down asks once more',a==='Opravdu vypnout?'&&n===0&&calls.join()==='button.press button.sd'&&/se vypíná/.test(q('[data-ap-h]').textContent)&&q('[data-ap="power"]').disabled,[a,calls]);calls.length=0;
+  if(SRC){const h=()=>[...sr.querySelectorAll('.roc-ap h4')].map(e=>e.textContent);t('the heading of the switches',h().includes('Obrazovky'));c._config.sections[0].computer.screens_title='Elektřina';await set(Object.assign({},ON));t('8.27.0: screens_title gives it another one',h().includes('Elektřina')&&!h().includes('Obrazovky'),h());delete c._config.sections[0].computer.screens_title;}
   await set(OFF);if(SRC)t('off: the start, no load, the screens stay',/je vypnutý/.test(q('[data-ap-h]').textContent)&&q('[data-ap="power"]').textContent==='Zapnout'&&!q('.pc-l')&&!!q('[data-ct="toggle"]'),q('[data-ap-h]').textContent);
   if(SRC){q('[data-ap="power"]').click();t('it starts at once',calls.join()==='button.press button.wol'&&/se zapíná/.test(q('[data-ap-h]').textContent));calls.length=0;
     q('[data-ct="toggle"]').click();t('a screen is switched',calls.join()==='homeassistant.turn_off switch.o'&&q('[data-ct="toggle"]').getAttribute('aria-checked')==='false');}

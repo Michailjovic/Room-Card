@@ -128,7 +128,7 @@ function rocPcUpdate(card){
   const now=X.now,scr=M.screens.map(function(s){
     if(s.na)return'<div class="ct-sw na"><span>'+E(s.name)+'</span><em>'+E(rocCtT(lang,'na'))+'</em></div>';
     const on=String(rocCtPend(P.pend,s.e,s.on,now))==='true';return'<button class="ct-sw" role="switch" aria-checked="'+on+'" data-ct="toggle" data-ce="'+E(s.e)+'" data-cv="'+!on+'"><span>'+E(s.name)+(s.p&&on?'<small>'+E(s.p)+'</small>':'')+'</span><i></i></button>';}).join('');
-  rocApHtml(q('c'),(scr?'<h4>'+T('scr')+'</h4><div class="ct-sws">'+scr+'</div>':'')
+  rocApHtml(q('c'),(scr?'<h4>'+E(c.screens_title||T('scr'))+'</h4><div class="ct-sws">'+scr+'</div>':'')
     +(M.disks.length?'<h4>'+T('disks')+'</h4><div class="pc-l pc-d">'+M.disks.map(function(d){return'<div class="'+d.cls+'"><span>'+E(d.name)+'</span><b>'+T('free',{n:d.free})+(d.cls==='bad'?', '+T('full'):'')+'</b>'+(isFinite(d.used)?'<i style="--v:'+Math.round(d.used)+'%"></i>':'')+'</div>';}).join('')+'</div>':'')
     +(c.more?'<button class="ap-bt end" data-ap="more">'+E(rocWpT(lang,'more'))+'</button>':''));
   q('c').style.display=scr||M.disks.length||c.more?'':'none';

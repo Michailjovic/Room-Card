@@ -5,7 +5,7 @@
  * GENERATED FILE — assembled from src/ by `npm run assemble` (tools/assemble.js).
  * Edit the parts under src/ and re-assemble; CI fails when this file is out of date.
  */
-const ROC_VERSION='8.26.0';
+const ROC_VERSION='8.27.0';
 // 8.0.0: the user's time format from Home Assistant's profile (12 / 24 hours, else the language's);
 // set from every card's hass, read by the panels' clock times (rocTO)
 let ROC_TIME_FMT='';
@@ -3691,7 +3691,7 @@ const ROC_AD_STR={
     i_msg:'{r}: {m}',
     o_hf:'Heating failure detection everywhere',o_hf_x:'After {d} without warming up a room reports a failure.',
     o_sf:'Safety mode everywhere',o_sf_x:'{d} min without data → {p} % power.',
-    o_central:'Every room follows the central mode',o_central_x:'Stopped at high tariff, cooking and overload, heating otherwise.',
+    o_central:'Every room follows the central mode',o_central_x:'Stopped at high tariff, cooking and overload, heating otherwise.',o_central_y:'Stopped at cooking and overload. In the high tariff they stay on and wait for the low one.',
     o_sens:'Every thermometer reports',o_sens_x:'The newest value of each is younger than its safety delay.',
     k_n:'Pauses',k_sum:'Stopped in total',k_max:'Longest',f_all:'All',f_change:'Changes',c_heater:'Heater',c_manifold:'Manifold',c_note:'Note',c_base:'when the strategy was set up',
     c_auto_x:'Changed outside the card — the card noticed it in the helper\'s history and wrote it here.',c_wait_x:'The verdict waits a few days after a change.',c_note_x:'Written in the Strategy tab.',c_day_x:'Written in the Analysis tab for the day that stood out.',c_point:'Curve point',c_experiment:'Experiment',c_exp_x:'Analysis tab › Experiments: the card compares the experiment\'s days with as many days before it.',c_exclude:'Signature',c_point_x:'Written by the card: this setting held every room with the bottleneck in the ideal range — a point of your heating curve (Analysis tab).',c_excl_x:'Left out of the energy signature in the Analysis tab.',f_cooking:'Cooking',f_overload:'Overload',f_tariff:'High tariff',f_sensor:'Sensors',f_manual:'By hand',f_other:'Other',
@@ -3735,7 +3735,7 @@ const ROC_AD_STR={
     i_msg:'{r}: {m}',
     o_hf:'Detekce poruchy topení všude',o_hf_x:'Po {d} bez ohřevu místnost ohlásí poruchu.',
     o_sf:'Nouzový režim všude',o_sf_x:'{d} min bez dat → {p} % výkonu.',
-    o_central:'Všechny místnosti poslouchají centrální režim',o_central_x:'Stopped při VT, vaření a přetížení, jinak topí.',
+    o_central:'Všechny místnosti poslouchají centrální režim',o_central_x:'Stopped při VT, vaření a přetížení, jinak topí.',o_central_y:'Stopped při vaření a přetížení. Ve vysokém tarifu zůstanou zapnuté a čekají na nízký.',
     o_sens:'Všechny teploměry hlásí',o_sens_x:'Poslední hodnota každého je mladší než jeho nouzová prodleva.',
     k_n:'Pauzy',k_sum:'Stálo celkem',k_max:'Nejdelší',f_all:'Vše',f_change:'Změny',c_heater:'Kotel',c_manifold:'Rozdělovač',c_note:'Poznámka',c_base:'při nastavení strategie',
     c_auto_x:'Změněno mimo kartu — karta si toho všimla v historii helperu a zapsala to sem.',c_wait_x:'Verdikt po změně pár dní čeká.',c_note_x:'Zapsáno v záložce Strategie.',c_day_x:'Zapsáno v záložce Analýza k vybočujícímu dni.',c_point:'Bod křivky',c_experiment:'Pokus',c_exp_x:'Záložka Analýza › Pokusy: karta porovná dny pokusu se stejným počtem dní předtím.',c_exclude:'Podpis',c_point_x:'Zapsala karta: tohle nastavení udrželo všechny místnosti a úzké hrdlo topilo v ideálním pásmu — bod tvé topné křivky (záložka Analýza).',c_excl_x:'Vynecháno z energetického podpisu v záložce Analýza.',f_cooking:'Vaření',f_overload:'Přetížení',f_tariff:'VT',f_sensor:'Čidla',f_manual:'Ručně',f_other:'Ostatní',
@@ -3917,7 +3917,7 @@ function rocAdCheck(hass,cAll,lang,now,bz){
   }
   if(V.length&&!hfOff&&V.every(function(x){return x.f.hfCfg;}))out.push({lvl:ok,title:T('o_hf'),text:T('o_hf_x',{d:rocAdDur(lang,V[0].f.hfDelay)})});
   if(V.length&&!sfOff&&V.every(function(x){return x.f.sfCfg;}))out.push({lvl:ok,title:T('o_sf'),text:T('o_sf_x',{d:isFinite(V[0].f.sfDelay)?V[0].f.sfDelay:'?',p:isFinite(V[0].f.sfPct)?Math.round(V[0].f.sfPct*100):'?'})});
-  if(V.length&&!cOff&&V.every(function(x){return x.f.central===true;}))out.push({lvl:ok,title:T('o_central'),text:T('o_central_x')});
+  if(V.length&&!cOff&&V.every(function(x){return x.f.central===true;}))out.push({lvl:ok,title:T('o_central'),text:T(rocHpBlocks(house)?'o_central_y':'o_central_x')});
   if(V.length&&!old&&V.every(function(x){return isFinite(x.f.tempAt);}))out.push({lvl:ok,title:T('o_sens'),text:T('o_sens_x')});
   add('info','i_boost',function(f,x){return!rocHcBoost(hass,x.entity);});
   // 8.0.0-beta.7: the room changes are not written into the strategy's journal
@@ -6423,7 +6423,7 @@ const ROC_AP_STR={
     b_off:'Turn off',b_on:'Turn on',b_time:'For a time',t_on:'Turn on: it stops by itself when the air is dry or the high tariff comes',h:'{n} h',cancel:'Cancel',dry:'dry',good:'fine',humid:'humid',
     q:'Quiet time',q_x:'A dehumidifier does not run at all in this time, so that it does not disturb.',from:'from',to:'to',less:'Half an hour earlier',more:'Half an hour later',q_none:'No room is chosen, so the quiet time does nothing now.',q_on:'Does not run from {a} to {b}: {r}.',
     t_filter:'Clean the dehumidifier\'s filter',t_tank:'Empty the dehumidifier\'s tank',t_err:'A dehumidifier has a fault',t_na:'A dehumidifier does not respond',x_filter:'{r}, it works meanwhile',x_more:'and {n} more',
-    how:'How to',how_x:'Hide',h1:'Turn the dehumidifier off and unplug it.',h2:'Take the filter out, rinse it with lukewarm water or vacuum it, and let it dry.',h3:'Put it back and plug the dehumidifier in.',
+    use:'Power',how:'How to',how_x:'Hide',h1:'Turn the dehumidifier off and unplug it.',h2:'Take the filter out, rinse it with lukewarm water or vacuum it, and let it dry.',h3:'Put it back and plug the dehumidifier in.',
     r_run:'Drying: {r}',r_stop:'Stops below {p} %',r_until:'Until {t}',r_hum:'Humid: {r}',lt:'low tariff',ht:'high tariff, they wait',now:'now',close:'Close',s_filter:'Filter',s_tank:'Tank full',s_err:'Fault',s_na:'No reply',
     set:'Settings',set_r:'Settings: {r}',back:'Back',st_air:'Cleaning the air',pr:'Program',tgt:'Target humidity',m_nodry:'The program {m} does not dry.',m_nodry2:' But the program {m} does not dry.',tgt_x:'It stops by itself at {t} %. The automation would dry to {p} %.',all:'All settings of the device',cont:'It dries all the time in this program and does not mind the target.'},
   cs:{title:'Vzduch',run_1:'Suší se {r}',idle:'Teď nic nesuší',low:'Levný proud do {t}.',low0:'Levný proud.',high:'Drahý proud do {t}.',high0:'Drahý proud.',win:'Je otevřené okno.',
@@ -6435,7 +6435,7 @@ const ROC_AP_STR={
     b_off:'Vypnout',b_on:'Zapnout',b_time:'Na čas',t_on:'Zapnout: vypne se sám, až bude sucho nebo začne drahý proud',h:'{n} h',cancel:'Zrušit',dry:'sucho',good:'v pořádku',humid:'vlhko',
     q:'Doba klidu',q_x:'V tuhle dobu vysoušeč neběží vůbec, aby nerušil.',from:'od',to:'do',less:'O půl hodiny dřív',more:'O půl hodiny později',q_none:'Není vybraná žádná místnost, takže doba klidu teď nic nedělá.',q_on:'Od {a} do {b} neběží: {r}.',
     t_filter:'Vyčistit filtr vysoušeče',t_tank:'Vylít nádržku vysoušeče',t_err:'Porucha vysoušeče',t_na:'Vysoušeč se nehlásí',x_filter:'{r}, jinak funguje dál',x_more:'a další {n}',
-    how:'Jak na to',how_x:'Skrýt',h1:'Vypni vysoušeč a vytáhni ho ze zásuvky.',h2:'Vyndej filtr, opláchni ho vlažnou vodou nebo vysaj a nech uschnout.',h3:'Vrať ho zpátky a vysoušeč zapoj.',
+    use:'Spotřeba',how:'Jak na to',how_x:'Skrýt',h1:'Vypni vysoušeč a vytáhni ho ze zásuvky.',h2:'Vyndej filtr, opláchni ho vlažnou vodou nebo vysaj a nech uschnout.',h3:'Vrať ho zpátky a vysoušeč zapoj.',
     r_run:'Suší se {r}',r_stop:'Skončí pod {p} %',r_until:'Do {t}',r_hum:'Vlhko: {r}',lt:'levný proud',ht:'drahý, čekají',now:'teď',close:'Zavřít',s_filter:'Filtr',s_tank:'Nádržka',s_err:'Porucha',s_na:'Nehlásí se',
     set:'Nastavení',set_r:'Nastavení: {r}',back:'Zpět',st_air:'Čistí vzduch',pr:'Program',tgt:'Cílová vlhkost',m_nodry:'Program {m} nesuší.',m_nodry2:' Zvolený program {m} ale nesuší.',tgt_x:'Sám přestane na {t} %. Automatika by sušila až do {p} %.',all:'Všechna nastavení zařízení',cont:'V tomhle programu suší pořád a na cíl nehledí.'},
 };
@@ -6470,7 +6470,7 @@ function rocApModel(lang,a,S,now,tar){
     const t=r.timer&&S[r.timer],until=t&&t.state==='active'?Date.parse(t.attributes&&t.attributes.finishes_at||''):NaN,man=run&&!!t&&t.state==='active';
     const quiet=on(r.quiet),q=quiet&&inQ,wet=isFinite(hum)&&hum>hi,fs=r.fault&&S[r.fault],fv=fs&&fs.state!=='off'&&!/^(ok|none|0|unknown|unavailable|)$/i.test(String(fs.state))?fs:null;
     const fc=fv?String(fv.attributes&&fv.attributes.description&&!/^ok$/i.test(fv.attributes.description)?fv.attributes.description:(fv.state!=='on'?fv.state:(fv.attributes&&fv.attributes.fault_code?fv.attributes.fault_code:''))):'';
-    const o={i:i,r:r,name:name,hum:hum,on:run,manual:man,quiet:quiet,inQuiet:q,na:na,win:win,tank:on(r.tank),fault:!!fv,filter:on(r.filter),cls:run?'on':'off',until:until,mode:st&&st.attributes&&st.attributes.mode!=null?String(st.attributes.mode):''};
+    const o={i:i,r:r,name:name,hum:hum,on:run,manual:man,quiet:quiet,inQuiet:q,na:na,win:win,tank:on(r.tank),fault:!!fv,filter:on(r.filter),cls:run?'on':'off',pw:r.power&&S[r.power]?rocWpPow(lang,S[r.power]):'',until:until,mode:st&&st.attributes&&st.attributes.mode!=null?String(st.attributes.mode):''};
     o.nodry=ROC_AP_NODRY.test(o.mode.replace(/[\s-]+/g,'_'));const word=o.nodry?'„'+rocCtWord(lang,null,st,'mode',o.mode)+'“':'';
     if(na){o.status=T('na');o.msg=T('m_na');o.cls='bad';}
     else if(fv){o.status=T('err');o.msg=fc?T('m_errc',{c:fc}):T('m_err');o.cls='bad';}
@@ -6509,7 +6509,7 @@ function rocApIds(cAll){
   const o=[],add=function(x){if(typeof x==='string'&&x&&o.indexOf(x)<0)o.push(x);};
   (Array.isArray(cAll&&cAll.sections)?cAll.sections:[]).forEach(function(s){
     const a=s&&s.air;if(!a||typeof a!=='object')return;
-    rocApRooms(a).forEach(function(r){['entity','humidity','tank','defrost','filter','fault','quiet','timer'].forEach(function(k){add(r[k]);});});
+    rocApRooms(a).forEach(function(r){['entity','humidity','power','tank','defrost','filter','fault','quiet','timer'].forEach(function(k){add(r[k]);});});
     rocApWins(a).forEach(add);add(a.quiet_from);add(a.quiet_to);
   });
   return o;
@@ -6546,9 +6546,10 @@ const ROC_AP_CSS=ROC_CT_CSS+'.roc-ap .ap-g{display:grid;gap:12px;}.ap-task{backg
   +'.ap-tl{position:relative;padding-top:34px;}.ap-tl .q{position:absolute;top:0;height:28px;border-radius:8px;background:#6a62d4;}.ap-tl.no .q{background:none;box-sizing:border-box;border:2px dashed #6a62d4;}.ap-tl .bar{position:relative;display:block;height:8px;border-radius:4px;overflow:hidden;background:rgba(255,255,255,.14);}.ap-tl .bar i{position:absolute;top:0;bottom:0;}.ap-tl .now{position:absolute;top:0;height:46px;width:2px;background:#fff;}.ap-tl .l{display:flex;justify-content:space-between;margin-top:6px;font-size:13px;color:#aab2bd;}'
   +'.ap-ts{display:flex;gap:8px;}.ap-ts>div{flex:1 1 0;min-width:0;background:rgba(255,255,255,.05);border-radius:13px;padding:5px;display:flex;align-items:center;justify-content:space-between;text-align:center;}.ap-ts button{flex:none;width:44px;height:46px;border:0;border-radius:10px;background:rgba(255,255,255,.1);color:inherit;font:inherit;font-size:22px;cursor:pointer;}.ap-ts small{display:block;font-size:13px;line-height:1.2;color:#aab2bd;}.ap-ts b{font-size:18px;font-weight:600;font-variant-numeric:tabular-nums;}'
   +'.ap-sw{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:48px;border:0;border-top:1px solid rgba(255,255,255,.09);background:none;color:inherit;font:inherit;font-size:16px;cursor:pointer;padding:0;text-align:left;}.ap-sw i{flex:none;width:50px;height:30px;border-radius:15px;background:#4a525d;padding:3px;box-sizing:border-box;}.ap-sw i::before{content:"";display:block;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .15s;}.ap-sw[aria-checked=true] i{background:#7a72e6;}.ap-sw[aria-checked=true] i::before{transform:translateX(20px);}'
+  +'.ap-r .st small{font-size:inherit;color:#aab2bd;margin-left:4px;white-space:nowrap;}.ap-b .pc .t{position:relative;flex:1 1 auto;min-width:0;}.ap-b .pc .pw{position:absolute;top:0;right:0;text-align:right;font-size:22px;line-height:1.25;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap;}.ap-b .pc .pw small{display:block;font-size:14px;font-weight:500;color:#aab2bd;}'
   +'.ap-r p.warn{color:var(--roc-active-c);}.ap-r .bt button.ic{flex:0 0 54px;display:flex;align-items:center;justify-content:center;}.ap-r .bt ha-icon{--mdc-icon-size:22px;}'
   +ROC_AP_BOX
-  +'@container (min-width:820px){.roc-ap .ap-g.q{grid-template-columns:minmax(0,1fr) minmax(300px,350px);gap:14px;}.ap-rs{grid-template-columns:repeat(auto-fit,minmax(230px,1fr));}.ap-r{grid-template-columns:minmax(0,1fr) minmax(0,46%);grid-template-rows:auto 1fr auto auto auto;padding:18px;gap:0 8px;align-items:start;}.ap-r .pic{grid-column:2;grid-row:1/3;width:100%;height:min(232px,var(--ap-h,232px));align-items:flex-end;justify-content:flex-end;}.ap-r .n{grid-column:1;grid-row:1;}.ap-r .h{grid-column:1;grid-row:2;align-self:end;font-size:60px;}.ap-r .h small{font-size:24px;}.ap-r>.sc{margin-top:16px;}.ap-r>p{margin:14px 0;min-height:42px;}}';
+  +'@container (min-width:820px){.roc-ap .ap-g.q{grid-template-columns:minmax(0,1fr) minmax(300px,350px);gap:14px;}.ap-rs{grid-template-columns:repeat(auto-fit,minmax(230px,1fr));}.ap-r{grid-template-columns:minmax(0,1fr) minmax(0,46%);grid-template-rows:auto 1fr auto auto auto;padding:18px;gap:0 8px;align-items:start;}.ap-r .pic{grid-column:2;grid-row:1/3;width:100%;height:min(232px,var(--ap-h,232px));align-items:flex-end;justify-content:flex-end;}.ap-r .n{grid-column:1;grid-row:1;}.ap-r .h{grid-column:1;grid-row:2;align-self:end;font-size:60px;}.ap-b .pc .t{flex:none;align-self:stretch;}.ap-r .h small{font-size:24px;}.ap-r>.sc{margin-top:16px;}.ap-r>p{margin:14px 0;min-height:42px;}}';
 // The frame of a wide section panel: the head, the body, closing, focus. `kind` says whose it is
 // (air, water), so that one slot, one key handler and one timer serve them all (8.11.0).
 function rocWsOpen(card,sec,kind,ttl,css,body,fn){
@@ -6654,7 +6655,7 @@ function rocApDetail(card,lang,o,M,P){
   const mode=rocCtPend(P.pend,'hmode'+id,o.mode,now),modes=Array.isArray(a.available_modes)?a.available_modes:[],cont=/^contin/i.test(mode);
   const step=rocHcNum(a.target_humidity_step)>0?rocHcNum(a.target_humidity_step):5,mn=isFinite(rocHcNum(a.min_humidity))?rocHcNum(a.min_humidity):30,mx=isFinite(rocHcNum(a.max_humidity))?rocHcNum(a.max_humidity):80,tg=rocHcNum(rocCtPend(P.pend,'htgt'+id,a.humidity,now));
   const L=rocCtList(o.r.controls),blk=L.filter(function(c){return!/^(switch|input_boolean|light|lock)\./.test(c.entity);}),sw=L.filter(function(c){return blk.indexOf(c)<0;}),X={lang:lang,hass:hass,pend:P.pend,now:now,run:o.on};
-  return'<section class="ap-b"><div class="pc">'+(img?'<img src="'+E(img)+'" alt="" draggable="false">':'<ha-icon icon="mdi:air-humidifier"></ha-icon>')+'<div><b>'+(isFinite(o.hum)?Math.round(o.hum):'–')+'<small>%</small></b><span class="'+(o.cls==='bad'?'bad':o.on?'on':'')+'">'+E(o.status)+'</span></div></div>'
+  return'<section class="ap-b"><div class="pc">'+(img?'<img src="'+E(img)+'" alt="" draggable="false">':'<ha-icon icon="mdi:air-humidifier"></ha-icon>')+'<div class="t"><b>'+(isFinite(o.hum)?Math.round(o.hum):'–')+'<small>%</small></b><span class="'+(o.cls==='bad'?'bad':o.on?'on':'')+'">'+E(o.status)+'</span>'+(o.pw?'<div class="pw"><small>'+T('use')+'</small>'+E(o.pw)+'</div>':'')+'</div></div>'
       +'<p'+(o.warn?' class="warn"':'')+'>'+E(o.msg)+'</p>'+(o.on?'<button class="ap-bt on end" data-ap="off" data-v="'+o.i+'">'+T('b_off')+'</button>':'<div class="ap-two end"><button class="ap-bt" data-ap="on" data-v="'+o.i+'" title="'+T('t_on')+'"'+(no||!o.std?' disabled':'')+'>'+T('b_on')+'</button>'+(o.time?'<button class="ap-bt" data-ap="time" data-v="'+o.i+'"'+(no?' disabled':'')+'>'+T('b_time')+'</button>':'')+'</div>')+'</section>'
     +'<section class="ap-b">'+(o.na?'<p>'+T('m_na')+'</p>':(modes.length?'<div class="ct"><h5>'+T('pr')+'</h5>'+rocCtSeg(id,'hmode',modes.map(function(m){return[m,rocCtWord(lang,hass,st,'mode',m)];}),mode)+'</div>':'')
       +rocCtAll(blk,X)
@@ -6680,7 +6681,7 @@ function rocApUpdate(card){
   const p0=function(v){return Math.max(0,Math.min(100,(v-30)/50*100));},A=p0(M.stop),B=p0(M.start);
   rocHtml(q('[data-ap-rs]'),M.rooms.map(function(o){
     const pick=P.pick===o.i&&!o.on,img=o.on&&o.r.image_active||o.r.image,no=o.na||o.tank||(!o.on&&o.win);
-    return'<section class="ap-r '+o.cls+'"><div class="pic">'+(img?'<img src="'+E(img)+'" alt="" draggable="false">':'<ha-icon icon="mdi:air-humidifier"></ha-icon>')+'</div><div class="n"><h4>'+E(o.name)+'</h4><div class="st">'+E(o.status)+'</div></div>'
+    return'<section class="ap-r '+o.cls+'"><div class="pic">'+(img?'<img src="'+E(img)+'" alt="" draggable="false">':'<ha-icon icon="mdi:air-humidifier"></ha-icon>')+'</div><div class="n"><h4>'+E(o.name)+'</h4><div class="st">'+E(o.status)+(o.pw?' <small>'+E(o.pw)+'</small>':'')+'</div></div>'
       +'<div class="h">'+(isFinite(o.hum)?Math.round(o.hum):'–')+'<small>%</small></div>'
       +'<div class="sc"><div class="b" aria-hidden="true"><i style="width:'+A+'%;background:#59626d"></i><i style="width:'+(B-A)+'%;background:#58b98a"></i><i style="flex:1;background:#2f7fd1"></i>'+(isFinite(o.hum)?'<u style="left:'+p0(o.hum)+'%"></u>':'')+'</div><div class="w" aria-hidden="true"><span style="width:'+A+'%">'+T('dry')+'</span><span style="width:'+(B-A)+'%">'+T('good')+'</span><span style="flex:1">'+T('humid')+'</span></div></div>'
       +'<p'+(o.warn&&!pick?' class="warn"':'')+'>'+E(pick?rocApT(lang,o.inQuiet?'ask_q':'ask'):(!o.on&&o.win&&!o.na&&!o.tank&&!o.fault?rocApT(lang,'ask_win'):o.msg))+'</p>'
@@ -7632,7 +7633,7 @@ function rocPcUpdate(card){
   const now=X.now,scr=M.screens.map(function(s){
     if(s.na)return'<div class="ct-sw na"><span>'+E(s.name)+'</span><em>'+E(rocCtT(lang,'na'))+'</em></div>';
     const on=String(rocCtPend(P.pend,s.e,s.on,now))==='true';return'<button class="ct-sw" role="switch" aria-checked="'+on+'" data-ct="toggle" data-ce="'+E(s.e)+'" data-cv="'+!on+'"><span>'+E(s.name)+(s.p&&on?'<small>'+E(s.p)+'</small>':'')+'</span><i></i></button>';}).join('');
-  rocApHtml(q('c'),(scr?'<h4>'+T('scr')+'</h4><div class="ct-sws">'+scr+'</div>':'')
+  rocApHtml(q('c'),(scr?'<h4>'+E(c.screens_title||T('scr'))+'</h4><div class="ct-sws">'+scr+'</div>':'')
     +(M.disks.length?'<h4>'+T('disks')+'</h4><div class="pc-l pc-d">'+M.disks.map(function(d){return'<div class="'+d.cls+'"><span>'+E(d.name)+'</span><b>'+T('free',{n:d.free})+(d.cls==='bad'?', '+T('full'):'')+'</b>'+(isFinite(d.used)?'<i style="--v:'+Math.round(d.used)+'%"></i>':'')+'</div>';}).join('')+'</div>':'')
     +(c.more?'<button class="ap-bt end" data-ap="more">'+E(rocWpT(lang,'more'))+'</button>':''));
   q('c').style.display=scr||M.disks.length||c.more?'':'none';
