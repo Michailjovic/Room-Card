@@ -44,6 +44,11 @@ ROC_STUDIO_STR.cs={
   t_vacuum_widget:'Vysavač',t_badge:'Odznak',t_overlay:'Překryvný obrázek',t_group:'Skupina',
   zoom_in:'Zoom',zoom_out:'Celý obrázek',zoom_hint:'Přiblížit a usadit přesně (Esc: zpět)', // 8.22.0
   // 8.24.0
+  t_water_heater:'Bojler',d_water_heater:'Pohled dovnitř bojleru na fotce: kolik horké vody zbývá, na kolik sprch vystačí a co ho ohřívá.',wi_heat:'Bojler',wi_heat_on:'ohřívá',wh_try:'Ukázat ohřev',
+  wh_entity:'Bojler',wh_entity_h:'Bojler (water_heater), nebo čidlo jeho teploty.',wh_low:'Bez horké vody (°)',wh_full:'Plný horké vody (°)',wh_heating:'Ohřívá, když',wh_heating_h:'Čidlo, které je zapnuté při ohřevu. Prázdné: řekne to bojler sám.',
+  wh_heat_pump:'Čím se ohřívá',wh_kind_rod:'Topnou tyčí',wh_kind_pump:'Tepelným čerpadlem (a tyčí)',wh_power:'Odběr',wh_power_h:'Pozná podle něj tyč od čerpadla.',wh_element_above:'Tyč topí nad (W)',
+  wh_showers:'Počet sprch',wh_showers_h:'Ukáže se jako kapky.',wh_showers_max:'Kapek celkem',wh_ready:'Hotovo v',wh_ready_h:'Čidlo s časem.',wh_hygiene:'Čištění proti legionele',wh_errors:'Poruchy',
+  wh_drawing:'Někdo odebírá horkou vodu, když',wh_drawing_h:'Třeba když je v koupelně vlhkost nad 60 %.',wh_dial:'Teploměr na fotce',wh_dial_h:'Nakreslí se přes ten na fotce a ručička ukazuje správně.',wh_fan:'Ventilátor čerpadla',wh_fan_h:'Točí se, když čerpadlo pracuje.',wh_none:'Není',wh_shown:'Je vidět',wh_sp_x:'zleva',wh_sp_y:'shora',wh_sp_r:'velikost',
   t_room_light:'Svítící plocha',d_room_light:'Stínidlo nebo panel svítidla na fotce: svítí jeho barvou, když je světlo zapnuté.',rl_hint:'Přetáhni čtyři rohy na rohy svítící plochy svítidla.',
   rl_entity:'Světlo',rl_entity_h:'Světlo nebo skupina; plocha má jeho barvu a jas.',rl_shape:'Tvar',rl_corners:'S rohy',rl_round:'Kulatý',rl_radius:'Zaoblení rohů',rl_glow:'Svit okolo',rl_glow_h:'Stačí slabý, 0 ho vypne.',wi_lit:'Plocha',wi_lit_on:'plocha svítí',g_lc_room:'Celá místnost',g_lc_ctl:'Gesta, barvy a nálady',
   // 8.21.0

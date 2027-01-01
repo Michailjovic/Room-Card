@@ -98,6 +98,7 @@ aspect_ratio: "16/9"
 | **Controls on the image** | Clickable and slider zones, state-aware icons and labels, status badges, gauges, roller / venetian / day-night blinds with a cover control, embedded HA cards, groups |
 | **Light controls** | A pill per light in its real colour: tap, drag for brightness and warmth, hold for colours; a bulb for the whole room with moods; works with Adaptive Lighting ([guide](docs/CONFIGURATION.md#the-whole-room-and-moods-v8240)) |
 | **Lit surface** | The shade of a lamp on the photo shines in the light's colour while the light is on |
+| **Water heater** | Look inside the boiler on the photo: how much hot water is left, for how many showers, and what heats it |
 | **Panels** | Wide panels that run one part of the home: [appliances](docs/PANELS.md#appliances), [hot water and the boiler](docs/PANELS.md#hot-water-and-the-boiler), [dehumidifiers](docs/PANELS.md#dehumidifiers), [cleaning](docs/PANELS.md#cleaning), [weather](docs/PANELS.md#weather), a [computer](docs/PANELS.md#a-computer), or [any card](docs/PANELS.md#any-card) across the whole width ([guide](docs/PANELS.md)) |
 | **Sections of tiles** | Pop-up side panels of status and control tiles (device photos with moving parts, quick buttons), opened from launchers that show what is running inside |
 | **Heating** | Versatile Thermostat rooms with a controller each, the house panel, a warning when the heater was called and does not heat, a settings check, an event log and a strategy with its own heating curve ([guide](docs/HEATING.md)) |

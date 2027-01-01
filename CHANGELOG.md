@@ -1,5 +1,21 @@
 # Changelog
 
+## [8.28.0] - 2027-01-01
+
+Release notes: [`RELEASE_NOTES_v8.28.0.md`](docs/releases/RELEASE_NOTES_v8.28.0.md).
+
+### Added
+- **A water heater on the photo:** `custom:room-water-heater`, a small card for `elements:` in the same file. A glass in the front of the
+  boiler, and behind it the water: hot above, cold below, the border where the temperature puts it. The number of showers as drops, the
+  temperature, and while it heats what heats it and until when: the coil and the turning fan of a heat pump, or the rod with a bolt. Cold
+  water swirls in while somebody takes hot water (`drawing`), and the cleaning against legionella has its own colour (`hygiene`).
+  `dial` and `fan` draw over the thermometer of the photo, with the right needle, and add the fan.
+- **Studio:** *+ Add → Water heater*, filled in from the water panel, with a form for everything and a button that shows it heating.
+
+### Performance
+- It is drawn on one small canvas: 24 pictures a second while something goes on, 10 while the water only stands, none while nobody looks
+  (another room, a hidden tab, scrolled away). Devices set to reduced motion, and the thumbnails, get a still picture.
+
 ## [8.27.0] - 2027-01-01
 
 Release notes: [`RELEASE_NOTES_v8.27.0.md`](docs/releases/RELEASE_NOTES_v8.27.0.md).

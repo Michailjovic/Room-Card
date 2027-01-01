@@ -47,6 +47,7 @@
         "core/86-cloth.js",
         "core/87-tv.js",
         "core/88-room-light.js",
+        "core/89-water-heater.js",
         "core/90-cover-badges-cards.js",
         "card/00-card.js",
         "editor/00-yaml-filters.js",

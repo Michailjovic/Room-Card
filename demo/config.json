@@ -2397,25 +2397,6 @@
      }
     },
     {
-     "id": "overlay_water_heater",
-     "image": "img/Rooms/Bathroom-Overlay-bojler.webp",
-     "transition": "3s ease",
-     "conditions": {
-      "opacity": [
-       {
-        "condition": {
-         "entity": "binary_sensor.ariston_is_heating",
-         "state": "on"
-        },
-        "value": 1
-       },
-       {
-        "value": 0
-       }
-      ]
-     }
-    },
-    {
      "id": "overlay_window",
      "image": "img/Rooms/Bathroom-overlay-window.webp",
      "transition": "3s ease",
@@ -2507,10 +2488,10 @@
    "zones": [
     {
      "id": "Water_heater",
-     "top": "1.5%",
-     "left": "6%",
-     "width": "12%",
-     "height": "40%",
+     "top": "3%",
+     "left": "0.7%",
+     "width": "13%",
+     "height": "37%",
      "tap_action": {
       "action": "open-section",
       "section": "water"
@@ -2518,10 +2499,10 @@
     },
     {
      "id": "Boiler",
-     "top": "46.5%",
-     "left": "6%",
-     "width": "12%",
-     "height": "40.5%",
+     "top": "49%",
+     "left": "0%",
+     "width": "13.6%",
+     "height": "35%",
      "tap_action": {
       "action": "open-section",
       "section": "water"
@@ -2539,78 +2520,34 @@
      }
     }
    ],
-   "labels": [
+   "elements": [
     {
-     "id": "water_temperature",
-     "entity": "water_heater.bojler",
-     "attribute": "current_temperature",
-     "suffix": "°C",
-     "top": "16%",
-     "left": "10%",
-     "color_gradient": [
-      {
-       "value": 40,
-       "color": "#0400ff"
-      },
-      {
-       "value": 50,
-       "color": "#44ff00"
-      },
-      {
-       "value": 55,
-       "color": "#ff8800"
-      },
-      {
-       "value": 58,
-       "color": "#ff0000"
-      }
-     ],
-     "background": "rgba(0,0,0,0.7)",
-     "padding": "1px 4px",
-     "border_radius": "6px",
-     "text_shadow": "",
-     "font_size": "clamp(11px, 0.9vw, 17px)",
-     "font_weight": "bold"
-    }
-   ],
-   "gauges": [
-    {
-     "id": "water_level",
-     "top": "4%",
-     "left": "3%",
-     "width": "1%",
-     "height": "34%",
-     "entity": "water_heater.bojler",
-     "attribute": "current_temperature",
-     "min": 35,
-     "max": 53,
-     "color_gradient": [
-      {
-       "value": 40,
-       "color": "#0400ff"
-      },
-      {
-       "value": 51,
-       "color": "#00ff44"
-      },
-      {
-       "value": 58,
-       "color": "#ff8800"
-      },
-      {
-       "value": 62,
-       "color": "#ff0000"
-      }
-     ],
-     "animation": "pulse",
-     "animation_color": "#0008ff",
-     "alert_conditions": {
+     "id": "water_heater",
+     "top": "6.8%",
+     "left": "1.4%",
+     "width": "8.8%",
+     "height": "27.8%",
+     "card": {
+      "type": "custom:room-water-heater",
       "entity": "water_heater.bojler",
-      "operator": "<=",
-      "value": 42,
-      "attribute": "current_temperature"
-     },
-     "transition": "height 2s ease, background 2s ease"
+      "low": 38,
+      "full": 53,
+      "heating": "binary_sensor.ariston_is_heating",
+      "heat_pump": true,
+      "power": "sensor.water_heater_power",
+      "showers": "sensor.water_heater_showers",
+      "ready": "sensor.water_ready_at",
+      "dial": [
+       118.7,
+       16,
+       12.1
+      ],
+      "fan": [
+       49.1,
+       109.3,
+       8.8
+      ]
+     }
     }
    ],
    "light_controls": {

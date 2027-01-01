@@ -3,6 +3,7 @@
 // entry (8.1.0) with sliders and leaves every other entry alone.
 const RS_WX_TYPE='custom:room-weather-window';
 function rsIsTv(it){return!!(it&&it.card&&it.card.type==='custom:room-tv-screen');} // 8.21.0
+function rsIsWh(it){return!!(it&&it.card&&it.card.type==='custom:room-water-heater');} // 8.28.0: a water heater seen through
 function rsIsRl(it){return!!(it&&it.card&&it.card.type==='custom:room-light');} // 8.24.0: a lit surface
 function rsIsWx(it){return!!(it&&it.card&&it.card.type===RS_WX_TYPE);}
 // the sliders: function, range, step, value when the function is not there
@@ -118,6 +119,39 @@ function rsRlField(ctx,card,onChange){
   f.appendChild(g);
   f.appendChild(rsEl('div',{class:'pf-links'},[rsEl('button',{type:'button',class:'pf-link','data-act':'as-yaml',text:ctx.t('as_yaml'),onclick:function(){ctx.yamlKeys.add('card');ctx.rerender();}})]));
   return f;
+}
+// 8.28.0: a water heater on the photo — what it reads, what it is, and where the photo has a thermometer or room for a fan
+function rsWhField(ctx,card,onChange){
+  let cur=card;
+  const f=rsEl('div',{class:'pf-field wide pf-tv','data-key':'card'}),g=rsEl('div',{class:'pf-grid pf-subgrid'});
+  const set=function(k,v){const n=Object.assign({},cur);if(v===undefined||v===''||v===null)delete n[k];else n[k]=v;cur=n;onChange(n);};
+  const add=function(key,label,hint,w){const b=rsFieldBox(ctx.t(label),key,true);b.appendChild(w);if(hint)b.appendChild(rsEl('div',{class:'pf-hint',text:ctx.t(hint)}));g.appendChild(b);};
+  const ent=function(key,dom){add(key,'wh_'+key,ctx.t('wh_'+key+'_h')!=='wh_'+key+'_h'?'wh_'+key+'_h':null,rsEntityInput(ctx,card[key],dom,function(v){set(key,v);}));};
+  const num=function(key,def){const i=rsEl('input',{class:'pf-in',type:'number',step:'any',placeholder:String(def),'aria-label':ctx.t('wh_'+key)});if(card[key]!==undefined)i.value=String(card[key]);i.addEventListener('change',function(){set(key,i.value===''?undefined:+i.value);});add(key,'wh_'+key,null,i);};
+  if(ctx.tryOut)g.appendChild(rsEl('div',{class:'pf-field wide pf-tv-b'},[rsEl('button',{type:'button',class:'btn sm','data-act':'heat-try',onclick:function(){ctx.tryOut('heat');}},[rsIcon('mdi:play'),rsEl('span',{text:ctx.t('wh_try')})])]));
+  ent('entity',['water_heater','sensor']);num('low',38);num('full',55);ent('heating',['binary_sensor','switch']);
+  const sel=rsEl('select',{class:'pf-in','aria-label':ctx.t('wh_heat_pump'),onchange:function(){set('heat_pump',sel.value?true:undefined);ctx.rerender();}});
+  [['','wh_kind_rod'],['1','wh_kind_pump']].forEach(function(o){sel.appendChild(rsEl('option',{value:o[0],text:ctx.t(o[1])}));});sel.value=card.heat_pump===true?'1':'';add('heat_pump','wh_heat_pump',null,sel);
+  if(card.heat_pump===true){ent('power',['sensor']);num('element_above',800);}
+  ent('showers',['sensor','input_number']);num('showers_max',3);ent('ready',['sensor','input_datetime']);ent('hygiene',['binary_sensor']);ent('errors',['sensor','binary_sensor']);
+  add('drawing','wh_drawing','wh_drawing_h',rsCondWidget(ctx,card.drawing,function(v){set('drawing',v);},{list:true})||rsYamlWidget(ctx,card.drawing,function(v){set('drawing',v);},3));
+  add('glow','rl_glow','rl_glow_h',rsRangeWidget(ctx,RS_RANGE['waterHeater.glow'],card.glow,50,function(v){set('glow',v);},ctx.t('rl_glow')));
+  ['dial'].concat(card.heat_pump===true?['fan']:[]).forEach(function(k){
+    const v=Array.isArray(card[k])?card[k]:null,b=rsEl('div',{class:'pf-wh-s'}),on=rsEl('select',{class:'pf-in','aria-label':ctx.t('wh_'+k),onchange:function(){set(k,on.value?(k==='dial'?[118,16,12]:[50,109,9]):undefined);ctx.rerender();}});
+    [['','wh_none'],['1','wh_shown']].forEach(function(o){on.appendChild(rsEl('option',{value:o[0],text:ctx.t(o[1])}));});on.value=v?'1':'';b.appendChild(on);
+    if(v)[['x',-60,160],['y',-40,140],['r',3,40]].forEach(function(a,i){b.appendChild(rsEl('div',{class:'pf-hint',text:ctx.t('wh_sp_'+a[0])}));b.appendChild(rsRangeWidget(ctx,[a[1],a[2],.5,' %','whSpot:'+k+':'+i],v[i],v[i],function(n){const q=(Array.isArray(cur[k])?cur[k]:v).slice();q[i]=n===undefined?v[i]:n;set(k,q);},ctx.t('wh_'+k)+', '+ctx.t('wh_sp_'+a[0])));});
+    add(k,'wh_'+k,'wh_'+k+'_h',b);
+  });
+  f.appendChild(g);
+  f.appendChild(rsEl('div',{class:'pf-links'},[rsEl('button',{type:'button',class:'pf-link','data-act':'as-yaml',text:ctx.t('as_yaml'),onclick:function(){ctx.yamlKeys.add('card');ctx.rerender();}})]));
+  return f;
+}
+// what a new water heater most likely reads: the one of the water panel with all it knows, else the first there is
+function rsGuessHeater(self,c){
+  const w=(Array.isArray(c.sections)?c.sections:[]).map(function(s){return s&&s.water&&s.water.heater;}).find(function(h){return h&&h.entity;}),S=(self.hass&&self.hass.states)||{},o={};
+  if(w)['entity','heating','ready','errors'].forEach(function(k){if(typeof w[k]==='string')o[k]=w[k];});
+  else{const e=Object.keys(S).filter(function(i){return i.indexOf('water_heater.')===0;}).sort()[0];if(e)o.entity=e;}
+  return o;
 }
 // the light a new surface most likely shows: the bulb's group of the room's strip, else its only light
 function rsGuessRoomLight(self,c){

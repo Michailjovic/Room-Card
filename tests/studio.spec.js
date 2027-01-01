@@ -616,6 +616,22 @@ test('a lit surface on the photo: added with its corners, seen while it is set, 
   await page.evaluate(()=>{const r=S._sr.querySelector('.pf-field[data-key="glow"] input[type=range]');r.dispatchEvent(new Event('change',{bubbles:true}));});expect((await it()).card.glow).toBe(100);
   await page.evaluate(()=>S.selectCard('lights'));await page.waitForTimeout(200);expect(await page.evaluate(()=>['all','adaptive','hold','warmth','presets','moods'].map(k=>!!S._sr.querySelector('[data-key="'+k+'"]')))).toEqual([true,true,true,true,true,true]);
 });
+// 8.28.0: a water heater — drawn over the boiler, filled in from the water panel, shown heating, its thermometer followed by the slider
+test('a water heater on the photo: added with what the water panel knows, tried while it heats, and its form',async({page})=>{
+  await page.goto(base+'/');await ready(page);await openFromCard(page);
+  await page.evaluate(C=>{window.S=eval(C);S.work.sections=[{id:'water',title:'W',water:{heater:{entity:'water_heater.b',heating:'binary_sensor.h',ready:'sensor.r'}}}];S.add('water_heater');},CUR);await page.waitForTimeout(200);
+  const c=await page.evaluate(()=>{const r=S._card.shadowRoot.querySelector('.content').getBoundingClientRect();return[r.x,r.y,r.width,r.height];}),P=(x,y)=>[c[0]+c[2]*x,c[1]+c[3]*y];
+  await page.mouse.move(...P(.3,.1));await page.mouse.down();await page.mouse.move(...P(.4,.4),{steps:4});await page.mouse.up();await page.waitForTimeout(700);
+  const it=()=>page.evaluate(()=>(S.work.rooms?S.work.rooms[S.roomIdx]:S.work).elements.slice(-1)[0]),o=()=>page.evaluate(()=>S._card.shadowRoot.querySelector('.content room-water-heater')._o);
+  expect((await it()).card).toEqual({type:'custom:room-water-heater',entity:'water_heater.b',heating:'binary_sensor.h',ready:'sensor.r'});
+  await page.evaluate(()=>S._sr.querySelector('[data-act="heat-try"]').click());await page.waitForTimeout(200);expect(await o()).toMatchObject({on:true,na:false,el:true,hp:false});
+  const pick=(k,v)=>page.evaluate(([k,v])=>{const s=S._sr.querySelector('.pf-field[data-key="'+k+'"] select');s.value=v;s.dispatchEvent(new Event('change',{bubbles:true}));},[k,v]);
+  expect(await page.evaluate(()=>!!S._sr.querySelector('.pf-field[data-key="fan"]'))).toBe(false);await pick('heat_pump','1');await page.waitForTimeout(200);expect((await it()).card.heat_pump).toBe(true);expect((await o()).hp).toBe(true);
+  await pick('dial','1');await page.waitForTimeout(200);expect((await it()).card.dial).toEqual([118,16,12]);
+  const r=await page.evaluate(()=>{const r=S._sr.querySelector('.pf-field[data-key="dial"] input[type=range]');r.value='90';r.dispatchEvent(new Event('input',{bubbles:true}));const e=S._card.shadowRoot.querySelector('.content room-water-heater')._cfg.dial[0];r.dispatchEvent(new Event('change',{bubbles:true}));return e;});
+  expect(r).toBe(90);expect((await it()).card.dial).toEqual([90,16,12]);expect(await page.evaluate(()=>S.wi)).toEqual({heat:'on'});
+  await page.evaluate(()=>S._sr.querySelector('[data-act="heat-try"]').click());await page.waitForTimeout(150);expect(await page.evaluate(()=>S.wi)).toBe(null);
+});
 // 8.21.0: a TV on the photo — added, its corners dragged, the element's box follows them; a fold is refused
 test('a TV on the photo: added with its corners, and what it plays laid into them',async({page})=>{
   await page.goto(base+'/');await ready(page);await openFromCard(page);

@@ -244,6 +244,11 @@ refers to it.
 
 The form of a blind offers only what its kind reads (no slats on a screen).
 
+### A water heater
+
+*(8.28.0)* **+ Add → Water heater**, draw a box over the front of the boiler on the photo: that is the glass. What the water panel already knows
+is filled in, the rest is in the form. **Show it heating** tries it on the canvas. *Thermometer on the photo* and *Fan* are set by three sliders each.
+
 ### A lit surface
 
 *(8.24.0)* **+ Add → Lit surface**, draw a box over the lamp on the photo and drag the four corners onto the corners of its shade or panel. It

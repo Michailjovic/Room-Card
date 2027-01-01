@@ -1086,6 +1086,51 @@ elements:
 While a light is being set in the strip, the surface changes with the finger. In the studio: *+ Add → Lit surface*, draw a box over the
 lamp, then drag its corners. A tap on it belongs to the room. Thumbnails show it with `live: full`, as other embedded cards.
 
+### A water heater on the photo (v8.28.0)
+
+A glass in the front of the boiler on the photo, and behind it the water. Hot water floats on top and the cold one lies below, so the border
+between them says how much hot water is left. `custom:room-water-heater`, in the same file; place its box where the glass should be.
+
+```yaml
+elements:
+  - id: boiler
+    top: "6.8%"
+    left: "1.4%"
+    width: "8.8%"
+    height: "27.8%"
+    card:
+      type: custom:room-water-heater
+      entity: water_heater.boiler
+      low: 38
+      full: 55
+      heating: binary_sensor.boiler_is_heating
+      heat_pump: true
+      power: sensor.boiler_power
+      showers: sensor.boiler_showers
+      ready: sensor.boiler_ready_at
+      drawing: { entity: sensor.bathroom_humidity, operator: ">", value: 60 }
+      dial: [118.7, 16, 12.1]
+      fan: [49, 109.3, 8.8]
+```
+
+- **`entity`** — a `water_heater`, or a sensor of its temperature.
+- **`low`**, **`full`** — the temperatures at which there is no hot water left and at which all of it is hot, 38 and 55 °C when they are not set.
+  A water heater knows one temperature, so where hot and cold meet is worked out from it, not measured.
+- **`heating`** — a sensor that is on while it heats. Without it the water heater says so itself.
+- **`heat_pump: true`** — it is heated by a heat pump: a coil and a fan. **`power`** (W or kW) then tells when the rod heats too, above
+  **`element_above`** watts, 800 when it is not set. Without `heat_pump` there is only the rod.
+- **`showers`** — for how many showers it is enough, shown as drops. **`showers_max`** — the number of drops, 3 when it is not set.
+- **`ready`** — a sensor with the time when it is done, said while it heats.
+- **`drawing`** — a [condition](#conditions), or a list: somebody takes hot water. **`hygiene`** — the cleaning against legionella runs.
+  **`errors`** — a number of faults, or a sensor that is on with one.
+- **`dial`**, **`fan`** — `[x, y, radius]` in percent of the element's box (the radius of its width): a thermometer drawn over the one in the
+  photo, with the right needle, and the fan of the heat pump. Both may lie outside the box.
+- **`glow`** — its light on the wall, 0 – 100 %, 50 when it is not set. **`bow`** — how much the top of the glass is arched, 6 when it is not set.
+  **`temperature: false`** — without the number.
+
+A tap on it belongs to the room, so a zone over it works as before. In the studio: *+ Add → Water heater*, draw a box over the front of the
+boiler. What the [water panel](#hot-water-and-the-boiler-water) already knows is filled in.
+
 ### Companion cards (above / below the image)
 
 Stack full HA cards above or below the room image — handy on mobile where positioned overlays

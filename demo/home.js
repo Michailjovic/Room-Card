@@ -28,7 +28,7 @@ export function addHome(S){
     st('climate.versatile_'+r,S['climate.versatile_'+r].state,{vtherm_over_switch:{underlying_entities:['switch.valve_'+r],is_inversed:false}});});
   st('binary_sensor.central_configuration_central_boiler','on',{central_boiler_manager:{is_ready:true,keep_alive_boiler_delay_sec:60,service_activate:'switch.heater_relay/switch.turn_on',service_deactivate:'switch.heater_relay/switch.turn_off'}});
   st('water_heater.bojler','eco',{friendly_name:'Water heater',current_temperature:48,temperature:53,min_temp:40,max_temp:65,target_temp_step:1,supported_features:1});
-  st('sensor.water_ready_at',iso(70),n('Water ready at',{device_class:'timestamp'}));st('sensor.water_energy_today','2.4',n('Water energy today',{unit_of_measurement:'kWh'}));
+  st('sensor.water_ready_at',iso(70),n('Water ready at',{device_class:'timestamp'}));st('sensor.water_energy_today','2.4',n('Water energy today',{unit_of_measurement:'kWh'}));st('sensor.water_heater_power',204,n('Water heater power',{unit_of_measurement:'W'}));st('sensor.water_heater_showers',2,n('Showers'));
   st('sensor.heater_energy_today','18.6',n('Heater energy today',{unit_of_measurement:'kWh'}));st('sensor.heater_energy_total','11244',n('Heater energy',{unit_of_measurement:'kWh'}));
   // dehumidifiers
   const hu=(e,s,h,t,x)=>st(e,s,Object.assign({current_humidity:h,humidity:t,min_humidity:30,max_humidity:80,target_humidity_step:5,device_class:'dehumidifier'},x||{}),42);

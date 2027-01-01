@@ -49,7 +49,7 @@
  */
 (function(){
 'use strict';
-const ROC_STUDIO_VERSION='8.27.0';
+const ROC_STUDIO_VERSION='8.28.0';
 // The schema registry (src/schema/roc-schema.js) is bundled here for the validation status. Its
 // UMD footer exports to `module.exports` when `module` exists — this wrapper provides one, so the
 // registry stays private to the studio instead of becoming window globals.
@@ -582,6 +582,11 @@ valid_none:'The schema found nothing to report.',
   t_vacuum_widget:'Vacuum widget',t_badge:'Badge',t_overlay:'Overlay image',t_group:'Group',
   zoom_in:'Zoom',zoom_out:'Whole picture',zoom_hint:'Zoom in to place it exactly (Esc: back)', // 8.22.0
   // 8.24.0
+  t_water_heater:'Water heater',d_water_heater:'Look inside the boiler on the photo: how much hot water is left, for how many showers, and what heats it.',wi_heat:'Water heater',wi_heat_on:'heating',wh_try:'Show it heating',
+  wh_entity:'Water heater',wh_entity_h:'A water heater, or a sensor of its temperature.',wh_low:'Without hot water (°)',wh_full:'Full of hot water (°)',wh_heating:'Heats when',wh_heating_h:'A sensor that is on while it heats. Empty: the water heater says it itself.',
+  wh_heat_pump:'Heated by',wh_kind_rod:'A heating rod',wh_kind_pump:'A heat pump (and a rod)',wh_power:'Its power',wh_power_h:'Tells the rod from the heat pump.',wh_element_above:'The rod heats above (W)',
+  wh_showers:'Number of showers',wh_showers_h:'Shown as drops.',wh_showers_max:'Drops in all',wh_ready:'Hot at',wh_ready_h:'A sensor with the time.',wh_hygiene:'Cleaning against legionella',wh_errors:'Faults',
+  wh_drawing:'Somebody takes hot water when',wh_drawing_h:'For example the humidity in the bathroom over 60 %.',wh_dial:'Thermometer on the photo',wh_dial_h:'Drawn over the one in the photo, with the right needle.',wh_fan:'Fan of the heat pump',wh_fan_h:'Turns while the heat pump works.',wh_none:'None',wh_shown:'Shown',wh_sp_x:'from the left',wh_sp_y:'from the top',wh_sp_r:'size',
   t_room_light:'Lit surface',d_room_light:'The shade or panel of a lamp on the photo: it shines in the lamp’s colour while the light is on.',rl_hint:'Drag the four corners onto the corners of the lamp’s surface.',
   rl_entity:'Light',rl_entity_h:'A light or a group; the surface has its colour and brightness.',rl_shape:'Shape',rl_corners:'With corners',rl_round:'Round',rl_radius:'Rounded corners',rl_glow:'Glow around it',rl_glow_h:'A faint one is enough; 0 turns it off.',wi_lit:'Surface',wi_lit_on:'lit surface',g_lc_room:'The whole room',g_lc_ctl:'Gestures, colours and moods',
   // 8.21.0
@@ -850,6 +855,11 @@ ROC_STUDIO_STR.cs={
   t_vacuum_widget:'Vysavač',t_badge:'Odznak',t_overlay:'Překryvný obrázek',t_group:'Skupina',
   zoom_in:'Zoom',zoom_out:'Celý obrázek',zoom_hint:'Přiblížit a usadit přesně (Esc: zpět)', // 8.22.0
   // 8.24.0
+  t_water_heater:'Bojler',d_water_heater:'Pohled dovnitř bojleru na fotce: kolik horké vody zbývá, na kolik sprch vystačí a co ho ohřívá.',wi_heat:'Bojler',wi_heat_on:'ohřívá',wh_try:'Ukázat ohřev',
+  wh_entity:'Bojler',wh_entity_h:'Bojler (water_heater), nebo čidlo jeho teploty.',wh_low:'Bez horké vody (°)',wh_full:'Plný horké vody (°)',wh_heating:'Ohřívá, když',wh_heating_h:'Čidlo, které je zapnuté při ohřevu. Prázdné: řekne to bojler sám.',
+  wh_heat_pump:'Čím se ohřívá',wh_kind_rod:'Topnou tyčí',wh_kind_pump:'Tepelným čerpadlem (a tyčí)',wh_power:'Odběr',wh_power_h:'Pozná podle něj tyč od čerpadla.',wh_element_above:'Tyč topí nad (W)',
+  wh_showers:'Počet sprch',wh_showers_h:'Ukáže se jako kapky.',wh_showers_max:'Kapek celkem',wh_ready:'Hotovo v',wh_ready_h:'Čidlo s časem.',wh_hygiene:'Čištění proti legionele',wh_errors:'Poruchy',
+  wh_drawing:'Někdo odebírá horkou vodu, když',wh_drawing_h:'Třeba když je v koupelně vlhkost nad 60 %.',wh_dial:'Teploměr na fotce',wh_dial_h:'Nakreslí se přes ten na fotce a ručička ukazuje správně.',wh_fan:'Ventilátor čerpadla',wh_fan_h:'Točí se, když čerpadlo pracuje.',wh_none:'Není',wh_shown:'Je vidět',wh_sp_x:'zleva',wh_sp_y:'shora',wh_sp_r:'velikost',
   t_room_light:'Svítící plocha',d_room_light:'Stínidlo nebo panel svítidla na fotce: svítí jeho barvou, když je světlo zapnuté.',rl_hint:'Přetáhni čtyři rohy na rohy svítící plochy svítidla.',
   rl_entity:'Světlo',rl_entity_h:'Světlo nebo skupina; plocha má jeho barvu a jas.',rl_shape:'Tvar',rl_corners:'S rohy',rl_round:'Kulatý',rl_radius:'Zaoblení rohů',rl_glow:'Svit okolo',rl_glow_h:'Stačí slabý, 0 ho vypne.',wi_lit:'Plocha',wi_lit_on:'plocha svítí',g_lc_room:'Celá místnost',g_lc_ctl:'Gesta, barvy a nálady',
   // 8.21.0
@@ -1747,6 +1757,7 @@ function rsRecipe(kind){
 const RS_PRESETS={
   weather_window:{is:'element',after:'blind',key:'elements',icon:'mdi:weather-partly-cloudy',canvas:true,draw:'box',idp:'window_',def:{width:'20%',height:'35%',card:{type:'custom:room-weather-window'}}},
   tv_screen:{is:'element',after:'blind',key:'elements',icon:'mdi:television',canvas:true,draw:'box',idp:'tv_',def:{width:'16%',height:'16%',card:{type:'custom:room-tv-screen'}}}, // 8.21.0
+  water_heater:{is:'element',after:'blind',key:'elements',icon:'mdi:water-boiler',canvas:true,draw:'box',idp:'boiler_',def:{width:'10%',height:'30%',card:{type:'custom:room-water-heater'}}}, // 8.28.0
   room_light:{is:'element',after:'blind',key:'elements',icon:'mdi:wall-sconce-flat-variant',canvas:true,draw:'box',idp:'light_',def:{width:'12%',height:'8%',card:{type:'custom:room-light'}}}, // 8.24.0
 };
 const RS_TYPE_ORDER=['zone','icon','label','gauge','glow','blind','element','vacuum_widget','badge','overlay','group'];
@@ -2495,7 +2506,7 @@ function rsScalarList(ctx,a,arr,onChange,o){
 }
 
 // ---- a slider (8.20.0): [min, max, step, unit, what the canvas shows while it moves] ----
-const RS_RANGE={'blindFilm.light':[0,100,5,' %','filmLight'],'roomLight.radius':[0,50,1,' %','rlRadius'],'roomLight.glow':[0,100,5,' %','rlGlow']};
+const RS_RANGE={'blindFilm.light':[0,100,5,' %','filmLight'],'roomLight.radius':[0,50,1,' %','rlRadius'],'roomLight.glow':[0,100,5,' %','rlGlow'],'waterHeater.glow':[0,100,5,' %','whGlow']};
 function rsRangeWidget(ctx,d,value,dflt,onChange,label){
   const set=value!==undefined&&value!==null&&isFinite(Number(value)),v0=set?Number(value):dflt;
   const out=rsEl('span',{class:'pf-day-v'}),r=rsEl('input',{type:'range',class:'pf-rng',min:String(d[0]),max:String(d[1]),step:String(d[2]),'aria-label':label});r.value=String(v0);
@@ -2522,6 +2533,7 @@ function rsKeyField(ctx,key,def,value,onChange,o){
   o=o||{};const depth=o.depth||0,rel=o.rel||key;
   if(key==='card'&&o.lschema==='element'&&rsIsWx({card:value})&&!(ctx.yamlKeys&&ctx.yamlKeys.has(rel)))return ctx.pin(rsWxField(ctx,value,onChange),rel,false); // 8.2.0
   if(key==='card'&&o.lschema==='element'&&rsIsTv({card:value})&&!(ctx.yamlKeys&&ctx.yamlKeys.has(rel)))return ctx.pin(rsTvField(ctx,value,onChange),rel,false); // 8.21.0
+  if(key==='card'&&o.lschema==='element'&&rsIsWh({card:value})&&!(ctx.yamlKeys&&ctx.yamlKeys.has(rel)))return ctx.pin(rsWhField(ctx,value,onChange),rel,false); // 8.28.0
   if(key==='card'&&o.lschema==='element'&&rsIsRl({card:value})&&!(ctx.yamlKeys&&ctx.yamlKeys.has(rel)))return ctx.pin(rsRlField(ctx,value,onChange),rel,false); // 8.24.0
   const t=String(def.t);
   const isProf=t.indexOf('prof:')===0;
@@ -2731,7 +2743,7 @@ function rsFormSpec(ctx,target){
   if(target.kind==='element'){
     const T=RS_TYPES[target.type];
     const keys=(S[RS_SCHEMA_OF[target.type]]||{keys:{}}).keys;
-    const wx=target.type!=='element'?null:rsIsWx(item)?'weather_window':rsIsTv(item)?'tv_screen':rsIsRl(item)?'room_light':null; // 8.2.0: the weather window by its own name
+    const wx=target.type!=='element'?null:rsIsWx(item)?'weather_window':rsIsTv(item)?'tv_screen':rsIsRl(item)?'room_light':rsIsWh(item)?'water_heater':null; // 8.2.0: the weather window by its own name
     return{keys:keys,title:String(item.id),icon:wx?RS_PRESETS[wx].icon:T.icon,type:ctx.t(wx?'t_'+wx:'t_'+target.type),idRow:true,rest:'element',fn:RS_TYPE_FN[target.type],
       crumb:[place,ctx.t('ol_onimg_s'),ctx.t('fn_'+RS_TYPE_FN[target.type])],desc:ctx.t(wx?'d_'+wx:'d_'+target.type),lschema:RS_SCHEMA_OF[target.type],
       groups:rsElementGroups(Object.keys(keys))};
@@ -3255,6 +3267,7 @@ function rsNavPlace(c,pos){
 // entry (8.1.0) with sliders and leaves every other entry alone.
 const RS_WX_TYPE='custom:room-weather-window';
 function rsIsTv(it){return!!(it&&it.card&&it.card.type==='custom:room-tv-screen');} // 8.21.0
+function rsIsWh(it){return!!(it&&it.card&&it.card.type==='custom:room-water-heater');} // 8.28.0: a water heater seen through
 function rsIsRl(it){return!!(it&&it.card&&it.card.type==='custom:room-light');} // 8.24.0: a lit surface
 function rsIsWx(it){return!!(it&&it.card&&it.card.type===RS_WX_TYPE);}
 // the sliders: function, range, step, value when the function is not there
@@ -3370,6 +3383,39 @@ function rsRlField(ctx,card,onChange){
   f.appendChild(g);
   f.appendChild(rsEl('div',{class:'pf-links'},[rsEl('button',{type:'button',class:'pf-link','data-act':'as-yaml',text:ctx.t('as_yaml'),onclick:function(){ctx.yamlKeys.add('card');ctx.rerender();}})]));
   return f;
+}
+// 8.28.0: a water heater on the photo — what it reads, what it is, and where the photo has a thermometer or room for a fan
+function rsWhField(ctx,card,onChange){
+  let cur=card;
+  const f=rsEl('div',{class:'pf-field wide pf-tv','data-key':'card'}),g=rsEl('div',{class:'pf-grid pf-subgrid'});
+  const set=function(k,v){const n=Object.assign({},cur);if(v===undefined||v===''||v===null)delete n[k];else n[k]=v;cur=n;onChange(n);};
+  const add=function(key,label,hint,w){const b=rsFieldBox(ctx.t(label),key,true);b.appendChild(w);if(hint)b.appendChild(rsEl('div',{class:'pf-hint',text:ctx.t(hint)}));g.appendChild(b);};
+  const ent=function(key,dom){add(key,'wh_'+key,ctx.t('wh_'+key+'_h')!=='wh_'+key+'_h'?'wh_'+key+'_h':null,rsEntityInput(ctx,card[key],dom,function(v){set(key,v);}));};
+  const num=function(key,def){const i=rsEl('input',{class:'pf-in',type:'number',step:'any',placeholder:String(def),'aria-label':ctx.t('wh_'+key)});if(card[key]!==undefined)i.value=String(card[key]);i.addEventListener('change',function(){set(key,i.value===''?undefined:+i.value);});add(key,'wh_'+key,null,i);};
+  if(ctx.tryOut)g.appendChild(rsEl('div',{class:'pf-field wide pf-tv-b'},[rsEl('button',{type:'button',class:'btn sm','data-act':'heat-try',onclick:function(){ctx.tryOut('heat');}},[rsIcon('mdi:play'),rsEl('span',{text:ctx.t('wh_try')})])]));
+  ent('entity',['water_heater','sensor']);num('low',38);num('full',55);ent('heating',['binary_sensor','switch']);
+  const sel=rsEl('select',{class:'pf-in','aria-label':ctx.t('wh_heat_pump'),onchange:function(){set('heat_pump',sel.value?true:undefined);ctx.rerender();}});
+  [['','wh_kind_rod'],['1','wh_kind_pump']].forEach(function(o){sel.appendChild(rsEl('option',{value:o[0],text:ctx.t(o[1])}));});sel.value=card.heat_pump===true?'1':'';add('heat_pump','wh_heat_pump',null,sel);
+  if(card.heat_pump===true){ent('power',['sensor']);num('element_above',800);}
+  ent('showers',['sensor','input_number']);num('showers_max',3);ent('ready',['sensor','input_datetime']);ent('hygiene',['binary_sensor']);ent('errors',['sensor','binary_sensor']);
+  add('drawing','wh_drawing','wh_drawing_h',rsCondWidget(ctx,card.drawing,function(v){set('drawing',v);},{list:true})||rsYamlWidget(ctx,card.drawing,function(v){set('drawing',v);},3));
+  add('glow','rl_glow','rl_glow_h',rsRangeWidget(ctx,RS_RANGE['waterHeater.glow'],card.glow,50,function(v){set('glow',v);},ctx.t('rl_glow')));
+  ['dial'].concat(card.heat_pump===true?['fan']:[]).forEach(function(k){
+    const v=Array.isArray(card[k])?card[k]:null,b=rsEl('div',{class:'pf-wh-s'}),on=rsEl('select',{class:'pf-in','aria-label':ctx.t('wh_'+k),onchange:function(){set(k,on.value?(k==='dial'?[118,16,12]:[50,109,9]):undefined);ctx.rerender();}});
+    [['','wh_none'],['1','wh_shown']].forEach(function(o){on.appendChild(rsEl('option',{value:o[0],text:ctx.t(o[1])}));});on.value=v?'1':'';b.appendChild(on);
+    if(v)[['x',-60,160],['y',-40,140],['r',3,40]].forEach(function(a,i){b.appendChild(rsEl('div',{class:'pf-hint',text:ctx.t('wh_sp_'+a[0])}));b.appendChild(rsRangeWidget(ctx,[a[1],a[2],.5,' %','whSpot:'+k+':'+i],v[i],v[i],function(n){const q=(Array.isArray(cur[k])?cur[k]:v).slice();q[i]=n===undefined?v[i]:n;set(k,q);},ctx.t('wh_'+k)+', '+ctx.t('wh_sp_'+a[0])));});
+    add(k,'wh_'+k,'wh_'+k+'_h',b);
+  });
+  f.appendChild(g);
+  f.appendChild(rsEl('div',{class:'pf-links'},[rsEl('button',{type:'button',class:'pf-link','data-act':'as-yaml',text:ctx.t('as_yaml'),onclick:function(){ctx.yamlKeys.add('card');ctx.rerender();}})]));
+  return f;
+}
+// what a new water heater most likely reads: the one of the water panel with all it knows, else the first there is
+function rsGuessHeater(self,c){
+  const w=(Array.isArray(c.sections)?c.sections:[]).map(function(s){return s&&s.water&&s.water.heater;}).find(function(h){return h&&h.entity;}),S=(self.hass&&self.hass.states)||{},o={};
+  if(w)['entity','heating','ready','errors'].forEach(function(k){if(typeof w[k]==='string')o[k]=w[k];});
+  else{const e=Object.keys(S).filter(function(i){return i.indexOf('water_heater.')===0;}).sort()[0];if(e)o.entity=e;}
+  return o;
 }
 // the light a new surface most likely shows: the bulb's group of the room's strip, else its only light
 function rsGuessRoomLight(self,c){
@@ -5004,6 +5050,7 @@ class RocStudio{
     this._commit(c,'studio');
     this._select(P?P.is:type,it.id,'studio');
     if(type==='room_light'){const w=rsGuessRoomLight(this,c);if(w){const c2=JSON.parse(rsJ(this.work)),i2=rsListForNew(c2,this.roomIdx,this.global,T.key).find(function(x){return x&&x.id===it.id;});if(i2){i2.card.entity=w;this._commit(c2,'studio');}}}
+    if(type==='water_heater'){const w=rsGuessHeater(this,c),c2=JSON.parse(rsJ(this.work)),i2=rsListForNew(c2,this.roomIdx,this.global,T.key).find(function(x){return x&&x.id===it.id;});if(i2&&w.entity){Object.assign(i2.card,w);this._commit(c2,'studio');}} // 8.28.0
     if(type==='tv_screen'||type==='room_light')this._clipStart(it.id,true); // 8.21.0: straight to its corners
     if(type==='weather_window')this._zoomStart(); // 8.22.0
   }
@@ -5679,7 +5726,7 @@ class RocStudio{
       if(!open){shown+=items.length;return;}
       items.forEach(function(it){
         const cur=self._isSel(type,it.id);
-        const sub=rsIsWx(it)?self.t('t_weather_window'):rsIsTv(it)?self.t('t_tv_screen'):rsIsRl(it)?self.t('t_room_light'):(it.entity||(it.card&&it.card.entity)||it.icon||'');
+        const sub=rsIsWx(it)?self.t('t_weather_window'):rsIsTv(it)?self.t('t_tv_screen'):rsIsRl(it)?self.t('t_room_light'):rsIsWh(it)?self.t('t_water_heater'):(it.entity||(it.card&&it.card.entity)||it.icon||'');
         box.appendChild(rsEl('button',{class:'ol-item ol-el fn-'+RS_TYPE_FN[type]+(hid?' hid':''),type:'button','data-type':type,'data-id':String(it.id),'aria-current':String(cur),onclick:function(e){if(e.shiftKey||e.ctrlKey||e.metaKey)self._toggleSel(type,String(it.id),'outline');else self._select(type,String(it.id),'outline');}},
           [rsEl('span',{class:'nm',text:String(it.id==null?'':it.id)}),sub?rsEl('span',{class:'sub',text:String(sub)}):null]));
       });
@@ -7471,6 +7518,7 @@ const RS_WI={
   blind:[['open',100],['half',50],['closed',0]],
   light:[['off','off'],['on','on']],
   film:[['on','on']],
+  heat:[['on','on']], // 8.28.0: the water heaters heat
   lit:[['on','on']], // 8.24.0: the lit surfaces shine, for as long as their corners or glow are being set
 };
 // the entities of a config by domain, embedded cards included
@@ -7509,7 +7557,7 @@ function rsWiHass(h,wi,cfg){
   });
   // 8.20.0: the film runs — every screen that has one is down, and has been for a while
   if(wi.film!==undefined)rsWiFilms(cfg).forEach(function(b){put(b.entity,'closed',{current_position:0});s[b.entity].last_changed=new Date(Date.now()-36e5).toISOString();});
-  return Object.assign(Object.create(Object.getPrototypeOf(h)),h,{states:s},wi.film!==undefined?{_rocFilm:true}:null,wi.lit!==undefined?{_rocLit:true}:null);
+  return Object.assign(Object.create(Object.getPrototypeOf(h)),h,{states:s},wi.film!==undefined?{_rocFilm:true}:null,wi.lit!==undefined?{_rocLit:true}:null,wi.heat!==undefined?{_rocHeat:true}:null);
 }
 RocStudio.prototype._canvasHass=function(){return this.wi?rsWiHass(this.hass,this.wi,this.work):this.hass;};
 RocStudio.prototype._wiName=function(k,v){
@@ -7528,6 +7576,9 @@ RocStudio.prototype.setWhatIf=function(p){
 };
 // 8.20.0: a value tried on the canvas while its slider moves; nothing of it is written
 RocStudio.prototype._tryOut=function(k,v){
+  if(k==='heat'){this.setWhatIf({heat:this.wi&&this.wi.heat?undefined:'on'});return;} // 8.28.0
+  if(k&&k.indexOf('whSpot')===0){const q=this.sel,i=q&&this._findItem(q.type,q.id),e=i&&this._card&&this._card._cardEls[q.id],p=k.split(':'),a=i&&i.item.card[p[1]];if(e&&Array.isArray(a)){const b=a.slice();b[+p[2]]=v;e.setConfig(Object.assign({},i.item.card,{[p[1]]:b}));}return;}
+  if(k==='whGlow'){const q=this.sel,i=q&&this._findItem(q.type,q.id),e=i&&this._card&&this._card._cardEls[q.id];if(e&&rsIsWh(i.item))e.setConfig(Object.assign({},i.item.card,{glow:v}));return;}
   if(k==='rlGlow'||k==='rlRadius'){ // 8.24.0: a lit surface, with the value of its slider
     const s=this.sel,f=s&&this._findItem(s.type,s.id),el=f&&this._card&&this._card._cardEls[s.id];this.setWhatIf({lit:'on'});
     if(el&&rsIsRl(f.item)){const c=Object.assign({},f.item.card);c[k==='rlGlow'?'glow':'radius']=v;el.setConfig(c);}
@@ -7548,7 +7599,7 @@ RocStudio.prototype._wiDraw=function(){
   const wi=this.wi||{},on=Object.keys(wi);
   b.innerHTML='';b.appendChild(rsIcon('mdi:theme-light-dark'));
   // what is assumed is always named, also while the row is folded: the canvas is not the real state
-  b.appendChild(rsEl('span',{text:this.t('wi')+(on.length?': '+['sun','weather','blind','light','film','lit'].filter(function(k){return wi[k]!==undefined;}).map(function(k){return self._wiName(k,wi[k]);}).join(', '):'')}));
+  b.appendChild(rsEl('span',{text:this.t('wi')+(on.length?': '+['sun','weather','blind','light','film','lit','heat'].filter(function(k){return wi[k]!==undefined;}).map(function(k){return self._wiName(k,wi[k]);}).join(', '):'')}));
   b.classList.toggle('on',on.length>0);b.setAttribute('aria-expanded',String(!!this._wiOpen));
   box.hidden=!this._wiOpen;
   const act=this._sr&&this._sr.activeElement,keep=act&&box.contains(act)?act.getAttribute('data-wi'):null;

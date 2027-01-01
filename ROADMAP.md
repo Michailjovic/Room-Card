@@ -1,6 +1,6 @@
 # Room Overlay Card — Roadmap
 
-Current release: **8.27.0** (2026-12-31). Verified against Home Assistant 2026.11.3, installed from
+Current release: **8.28.0** (2027-01-01). Verified against Home Assistant 2026.11.3, installed from
 its Marketplace.
 
 The full record of every release is [`CHANGELOG.md`](CHANGELOG.md). Finished plans live in
@@ -86,6 +86,7 @@ author through the betas; 8.0.0 adds the embedded cards' own editors.
 - ✅ **8.25.1** — the dock shows the device that runs.
 - ✅ **8.26.0** — a tariff that cuts the heater off, SmartPI's own summary, the heater's runs.
 - ✅ **8.27.0** — the power of each dehumidifier, a heading of one's own for the computer's switches.
+- ✅ **8.28.0** — a water heater seen through on the photo: `custom:room-water-heater`.
 
 ## 🎯 Next — 8.x
 - **A walk through the studio together** — is everything where one looks for it; the map in the

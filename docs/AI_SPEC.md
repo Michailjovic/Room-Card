@@ -30,6 +30,8 @@ card's schema. If a key is not in the grammar, the card does not know it.
   corners: [[x,y] ×4 from the top left clockwise, % of the box], image, light}` (8.21.0).
   The shade of a lamp that shines while its light is on: `card: {type: custom:room-light, entity: light.x | group | [several], corners, shape: ellipse, radius, glow}`
   (8.24.0), instead of an overlay image of a lit lamp.
+  A boiler seen through: `card: {type: custom:room-water-heater, entity: water_heater.x, low, full, heating, heat_pump, power, element_above, showers,
+  showers_max, ready, drawing: <cond>, hygiene, errors, dial: [x,y,r], fan: [x,y,r], glow, bow, temperature}` (8.28.0), instead of a gauge and a label.
 - **Layout:** two profiles, `portrait` and `landscape`, chosen by the shape of the space the card
   gets. Any element can override its keys per profile (`portrait: {top: "60%"}`). The `layout:`
   block places the image, nav strip, light controls and companion cards on a % grid.
