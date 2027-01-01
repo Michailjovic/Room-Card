@@ -8,7 +8,7 @@ const RS_WI={
   blind:[['open',100],['half',50],['closed',0]],
   light:[['off','off'],['on','on']],
   film:[['on','on']],
-  heat:[['on','on']], // 8.28.0: the water heaters heat
+  heat:[['on','on']], // 8.28.0: the water heaters heat, 8.29.0: the boilers too
   lit:[['on','on']], // 8.24.0: the lit surfaces shine, for as long as their corners or glow are being set
 };
 // the entities of a config by domain, embedded cards included
@@ -68,7 +68,7 @@ RocStudio.prototype.setWhatIf=function(p){
 RocStudio.prototype._tryOut=function(k,v){
   if(k==='heat'){this.setWhatIf({heat:this.wi&&this.wi.heat?undefined:'on'});return;} // 8.28.0
   if(k&&k.indexOf('whSpot')===0){const q=this.sel,i=q&&this._findItem(q.type,q.id),e=i&&this._card&&this._card._cardEls[q.id],p=k.split(':'),a=i&&i.item.card[p[1]];if(e&&Array.isArray(a)){const b=a.slice();b[+p[2]]=v;e.setConfig(Object.assign({},i.item.card,{[p[1]]:b}));}return;}
-  if(k==='whGlow'){const q=this.sel,i=q&&this._findItem(q.type,q.id),e=i&&this._card&&this._card._cardEls[q.id];if(e&&rsIsWh(i.item))e.setConfig(Object.assign({},i.item.card,{glow:v}));return;}
+  if(k==='whGlow'){const q=this.sel,i=q&&this._findItem(q.type,q.id),e=i&&this._card&&this._card._cardEls[q.id];if(e&&(rsIsWh(i.item)||rsIsBo(i.item)))e.setConfig(Object.assign({},i.item.card,{glow:v}));return;}
   if(k==='rlGlow'||k==='rlRadius'){ // 8.24.0: a lit surface, with the value of its slider
     const s=this.sel,f=s&&this._findItem(s.type,s.id),el=f&&this._card&&this._card._cardEls[s.id];this.setWhatIf({lit:'on'});
     if(el&&rsIsRl(f.item)){const c=Object.assign({},f.item.card);c[k==='rlGlow'?'glow':'radius']=v;el.setConfig(c);}

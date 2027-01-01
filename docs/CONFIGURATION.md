@@ -1123,13 +1123,60 @@ elements:
 - **`ready`** — a sensor with the time when it is done, said while it heats.
 - **`drawing`** — a [condition](#conditions), or a list: somebody takes hot water. **`hygiene`** — the cleaning against legionella runs.
   **`errors`** — a number of faults, or a sensor that is on with one.
-- **`dial`**, **`fan`** — `[x, y, radius]` in percent of the element's box (the radius of its width): a thermometer drawn over the one in the
-  photo, with the right needle, and the fan of the heat pump. Both may lie outside the box.
-- **`glow`** — its light on the wall, 0 – 100 %, 50 when it is not set. **`bow`** — how much the top of the glass is arched, 6 when it is not set.
+- **`dial`**, **`fan`** — `[x, y, radius]` in percent of the glass (the radius of its width): a thermometer drawn over the one in the
+  photo, with the right needle, and the fan of the heat pump. Both may lie outside the glass.
+- **`corners`** *(8.29.0)* — four `[x, y]` pairs in percent of the element's box, from the top left clockwise, for a boiler seen at an angle:
+  the glass, and what is drawn beside it, is laid into them. In the studio they are dragged on the photo.
+- **`glow`** — its light on the wall, 0 – 100 %, 50 when it is not set. **`bow`** — how much the top of the glass is arched, 6 when it is not set (0 on a lying boiler).
   **`temperature: false`** — without the number.
 
 A tap on it belongs to the room, so a zone over it works as before. In the studio: *+ Add → Water heater*, draw a box over the front of the
 boiler. What the [water panel](#hot-water-and-the-boiler-water) already knows is filled in.
+
+### The boiler of the heating on the photo (v8.29.0)
+
+A glass door in the front of the boiler, and behind it the heating rods in the water. As many glow as the boiler takes power; the water turns
+from blue to orange and moves while the pump runs; below are the rooms the heat goes to. `custom:room-boiler`, in the same file.
+
+```yaml
+elements:
+  - id: heating_boiler
+    top: "50.3%"
+    left: "7.3%"
+    width: "5.8%"
+    height: "20.8%"
+    card:
+      type: custom:room-boiler
+      power: sensor.boiler_power
+      max: 6
+      rooms:
+        - { entity: climate.bedroom, icon: mdi:bed }
+        - { entity: climate.living_room, icon: mdi:sofa }
+        - { entity: climate.kitchen, icon: mdi:pot-steam }
+      blocked: { entity: binary_sensor.high_tariff, state: "on" }
+      blocked_until: sensor.next_low_tariff
+      corners: [[0, 4.3], [100, 0], [100, 81.8], [0, 100]]
+      display: [[19.6, 110.9], [90.9, 98.4], [90.9, 124.1], [19.6, 138]]
+```
+
+- **`power`** — what the boiler takes, in W or kW. **`max`** — its full power in kW, 6 when it is not set. **`steps`** — the number of rods, 6
+  when it is not set: a boiler of 6 kW that adds 1 kW at a time has six, one of 9 kW with three stages has `steps: 3`. They show its power,
+  not how many rods are really inside.
+- **`heat_above`** — from how many watts it heats, 300 when it is not set. **`pump_above`** — from how many the pump runs, 20 when it is not set;
+  or **`pump`**, a sensor of its own.
+- **`heating`** — a sensor that is on while it heats, for a boiler without a power meter. Then all the rods glow and there is no number.
+- **`rooms`** — up to six entries `{entity, icon}`: a thermostat (it takes heat while its `hvac_action` is `heating`), a valve, a switch or a
+  sensor that is on. `when` with a [condition](#conditions) says it in another way. Without `icon` the room has the icon of its entity.
+- **`blocked`** — a [condition](#conditions), or a list: something does not let it heat, for example the high tariff. When a room wants heat
+  then (or there are no `rooms`), the boiler waits. **`blocked_until`** — a sensor with the time from when it may heat again, said on the door.
+- **`temperature`** — a sensor of the temperature of its water, said while it does not heat; the water then has the colour of its temperature.
+- **`errors`** — a number of faults, or a sensor that is on with one.
+- **`corners`** — the door seen at an angle: four `[x, y]` pairs in percent of the element's box, from the top left clockwise.
+- **`display`** — the boiler's own display on the photo, also four corners in percent of the box (it may lie outside): a sign of what it does.
+  Without it, a fault and waiting have their sign on the door.
+- **`glow`** — its light on the wall, 0 – 100 %, 50 when it is not set.
+
+A tap on it belongs to the room. In the studio: *+ Add → Heating boiler*, draw a box over the front of the boiler, then drag its corners.
 
 ### Companion cards (above / below the image)
 

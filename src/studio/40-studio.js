@@ -832,7 +832,8 @@ class RocStudio{
     this._select(P?P.is:type,it.id,'studio');
     if(type==='room_light'){const w=rsGuessRoomLight(this,c);if(w){const c2=JSON.parse(rsJ(this.work)),i2=rsListForNew(c2,this.roomIdx,this.global,T.key).find(function(x){return x&&x.id===it.id;});if(i2){i2.card.entity=w;this._commit(c2,'studio');}}}
     if(type==='water_heater'){const w=rsGuessHeater(this,c),c2=JSON.parse(rsJ(this.work)),i2=rsListForNew(c2,this.roomIdx,this.global,T.key).find(function(x){return x&&x.id===it.id;});if(i2&&w.entity){Object.assign(i2.card,w);this._commit(c2,'studio');}} // 8.28.0
-    if(type==='tv_screen'||type==='room_light')this._clipStart(it.id,true); // 8.21.0: straight to its corners
+    if(type==='boiler'){const w=rsGuessBoiler(this,c),c2=JSON.parse(rsJ(this.work)),i2=rsListForNew(c2,this.roomIdx,this.global,T.key).find(function(x){return x&&x.id===it.id;});if(i2&&Object.keys(w).length){Object.assign(i2.card,w);this._commit(c2,'studio');}} // 8.29.0
+    if(type==='tv_screen'||type==='room_light'||type==='boiler')this._clipStart(it.id,true); // 8.21.0: straight to its corners
     if(type==='weather_window')this._zoomStart(); // 8.22.0
   }
   _renderSelBar(){
@@ -850,8 +851,8 @@ class RocStudio{
       return;
     }
     if(this._cutS){
-      b.appendChild(rsEl('span',{class:'hint',text:this.t(this._cutS.rl?'rl_hint':this._cutS.quad?'tv_hint':'clip_hint')}));
-      b.appendChild(rsEl('button',{class:'btn sm',type:'button','data-act':'clip-all',onclick:function(){self._clipAll();}},[this.t(this._cutS.quad?'tv_all':'clip_all')]));
+      b.appendChild(rsEl('span',{class:'hint',text:this.t(this._cutS.hint)}));
+      b.appendChild(rsEl('button',{class:'btn sm',type:'button','data-act':'clip-all',onclick:function(){self._clipAll();}},[this.t(this._cutS.key==='display'?'bo_nodisp':this._cutS.quad?'tv_all':'clip_all')]));
       b.appendChild(rsEl('button',{class:'btn sm primary',type:'button','data-act':'clip-done',onclick:function(){self._clipEnd();}},[this.t('clip_done')]));
       return;
     }
@@ -1084,7 +1085,7 @@ class RocStudio{
       tryFilter:function(f){const c=self._card;if(c&&c._baseEl){c._baseEl.style.transition='none';c._baseEl.style.filter=f;if(c._rocCloth)c._rocCloth(f);}},
       // 8.20.0: the film on the canvas while its light is being set; drawing the visible part of a blind
       tryOut:function(k,v){self._tryOut(k,v);},
-      drawClip:tg.kind==='element'&&(tg.type==='blind'||rsIsTv(item)||rsIsRl(item))?function(){self._clipStart(tg.id,tg.type!=='blind');}:null,
+      drawClip:tg.kind==='element'&&(tg.type==='blind'||rsIsTv(item)||rsIsRl(item)||rsIsWh(item)||rsIsBo(item))?function(k){self._clipStart(tg.id,tg.type!=='blind',k);}:null,
       openPart:function(k){self.selectCard(k);self._propsOpen.add('image');self._syncProps(true);},
     };
   }
@@ -1507,7 +1508,7 @@ class RocStudio{
       if(!open){shown+=items.length;return;}
       items.forEach(function(it){
         const cur=self._isSel(type,it.id);
-        const sub=rsIsWx(it)?self.t('t_weather_window'):rsIsTv(it)?self.t('t_tv_screen'):rsIsRl(it)?self.t('t_room_light'):rsIsWh(it)?self.t('t_water_heater'):(it.entity||(it.card&&it.card.entity)||it.icon||'');
+        const sub=rsIsWx(it)?self.t('t_weather_window'):rsIsTv(it)?self.t('t_tv_screen'):rsIsRl(it)?self.t('t_room_light'):rsIsWh(it)?self.t('t_water_heater'):rsIsBo(it)?self.t('t_boiler'):(it.entity||(it.card&&it.card.entity)||it.icon||'');
         box.appendChild(rsEl('button',{class:'ol-item ol-el fn-'+RS_TYPE_FN[type]+(hid?' hid':''),type:'button','data-type':type,'data-id':String(it.id),'aria-current':String(cur),onclick:function(e){if(e.shiftKey||e.ctrlKey||e.metaKey)self._toggleSel(type,String(it.id),'outline');else self._select(type,String(it.id),'outline');}},
           [rsEl('span',{class:'nm',text:String(it.id==null?'':it.id)}),sub?rsEl('span',{class:'sub',text:String(sub)}):null]));
       });

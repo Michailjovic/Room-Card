@@ -5,7 +5,7 @@
  * GENERATED FILE — assembled from src/ by `npm run assemble` (tools/assemble.js).
  * Edit the parts under src/ and re-assemble; CI fails when this file is out of date.
  */
-const ROC_VERSION='8.28.0';
+const ROC_VERSION='8.29.0';
 // 8.0.0: the user's time format from Home Assistant's profile (12 / 24 hours, else the language's);
 // set from every card's hass, read by the panels' clock times (rocTO)
 let ROC_TIME_FMT='';
@@ -9252,14 +9252,93 @@ class RoomLight extends HTMLElement{
 }
 if(!customElements.get(ROC_RL_TAG))customElements.define(ROC_RL_TAG,RoomLight);
 const rocIsLight=function(el){return!!(el&&el.card&&el.card.type==='custom:'+ROC_RL_TAG);};
-const rocIsPic=function(el){return rocIsTv(el)||rocIsLight(el)||rocIsHeater(el);}; // part of the picture: it draws beyond its box and a tap on it belongs to the room
+const rocIsPic=function(el){return rocIsTv(el)||rocIsLight(el)||rocIsHeater(el)||rocIsBoiler(el);}; // part of the picture: it draws beyond its box and a tap on it belongs to the room
+// ---- Devices seen through (v8.29.0) ---------------------------------------------------------------------
+// What the water heater (89-water-heater.js) and the boiler of the heating (89-boiler.js) have in common: a glass on the photo,
+// drawn live on one canvas, with its light falling beside it. `corners`: [[x,y] ×4] in % of the element's box, from the top left
+// clockwise, for a device seen at an angle; the whole drawing is then laid into them, like the picture into a TV (87-tv.js).
+// A subclass gives `_model` (states → what to show), `_now` (how it moves there), `_draw` and `_every` (ms between two pictures).
+const ROC_ST_PAD=[.75,.567]; // how far the light falls beside the glass, in units of the smaller of its width and 0.6 × its height
+// the glow of the glass on the wall: an ellipse that is gone before the canvas ends, so that it has no edge on a light wall either
+function rocStGlow(g,w,h,cy,c,a){
+  if(!(a>0))return;const u=Math.min(w,h*.6),rx=w/2+ROC_ST_PAD[0]*u,ry=Math.min(cy,h-cy)+ROC_ST_PAD[1]*u;
+  g.save();g.translate(w/2,cy);g.scale(rx,ry);const q=g.createRadialGradient(0,0,0,0,0,1);[[0,1],[.2,.92],[.45,.46],[.7,.13],[.88,.025],[1,0]].forEach(function(s){q.addColorStop(s[0],rocWhCss(c,Math.min(1,a*s[1])));});
+  g.globalCompositeOperation='screen';g.fillStyle=q;g.fillRect(-1,-1,2,2);g.restore();
+}
+class RocSeeThrough extends HTMLElement{
+  setConfig(c){
+    const n=this.localName;
+    if(!c||typeof c!=='object')throw new Error(n+': configuration is missing');
+    if(c.corners!==undefined&&!rocTvCorners(c.corners))throw new Error(n+': `corners` are four [x, y] pairs in %, from the top left clockwise');
+    this._check(c);this._cfg=c;this._k=null;this._size();this._sync();
+  }
+  _check(){}
+  _reach(){return[];} // what is drawn outside the glass, [beside it, above or below it] in px
+  _html(){return'';}
+  _place(){}
+  _show(){}
+  set hass(h){this._hass=h;this._sync();}
+  get hass(){return this._hass;}
+  getCardSize(){return 3;}
+  connectedCallback(){
+    if(!this._cv){
+      const sr=this.attachShadow({mode:'open'});
+      sr.innerHTML='<style>:host{display:block;position:relative;aspect-ratio:3/5;pointer-events:none;}.g{position:absolute;left:0;top:0;transform-origin:0 0;}canvas{position:absolute;}</style><div class="g"><canvas role="img"></canvas></div>'+this._html();
+      this._g=sr.querySelector('.g');this._cv=sr.querySelector('canvas');
+    }
+    const self=this;
+    if(!this._ro&&typeof ResizeObserver!=='undefined'){this._ro=new ResizeObserver(function(){self._size();});this._ro.observe(this);}
+    if(!this._io&&typeof IntersectionObserver!=='undefined'){this._seen=false;this._io=new IntersectionObserver(function(e){self._seen=e[e.length-1].isIntersecting;self._run();});this._io.observe(this);}else if(!this._io)this._seen=true;
+    if(!this._vis){this._vis=function(){self._run();};document.addEventListener('visibilitychange',this._vis);}
+    this._size();this._sync();
+  }
+  disconnectedCallback(){
+    if(this._ro){this._ro.disconnect();this._ro=null;}if(this._io){this._io.disconnect();this._io=null;}
+    if(this._vis){document.removeEventListener('visibilitychange',this._vis);this._vis=null;}
+    cancelAnimationFrame(this._raf);this._raf=0;
+  }
+  // the glass lies flat, as large as it is on the page, and its corners put it into the perspective of the photo
+  _size(){
+    const bw=this.offsetWidth,bh=this.offsetHeight,c=this._cv;if(!c||!this._cfg||!bw||!bh)return;
+    const q=rocTvCorners(this._cfg.corners),p=q&&q.map(function(v){return[v[0]/100*bw,v[1]/100*bh];}),len=function(a,b){return Math.hypot(p[a][0]-p[b][0],p[a][1]-p[b][1]);};
+    const w=p?Math.max(8,Math.round((len(0,1)+len(3,2))/2)):bw,h=p?Math.max(8,Math.round((len(0,3)+len(1,2))/2)):bh,u=Math.min(w,h*.6);
+    let x=ROC_ST_PAD[0]*u,y=ROC_ST_PAD[1]*u;this._reach(w,h).forEach(function(r){x=Math.max(x,r[0]);y=Math.max(y,r[1]);});
+    const d=Math.min(3,Math.max(1,(window.devicePixelRatio||1)*(w<160?1.25:1))),W=Math.round((w+2*x)*d),H=Math.round((h+2*y)*d),s=this._g.style;
+    s.width=w+'px';s.height=h+'px';s.transform=p&&rocTvMatrix(w,h,p)||'none';
+    c.style.cssText='left:'+(-x).toFixed(2)+'px;top:'+(-y).toFixed(2)+'px;width:'+(w+2*x).toFixed(2)+'px;height:'+(h+2*y).toFixed(2)+'px;';
+    this._b={w:w,h:h,x:x,y:y,d:d};if(c.width!==W||c.height!==H){c.width=W;c.height=H;}
+    this._place(bw,bh);this._font=getComputedStyle(this).fontFamily||'sans-serif';this._paint();this._run();
+  }
+  _sync(){
+    if(!this._cv||!this._cfg||!this._hass||!this.isConnected)return;
+    const h=this._hass,o=this._model(h.states||{},rocHcLang(h),Date.now(),h.config&&h.config.unit_system&&h.config.unit_system.temperature,!!h._rocHeat),k=JSON.stringify(o);
+    if(k===this._k)return;const first=!this._k;this._k=k;this._o=o;if(first||o.na||this._still())this._T=null; // it moves to its new state, except for the first one
+    this._cv.setAttribute('aria-label',this._says(o));this._show(o);
+    this._paint();this._run();
+  }
+  _still(){return rocReducedMotion()||this.offsetWidth<40;} // a stamp in the strip stands still
+  _paint(){
+    const c=this._cv,o=this._o,b=this._b;if(!c||!o||!b||!c.width)return;
+    const now=performance.now(),dt=Math.min(.25,(now-(this._at||now))/1000);this._at=now;this._T=this._now(o,this._T,1-Math.exp(-dt*.9));
+    const m=Object.assign({},o,this._T,{font:this._font}),t=this._still()?3.1:now/1000%3600,g=c.getContext('2d');if(!g)return;
+    g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,c.width,c.height);g.setTransform(b.d,0,0,b.d,b.x*b.d,b.y*b.d);
+    this._draw(g,b.w,b.h,m,t);
+  }
+  // pictures only while somebody looks, and no more of them than what goes on needs
+  _run(){
+    const self=this;if(this._raf)return;
+    const go=function(){return self.isConnected&&self._seen&&self._o&&!self._o.na&&!document.hidden&&!self._still();};if(!go())return;
+    const step=function(ts){self._raf=0;if(!go())return;if(ts-(self._lt||0)>=self._every(self._o,self._T)){self._lt=ts;self._paint();}self._raf=requestAnimationFrame(step);};
+    this._raf=requestAnimationFrame(step);
+  }
+}
 // ---- A water heater on the photo (v8.28.0) ---------------------------------------------------------------
 // `custom:room-water-heater`, a small card for `elements:` like the TV: a glass in the front of the boiler, and behind it the
 // water as it is. Hot water floats on top and the cold one lies below, so where they meet says how much hot water is left. The
 // number of showers as drops, what heats (the coil and the fan of a heat pump, or the rod with a bolt) and until when.
 // `entity`: a water_heater or a temperature · `low` / `full`: the temperatures without and full of hot water · `heating`,
 // `heat_pump`, `power` + `element_above`, `showers`, `ready`, `hygiene`, `drawing`, `errors` · `dial` / `fan`: [x, y, r] in % of
-// the box, a thermometer and a fan on the photo. A heater knows one temperature: where hot and cold meet is worked out from it.
+// the glass, a thermometer and a fan on the photo · `corners`: a boiler seen at an angle (8.29.0). A heater knows one temperature: where hot and cold meet is worked out from it.
 const ROC_WH_TAG='room-water-heater';
 const ROC_WH_STR={en:{until:'until {t}',err:'fault'},cs:{until:'do {t}',err:'porucha'}};
 function rocWhGone(s){return!s||s.state==='unavailable'||s.state==='unknown'||s.state==='';}
@@ -9275,7 +9354,7 @@ function rocWhModel(c,S,lang,now,unit,demo){
   const es=c.errors?S[c.errors]:null,err=!rocWhGone(es)&&(rocHcNum(es.state)>0||es.state==='on');
   return{T:T,num:na?'–':String(Math.round(isFinite(raw)?raw:(F?113:45))),na:na,f:na?0:Math.max(0,Math.min(1,(T-lo)/Math.max(1,fu-lo))),on:on,pump:pump,hp:on&&pump,el:on&&(!pump||strong),
     sh:!na&&isFinite(sh)?Math.max(0,Math.min(6,Math.round(sh))):null,shm:Math.max(1,Math.min(6,Math.round(N(c.showers_max,3)))),hyg:!!(c.hygiene&&S[c.hygiene]&&S[c.hygiene].state==='on'),draw:!on&&c.drawing!==undefined&&!!evalCond(c.drawing,S),err:err,
-    note:err?T2.err:on&&isFinite(rd)&&rd>now?T2.until.replace('{t}',rocO2Time(lang,rd)):'',bow:N(c.bow,6),glow:Math.max(0,Math.min(100,N(c.glow,50)))/50,text:c.temperature!==false};
+    note:err?T2.err:on&&isFinite(rd)&&rd>now?T2.until.replace('{t}',rocO2Time(lang,rd)):'',short:!err&&on&&isFinite(rd)&&rd>now?rocO2Time(lang,rd):'',bow:N(c.bow,null),glow:Math.max(0,Math.min(100,N(c.glow,50)))/50,text:c.temperature!==false};
 }
 const ROC_WH_COLD=[[5,20,64],[22,92,190]],ROC_WH_MID=[120,62,150];
 function rocWhMix(a,b,t){return[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t];}
@@ -9296,18 +9375,17 @@ function rocWhTile(g,tx,x,y,w,h,sc,ox,oy,a){const k=sc/tx.width,p=g.createPatter
 function rocWhBlob(g,c,x,y,rx,ry,a){const t=rocWhTint(rocWhTex().spot,c);g.globalAlpha=Math.max(0,Math.min(1,a));g.drawImage(t,x-rx,y-ry,rx*2,ry*2);g.globalAlpha=1;}
 // the picture of one moment (pure drawing). w, h: the glass in px, o: the model, t: seconds
 function rocWhDraw(g,w,h,o,t){
-  const B=(o.bow==null?6:o.bow)/100*h,bow=function(y){return B*(1-y/h*1.05);},X=function(s){return w/2+s*w/2;},Y=function(y,s){return y-bow(y)*(1-s*s);};
-  const r=w*.17,hot=rocWhHot(o.T,o.hyg),f=o.f,yb=h*(.035+.93*f),on=o.on,el=!!(on&&o.el),hp=!!(on&&o.hp);
+  const u=Math.min(w,h*.6),su=u/w,B=(o.bow==null?(w>h*1.1?0:6):o.bow)/100*h,bow=function(y){return B*(1-y/h*1.05);},X=function(s){return w/2+s*w/2;},Y=function(y,s){return y-bow(y)*(1-s*s);};
+  const r=u*.17,hot=rocWhHot(o.T,o.hyg),f=o.f,yb=h*(.035+.93*f),on=o.on,el=!!(on&&o.el),hp=!!(on&&o.hp);
   const line=function(y,wav){g.beginPath();for(let i=0;i<=24;i++){const s=i/12-1,x=X(s),yy=Y(y,s)+(wav?wav(s):0);i?g.lineTo(x,yy):g.moveTo(x,yy);}};
-  const glass=function(k){const a=k||0;g.beginPath();g.moveTo(X(-1)+a,Y(r,-1));for(let i=0;i<=20;i++){const s=i/10-1,e=Math.pow(Math.abs(s),6)*r*.62;g.lineTo(X(s*(1-a*2/w)),Y(a+e,s));}g.lineTo(X(1)-a,Y(h-r,1));for(let i=20;i>=0;i--){const s=i/10-1,e=Math.pow(Math.abs(s),6)*r*.62;g.lineTo(X(s*(1-a*2/w)),Y(h-a-e,s));}g.closePath();};
+  const N=Math.min(90,Math.round(20/su)),glass=function(k){const a=k||0;g.beginPath();g.moveTo(X(-1)+a,Y(r,-1));for(let i=0;i<=N;i++){const s=i/N*2-1,e=Math.pow(Math.abs(s),6/su)*r*.62;g.lineTo(X(s*(1-a*2/w)),Y(a+e,s));}g.lineTo(X(1)-a,Y(h-r,1));for(let i=N;i>=0;i--){const s=i/N*2-1,e=Math.pow(Math.abs(s),6/su)*r*.62;g.lineTo(X(s*(1-a*2/w)),Y(h-a-e,s));}g.closePath();};
   // the light it throws on the wall and its own body
-  const gl=(.10+.16*f+(on?.16+.05*Math.sin(t*1.7):0)+(o.hyg?.15:0))*(o.glow==null?1:o.glow),cy=yb*.5;
-  let q=g.createRadialGradient(w/2,cy,w*.25,w/2,cy,h*.86);q.addColorStop(0,rocWhCss(hot,gl));q.addColorStop(.45,rocWhCss(hot,gl*.38));q.addColorStop(1,rocWhCss(hot,0));
-  g.globalCompositeOperation='screen';g.fillStyle=q;g.fillRect(-w,-h*.35,w*3,h*1.7);g.globalCompositeOperation='source-over';
+  const gl=(.10+.16*f+(on?.16+.05*Math.sin(t*1.7):0)+(o.hyg?.15:0))*(o.glow==null?1:o.glow),cy=Math.max(h*.3,yb*.5);
+  rocStGlow(g,w,h,cy,hot,gl);let q;
   // a dark frame sunk into the sheet
-  g.save();glass(-w*.045);g.fillStyle='rgba(6,9,16,.92)';g.shadowColor='rgba(0,0,0,.7)';g.shadowBlur=w*.06;g.fill();g.restore();
-  g.save();glass(-w*.012);g.lineWidth=Math.max(1,w*.012);g.strokeStyle='rgba(150,170,210,.30)';g.stroke();g.restore();
-  g.save();glass(-w*.052);g.lineWidth=Math.max(1,w*.018);q=g.createLinearGradient(0,0,w,0);q.addColorStop(0,'rgba(120,140,175,.35)');q.addColorStop(.75,'rgba(214,228,255,.75)');q.addColorStop(1,'rgba(120,140,175,.3)');g.strokeStyle=q;g.stroke();g.restore();
+  g.save();glass(-u*.045);g.fillStyle='rgba(6,9,16,.92)';g.shadowColor='rgba(0,0,0,.7)';g.shadowBlur=u*.06;g.fill();g.restore();
+  g.save();glass(-u*.012);g.lineWidth=Math.max(1,u*.012);g.strokeStyle='rgba(150,170,210,.30)';g.stroke();g.restore();
+  g.save();glass(-u*.052);g.lineWidth=Math.max(1,u*.018);q=g.createLinearGradient(0,0,w,0);q.addColorStop(0,'rgba(120,140,175,.35)');q.addColorStop(.75,'rgba(214,228,255,.75)');q.addColorStop(1,'rgba(120,140,175,.3)');g.strokeStyle=q;g.stroke();g.restore();
   g.save();glass(0);g.clip();
   // water: hot above, cold below, and the layer where they meet
   const sft=(on?.16:.085)*h,y0=yb-sft,y1=yb+sft,cl=function(v){return Math.max(0,Math.min(1,v/h));};
@@ -9317,53 +9395,56 @@ function rocWhDraw(g,w,h,o,t){
   g.fillStyle=q;g.fillRect(0,-B-2,w,h+B+4);
   // the water moves: clouds of warmer and colder water, and veins of light in it
   const X2=rocWhTex(),v1=on?(el?1.9:1.25):.35;
-  g.globalCompositeOperation='multiply';g.save();rocWhTile(g,rocWhTint(X2.cloud,[24,16,40]),0,-B,w,h+B*2,w*1.5,Math.sin(t*.13)*w*.2,-t*h*.022*v1,.44);g.restore();
+  g.globalCompositeOperation='multiply';g.save();rocWhTile(g,rocWhTint(X2.cloud,[24,16,40]),0,-B,w,h+B*2,w*1.5,Math.sin(t*.13)*u*.2,-t*h*.022*v1,.44);g.restore();
   g.globalCompositeOperation='screen';
-  g.save();g.beginPath();g.rect(0,-B-2,w,Math.max(0,yb+sft*.3)+B);g.clip();rocWhTile(g,rocWhTint(X2.vein,rocWhMix(hot,[255,236,180],.62)),0,-B,w,h+B*2,w*1.25,Math.sin(t*.17)*w*.14,-t*h*.03*v1,on?.34:.24);rocWhTile(g,rocWhTint(X2.vein,rocWhMix(hot,[255,236,180],.4)),0,-B,w,h+B*2,w*.82,-t*w*.016,-t*h*.05*v1,.15);g.restore();
-  if(f<.985)for(let i=0;i<12;i++){const a0=yb+sft*(.1+i*.14),a1=i<11?sft*.14:h;g.save();g.beginPath();g.rect(0,a0,w,a1+.5);g.clip();rocWhTile(g,rocWhTint(X2.vein,on?[255,170,130]:[70,150,255]),0,-B,w,h+B*2,w*1.05,t*w*.012,-t*h*.018*v1,(on?.24:.22)*(i+1)/12);g.restore();}
+  g.save();g.beginPath();g.rect(0,-B-2,w,Math.max(0,yb+sft*.3)+B);g.clip();rocWhTile(g,rocWhTint(X2.vein,rocWhMix(hot,[255,236,180],.62)),0,-B,w,h+B*2,w*1.25,Math.sin(t*.17)*u*.14,-t*h*.03*v1,on?.34:.24);rocWhTile(g,rocWhTint(X2.vein,rocWhMix(hot,[255,236,180],.4)),0,-B,w,h+B*2,u*.82,-t*u*.016,-t*h*.05*v1,.15);g.restore();
+  if(f<.985)for(let i=0;i<12;i++){const a0=yb+sft*(.1+i*.14),a1=i<11?sft*.14:h;g.save();g.beginPath();g.rect(0,a0,w,a1+.5);g.clip();rocWhTile(g,rocWhTint(X2.vein,on?[255,170,130]:[70,150,255]),0,-B,w,h+B*2,w*1.05,t*u*.012,-t*h*.018*v1,(on?.24:.22)*(i+1)/12);g.restore();}
   // where hot and cold meet: two thin moving waves
-  if(f<.985&&f>.02)for(let i=0;i<2;i++){g.save();line(yb+i*h*.018,function(s){return Math.sin(s*4+t*(i?-.9:.7)+i*2)*h*.0085*(on?1.8:1)+Math.sin(s*9+t*1.3)*h*.003;});g.lineWidth=Math.max(1,h*(i?.006:.009));g.strokeStyle=i?'rgba(150,190,255,.26)':'rgba(255,206,178,.50)';g.shadowColor='rgba(255,190,170,.8)';g.shadowBlur=w*.05;g.stroke();g.restore();}
+  if(f<.985&&f>.02)for(let i=0;i<2;i++){g.save();line(yb+i*h*.018,function(s){return Math.sin(s*4+t*(i?-.9:.7)+i*2)*h*.0085*(on?1.8:1)+Math.sin(s*9+t*1.3)*h*.003;});g.lineWidth=Math.max(1,h*(i?.006:.009));g.strokeStyle=i?'rgba(150,190,255,.26)':'rgba(255,206,178,.50)';g.shadowColor='rgba(255,190,170,.8)';g.shadowBlur=u*.05;g.stroke();g.restore();}
   // warm water rising from the coil
   const yc=h*.90;
   if(hp)for(let i=0;i<8;i++){const ph=(t*.16+i/8)%1,sx=((i*.37+.13)%1)*1.3-.65,al=Math.sin(Math.PI*ph)*.25;
-      for(let k=0;k<6;k++){const y=yc-(yc-yb*.30)*ph+k*h*.038,s1=sx*(1-.25*ph)+Math.sin(y/h*9+t*1.1+i*2)*.10;rocWhBlob(g,[255,168,96],X(s1),y,w*(.115-.008*k),h*.050,al*(1-k/6.5));}}
-  if(el)for(let i=0;i<9;i++){const ph=(t*.46+i/9)%1,sx=(i%3-1)*.13,al=Math.sin(Math.PI*Math.min(1,ph*1.15+.05))*.50;
-      for(let k=0;k<5;k++){const y=h*.66-(h*.66-h*.06)*ph+k*h*.030,sp=1+2.6*ph*ph,s1=sx*sp+Math.sin(y/h*17+t*3.1+i*2)*.055*(1+ph);rocWhBlob(g,[255,226,140],X(s1),y,w*(.085+.05*ph),h*.040,al*(1-k/5.5));}}
+      for(let k=0;k<6;k++){const y=yc-(yc-yb*.30)*ph+k*h*.038,s1=sx*(1-.25*ph)+Math.sin(y/h*9+t*1.1+i*2)*.10;rocWhBlob(g,[255,168,96],X(s1),y,u*(.115-.008*k),h*.050,al*(1-k/6.5));}}
+  if(el)for(let i=0;i<9;i++){const ph=(t*.46+i/9)%1,sx=(i%3-1)*.13*su,al=Math.sin(Math.PI*Math.min(1,ph*1.15+.05))*.50;
+      for(let k=0;k<5;k++){const y=h*.66-(h*.66-h*.06)*ph+k*h*.030,sp=1+2.6*ph*ph,s1=sx*sp+Math.sin(y/h*17+t*3.1+i*2)*.055*(1+ph);rocWhBlob(g,[255,226,140],X(s1),y,u*(.085+.05*ph),h*.040,al*(1-k/5.5));}}
   // cold water coming in from below while somebody takes hot water
   const dr=o.draw===true?1:(o.draw||0);
   if(dr>0)for(let i=0;i<7;i++){const ph=(t*.42+i/7)%1,a=i*.95+t*1.3;
-      for(let k=0;k<9;k++){const u=k/9,s1=Math.sin(a+u*2.6)*(.12+.66*u),y=h*.97-u*(h*.93-yb)*(.4+.6*ph);rocWhBlob(g,[120,205,255],X(s1),y,w*.085,h*.030,.34*dr*Math.sin(Math.PI*ph)*(1-.5*u));}}
+      for(let k=0;k<9;k++){const u=k/9,s1=Math.sin(a+u*2.6)*(.12+.66*u),y=h*.97-u*(h*.93-yb)*(.4+.6*ph);rocWhBlob(g,[120,205,255],X(s1),y,u*.085,h*.030,.34*dr*Math.sin(Math.PI*ph)*(1-.5*u));}}
   g.globalCompositeOperation='source-over';
   // two ways of heating, drawn as they are: the heat pump's coil round the tank, and the rod in the middle of the water
   g.lineCap='round';g.lineJoin='round';const tw=h*.0185,turns=4,rx=w*.39,ry=h*.022,y0c=h*.968,ys=h*.044,cp=function(a){return[w/2+Math.cos(a)*rx,y0c-a/(2*Math.PI)*ys+Math.sin(a)*ry-bow(y0c)*.9];};
   const seg=function(a,b,col,lw,dx,dy){g.beginPath();const n=18;for(let k=0;k<=n;k++){const p=cp(a+(b-a)*k/n);k?g.lineTo(p[0]+dx,p[1]+dy):g.moveTo(p[0]+dx,p[1]+dy);}g.lineWidth=lw;g.strokeStyle=col;g.stroke();};
   const fire=function(c,y,r,a){q=g.createRadialGradient(w/2,y,0,w/2,y,r);q.addColorStop(0,rocWhCss(c,a));q.addColorStop(1,rocWhCss(c,0));g.globalCompositeOperation='screen';g.fillStyle=q;g.fillRect(0,-B,w,h+B*2);g.globalCompositeOperation='source-over';};
   const coil=function(side){for(let i=0;i<turns;i++){const a=(side?0:Math.PI)+i*2*Math.PI,b=a+Math.PI,br=.62+.38*Math.sin(t*1.5-i*1.1-side*.5),c=hp?rocWhMix([186,62,20],[255,140,56],br):[126,138,160],dk=rocWhMix(c,[10,10,26],side?.45:.72);
-      g.save();if(hp&&side){g.shadowColor='rgba(255,120,44,.9)';g.shadowBlur=w*.085;}seg(a,b,rocWhCss(dk),tw*(side?1:.8),0,0);g.shadowBlur=0;
+      g.save();if(hp&&side){g.shadowColor='rgba(255,120,44,.9)';g.shadowBlur=u*.085;}seg(a,b,rocWhCss(dk),tw*(side?1:.8),0,0);g.shadowBlur=0;
       seg(a,b,rocWhCss(side?c:rocWhMix(c,[10,10,26],.5)),tw*(side?.62:.42),0,-tw*.10);
       if(side)seg(a+.35,b-.55,hp?'rgba(255,232,190,'+(.35+.45*br).toFixed(2)+')':'rgba(226,236,255,.55)',tw*.2,-tw*.05,-tw*.24);g.restore();}};
-  const rod=function(){const a=w*.085,y1=h*.975,y2=h*.655,p=function(){g.beginPath();g.moveTo(w/2-a,y1);g.lineTo(w/2-a,y2+a);g.arc(w/2,y2+a,a,Math.PI,0);g.lineTo(w/2+a,y1);},fl=.90+.10*Math.sin(t*9)*Math.sin(t*5.3);
-      g.save();if(el){g.shadowColor='rgba(255,196,70,1)';g.shadowBlur=w*.20;}p();g.lineWidth=h*.027;g.strokeStyle=el?'rgb(255,120,30)':'rgba(40,48,66,.95)';g.stroke();if(el){g.stroke();g.shadowBlur=0;}
+  const rod=function(){const a=u*.085,y1=h*.975,y2=h*.655,p=function(){g.beginPath();g.moveTo(w/2-a,y1);g.lineTo(w/2-a,y2+a);g.arc(w/2,y2+a,a,Math.PI,0);g.lineTo(w/2+a,y1);},fl=.90+.10*Math.sin(t*9)*Math.sin(t*5.3);
+      g.save();if(el){g.shadowColor='rgba(255,196,70,1)';g.shadowBlur=u*.20;}p();g.lineWidth=h*.027;g.strokeStyle=el?'rgb(255,120,30)':'rgba(40,48,66,.95)';g.stroke();if(el){g.stroke();g.shadowBlur=0;}
       p();g.lineWidth=h*.018;g.strokeStyle=el?'rgb(255,206,92)':'rgba(112,124,148,.95)';g.stroke();p();g.lineWidth=h*.008;g.strokeStyle=el?'rgba(255,253,238,'+fl.toFixed(2)+')':'rgba(196,208,232,.7)';g.stroke();g.restore();};
-  if(hp)fire([255,112,44],h*.90,w*.62,.34*(.9+.1*Math.sin(t*1.5)));
-  if(el)fire([255,190,84],h*.80,w*.80,.72*(.94+.06*Math.sin(t*8)));
+  if(hp)fire([255,112,44],h*.90,u*.62,.34*(.9+.1*Math.sin(t*1.5)));
+  if(el)fire([255,190,84],h*.80,u*.80,.72*(.94+.06*Math.sin(t*8)));
   if(o.pump)coil(0);rod();if(o.pump)coil(1);
   // bubbles
   const R=rocWhRnd(7),n=on?(el?46:16):9;
-  for(let i=0;i<n;i++){const a=R(),b=R(),c=R(),sp=(on?(el?.34:.10):.018)*(.6+b),ph=(t*sp+c)%1,y=(el&&i%3?h*.66:on?yc:h*.95)-((el&&i%3?h*.66:on?yc:h*.93)-h*.05)*ph,s=(a*1.7-.85)*(el&&i%3?(.18+.9*ph):1)+Math.sin(t*(.7+b)+i)*.03,rr=w*(.006+.011*b)*(on?1:.75),al=(on?.62:.34)*Math.sin(Math.PI*Math.min(1,ph*1.04));
+  for(let i=0;i<n;i++){const a=R(),b=R(),c=R(),sp=(on?(el?.34:.10):.018)*(.6+b),ph=(t*sp+c)%1,y=(el&&i%3?h*.66:on?yc:h*.95)-((el&&i%3?h*.66:on?yc:h*.93)-h*.05)*ph,s=(a*1.7-.85)*(el&&i%3?(.18*su+.9*ph):1)+Math.sin(t*(.7+b)+i)*.03,rr=u*(.006+.011*b)*(on?1:.75),al=(on?.62:.34)*Math.sin(Math.PI*Math.min(1,ph*1.04));
     g.beginPath();g.arc(X(s),Y(y,s),rr,0,7);g.fillStyle='rgba(255,246,230,'+(al*.30).toFixed(3)+')';g.fill();g.lineWidth=Math.max(.5,rr*.3);g.strokeStyle='rgba(255,250,240,'+(al*.8).toFixed(3)+')';g.stroke();g.beginPath();g.arc(X(s)-rr*.35,Y(y,s)-rr*.35,rr*.28,0,7);g.fillStyle='rgba(255,255,255,'+al.toFixed(3)+')';g.fill();}
   // the roundness of the tank and the reflections of the glass
   q=g.createLinearGradient(0,0,w,0);q.addColorStop(0,'rgba(2,5,16,.66)');q.addColorStop(.2,'rgba(2,5,16,.16)');q.addColorStop(.55,'rgba(2,5,16,0)');q.addColorStop(.86,'rgba(2,5,16,.10)');q.addColorStop(1,'rgba(2,5,16,.5)');g.fillStyle=q;g.fillRect(0,-B-2,w,h+B+4);
   q=g.createLinearGradient(0,0,0,h);q.addColorStop(0,'rgba(2,5,16,.42)');q.addColorStop(.07,'rgba(2,5,16,0)');q.addColorStop(.93,'rgba(2,5,16,0)');q.addColorStop(1,'rgba(2,5,16,.5)');g.fillStyle=q;g.fillRect(0,-B-2,w,h+B+4);
-  g.globalCompositeOperation='screen';q=g.createLinearGradient(w*.70,0,w*.93,0);q.addColorStop(0,'rgba(200,222,255,0)');q.addColorStop(.55,'rgba(210,228,255,.24)');q.addColorStop(.72,'rgba(210,228,255,.07)');q.addColorStop(1,'rgba(200,222,255,0)');g.fillStyle=q;g.fillRect(w*.7,-B,w*.23,h+B*2);
-  q=g.createLinearGradient(w*.05,0,w*.14,0);q.addColorStop(0,'rgba(200,222,255,0)');q.addColorStop(.5,'rgba(200,222,255,.13)');q.addColorStop(1,'rgba(200,222,255,0)');g.fillStyle=q;g.fillRect(w*.05,-B,w*.09,h+B*2);
+  g.globalCompositeOperation='screen';q=g.createLinearGradient(w-u*.30,0,w-u*.07,0);q.addColorStop(0,'rgba(200,222,255,0)');q.addColorStop(.55,'rgba(210,228,255,.24)');q.addColorStop(.72,'rgba(210,228,255,.07)');q.addColorStop(1,'rgba(200,222,255,0)');g.fillStyle=q;g.fillRect(w-u*.3,-B,u*.23,h+B*2);
+  q=g.createLinearGradient(u*.05,0,u*.14,0);q.addColorStop(0,'rgba(200,222,255,0)');q.addColorStop(.5,'rgba(200,222,255,.13)');q.addColorStop(1,'rgba(200,222,255,0)');g.fillStyle=q;g.fillRect(u*.05,-B,u*.09,h+B*2);
   g.globalCompositeOperation='source-over';if(o.na){g.fillStyle='rgba(14,18,27,.72)';g.fillRect(0,-B-2,w,h+B+4);}g.restore();
   // what it says: the temperature, the showers, when it is done
-  const F=o.font||'sans-serif',fs=w*.40;
-  g.save();g.textAlign='center';g.textBaseline='alphabetic';g.shadowColor='rgba(20,6,0,.75)';g.shadowBlur=w*.07;g.shadowOffsetY=w*.008;g.fillStyle='#fff';
-  if(o.text!==false){g.font='600 '+fs.toFixed(1)+'px '+F;const s1=o.num!=null?o.num:String(Math.round(o.T)),wd=g.measureText(s1).width,ty=h*.235;g.fillText(s1,w*.48,ty);g.font='500 '+(fs*.62).toFixed(1)+'px '+F;g.textAlign='left';if(!o.na)g.fillText('°',w*.48+wd/2+fs*.02,ty-fs*.17);}
-  if(o.sh!=null){const m=Math.max(o.shm||3,o.sh),d=w*.085,gp=w*.165,x0=w/2-(m-1)*gp/2;for(let i=0;i<m;i++){const x=x0+i*gp,y=h*.325,k=i<o.sh;g.beginPath();g.moveTo(x,y-d*1.05);g.bezierCurveTo(x+d*.25,y-d*.5,x+d*.72,y-d*.12,x+d*.72,y+d*.30);g.arc(x,y+d*.30,d*.72,0,Math.PI);g.bezierCurveTo(x-d*.72,y-d*.12,x-d*.25,y-d*.5,x,y-d*1.05);g.closePath();if(k){g.fillStyle='rgba(255,255,255,.95)';g.fill();}else{g.lineWidth=Math.max(1,w*.014);g.strokeStyle='rgba(255,255,255,.55)';g.stroke();}}}
-  if(o.note){const nf=w*.145,y=h*.575,ic=nf*.92;g.font='600 '+nf.toFixed(1)+'px '+F;g.textAlign='left';const nw=g.measureText(o.note).width,tot=nw+ic*1.15,x0=w/2-tot/2;g.fillStyle='rgba(255,255,255,.97)';g.fillText(o.note,x0+ic*1.15,y);rocWhSign(g,o.err?'err':el?'rod':'fan',x0+ic*.42,y-nf*.35,ic*.5,t);}
+  const F=o.font||'sans-serif',fs=u*.40;
+  g.save();g.textAlign='center';g.textBaseline='alphabetic';g.shadowColor='rgba(20,6,0,.75)';g.shadowBlur=u*.07;g.shadowOffsetY=u*.008;g.fillStyle='#fff';
+  if(o.text!==false){const s1=o.num!=null?o.num:String(Math.round(o.T)),f1='600 '+fs.toFixed(1)+'px '+F,ty=h*.235;g.font=f1;const wd=g.measureText(s1).width,k=Math.min(1,w*.72/Math.max(1,wd));
+    g.save();g.translate(w/2-u*.02,ty);g.scale(k,k);g.fillText(s1,0,0);g.font='500 '+(fs*.62).toFixed(1)+'px '+F;g.textAlign='left';if(!o.na)g.fillText('°',wd/2+fs*.02,-fs*.17);g.restore();}
+  if(o.sh!=null){const m=Math.max(o.shm||3,o.sh),d=u*.085,gp=u*.165,x0=w/2-(m-1)*gp/2;for(let i=0;i<m;i++){const x=x0+i*gp,y=h*.325,k=i<o.sh;g.beginPath();g.moveTo(x,y-d*1.05);g.bezierCurveTo(x+d*.25,y-d*.5,x+d*.72,y-d*.12,x+d*.72,y+d*.30);g.arc(x,y+d*.30,d*.72,0,Math.PI);g.bezierCurveTo(x-d*.72,y-d*.12,x-d*.25,y-d*.5,x,y-d*1.05);g.closePath();if(k){g.fillStyle='rgba(255,255,255,.95)';g.fill();}else{g.lineWidth=Math.max(1,u*.014);g.strokeStyle='rgba(255,255,255,.55)';g.stroke();}}}
+  // a long time (8:09 PM) leaves its "until" out first, and only then gets smaller
+  if(o.note){const nf=u*.145,y=h*.575,ic=nf*.92,mw=w*.9;g.font='600 '+nf.toFixed(1)+'px '+F;g.textAlign='left';let n=o.note,tot=g.measureText(n).width+ic*1.15;if(tot>mw&&o.short){n=o.short;tot=g.measureText(n).width+ic*1.15;}
+    const k=Math.min(1,mw/tot);g.save();g.translate(w/2,y);g.scale(k,k);g.fillStyle='rgba(255,255,255,.97)';g.fillText(n,-tot/2+ic*1.15,0);rocWhSign(g,o.err?'err':el?'rod':'fan',-tot/2+ic*.42,-nf*.35,ic*.5,t);g.restore();}
   g.restore();
 }
 // what heats: a turning fan, or a bolt
@@ -9396,68 +9477,132 @@ function rocWhDial(g,x,y,r,o,t){
   g.restore();
 }
 // ---- the element ----
-const ROC_WH_PAD=[.75,.34]; // how far its light falls beside the glass: parts of its width and height
-class RoomWaterHeater extends HTMLElement{
+class RoomWaterHeater extends RocSeeThrough{
   static getStubConfig(h){const s=(h&&h.states)||{};return{entity:Object.keys(s).filter(function(i){return i.indexOf('water_heater.')===0;}).sort()[0]||''};}
-  setConfig(c){
-    if(!c||typeof c!=='object')throw new Error('room-water-heater: configuration is missing');
-    ['dial','fan'].forEach(function(k){if(c[k]!==undefined&&!rocWhSpot(c[k]))throw new Error('room-water-heater: `'+k+'` is [x, y, radius] in % of the element');});
-    this._cfg=c;this._k=null;this._sync();
-  }
-  set hass(h){this._hass=h;this._sync();}
-  get hass(){return this._hass;}
-  getCardSize(){return 3;}
-  connectedCallback(){
-    if(!this._cv){
-      const sr=this.attachShadow({mode:'open'});
-      sr.innerHTML='<style>:host{display:block;position:relative;aspect-ratio:3/5;pointer-events:none;}canvas{position:absolute;left:'+(-ROC_WH_PAD[0]*100)+'%;top:'+(-ROC_WH_PAD[1]*100)+'%;width:'+(100+ROC_WH_PAD[0]*200)+'%;height:'+(100+ROC_WH_PAD[1]*200)+'%;}</style><canvas role="img"></canvas>';
-      this._cv=sr.querySelector('canvas');
-    }
-    const self=this;
-    if(!this._ro&&typeof ResizeObserver!=='undefined'){this._ro=new ResizeObserver(function(){self._size();});this._ro.observe(this);}
-    if(!this._io&&typeof IntersectionObserver!=='undefined'){this._seen=false;this._io=new IntersectionObserver(function(e){self._seen=e[e.length-1].isIntersecting;self._run();});this._io.observe(this);}else if(!this._io)this._seen=true;
-    if(!this._vis){this._vis=function(){self._run();};document.addEventListener('visibilitychange',this._vis);}
-    this._size();this._sync();
-  }
-  disconnectedCallback(){
-    if(this._ro){this._ro.disconnect();this._ro=null;}if(this._io){this._io.disconnect();this._io=null;}
-    if(this._vis){document.removeEventListener('visibilitychange',this._vis);this._vis=null;}
-    cancelAnimationFrame(this._raf);this._raf=0;
-  }
-  _size(){
-    const w=this.offsetWidth,h=this.offsetHeight,c=this._cv;if(!c||!w||!h)return;
-    const d=Math.min(3,Math.max(1,(window.devicePixelRatio||1)*(w<160?1.25:1))),W=Math.round(w*(1+ROC_WH_PAD[0]*2)*d),H=Math.round(h*(1+ROC_WH_PAD[1]*2)*d);
-    this._d=d;if(c.width!==W||c.height!==H){c.width=W;c.height=H;}
-    this._font=getComputedStyle(this).fontFamily||'sans-serif';this._paint();this._run();
-  }
-  _sync(){
-    if(!this._cv||!this._cfg||!this._hass||!this.isConnected)return;
-    const h=this._hass,o=rocWhModel(this._cfg,h.states||{},rocHcLang(h),Date.now(),h.config&&h.config.unit_system&&h.config.unit_system.temperature,!!h._rocHeat),k=JSON.stringify(o);
-    if(k===this._k)return;const first=!this._k;this._k=k;this._o=o;if(first||o.na||this._still())this._T=null; // the water moves to its new state, except for the first one
-    this._cv.setAttribute('aria-label',(o.na?'':o.num+' °')+(o.note?', '+o.note:''));
-    this._paint();this._run();
-  }
-  _still(){return rocReducedMotion()||this.offsetWidth<40;} // a stamp in the strip stands still
-  _paint(){
-    const c=this._cv,o=this._o,w=this.offsetWidth,h=this.offsetHeight;if(!c||!o||!w||!h||!c.width)return;
-    const now=performance.now(),dt=Math.min(.25,(now-(this._at||now))/1000);this._at=now;
-    if(!this._T)this._T={T:o.T,f:o.f};else{const q=1-Math.exp(-dt*.9);this._T.T+=(o.T-this._T.T)*q;this._T.f+=(o.f-this._T.f)*q;}
-    const m=Object.assign({},o,{T:this._T.T,f:this._T.f,font:this._font}),t=this._still()?3.1:now/1000%3600,g=c.getContext('2d'),d=this._d;if(!g)return;
-    g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,c.width,c.height);g.setTransform(d,0,0,d,ROC_WH_PAD[0]*w*d,ROC_WH_PAD[1]*h*d);
-    rocWhDraw(g,w,h,m,t);
-    const a=rocWhSpot(this._cfg.dial),b=rocWhSpot(this._cfg.fan);
+  _check(c){['dial','fan'].forEach(function(k){if(c[k]!==undefined&&!rocWhSpot(c[k]))throw new Error('room-water-heater: `'+k+'` is [x, y, radius] in % of the element');});}
+  _model(S,lang,now,unit,demo){return rocWhModel(this._cfg,S,lang,now,unit,demo);}
+  _says(o){return(o.na?'':o.num+' °')+(o.note?', '+o.note:'');}
+  _now(o,T,q){if(!T)return{T:o.T,f:o.f};T.T+=(o.T-T.T)*q;T.f+=(o.f-T.f)*q;return T;}
+  _reach(w,h){return[this._cfg.dial,this._cfg.fan].map(rocWhSpot).filter(Boolean).map(function(a){const r=a[2]/100*w*2.5,x=a[0]/100*w,y=a[1]/100*h;return[Math.max(r-x,x+r-w),Math.max(r-y,y+r-h)];});}
+  _draw(g,w,h,m,t){
+    rocWhDraw(g,w,h,m,t);const a=rocWhSpot(this._cfg.dial),b=rocWhSpot(this._cfg.fan);
     if(a)rocWhDial(g,a[0]/100*w,a[1]/100*h,a[2]/100*w,m,t);if(b)rocWhFan(g,b[0]/100*w,b[1]/100*h,b[2]/100*w,m,t);
   }
-  // 24 pictures a second while something goes on, 10 while the water only stands, none when nobody looks
-  _run(){
-    const self=this;if(this._raf)return;
-    const go=function(){return self.isConnected&&self._seen&&self._o&&!self._o.na&&!document.hidden&&!self._still();};if(!go())return;
-    const step=function(ts){self._raf=0;if(!go())return;const o=self._o,mv=o.on||o.draw||self._T&&Math.abs(self._T.f-o.f)>.004;if(ts-(self._lt||0)>=(mv?40:97)){self._lt=ts;self._paint();}self._raf=requestAnimationFrame(step);};
-    this._raf=requestAnimationFrame(step);
-  }
+  _every(o,T){return o.on||o.draw||T&&Math.abs(T.f-o.f)>.004?40:97;}
 }
 if(!customElements.get(ROC_WH_TAG))customElements.define(ROC_WH_TAG,RoomWaterHeater);
 const rocIsHeater=function(el){return!!(el&&el.card&&el.card.type==='custom:'+ROC_WH_TAG);};
+// ---- The boiler of the heating on the photo (v8.29.0) ----------------------------------------------------
+// `custom:room-boiler`, a small card for `elements:` like the water heater: a glass door, and behind it the heating rods in the
+// water. As many glow as the boiler takes power, so a step of its power is a rod; the water turns from blue to orange and moves
+// while the pump runs. Below, the rooms the heat goes to. While cheap electricity is awaited, the door says from when it heats.
+// `power`, `max` (kW) and `steps` · `heating`: a sensor, for a boiler without a power meter · `heat_above` / `pump_above` (W) or
+// `pump` · `rooms`: [{entity, icon, when}] · `blocked` and `blocked_until` · `temperature` · `errors` · `corners`: the door seen at
+// an angle · `display`: four corners in % of the box, a sign of its state drawn over the boiler's own display · `glow`.
+const ROC_BO_TAG='room-boiler';
+const ROC_BO_STR={en:{heat:'heating',pump:'pump running',wait:'waiting',until:'waiting until {t}',err:'fault',off:'off'},cs:{heat:'topí',pump:'čerpadlo dobíhá',wait:'čeká',until:'čeká do {t}',err:'porucha',off:'netopí'}};
+const ROC_BO_SIGN={err:'mdi:alert',wait:'mdi:timer-sand',heat:'mdi:radiator',pump:'mdi:pump',off:'mdi:radiator'};
+// does this room take heat: what a thermostat does (or, while the boiler is blocked, wants), a valve that is open (pure)
+function rocBoRoom(r,S,blk){
+  if(r.when!==undefined)return!!evalCond(r.when,S);
+  const s=S[r.entity];if(rocWhGone(s))return false;
+  if(String(r.entity).indexOf('climate.')===0){const a=s.attributes||{};return/heating$/.test(String(a.hvac_action||''))||blk&&s.state!=='off'&&rocHcNum(a.temperature)>rocHcNum(a.current_temperature);}
+  return/^(on|open|opening|heating)$/.test(s.state)||rocHcNum(s.state)>0;
+}
+// what the picture shows, from the states (pure). demo: the studio shows it heating
+function rocBoModel(c,S,lang,now,unit,demo){
+  const N=function(v,d){const n=rocHcNum(v);return isFinite(n)&&n>0?n:d;},on1=function(id){const s=id?S[id]:null;return!!s&&/^(on|heat|heating|running)$/.test(s.state);};
+  const ps=c.power?S[c.power]:null,max=N(c.max,6),n=Math.max(1,Math.min(12,Math.round(N(c.steps,6)))),T=ROC_BO_STR[lang]||ROC_BO_STR.en;
+  let pw=rocWhGone(ps)?NaN:rocPcW(ps);if(demo)pw=max*1000*Math.ceil(n*.6)/n;
+  const ts=c.temperature?S[c.temperature]:null,tv=rocWhGone(ts)?NaN:rocHcNum(ts.attributes&&ts.attributes.current_temperature!=null?ts.attributes.current_temperature:ts.state),F=/F/.test(String(ts&&ts.attributes&&ts.attributes.unit_of_measurement||unit||''));
+  const na=!isFinite(pw)&&(!c.heating||rocWhGone(S[c.heating]))&&!isFinite(tv),on=isFinite(pw)?pw>N(c.heat_above,300):on1(c.heating);
+  // what it takes, in rods: 1.04 kW of a step of 1 kW is one rod, and not one and a bit
+  let lit=on?(isFinite(pw)?Math.min(n,pw/1000/max*n):n):0;if(Math.abs(lit-Math.round(lit))<.16)lit=Math.round(lit);if(on)lit=Math.max(.34,lit);
+  const pump=on||(c.pump?on1(c.pump):isFinite(pw)&&pw>N(c.pump_above,20)),blk=!on&&!demo&&c.blocked!==undefined&&!!evalCond(c.blocked,S);
+  const rooms=(Array.isArray(c.rooms)?c.rooms:[]).slice(0,6).map(function(r,i){const e=S[r.entity];return[r.icon||e&&e.attributes&&e.attributes.icon||'mdi:radiator',demo?i%2===0:rocBoRoom(r,S,blk)];});
+  const us=c.blocked_until?S[c.blocked_until]:null,ut=rocWhGone(us)?NaN:Date.parse(us.state),es=c.errors?S[c.errors]:null,err=!demo&&!rocWhGone(es)&&(rocHcNum(es.state)>0||es.state==='on');
+  const wait=blk&&(!rooms.length||rooms.some(function(r){return r[1];})),till=wait&&isFinite(ut)&&ut>now?rocO2Time(lang,ut):'',st=err?'err':on?'heat':wait?'wait':pump?'pump':'off';
+  const kw=pw/1000,num=err?T.err:on&&isFinite(pw)?rocHcFmt(lang,kw,Math.abs(kw-Math.round(kw))<.16?0:1):till||(!wait&&isFinite(tv)?String(Math.round(tv)):'');
+  return{na:na,on:on,lit:lit,n:n,pump:pump,wait:wait,err:err,st:st,rooms:rooms,num:num,unit:err||!num?'':on?(isFinite(pw)?'kW':''):till?'':'°',sign:!c.display&&(err||wait)?st:'',
+    warm:isFinite(tv)?Math.max(0,Math.min(1,((F?(tv-32)/1.8:tv)-18)/42)):on?.35+.65*lit/n:pump?.3:0,say:err?T.err:wait?(till?T.until.replace('{t}',till):T.wait):T[st],glow:Math.max(0,Math.min(100,isFinite(rocHcNum(c.glow))?rocHcNum(c.glow):50))/50};
+}
+// the picture of one moment (pure drawing). w, h: the door in px, o: the model, t: seconds
+function rocBoDraw(g,w,h,o,t){
+  const u=Math.min(w,h*.65),n=o.n,lit=o.lit,heat=lit/n,run=o.pump,X=rocWhTex(),sh=o.rooms.length?h*.8:h,hot=[255,130,50];let q;
+  rocStGlow(g,w,h,h*.45,hot,(lit>0?.10+.30*heat+.02*Math.sin(t*1.7):o.warm*.25)*o.glow);
+  const door=function(a){g.beginPath();g.roundRect(-a,-a,w+a*2,h+a*2,u*.03+a*.5);};
+  g.save();door(u*.035);g.fillStyle='rgba(6,9,16,.95)';g.shadowColor='rgba(0,0,0,.65)';g.shadowBlur=u*.07;g.fill();g.restore();
+  door(u*.038);g.lineWidth=Math.max(1,u*.014);q=g.createLinearGradient(0,0,w,h);q.addColorStop(0,'rgba(214,228,255,.75)');q.addColorStop(.6,'rgba(150,170,210,.45)');q.addColorStop(1,'rgba(205,220,250,.65)');g.strokeStyle=q;g.stroke();
+  g.save();door(0);g.clip();
+  // the water, its clouds and veins
+  q=g.createLinearGradient(0,0,0,sh);q.addColorStop(0,rocWhCss(rocWhMix([38,62,94],[240,132,50],o.warm)));q.addColorStop(1,rocWhCss(rocWhMix([14,26,46],[176,38,18],o.warm)));g.fillStyle=q;g.fillRect(0,0,w,h);
+  g.globalCompositeOperation='multiply';rocWhTile(g,rocWhTint(X.cloud,[24,14,36]),0,0,w,sh,u*1.1,Math.sin(t*.2)*u*.1,-t*h*(run?.05:.006),.5);
+  g.globalCompositeOperation='screen';rocWhTile(g,rocWhTint(X.vein,rocWhMix([120,160,210],lit>0?[255,206,130]:[255,190,140],Math.min(1,o.warm*2.5))),0,0,w,sh,u*.85,Math.sin(t*.3)*u*.08,-t*h*(run?.085:.008),run?.26:.13);
+  // the rods: a step of power each
+  const gap=Math.min((w-u*.14)/n,u*.26),x0=w/2-gap*(n-1)/2,y0=h*(o.rooms.length?.375:.42),y1=sh+h*.03,k=function(i){return Math.max(0,Math.min(1,lit-i));};
+  for(let i=0;i<n;i++){const a=k(i);if(a>0)rocWhBlob(g,[255,160,60],x0+gap*i,(y0+y1)/2,gap*1.3,(y1-y0)*.72,(.66+.06*Math.sin(t*6+i*1.7))*a);}
+  g.globalCompositeOperation='source-over';g.lineCap='round';
+  for(let i=0;i<n;i++){const a=k(i),x=x0+gap*i,r=gap*.2,p=function(lw,c){g.beginPath();g.moveTo(x-r,y1);g.lineTo(x-r,y0+r);g.arc(x,y0+r,r,Math.PI,0);g.lineTo(x+r,y1);g.lineWidth=lw;g.strokeStyle=c;g.stroke();};
+    g.save();if(a>0){g.shadowColor=rocWhCss([255,180,60],a);g.shadowBlur=u*.07;}p(gap*.24,rocWhCss(rocWhMix([30,38,54],[255,104,22],a),.95));g.shadowBlur=0;
+    p(gap*.15,rocWhCss(rocWhMix([118,132,156],[255,206,92],a)));p(gap*.065,rocWhCss(rocWhMix([196,208,230],[255,253,240],a),a>0?.86+.14*Math.sin(t*8+i*2):.6));g.restore();}
+  if(run){const R=rocWhRnd(5),m=Math.round((8+heat*30)*Math.min(2,w/u));for(let i=0;i<m;i++){const a=R(),b=R(),c=R(),ph=(t*(lit>0?.35:.16)*(.6+b)+c)%1;g.beginPath();g.arc(w*(.06+.88*a)+Math.sin(t*2+i)*u*.01,sh*(1-ph),u*(.006+.010*b),0,7);g.fillStyle='rgba(255,250,235,'+(.55*Math.sin(Math.PI*ph)).toFixed(2)+')';g.fill();}}
+  // how much it takes, or from when it will heat
+  if(o.num||o.sign){
+    q=g.createLinearGradient(0,0,0,h*.36);q.addColorStop(0,'rgba(10,8,16,.5)');q.addColorStop(.7,'rgba(10,8,16,.3)');q.addColorStop(1,'rgba(10,8,16,0)');g.fillStyle=q;g.fillRect(0,0,w,h*.36);
+    const F=o.font||'sans-serif',fs=u*.34,f1='600 '+fs.toFixed(1)+'px '+F,f2='500 '+(fs*(o.unit==='°'?.62:.56)).toFixed(1)+'px '+F,sp=o.unit==='°'?fs*.02:fs*.14,sg=o.sign?fs*.95:0;
+    g.save();g.textAlign='left';g.textBaseline='alphabetic';g.shadowColor='rgba(0,0,0,.75)';g.shadowBlur=u*.05;g.fillStyle='#fff';g.font=f1;const a=g.measureText(o.num).width;g.font=f2;const b=o.unit?g.measureText(o.unit).width+sp:0,tot=a+b+sg,z=Math.min(1,w*.88/Math.max(1,tot));
+    g.translate(w/2,h*.235-fs*(1-z)*.35);g.scale(z,z);if(o.sign)rocBoSign(g,o.sign,-tot/2+fs*.36,-fs*.36,fs*.36,t);g.font=f1;g.fillText(o.num,-tot/2+sg,0);if(o.unit){g.font=f2;g.fillText(o.unit,-tot/2+sg+a+sp,o.unit==='°'?-fs*.17:0);}g.restore();
+  }
+  // the shelf with the rooms: sparks of warm water run down to those that take heat (the icons lie over the canvas)
+  if(o.rooms.length){
+    q=g.createLinearGradient(0,sh,0,h);q.addColorStop(0,'#1c222d');q.addColorStop(1,'#0b0e14');g.fillStyle=q;g.fillRect(0,sh,w,h-sh);g.fillStyle='rgba(205,220,250,.5)';g.fillRect(0,sh-h*.004,w,h*.008);
+    if(run)o.rooms.forEach(function(r,i,L){if(!r[1])return;const x=w*(i+.5)/L.length,cy=h*.905;g.globalCompositeOperation='screen';rocWhBlob(g,[255,140,50],x,cy,u*.2,h*.13,.55);for(let j=0;j<2;j++){const ph=(t*.8+j/2)%1;rocWhBlob(g,[255,236,200],x,sh+(cy-sh)*.9*ph,u*.035,u*.05,Math.sin(Math.PI*ph));}g.globalCompositeOperation='source-over';});
+  }
+  if(o.wait){g.fillStyle='rgba(8,11,18,.25)';g.fillRect(0,h*.34,w,sh-h*.34);}
+  g.globalCompositeOperation='screen';q=g.createLinearGradient(0,0,w,h*.5);[[.3,0],[.42,.12],[.5,.03],[.56,.08],[.6,0]].forEach(function(s){q.addColorStop(s[0],'rgba(190,212,255,'+s[1]+')');});g.fillStyle=q;g.fillRect(0,0,w,h);g.globalCompositeOperation='source-over';
+  q=g.createLinearGradient(0,0,w,0);q.addColorStop(0,'rgba(0,0,0,.5)');q.addColorStop(.12,'rgba(0,0,0,0)');q.addColorStop(.9,'rgba(0,0,0,0)');q.addColorStop(1,'rgba(0,0,0,.4)');g.fillStyle=q;g.fillRect(0,0,w,h);
+  if(o.na){g.fillStyle='rgba(14,18,27,.72)';g.fillRect(0,0,w,h);}
+  g.restore();
+}
+// beside the number when the boiler has no display on the photo: a fault, or an hourglass
+function rocBoSign(g,k,x,y,r,t){
+  if(k==='err'){rocWhSign(g,'err',x,y,r,t);return;}
+  g.save();g.translate(x,y);g.scale(r,r);g.fillStyle='#ffb3a4';g.fillRect(-.72,-1,1.44,.24);g.fillRect(-.72,.76,1.44,.24);
+  g.beginPath();g.moveTo(-.56,-.76);g.lineTo(.56,-.76);g.lineTo(.56,-.5);g.lineTo(.12,0);g.lineTo(.56,.5);g.lineTo(.56,.76);g.lineTo(-.56,.76);g.lineTo(-.56,.5);g.lineTo(-.12,0);g.lineTo(-.56,-.5);g.closePath();g.fill();g.restore();
+}
+class RoomBoiler extends RocSeeThrough{
+  static getStubConfig(h){const s=(h&&h.states)||{};return{power:Object.keys(s).filter(function(i){return/^sensor\..*(boiler|kotel).*power/.test(i);}).sort()[0]||''};}
+  _check(c){
+    if(c.display!==undefined&&!rocTvCorners(c.display))throw new Error('room-boiler: `display` are four [x, y] pairs in %, from the top left clockwise');
+    if(c.rooms!==undefined&&!(Array.isArray(c.rooms)&&c.rooms.every(function(r){return r&&typeof r==='object'&&(r.entity||r.when!==undefined);})))throw new Error('room-boiler: `rooms` is a list of {entity, icon}');
+  }
+  _html(){
+    return'<style>ha-icon{display:block;}.r{position:absolute;top:90.5%;width:var(--s);height:var(--s);margin:calc(var(--s)/-2) 0 0 calc(var(--s)/-2);--mdc-icon-size:var(--s);color:rgba(140,154,180,.45);transition:color .6s;}.r.want{color:#b9c8e0;}.r.flow{color:#ffe6c6;filter:drop-shadow(0 0 calc(var(--s)*.16) rgba(255,150,60,.9));}'
+      +'.d{position:absolute;left:0;top:0;transform-origin:0 0;display:none;box-sizing:border-box;align-items:center;justify-content:center;background:radial-gradient(closest-side,rgba(var(--c),var(--a)),transparent),linear-gradient(#0c1420,#060a12);border:1px solid rgba(170,190,225,.5);border-radius:3px;--mdc-icon-size:var(--i);}'
+      +'.d ha-icon{width:var(--i);height:var(--i);color:color-mix(in srgb,rgb(var(--c)) 55%,#fff);filter:drop-shadow(0 0 calc(var(--i)*.12) rgb(var(--c)));}.d.off ha-icon{color:#8391ab;opacity:.5;filter:none;}</style><div class="d" aria-hidden="true"><ha-icon></ha-icon></div>';
+  }
+  _place(bw,bh){
+    const d=this.shadowRoot.querySelector('.d'),q=rocTvCorners(this._cfg.display);d.style.display=q?'flex':'none';
+    if(q){const p=q.map(function(v){return[v[0]/100*bw,v[1]/100*bh];}),L=function(a,b){return Math.hypot(p[a][0]-p[b][0],p[a][1]-p[b][1]);},w=Math.max(4,(L(0,1)+L(3,2))/2),h=Math.max(4,(L(0,3)+L(1,2))/2);
+      d.style.width=w.toFixed(1)+'px';d.style.height=h.toFixed(1)+'px';d.style.setProperty('--i',(Math.min(w*.9,h*.8)).toFixed(1)+'px');d.style.transform=rocTvMatrix(w,h,p)||'none';}
+    this._icons();
+  }
+  _show(o){
+    const g=this._g,sig=JSON.stringify([o.rooms.map(function(r){return r[0];})]);
+    if(sig!==this._rs){this._rs=sig;g.querySelectorAll('.r').forEach(function(e){e.remove();});o.rooms.forEach(function(r){const e=document.createElement('ha-icon');e.className='r';e.setAttribute('icon',r[0]);e.icon=r[0];g.appendChild(e);});this._icons();}
+    g.querySelectorAll('.r').forEach(function(e,i){const on=o.rooms[i][1];e.className='r'+(on?o.pump?' flow':' want':'');});
+    const d=this.shadowRoot.querySelector('.d'),i=d.firstChild,c={err:'255,90,80',wait:'255,120,100',heat:'255,160,70',pump:'120,200,255',off:'96,120,150'}[o.st],ic=ROC_BO_SIGN[o.st];
+    d.className='d '+o.st;d.style.setProperty('--c',c);d.style.setProperty('--a',o.st==='off'?'.08':'.4');if(i.getAttribute('icon')!==ic){i.setAttribute('icon',ic);i.icon=ic;}
+  }
+  _icons(){const b=this._b,l=this._g?this._g.querySelectorAll('.r'):[];if(!b||!l.length)return;const s=Math.min(b.h*.165,b.w*.84/l.length,b.w*.27).toFixed(1)+'px';l.forEach(function(e,i){e.style.setProperty('--s',s);e.style.left=((i+.5)/l.length*100).toFixed(2)+'%';});}
+  _model(S,lang,now,unit,demo){return rocBoModel(this._cfg,S,lang,now,unit,demo);}
+  _says(o){return o.na?'':(o.on&&o.num&&!o.err?o.num+' '+o.unit+', ':'')+o.say;}
+  _now(o,T,q){if(!T)return{lit:o.lit,warm:o.warm};const d=o.lit-T.lit;T.lit=Math.abs(d)<.02?o.lit:T.lit+d*Math.min(1,q*4);T.warm+=(o.warm-T.warm)*q*.6;return T;} // a rod lights up within a second, the water takes its time
+  _draw(g,w,h,m,t){rocBoDraw(g,w,h,m,t);}
+  _every(o,T){return o.pump||T&&(Math.abs(T.warm-o.warm)>.01||T.lit!==o.lit)?40:190;}
+}
+if(!customElements.get(ROC_BO_TAG))customElements.define(ROC_BO_TAG,RoomBoiler);
+const rocIsBoiler=function(el){return!!(el&&el.card&&el.card.type==='custom:'+ROC_BO_TAG);};
 // ---- Cover control (roleta) ------------------------------------------------
 const CC_COLORS={red:'#f44336',pink:'#e91e63',purple:'#926bc7','deep-purple':'#674fa1',indigo:'#4e5cb5',blue:'#2196f3','light-blue':'#03a9f4',cyan:'#00bcd4',teal:'#009688',green:'#4caf50','light-green':'#8bc34a',lime:'#cddc39',yellow:'#ffeb3b',amber:'#ffc107',orange:'#ff9800','deep-orange':'#ff5722',brown:'#795548',grey:'#9e9e9e',gray:'#9e9e9e','blue-grey':'#607d8b','blue-gray':'#607d8b',black:'#000000',white:'#ffffff'};
 function ccColor(x){if(!x)return'';const k=String(x).trim().toLowerCase();return CC_COLORS[k]||x;}

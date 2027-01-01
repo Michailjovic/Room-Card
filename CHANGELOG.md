@@ -1,5 +1,24 @@
 # Changelog
 
+## [8.29.0] - 2027-01-01
+
+Release notes: [`RELEASE_NOTES_v8.29.0.md`](docs/releases/RELEASE_NOTES_v8.29.0.md).
+
+### Added
+- **The boiler of the heating on the photo:** `custom:room-boiler`, a small card for `elements:` in the same file. A glass door, and behind
+  it the heating rods in the water: as many glow as the boiler takes power (`power`, `max`, `steps`), with the number above them. The water
+  turns from blue to orange and moves while the pump runs. Below are the rooms (`rooms`): those the heat goes to shine. While the boiler is
+  blocked (`blocked`) and a room wants heat, the door says from when it heats (`blocked_until`). `display` draws a sign of its state over
+  the boiler's own display on the photo: heating, only the pump, waiting, a fault.
+- **`corners`** for the water heater too: a device photographed at an angle gets its glass in the right perspective.
+- **Studio:** *+ Add → Heating boiler*, filled in from the water panel and the thermostats of the card, with its corners and its display
+  dragged on the photo; *Set the corners on the photo* for the water heater.
+
+### Fixed
+- **Water heater:** in a wide or a square box (a lying boiler) the number, the drops and the time no longer grow over each other and out of the glass.
+- **Water heater:** a long time (`8:09 PM`) no longer touches the edges of the glass.
+- **Water heater:** on a photo of a light wall its glow no longer ends in a faint straight edge.
+
 ## [8.28.0] - 2027-01-01
 
 Release notes: [`RELEASE_NOTES_v8.28.0.md`](docs/releases/RELEASE_NOTES_v8.28.0.md).

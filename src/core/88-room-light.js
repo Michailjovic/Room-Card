@@ -69,4 +69,4 @@ class RoomLight extends HTMLElement{
 }
 if(!customElements.get(ROC_RL_TAG))customElements.define(ROC_RL_TAG,RoomLight);
 const rocIsLight=function(el){return!!(el&&el.card&&el.card.type==='custom:'+ROC_RL_TAG);};
-const rocIsPic=function(el){return rocIsTv(el)||rocIsLight(el)||rocIsHeater(el);}; // part of the picture: it draws beyond its box and a tap on it belongs to the room
+const rocIsPic=function(el){return rocIsTv(el)||rocIsLight(el)||rocIsHeater(el)||rocIsBoiler(el);}; // part of the picture: it draws beyond its box and a tap on it belongs to the room

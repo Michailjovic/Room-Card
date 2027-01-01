@@ -804,7 +804,7 @@
    }
   },
   "sensor.meter_kotel_total_power": {
-   "state": "1240",
+   "state": "3040",
    "attributes": {
     "friendly_name": "Meter kotel total power",
     "device_class": "power",

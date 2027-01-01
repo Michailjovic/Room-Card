@@ -49,7 +49,7 @@
  */
 (function(){
 'use strict';
-const ROC_STUDIO_VERSION='8.28.0';
+const ROC_STUDIO_VERSION='8.29.0';
 // The schema registry (src/schema/roc-schema.js) is bundled here for the validation status. Its
 // UMD footer exports to `module.exports` when `module` exists — this wrapper provides one, so the
 // registry stays private to the studio instead of becoming window globals.
@@ -582,11 +582,15 @@ valid_none:'The schema found nothing to report.',
   t_vacuum_widget:'Vacuum widget',t_badge:'Badge',t_overlay:'Overlay image',t_group:'Group',
   zoom_in:'Zoom',zoom_out:'Whole picture',zoom_hint:'Zoom in to place it exactly (Esc: back)', // 8.22.0
   // 8.24.0
-  t_water_heater:'Water heater',d_water_heater:'Look inside the boiler on the photo: how much hot water is left, for how many showers, and what heats it.',wi_heat:'Water heater',wi_heat_on:'heating',wh_try:'Show it heating',
+  t_water_heater:'Water heater',d_water_heater:'Look inside the boiler on the photo: how much hot water is left, for how many showers, and what heats it.',wi_heat:'Water heater and boiler',wi_heat_on:'heating',wh_try:'Show it heating',
   wh_entity:'Water heater',wh_entity_h:'A water heater, or a sensor of its temperature.',wh_low:'Without hot water (°)',wh_full:'Full of hot water (°)',wh_heating:'Heats when',wh_heating_h:'A sensor that is on while it heats. Empty: the water heater says it itself.',
   wh_heat_pump:'Heated by',wh_kind_rod:'A heating rod',wh_kind_pump:'A heat pump (and a rod)',wh_power:'Its power',wh_power_h:'Tells the rod from the heat pump.',wh_element_above:'The rod heats above (W)',
   wh_showers:'Number of showers',wh_showers_h:'Shown as drops.',wh_showers_max:'Drops in all',wh_ready:'Hot at',wh_ready_h:'A sensor with the time.',wh_hygiene:'Cleaning against legionella',wh_errors:'Faults',
   wh_drawing:'Somebody takes hot water when',wh_drawing_h:'For example the humidity in the bathroom over 60 %.',wh_dial:'Thermometer on the photo',wh_dial_h:'Drawn over the one in the photo, with the right needle.',wh_fan:'Fan of the heat pump',wh_fan_h:'Turns while the heat pump works.',wh_none:'None',wh_shown:'Shown',wh_sp_x:'from the left',wh_sp_y:'from the top',wh_sp_r:'size',
+  t_boiler:'Heating boiler',d_boiler:'Look inside the boiler of the heating on the photo: how much it takes, which rooms the heat goes to, and what it waits for.',bo_hint:'Drag the four corners onto the corners of the glass, where the front of the device is.',
+  bo_display:'Set its display on the photo',bo_disp_hint:'Drag the four corners onto the display of the boiler. A sign shows there what it does.',bo_nodisp:'Without a display',
+  bo_power:'Its power',bo_power_h:'A sensor in W or kW.',bo_max:'Full power (kW)',bo_steps:'Rods (steps of power)',bo_heating:'Heats when',bo_heating_h:'Only for a boiler without a power meter.',bo_rooms:'Rooms',bo_rooms_h:'A thermostat or a valve, and below it its sign.',
+  bo_blocked:'Blocked when',bo_blocked_h:'For example in the expensive tariff.',bo_blocked_until:'Blocked until',bo_blocked_until_h:'A sensor with the time.',bo_temperature:'Temperature of the water',bo_errors:'Fault',bo_heat_above:'Heats above (W)',bo_pump_above:'The pump runs above (W)',bo_pump:'Pump',bo_pump_h:'Empty: told from the power.',
   t_room_light:'Lit surface',d_room_light:'The shade or panel of a lamp on the photo: it shines in the lamp’s colour while the light is on.',rl_hint:'Drag the four corners onto the corners of the lamp’s surface.',
   rl_entity:'Light',rl_entity_h:'A light or a group; the surface has its colour and brightness.',rl_shape:'Shape',rl_corners:'With corners',rl_round:'Round',rl_radius:'Rounded corners',rl_glow:'Glow around it',rl_glow_h:'A faint one is enough; 0 turns it off.',wi_lit:'Surface',wi_lit_on:'lit surface',g_lc_room:'The whole room',g_lc_ctl:'Gestures, colours and moods',
   // 8.21.0
@@ -855,11 +859,15 @@ ROC_STUDIO_STR.cs={
   t_vacuum_widget:'Vysavač',t_badge:'Odznak',t_overlay:'Překryvný obrázek',t_group:'Skupina',
   zoom_in:'Zoom',zoom_out:'Celý obrázek',zoom_hint:'Přiblížit a usadit přesně (Esc: zpět)', // 8.22.0
   // 8.24.0
-  t_water_heater:'Bojler',d_water_heater:'Pohled dovnitř bojleru na fotce: kolik horké vody zbývá, na kolik sprch vystačí a co ho ohřívá.',wi_heat:'Bojler',wi_heat_on:'ohřívá',wh_try:'Ukázat ohřev',
+  t_water_heater:'Bojler',d_water_heater:'Pohled dovnitř bojleru na fotce: kolik horké vody zbývá, na kolik sprch vystačí a co ho ohřívá.',wi_heat:'Bojler a kotel',wi_heat_on:'topí',wh_try:'Ukázat ohřev',
   wh_entity:'Bojler',wh_entity_h:'Bojler (water_heater), nebo čidlo jeho teploty.',wh_low:'Bez horké vody (°)',wh_full:'Plný horké vody (°)',wh_heating:'Ohřívá, když',wh_heating_h:'Čidlo, které je zapnuté při ohřevu. Prázdné: řekne to bojler sám.',
   wh_heat_pump:'Čím se ohřívá',wh_kind_rod:'Topnou tyčí',wh_kind_pump:'Tepelným čerpadlem (a tyčí)',wh_power:'Odběr',wh_power_h:'Pozná podle něj tyč od čerpadla.',wh_element_above:'Tyč topí nad (W)',
   wh_showers:'Počet sprch',wh_showers_h:'Ukáže se jako kapky.',wh_showers_max:'Kapek celkem',wh_ready:'Hotovo v',wh_ready_h:'Čidlo s časem.',wh_hygiene:'Čištění proti legionele',wh_errors:'Poruchy',
   wh_drawing:'Někdo odebírá horkou vodu, když',wh_drawing_h:'Třeba když je v koupelně vlhkost nad 60 %.',wh_dial:'Teploměr na fotce',wh_dial_h:'Nakreslí se přes ten na fotce a ručička ukazuje správně.',wh_fan:'Ventilátor čerpadla',wh_fan_h:'Točí se, když čerpadlo pracuje.',wh_none:'Není',wh_shown:'Je vidět',wh_sp_x:'zleva',wh_sp_y:'shora',wh_sp_r:'velikost',
+  t_boiler:'Kotel',d_boiler:'Pohled dovnitř kotle na fotce: kolik bere, do kterých místností teplo jde a na co čeká.',bo_hint:'Přetáhni čtyři rohy na rohy skla, tedy na přední stranu zařízení.',
+  bo_display:'Nastavit jeho displej na fotce',bo_disp_hint:'Přetáhni čtyři rohy na displej kotle. Znak na něm ukáže, co kotel dělá.',bo_nodisp:'Bez displeje',
+  bo_power:'Výkon',bo_power_h:'Čidlo ve W nebo kW.',bo_max:'Plný výkon (kW)',bo_steps:'Topné tyče (stupně výkonu)',bo_heating:'Topí, když',bo_heating_h:'Jen pro kotel bez měření výkonu.',bo_rooms:'Místnosti',bo_rooms_h:'Termostat nebo ventil, pod ním jeho ikona.',
+  bo_blocked:'Blokovaný, když',bo_blocked_h:'Například v drahém tarifu.',bo_blocked_until:'Blokovaný do',bo_blocked_until_h:'Čidlo s časem.',bo_temperature:'Teplota vody',bo_errors:'Porucha',bo_heat_above:'Topí nad (W)',bo_pump_above:'Čerpadlo běží nad (W)',bo_pump:'Čerpadlo',bo_pump_h:'Prázdné: pozná se z výkonu.',
   t_room_light:'Svítící plocha',d_room_light:'Stínidlo nebo panel svítidla na fotce: svítí jeho barvou, když je světlo zapnuté.',rl_hint:'Přetáhni čtyři rohy na rohy svítící plochy svítidla.',
   rl_entity:'Světlo',rl_entity_h:'Světlo nebo skupina; plocha má jeho barvu a jas.',rl_shape:'Tvar',rl_corners:'S rohy',rl_round:'Kulatý',rl_radius:'Zaoblení rohů',rl_glow:'Svit okolo',rl_glow_h:'Stačí slabý, 0 ho vypne.',wi_lit:'Plocha',wi_lit_on:'plocha svítí',g_lc_room:'Celá místnost',g_lc_ctl:'Gesta, barvy a nálady',
   // 8.21.0
@@ -1758,6 +1766,7 @@ const RS_PRESETS={
   weather_window:{is:'element',after:'blind',key:'elements',icon:'mdi:weather-partly-cloudy',canvas:true,draw:'box',idp:'window_',def:{width:'20%',height:'35%',card:{type:'custom:room-weather-window'}}},
   tv_screen:{is:'element',after:'blind',key:'elements',icon:'mdi:television',canvas:true,draw:'box',idp:'tv_',def:{width:'16%',height:'16%',card:{type:'custom:room-tv-screen'}}}, // 8.21.0
   water_heater:{is:'element',after:'blind',key:'elements',icon:'mdi:water-boiler',canvas:true,draw:'box',idp:'boiler_',def:{width:'10%',height:'30%',card:{type:'custom:room-water-heater'}}}, // 8.28.0
+  boiler:{is:'element',after:'blind',key:'elements',icon:'mdi:radiator',canvas:true,draw:'box',idp:'heating_',def:{width:'9%',height:'26%',card:{type:'custom:room-boiler'}}}, // 8.29.0
   room_light:{is:'element',after:'blind',key:'elements',icon:'mdi:wall-sconce-flat-variant',canvas:true,draw:'box',idp:'light_',def:{width:'12%',height:'8%',card:{type:'custom:room-light'}}}, // 8.24.0
 };
 const RS_TYPE_ORDER=['zone','icon','label','gauge','glow','blind','element','vacuum_widget','badge','overlay','group'];
@@ -2534,6 +2543,7 @@ function rsKeyField(ctx,key,def,value,onChange,o){
   if(key==='card'&&o.lschema==='element'&&rsIsWx({card:value})&&!(ctx.yamlKeys&&ctx.yamlKeys.has(rel)))return ctx.pin(rsWxField(ctx,value,onChange),rel,false); // 8.2.0
   if(key==='card'&&o.lschema==='element'&&rsIsTv({card:value})&&!(ctx.yamlKeys&&ctx.yamlKeys.has(rel)))return ctx.pin(rsTvField(ctx,value,onChange),rel,false); // 8.21.0
   if(key==='card'&&o.lschema==='element'&&rsIsWh({card:value})&&!(ctx.yamlKeys&&ctx.yamlKeys.has(rel)))return ctx.pin(rsWhField(ctx,value,onChange),rel,false); // 8.28.0
+  if(key==='card'&&o.lschema==='element'&&rsIsBo({card:value})&&!(ctx.yamlKeys&&ctx.yamlKeys.has(rel)))return ctx.pin(rsBoField(ctx,value,onChange),rel,false); // 8.29.0
   if(key==='card'&&o.lschema==='element'&&rsIsRl({card:value})&&!(ctx.yamlKeys&&ctx.yamlKeys.has(rel)))return ctx.pin(rsRlField(ctx,value,onChange),rel,false); // 8.24.0
   const t=String(def.t);
   const isProf=t.indexOf('prof:')===0;
@@ -2743,7 +2753,7 @@ function rsFormSpec(ctx,target){
   if(target.kind==='element'){
     const T=RS_TYPES[target.type];
     const keys=(S[RS_SCHEMA_OF[target.type]]||{keys:{}}).keys;
-    const wx=target.type!=='element'?null:rsIsWx(item)?'weather_window':rsIsTv(item)?'tv_screen':rsIsRl(item)?'room_light':rsIsWh(item)?'water_heater':null; // 8.2.0: the weather window by its own name
+    const wx=target.type!=='element'?null:rsIsWx(item)?'weather_window':rsIsTv(item)?'tv_screen':rsIsRl(item)?'room_light':rsIsWh(item)?'water_heater':rsIsBo(item)?'boiler':null; // 8.2.0: the weather window by its own name
     return{keys:keys,title:String(item.id),icon:wx?RS_PRESETS[wx].icon:T.icon,type:ctx.t(wx?'t_'+wx:'t_'+target.type),idRow:true,rest:'element',fn:RS_TYPE_FN[target.type],
       crumb:[place,ctx.t('ol_onimg_s'),ctx.t('fn_'+RS_TYPE_FN[target.type])],desc:ctx.t(wx?'d_'+wx:'d_'+target.type),lschema:RS_SCHEMA_OF[target.type],
       groups:rsElementGroups(Object.keys(keys))};
@@ -3268,6 +3278,7 @@ function rsNavPlace(c,pos){
 const RS_WX_TYPE='custom:room-weather-window';
 function rsIsTv(it){return!!(it&&it.card&&it.card.type==='custom:room-tv-screen');} // 8.21.0
 function rsIsWh(it){return!!(it&&it.card&&it.card.type==='custom:room-water-heater');} // 8.28.0: a water heater seen through
+function rsIsBo(it){return!!(it&&it.card&&it.card.type==='custom:room-boiler');} // 8.29.0: the boiler of the heating
 function rsIsRl(it){return!!(it&&it.card&&it.card.type==='custom:room-light');} // 8.24.0: a lit surface
 function rsIsWx(it){return!!(it&&it.card&&it.card.type===RS_WX_TYPE);}
 // the sliders: function, range, step, value when the function is not there
@@ -3392,7 +3403,7 @@ function rsWhField(ctx,card,onChange){
   const add=function(key,label,hint,w){const b=rsFieldBox(ctx.t(label),key,true);b.appendChild(w);if(hint)b.appendChild(rsEl('div',{class:'pf-hint',text:ctx.t(hint)}));g.appendChild(b);};
   const ent=function(key,dom){add(key,'wh_'+key,ctx.t('wh_'+key+'_h')!=='wh_'+key+'_h'?'wh_'+key+'_h':null,rsEntityInput(ctx,card[key],dom,function(v){set(key,v);}));};
   const num=function(key,def){const i=rsEl('input',{class:'pf-in',type:'number',step:'any',placeholder:String(def),'aria-label':ctx.t('wh_'+key)});if(card[key]!==undefined)i.value=String(card[key]);i.addEventListener('change',function(){set(key,i.value===''?undefined:+i.value);});add(key,'wh_'+key,null,i);};
-  if(ctx.tryOut)g.appendChild(rsEl('div',{class:'pf-field wide pf-tv-b'},[rsEl('button',{type:'button',class:'btn sm','data-act':'heat-try',onclick:function(){ctx.tryOut('heat');}},[rsIcon('mdi:play'),rsEl('span',{text:ctx.t('wh_try')})])]));
+  g.appendChild(rsSeeBtns(ctx,false));
   ent('entity',['water_heater','sensor']);num('low',38);num('full',55);ent('heating',['binary_sensor','switch']);
   const sel=rsEl('select',{class:'pf-in','aria-label':ctx.t('wh_heat_pump'),onchange:function(){set('heat_pump',sel.value?true:undefined);ctx.rerender();}});
   [['','wh_kind_rod'],['1','wh_kind_pump']].forEach(function(o){sel.appendChild(rsEl('option',{value:o[0],text:ctx.t(o[1])}));});sel.value=card.heat_pump===true?'1':'';add('heat_pump','wh_heat_pump',null,sel);
@@ -3409,6 +3420,50 @@ function rsWhField(ctx,card,onChange){
   f.appendChild(g);
   f.appendChild(rsEl('div',{class:'pf-links'},[rsEl('button',{type:'button',class:'pf-link','data-act':'as-yaml',text:ctx.t('as_yaml'),onclick:function(){ctx.yamlKeys.add('card');ctx.rerender();}})]));
   return f;
+}
+// 8.29.0: the buttons both of them have: the corners of the glass, the display of a boiler, and how it looks while it heats
+function rsSeeBtns(ctx,disp){
+  const b=function(act,icon,text,fn,main){return rsEl('button',{type:'button',class:'btn sm'+(main?' primary':''),'data-act':act,onclick:fn},[rsIcon(icon),rsEl('span',{text:ctx.t(text)})]);},l=[];
+  if(ctx.drawClip){l.push(b('tv-corners','mdi:vector-square','tv_corners',function(){ctx.drawClip();},true));if(disp)l.push(b('bo-display','mdi:monitor-small','bo_display',function(){ctx.drawClip('display');}));}
+  if(ctx.tryOut)l.push(b('heat-try','mdi:play','wh_try',function(){ctx.tryOut('heat');}));
+  return rsEl('div',{class:'pf-field wide pf-tv-b'},l);
+}
+// the boiler of the heating: what it takes and how much it can, where the heat goes, and what it waits for
+function rsBoField(ctx,card,onChange){
+  let cur=card;
+  const f=rsEl('div',{class:'pf-field wide pf-tv','data-key':'card'}),g=rsEl('div',{class:'pf-grid pf-subgrid'}),L=function(k){return ctx.t('bo_'+k);};
+  const set=function(k,v){const n=Object.assign({},cur);if(v===undefined||v===''||v===null)delete n[k];else n[k]=v;cur=n;onChange(n);};
+  const add=function(key,w){const b=rsFieldBox(L(key),key,true);b.appendChild(w);if(L(key+'_h')!=='bo_'+key+'_h')b.appendChild(rsEl('div',{class:'pf-hint',text:L(key+'_h')}));g.appendChild(b);};
+  const ent=function(key,dom){add(key,rsEntityInput(ctx,card[key],dom,function(v){set(key,v);}));};
+  const num=function(key,def){const i=rsEl('input',{class:'pf-in',type:'number',min:'0',step:'any',placeholder:String(def),'aria-label':L(key)});if(card[key]!==undefined)i.value=String(card[key]);i.addEventListener('change',function(){set(key,i.value===''?undefined:+i.value);});add(key,i);};
+  g.appendChild(rsSeeBtns(ctx,true));
+  ent('power',['sensor']);num('max',6);num('steps',6);ent('heating',['binary_sensor','switch']);
+  // the rooms: whose heat, and its sign
+  let rooms=(Array.isArray(card.rooms)?card.rooms:[]).slice();const box=rsEl('div',{class:'pf-slist'}),dom=['climate','valve','switch','binary_sensor'];
+  const put=function(n,re){rooms=n;set('rooms',n.length?n:undefined);if(re)ctx.rerender();};
+  rooms.forEach(function(r,i){const ch=function(k,v){const n=rooms.slice();n[i]=Object.assign({},n[i]);if(v)n[i][k]=v;else delete n[i][k];put(n);};
+    box.appendChild(rsEl('div',{class:'pf-srow'},[rsEntityInput(ctx,r&&r.entity,dom,function(v){if(v)ch('entity',v);else{const n=rooms.slice();n.splice(i,1);put(n,true);}}),
+      rsEl('button',{type:'button',class:'pf-ib','data-act':'remove',title:ctx.t('remove'),'aria-label':ctx.t('remove'),onclick:function(){const n=rooms.slice();n.splice(i,1);put(n,true);}},[rsIcon('mdi:close')])]));
+    box.appendChild(rsEl('div',{class:'pf-srow'},[rsIconInput(ctx,r&&r.icon,function(v){ch('icon',v);})]));});
+  box.appendChild(rsEl('div',{class:'pf-srow add'},[rsEntityInput(ctx,'',dom,function(v){if(v)put(rooms.concat([{entity:v}]),true);})]));add('rooms',box);
+  add('blocked',rsCondWidget(ctx,card.blocked,function(v){set('blocked',v);},{list:true})||rsYamlWidget(ctx,card.blocked,function(v){set('blocked',v);},3));
+  ent('blocked_until',['sensor','input_datetime']);ent('temperature',['sensor']);ent('errors',['binary_sensor','sensor']);num('heat_above',300);if(card.pump===undefined)num('pump_above',20);ent('pump',['binary_sensor','switch']);
+  const gl=rsFieldBox(ctx.t('rl_glow'),'glow',true);gl.appendChild(rsRangeWidget(ctx,RS_RANGE['waterHeater.glow'],card.glow,50,function(v){set('glow',v);},ctx.t('rl_glow')));g.appendChild(gl);
+  f.appendChild(g);
+  f.appendChild(rsEl('div',{class:'pf-links'},[rsEl('button',{type:'button',class:'pf-link','data-act':'as-yaml',text:ctx.t('as_yaml'),onclick:function(){ctx.yamlKeys.add('card');ctx.rerender();}})]));
+  return f;
+}
+// what a new boiler most likely reads: the one of the water panel, the thermostats of this card with the signs of their rooms, and
+// the tariff that blocks it
+function rsGuessBoiler(self,c){
+  const S=(self.hass&&self.hass.states)||{},w=(Array.isArray(c.sections)?c.sections:[]).map(function(s){return s&&s.water&&s.water.boiler;}).find(function(b){return b&&(b.power||b.active);}),H=c.heating||{},o={};
+  if(w){if(typeof w.power==='string')o.power=w.power;else o.heating=w.active;}
+  else{const e=Object.keys(S).filter(function(i){return/^sensor\..*(boiler|kotel|kessel).*power$/.test(i);}).sort()[0];if(e)o.power=e;}
+  const seen={},walk=function(x){if(!x||typeof x!=='object')return;Object.keys(x).forEach(function(k){const v=x[k];
+    if(typeof v==='string'&&/^climate\.[a-z0-9_]+$/.test(v)&&S[v]){const ic=typeof x.icon==='string'?x.icon:'';if(!seen[v])seen[v]={entity:v};if(ic&&!seen[v].icon)seen[v].icon=ic;}else walk(v);});};
+  walk(c);const l=Object.keys(seen).slice(0,4);if(l.length)o.rooms=l.map(function(k){return seen[k];});
+  const t=H.tariff&&typeof H.tariff==='object'?H.tariff:null;if(t&&t.entity&&t.blocks_heating)o.blocked={entity:t.entity,state:t.high_state||'on'};
+  return o;
 }
 // what a new water heater most likely reads: the one of the water panel with all it knows, else the first there is
 function rsGuessHeater(self,c){
@@ -5051,7 +5106,8 @@ class RocStudio{
     this._select(P?P.is:type,it.id,'studio');
     if(type==='room_light'){const w=rsGuessRoomLight(this,c);if(w){const c2=JSON.parse(rsJ(this.work)),i2=rsListForNew(c2,this.roomIdx,this.global,T.key).find(function(x){return x&&x.id===it.id;});if(i2){i2.card.entity=w;this._commit(c2,'studio');}}}
     if(type==='water_heater'){const w=rsGuessHeater(this,c),c2=JSON.parse(rsJ(this.work)),i2=rsListForNew(c2,this.roomIdx,this.global,T.key).find(function(x){return x&&x.id===it.id;});if(i2&&w.entity){Object.assign(i2.card,w);this._commit(c2,'studio');}} // 8.28.0
-    if(type==='tv_screen'||type==='room_light')this._clipStart(it.id,true); // 8.21.0: straight to its corners
+    if(type==='boiler'){const w=rsGuessBoiler(this,c),c2=JSON.parse(rsJ(this.work)),i2=rsListForNew(c2,this.roomIdx,this.global,T.key).find(function(x){return x&&x.id===it.id;});if(i2&&Object.keys(w).length){Object.assign(i2.card,w);this._commit(c2,'studio');}} // 8.29.0
+    if(type==='tv_screen'||type==='room_light'||type==='boiler')this._clipStart(it.id,true); // 8.21.0: straight to its corners
     if(type==='weather_window')this._zoomStart(); // 8.22.0
   }
   _renderSelBar(){
@@ -5069,8 +5125,8 @@ class RocStudio{
       return;
     }
     if(this._cutS){
-      b.appendChild(rsEl('span',{class:'hint',text:this.t(this._cutS.rl?'rl_hint':this._cutS.quad?'tv_hint':'clip_hint')}));
-      b.appendChild(rsEl('button',{class:'btn sm',type:'button','data-act':'clip-all',onclick:function(){self._clipAll();}},[this.t(this._cutS.quad?'tv_all':'clip_all')]));
+      b.appendChild(rsEl('span',{class:'hint',text:this.t(this._cutS.hint)}));
+      b.appendChild(rsEl('button',{class:'btn sm',type:'button','data-act':'clip-all',onclick:function(){self._clipAll();}},[this.t(this._cutS.key==='display'?'bo_nodisp':this._cutS.quad?'tv_all':'clip_all')]));
       b.appendChild(rsEl('button',{class:'btn sm primary',type:'button','data-act':'clip-done',onclick:function(){self._clipEnd();}},[this.t('clip_done')]));
       return;
     }
@@ -5303,7 +5359,7 @@ class RocStudio{
       tryFilter:function(f){const c=self._card;if(c&&c._baseEl){c._baseEl.style.transition='none';c._baseEl.style.filter=f;if(c._rocCloth)c._rocCloth(f);}},
       // 8.20.0: the film on the canvas while its light is being set; drawing the visible part of a blind
       tryOut:function(k,v){self._tryOut(k,v);},
-      drawClip:tg.kind==='element'&&(tg.type==='blind'||rsIsTv(item)||rsIsRl(item))?function(){self._clipStart(tg.id,tg.type!=='blind');}:null,
+      drawClip:tg.kind==='element'&&(tg.type==='blind'||rsIsTv(item)||rsIsRl(item)||rsIsWh(item)||rsIsBo(item))?function(k){self._clipStart(tg.id,tg.type!=='blind',k);}:null,
       openPart:function(k){self.selectCard(k);self._propsOpen.add('image');self._syncProps(true);},
     };
   }
@@ -5726,7 +5782,7 @@ class RocStudio{
       if(!open){shown+=items.length;return;}
       items.forEach(function(it){
         const cur=self._isSel(type,it.id);
-        const sub=rsIsWx(it)?self.t('t_weather_window'):rsIsTv(it)?self.t('t_tv_screen'):rsIsRl(it)?self.t('t_room_light'):rsIsWh(it)?self.t('t_water_heater'):(it.entity||(it.card&&it.card.entity)||it.icon||'');
+        const sub=rsIsWx(it)?self.t('t_weather_window'):rsIsTv(it)?self.t('t_tv_screen'):rsIsRl(it)?self.t('t_room_light'):rsIsWh(it)?self.t('t_water_heater'):rsIsBo(it)?self.t('t_boiler'):(it.entity||(it.card&&it.card.entity)||it.icon||'');
         box.appendChild(rsEl('button',{class:'ol-item ol-el fn-'+RS_TYPE_FN[type]+(hid?' hid':''),type:'button','data-type':type,'data-id':String(it.id),'aria-current':String(cur),onclick:function(e){if(e.shiftKey||e.ctrlKey||e.metaKey)self._toggleSel(type,String(it.id),'outline');else self._select(type,String(it.id),'outline');}},
           [rsEl('span',{class:'nm',text:String(it.id==null?'':it.id)}),sub?rsEl('span',{class:'sub',text:String(sub)}):null]));
       });
@@ -7335,15 +7391,16 @@ function rsClipStr(pts){const r=function(v){return Math.round(v*10)/10+'%';};ret
 function rsClipIsFull(pts){return pts.length===4&&RS_CLIP_FULL.every(function(c){return pts.some(function(p){return Math.abs(p[0]-c[0])<.05&&Math.abs(p[1]-c[1])<.05;});});}
 // 8.21.0: the same tool sets the four corners of a TV (`quad`): no more corners, no fewer, and they may lie anywhere on
 // the photo. The element's box is then what the four corners take up.
-RocStudio.prototype._clipStart=function(id,quad){
+// 8.29.0: and of the glass of a boiler; with key `display`, of the boiler's own display, in % of the box, which then stays as it is.
+RocStudio.prototype._clipStart=function(id,quad,key){
   const self=this;this._cancelPlace();this._clipEnd();this._zoomEnd();
   if(this.mode!=='arrange')this._setMode('arrange');
   const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
-  svg.setAttribute('class','clip');svg.setAttribute('role','application');svg.setAttribute('aria-label',this.t(quad?(rsIsRl((this._findItem('element',id)||{}).item)?'rl_hint':'tv_hint'):'clip_hint'));
-  const rl=!!quad&&rsIsRl((this._findItem('element',id)||{}).item);
-  this._cutS={id:String(id),type:quad?'element':'blind',rl:rl,quad:!!quad,svg:svg,v:-1,tmp:null,drag:null,wi:this.wi?Object.assign({},this.wi):null};
+  svg.setAttribute('class','clip');svg.setAttribute('role','application');
+  const q0=quad&&(this._findItem('element',id)||{}).item,rl=!!q0&&rsIsRl(q0),see=!!q0&&(rsIsWh(q0)||rsIsBo(q0)),k0=quad?key==='display'?'display':'corners':null,hint=!quad?'clip_hint':k0==='display'?'bo_disp_hint':see?'bo_hint':rl?'rl_hint':'tv_hint';svg.setAttribute('aria-label',this.t(hint));
+  this._cutS={id:String(id),type:quad?'element':'blind',rl:rl,quad:!!quad,key:k0,hint:hint,svg:svg,v:-1,tmp:null,drag:null,wi:this.wi?Object.assign({},this.wi):null};
   // it is only seen while it is down
-  if(rl)this.setWhatIf({lit:'on'});else if(quad)this.setWhatIf({film:'on'});
+  if(rl)this.setWhatIf({lit:'on'});else if(see)this.setWhatIf({heat:'on'});else if(quad)this.setWhatIf({film:'on'});
   else if(!(this.wi&&this.wi.film))this.setWhatIf({blind:'closed'});
   this._stage.appendChild(svg);
   svg.addEventListener('pointerdown',function(e){
@@ -7458,7 +7515,7 @@ RocStudio.prototype._clipLimits=function(b){
 };
 RocStudio.prototype._clipPts=function(){
   const C=this._cutS,f=C&&this._findItem(C.type,C.id);
-  if(C&&C.quad&&!C.tmp){const q=f&&f.item.card&&f.item.card.corners;return(Array.isArray(q)&&q.length===4&&q.every(function(p){return Array.isArray(p)&&p.length===2;})?q:RS_CLIP_FULL).map(function(p){return p.map(Number);});}
+  if(C&&C.quad&&!C.tmp){const q=f&&f.item.card&&f.item.card[C.key];return(Array.isArray(q)&&q.length===4&&q.every(function(p){return Array.isArray(p)&&p.length===2;})?q:C.key==='display'?[[25,108],[75,108],[75,128],[25,128]]:RS_CLIP_FULL).map(function(p){return p.map(Number);});}
   return(C&&C.tmp)||(rsClipParse(f&&f.item.clip_path)||RS_CLIP_FULL).map(function(p){return p.slice();});
 };
 // four corners → the element's box around them (in % of the photo) and the corners in it (pure)
@@ -7468,18 +7525,27 @@ function rsQuadBox(pts,b,ct){
   if(!(w>.5&&h>.5))return null;
   return{pos:{top:R(t,100)+'%',left:R(l,100)+'%',width:R(w,100)+'%',height:R(h,100)+'%'},corners:p.map(function(q){return[R((q[0]-l)/w*100,10),R((q[1]-t)/h*100,10)];})};
 }
+// points in % of a box, as they are in % of the box around pts (pure)
+function rsQuadIn(d,pts){
+  const X=pts.map(function(p){return p[0];}),Y=pts.map(function(p){return p[1];}),l=Math.min.apply(null,X),t=Math.min.apply(null,Y),w=Math.max.apply(null,X)-l,h=Math.max.apply(null,Y)-t;
+  return w>0&&h>0?d.map(function(p){return[Math.round((p[0]-l)/w*1000)/10,Math.round((p[1]-t)/h*1000)/10];}):null;
+}
 // round without a fold: a TV seen from anywhere is a convex quadrangle (pure)
 function rsQuadOk(q){return q.every(function(p,i){const a=q[(i+1)%4],b=q[(i+2)%4];return(a[0]-p[0])*(b[1]-a[1])-(a[1]-p[1])*(b[0]-a[0])>1;});}
 RocStudio.prototype._quadSet=function(pts){
   const C=this._cutS,b=this._clipBox(),r=this._card.shadowRoot.querySelector('.content').getBoundingClientRect(),tg=this._propsTarget();
   const n=b&&rsQuadOk(pts)?rsQuadBox(pts,b,{x:r.left-b.sx,y:r.top-b.sy,w:r.width,h:r.height}):null;
   if(!n||tg.kind!=='element'||tg.type!=='element'||tg.id!==C.id){this._clipDraw();return;} // a fold: the corner goes back
+  if(C.key==='display'){const q=pts.map(function(p){return p.map(function(v){return Math.round(v*10)/10;});});this._propsSet(tg,function(it){it.card=Object.assign({},it.card,{display:q});},'display#'+Date.now());this._syncProps(true);this._clipDraw();return;}
   const pr=this.I.profile(this.work,this._vp().w,this._vp().h);
   this._propsSet(tg,function(it){
     // a position of its own for this orientation is changed there
     const own=it[pr]&&['top','left','width','height'].some(function(k){return it[pr][k]!==undefined;}),o=own?it[pr]:it;
     Object.assign(o,n.pos);if(!own)delete it.bottom;
-    it.card=Object.assign({},it.card);if(rsClipIsFull(n.corners))delete it.card.corners;else it.card.corners=n.corners;
+    it.card=Object.assign({},it.card);
+    // the display stays where it is on the photo
+    if(Array.isArray(it.card.display)){const d=rsQuadIn(it.card.display,pts);if(d)it.card.display=d;}
+    if(rsClipIsFull(n.corners))delete it.card.corners;else it.card.corners=n.corners;
   },'corners#'+Date.now());
   this._syncProps(true);this._clipDraw();
 };
@@ -7496,7 +7562,9 @@ RocStudio.prototype._clipDel=function(){
   const pts=this._clipPts();if(pts.length<=3||C.v>=pts.length)return;
   pts.splice(C.v,1);C.v=-1;this._clipSet(pts);
 };
-RocStudio.prototype._clipAll=function(){if(this._cutS){this._cutS.v=-1;this._clipSet(RS_CLIP_FULL.map(function(p){return p.slice();}));this._clipFocus();}};
+RocStudio.prototype._clipAll=function(){
+  if(this._cutS&&this._cutS.key==='display'){const tg=this._propsTarget();this._clipEnd();this._propsSet(tg,function(it){it.card=Object.assign({},it.card);delete it.card.display;},'display#'+Date.now());this._syncProps(true);return;}
+  if(this._cutS){this._cutS.v=-1;this._clipSet(RS_CLIP_FULL.map(function(p){return p.slice();}));this._clipFocus();}};
 // the TV: `card` as a form (45-props.js)
 RocStudio.prototype._clipDraw=function(){
   const C=this._cutS;if(!C)return;
@@ -7518,7 +7586,7 @@ const RS_WI={
   blind:[['open',100],['half',50],['closed',0]],
   light:[['off','off'],['on','on']],
   film:[['on','on']],
-  heat:[['on','on']], // 8.28.0: the water heaters heat
+  heat:[['on','on']], // 8.28.0: the water heaters heat, 8.29.0: the boilers too
   lit:[['on','on']], // 8.24.0: the lit surfaces shine, for as long as their corners or glow are being set
 };
 // the entities of a config by domain, embedded cards included
@@ -7578,7 +7646,7 @@ RocStudio.prototype.setWhatIf=function(p){
 RocStudio.prototype._tryOut=function(k,v){
   if(k==='heat'){this.setWhatIf({heat:this.wi&&this.wi.heat?undefined:'on'});return;} // 8.28.0
   if(k&&k.indexOf('whSpot')===0){const q=this.sel,i=q&&this._findItem(q.type,q.id),e=i&&this._card&&this._card._cardEls[q.id],p=k.split(':'),a=i&&i.item.card[p[1]];if(e&&Array.isArray(a)){const b=a.slice();b[+p[2]]=v;e.setConfig(Object.assign({},i.item.card,{[p[1]]:b}));}return;}
-  if(k==='whGlow'){const q=this.sel,i=q&&this._findItem(q.type,q.id),e=i&&this._card&&this._card._cardEls[q.id];if(e&&rsIsWh(i.item))e.setConfig(Object.assign({},i.item.card,{glow:v}));return;}
+  if(k==='whGlow'){const q=this.sel,i=q&&this._findItem(q.type,q.id),e=i&&this._card&&this._card._cardEls[q.id];if(e&&(rsIsWh(i.item)||rsIsBo(i.item)))e.setConfig(Object.assign({},i.item.card,{glow:v}));return;}
   if(k==='rlGlow'||k==='rlRadius'){ // 8.24.0: a lit surface, with the value of its slider
     const s=this.sel,f=s&&this._findItem(s.type,s.id),el=f&&this._card&&this._card._cardEls[s.id];this.setWhatIf({lit:'on'});
     if(el&&rsIsRl(f.item)){const c=Object.assign({},f.item.card);c[k==='rlGlow'?'glow':'radius']=v;el.setConfig(c);}

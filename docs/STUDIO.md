@@ -248,6 +248,13 @@ The form of a blind offers only what its kind reads (no slats on a screen).
 
 *(8.28.0)* **+ Add → Water heater**, draw a box over the front of the boiler on the photo: that is the glass. What the water panel already knows
 is filled in, the rest is in the form. **Show it heating** tries it on the canvas. *Thermometer on the photo* and *Fan* are set by three sliders each.
+*(8.29.0)* **Set the corners on the photo**, for a boiler seen at an angle: drag the four corners onto the corners of the glass.
+
+### A boiler of the heating
+
+*(8.29.0)* **+ Add → Heating boiler**, draw a box over the front of the boiler on the photo and drag the four corners onto the corners of its
+door. Its power comes from the water panel, the rooms are the thermostats this card knows. **Set its display on the photo** does the same with
+the boiler's own display, where a sign of its state is then shown; *Without a display* takes it away. **Show it heating** tries it on the canvas.
 
 ### A lit surface
 

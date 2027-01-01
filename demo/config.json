@@ -2377,26 +2377,6 @@
    ],
    "overlays": [
     {
-     "id": "overlay_boiler",
-     "image": "img/Rooms/Bathroom-Overlay-kotel.webp",
-     "transition": "3s ease",
-     "conditions": {
-      "opacity": [
-       {
-        "condition": {
-         "entity": "sensor.meter_kotel_total_power",
-         "operator": ">",
-         "value": 0.5
-        },
-        "value": 1
-       },
-       {
-        "value": 0
-       }
-      ]
-     }
-    },
-    {
      "id": "overlay_window",
      "image": "img/Rooms/Bathroom-overlay-window.webp",
      "transition": "3s ease",
@@ -2546,6 +2526,72 @@
        49.1,
        109.3,
        8.8
+      ]
+     }
+    },
+    {
+     "id": "boiler",
+     "top": "50.34%",
+     "left": "7.28%",
+     "width": "5.8%",
+     "height": "20.82%",
+     "card": {
+      "type": "custom:room-boiler",
+      "power": "sensor.meter_kotel_total_power",
+      "max": 6,
+      "rooms": [
+       {
+        "entity": "climate.versatile_bedroom",
+        "icon": "mdi:bed"
+       },
+       {
+        "entity": "climate.versatile_living_room",
+        "icon": "mdi:sofa"
+       },
+       {
+        "entity": "climate.versatile_kitchen",
+        "icon": "mdi:pot-steam"
+       }
+      ],
+      "blocked": {
+       "entity": "switch.hdo",
+       "state": "off"
+      },
+      "corners": [
+       [
+        0,
+        4.3
+       ],
+       [
+        100,
+        0
+       ],
+       [
+        100,
+        81.8
+       ],
+       [
+        0,
+        100
+       ]
+      ],
+      "display": [
+       [
+        19.6,
+        110.9
+       ],
+       [
+        90.9,
+        98.4
+       ],
+       [
+        90.9,
+        124.1
+       ],
+       [
+        19.6,
+        138
+       ]
       ]
      }
     }

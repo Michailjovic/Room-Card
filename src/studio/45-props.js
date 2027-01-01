@@ -538,6 +538,7 @@ function rsKeyField(ctx,key,def,value,onChange,o){
   if(key==='card'&&o.lschema==='element'&&rsIsWx({card:value})&&!(ctx.yamlKeys&&ctx.yamlKeys.has(rel)))return ctx.pin(rsWxField(ctx,value,onChange),rel,false); // 8.2.0
   if(key==='card'&&o.lschema==='element'&&rsIsTv({card:value})&&!(ctx.yamlKeys&&ctx.yamlKeys.has(rel)))return ctx.pin(rsTvField(ctx,value,onChange),rel,false); // 8.21.0
   if(key==='card'&&o.lschema==='element'&&rsIsWh({card:value})&&!(ctx.yamlKeys&&ctx.yamlKeys.has(rel)))return ctx.pin(rsWhField(ctx,value,onChange),rel,false); // 8.28.0
+  if(key==='card'&&o.lschema==='element'&&rsIsBo({card:value})&&!(ctx.yamlKeys&&ctx.yamlKeys.has(rel)))return ctx.pin(rsBoField(ctx,value,onChange),rel,false); // 8.29.0
   if(key==='card'&&o.lschema==='element'&&rsIsRl({card:value})&&!(ctx.yamlKeys&&ctx.yamlKeys.has(rel)))return ctx.pin(rsRlField(ctx,value,onChange),rel,false); // 8.24.0
   const t=String(def.t);
   const isProf=t.indexOf('prof:')===0;
@@ -747,7 +748,7 @@ function rsFormSpec(ctx,target){
   if(target.kind==='element'){
     const T=RS_TYPES[target.type];
     const keys=(S[RS_SCHEMA_OF[target.type]]||{keys:{}}).keys;
-    const wx=target.type!=='element'?null:rsIsWx(item)?'weather_window':rsIsTv(item)?'tv_screen':rsIsRl(item)?'room_light':rsIsWh(item)?'water_heater':null; // 8.2.0: the weather window by its own name
+    const wx=target.type!=='element'?null:rsIsWx(item)?'weather_window':rsIsTv(item)?'tv_screen':rsIsRl(item)?'room_light':rsIsWh(item)?'water_heater':rsIsBo(item)?'boiler':null; // 8.2.0: the weather window by its own name
     return{keys:keys,title:String(item.id),icon:wx?RS_PRESETS[wx].icon:T.icon,type:ctx.t(wx?'t_'+wx:'t_'+target.type),idRow:true,rest:'element',fn:RS_TYPE_FN[target.type],
       crumb:[place,ctx.t('ol_onimg_s'),ctx.t('fn_'+RS_TYPE_FN[target.type])],desc:ctx.t(wx?'d_'+wx:'d_'+target.type),lschema:RS_SCHEMA_OF[target.type],
       groups:rsElementGroups(Object.keys(keys))};

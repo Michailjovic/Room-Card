@@ -4,6 +4,7 @@
 const RS_WX_TYPE='custom:room-weather-window';
 function rsIsTv(it){return!!(it&&it.card&&it.card.type==='custom:room-tv-screen');} // 8.21.0
 function rsIsWh(it){return!!(it&&it.card&&it.card.type==='custom:room-water-heater');} // 8.28.0: a water heater seen through
+function rsIsBo(it){return!!(it&&it.card&&it.card.type==='custom:room-boiler');} // 8.29.0: the boiler of the heating
 function rsIsRl(it){return!!(it&&it.card&&it.card.type==='custom:room-light');} // 8.24.0: a lit surface
 function rsIsWx(it){return!!(it&&it.card&&it.card.type===RS_WX_TYPE);}
 // the sliders: function, range, step, value when the function is not there
@@ -128,7 +129,7 @@ function rsWhField(ctx,card,onChange){
   const add=function(key,label,hint,w){const b=rsFieldBox(ctx.t(label),key,true);b.appendChild(w);if(hint)b.appendChild(rsEl('div',{class:'pf-hint',text:ctx.t(hint)}));g.appendChild(b);};
   const ent=function(key,dom){add(key,'wh_'+key,ctx.t('wh_'+key+'_h')!=='wh_'+key+'_h'?'wh_'+key+'_h':null,rsEntityInput(ctx,card[key],dom,function(v){set(key,v);}));};
   const num=function(key,def){const i=rsEl('input',{class:'pf-in',type:'number',step:'any',placeholder:String(def),'aria-label':ctx.t('wh_'+key)});if(card[key]!==undefined)i.value=String(card[key]);i.addEventListener('change',function(){set(key,i.value===''?undefined:+i.value);});add(key,'wh_'+key,null,i);};
-  if(ctx.tryOut)g.appendChild(rsEl('div',{class:'pf-field wide pf-tv-b'},[rsEl('button',{type:'button',class:'btn sm','data-act':'heat-try',onclick:function(){ctx.tryOut('heat');}},[rsIcon('mdi:play'),rsEl('span',{text:ctx.t('wh_try')})])]));
+  g.appendChild(rsSeeBtns(ctx,false));
   ent('entity',['water_heater','sensor']);num('low',38);num('full',55);ent('heating',['binary_sensor','switch']);
   const sel=rsEl('select',{class:'pf-in','aria-label':ctx.t('wh_heat_pump'),onchange:function(){set('heat_pump',sel.value?true:undefined);ctx.rerender();}});
   [['','wh_kind_rod'],['1','wh_kind_pump']].forEach(function(o){sel.appendChild(rsEl('option',{value:o[0],text:ctx.t(o[1])}));});sel.value=card.heat_pump===true?'1':'';add('heat_pump','wh_heat_pump',null,sel);
@@ -145,6 +146,50 @@ function rsWhField(ctx,card,onChange){
   f.appendChild(g);
   f.appendChild(rsEl('div',{class:'pf-links'},[rsEl('button',{type:'button',class:'pf-link','data-act':'as-yaml',text:ctx.t('as_yaml'),onclick:function(){ctx.yamlKeys.add('card');ctx.rerender();}})]));
   return f;
+}
+// 8.29.0: the buttons both of them have: the corners of the glass, the display of a boiler, and how it looks while it heats
+function rsSeeBtns(ctx,disp){
+  const b=function(act,icon,text,fn,main){return rsEl('button',{type:'button',class:'btn sm'+(main?' primary':''),'data-act':act,onclick:fn},[rsIcon(icon),rsEl('span',{text:ctx.t(text)})]);},l=[];
+  if(ctx.drawClip){l.push(b('tv-corners','mdi:vector-square','tv_corners',function(){ctx.drawClip();},true));if(disp)l.push(b('bo-display','mdi:monitor-small','bo_display',function(){ctx.drawClip('display');}));}
+  if(ctx.tryOut)l.push(b('heat-try','mdi:play','wh_try',function(){ctx.tryOut('heat');}));
+  return rsEl('div',{class:'pf-field wide pf-tv-b'},l);
+}
+// the boiler of the heating: what it takes and how much it can, where the heat goes, and what it waits for
+function rsBoField(ctx,card,onChange){
+  let cur=card;
+  const f=rsEl('div',{class:'pf-field wide pf-tv','data-key':'card'}),g=rsEl('div',{class:'pf-grid pf-subgrid'}),L=function(k){return ctx.t('bo_'+k);};
+  const set=function(k,v){const n=Object.assign({},cur);if(v===undefined||v===''||v===null)delete n[k];else n[k]=v;cur=n;onChange(n);};
+  const add=function(key,w){const b=rsFieldBox(L(key),key,true);b.appendChild(w);if(L(key+'_h')!=='bo_'+key+'_h')b.appendChild(rsEl('div',{class:'pf-hint',text:L(key+'_h')}));g.appendChild(b);};
+  const ent=function(key,dom){add(key,rsEntityInput(ctx,card[key],dom,function(v){set(key,v);}));};
+  const num=function(key,def){const i=rsEl('input',{class:'pf-in',type:'number',min:'0',step:'any',placeholder:String(def),'aria-label':L(key)});if(card[key]!==undefined)i.value=String(card[key]);i.addEventListener('change',function(){set(key,i.value===''?undefined:+i.value);});add(key,i);};
+  g.appendChild(rsSeeBtns(ctx,true));
+  ent('power',['sensor']);num('max',6);num('steps',6);ent('heating',['binary_sensor','switch']);
+  // the rooms: whose heat, and its sign
+  let rooms=(Array.isArray(card.rooms)?card.rooms:[]).slice();const box=rsEl('div',{class:'pf-slist'}),dom=['climate','valve','switch','binary_sensor'];
+  const put=function(n,re){rooms=n;set('rooms',n.length?n:undefined);if(re)ctx.rerender();};
+  rooms.forEach(function(r,i){const ch=function(k,v){const n=rooms.slice();n[i]=Object.assign({},n[i]);if(v)n[i][k]=v;else delete n[i][k];put(n);};
+    box.appendChild(rsEl('div',{class:'pf-srow'},[rsEntityInput(ctx,r&&r.entity,dom,function(v){if(v)ch('entity',v);else{const n=rooms.slice();n.splice(i,1);put(n,true);}}),
+      rsEl('button',{type:'button',class:'pf-ib','data-act':'remove',title:ctx.t('remove'),'aria-label':ctx.t('remove'),onclick:function(){const n=rooms.slice();n.splice(i,1);put(n,true);}},[rsIcon('mdi:close')])]));
+    box.appendChild(rsEl('div',{class:'pf-srow'},[rsIconInput(ctx,r&&r.icon,function(v){ch('icon',v);})]));});
+  box.appendChild(rsEl('div',{class:'pf-srow add'},[rsEntityInput(ctx,'',dom,function(v){if(v)put(rooms.concat([{entity:v}]),true);})]));add('rooms',box);
+  add('blocked',rsCondWidget(ctx,card.blocked,function(v){set('blocked',v);},{list:true})||rsYamlWidget(ctx,card.blocked,function(v){set('blocked',v);},3));
+  ent('blocked_until',['sensor','input_datetime']);ent('temperature',['sensor']);ent('errors',['binary_sensor','sensor']);num('heat_above',300);if(card.pump===undefined)num('pump_above',20);ent('pump',['binary_sensor','switch']);
+  const gl=rsFieldBox(ctx.t('rl_glow'),'glow',true);gl.appendChild(rsRangeWidget(ctx,RS_RANGE['waterHeater.glow'],card.glow,50,function(v){set('glow',v);},ctx.t('rl_glow')));g.appendChild(gl);
+  f.appendChild(g);
+  f.appendChild(rsEl('div',{class:'pf-links'},[rsEl('button',{type:'button',class:'pf-link','data-act':'as-yaml',text:ctx.t('as_yaml'),onclick:function(){ctx.yamlKeys.add('card');ctx.rerender();}})]));
+  return f;
+}
+// what a new boiler most likely reads: the one of the water panel, the thermostats of this card with the signs of their rooms, and
+// the tariff that blocks it
+function rsGuessBoiler(self,c){
+  const S=(self.hass&&self.hass.states)||{},w=(Array.isArray(c.sections)?c.sections:[]).map(function(s){return s&&s.water&&s.water.boiler;}).find(function(b){return b&&(b.power||b.active);}),H=c.heating||{},o={};
+  if(w){if(typeof w.power==='string')o.power=w.power;else o.heating=w.active;}
+  else{const e=Object.keys(S).filter(function(i){return/^sensor\..*(boiler|kotel|kessel).*power$/.test(i);}).sort()[0];if(e)o.power=e;}
+  const seen={},walk=function(x){if(!x||typeof x!=='object')return;Object.keys(x).forEach(function(k){const v=x[k];
+    if(typeof v==='string'&&/^climate\.[a-z0-9_]+$/.test(v)&&S[v]){const ic=typeof x.icon==='string'?x.icon:'';if(!seen[v])seen[v]={entity:v};if(ic&&!seen[v].icon)seen[v].icon=ic;}else walk(v);});};
+  walk(c);const l=Object.keys(seen).slice(0,4);if(l.length)o.rooms=l.map(function(k){return seen[k];});
+  const t=H.tariff&&typeof H.tariff==='object'?H.tariff:null;if(t&&t.entity&&t.blocks_heating)o.blocked={entity:t.entity,state:t.high_state||'on'};
+  return o;
 }
 // what a new water heater most likely reads: the one of the water panel with all it knows, else the first there is
 function rsGuessHeater(self,c){

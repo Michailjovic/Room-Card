@@ -13,15 +13,16 @@ function rsClipStr(pts){const r=function(v){return Math.round(v*10)/10+'%';};ret
 function rsClipIsFull(pts){return pts.length===4&&RS_CLIP_FULL.every(function(c){return pts.some(function(p){return Math.abs(p[0]-c[0])<.05&&Math.abs(p[1]-c[1])<.05;});});}
 // 8.21.0: the same tool sets the four corners of a TV (`quad`): no more corners, no fewer, and they may lie anywhere on
 // the photo. The element's box is then what the four corners take up.
-RocStudio.prototype._clipStart=function(id,quad){
+// 8.29.0: and of the glass of a boiler; with key `display`, of the boiler's own display, in % of the box, which then stays as it is.
+RocStudio.prototype._clipStart=function(id,quad,key){
   const self=this;this._cancelPlace();this._clipEnd();this._zoomEnd();
   if(this.mode!=='arrange')this._setMode('arrange');
   const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
-  svg.setAttribute('class','clip');svg.setAttribute('role','application');svg.setAttribute('aria-label',this.t(quad?(rsIsRl((this._findItem('element',id)||{}).item)?'rl_hint':'tv_hint'):'clip_hint'));
-  const rl=!!quad&&rsIsRl((this._findItem('element',id)||{}).item);
-  this._cutS={id:String(id),type:quad?'element':'blind',rl:rl,quad:!!quad,svg:svg,v:-1,tmp:null,drag:null,wi:this.wi?Object.assign({},this.wi):null};
+  svg.setAttribute('class','clip');svg.setAttribute('role','application');
+  const q0=quad&&(this._findItem('element',id)||{}).item,rl=!!q0&&rsIsRl(q0),see=!!q0&&(rsIsWh(q0)||rsIsBo(q0)),k0=quad?key==='display'?'display':'corners':null,hint=!quad?'clip_hint':k0==='display'?'bo_disp_hint':see?'bo_hint':rl?'rl_hint':'tv_hint';svg.setAttribute('aria-label',this.t(hint));
+  this._cutS={id:String(id),type:quad?'element':'blind',rl:rl,quad:!!quad,key:k0,hint:hint,svg:svg,v:-1,tmp:null,drag:null,wi:this.wi?Object.assign({},this.wi):null};
   // it is only seen while it is down
-  if(rl)this.setWhatIf({lit:'on'});else if(quad)this.setWhatIf({film:'on'});
+  if(rl)this.setWhatIf({lit:'on'});else if(see)this.setWhatIf({heat:'on'});else if(quad)this.setWhatIf({film:'on'});
   else if(!(this.wi&&this.wi.film))this.setWhatIf({blind:'closed'});
   this._stage.appendChild(svg);
   svg.addEventListener('pointerdown',function(e){
@@ -136,7 +137,7 @@ RocStudio.prototype._clipLimits=function(b){
 };
 RocStudio.prototype._clipPts=function(){
   const C=this._cutS,f=C&&this._findItem(C.type,C.id);
-  if(C&&C.quad&&!C.tmp){const q=f&&f.item.card&&f.item.card.corners;return(Array.isArray(q)&&q.length===4&&q.every(function(p){return Array.isArray(p)&&p.length===2;})?q:RS_CLIP_FULL).map(function(p){return p.map(Number);});}
+  if(C&&C.quad&&!C.tmp){const q=f&&f.item.card&&f.item.card[C.key];return(Array.isArray(q)&&q.length===4&&q.every(function(p){return Array.isArray(p)&&p.length===2;})?q:C.key==='display'?[[25,108],[75,108],[75,128],[25,128]]:RS_CLIP_FULL).map(function(p){return p.map(Number);});}
   return(C&&C.tmp)||(rsClipParse(f&&f.item.clip_path)||RS_CLIP_FULL).map(function(p){return p.slice();});
 };
 // four corners → the element's box around them (in % of the photo) and the corners in it (pure)
@@ -146,18 +147,27 @@ function rsQuadBox(pts,b,ct){
   if(!(w>.5&&h>.5))return null;
   return{pos:{top:R(t,100)+'%',left:R(l,100)+'%',width:R(w,100)+'%',height:R(h,100)+'%'},corners:p.map(function(q){return[R((q[0]-l)/w*100,10),R((q[1]-t)/h*100,10)];})};
 }
+// points in % of a box, as they are in % of the box around pts (pure)
+function rsQuadIn(d,pts){
+  const X=pts.map(function(p){return p[0];}),Y=pts.map(function(p){return p[1];}),l=Math.min.apply(null,X),t=Math.min.apply(null,Y),w=Math.max.apply(null,X)-l,h=Math.max.apply(null,Y)-t;
+  return w>0&&h>0?d.map(function(p){return[Math.round((p[0]-l)/w*1000)/10,Math.round((p[1]-t)/h*1000)/10];}):null;
+}
 // round without a fold: a TV seen from anywhere is a convex quadrangle (pure)
 function rsQuadOk(q){return q.every(function(p,i){const a=q[(i+1)%4],b=q[(i+2)%4];return(a[0]-p[0])*(b[1]-a[1])-(a[1]-p[1])*(b[0]-a[0])>1;});}
 RocStudio.prototype._quadSet=function(pts){
   const C=this._cutS,b=this._clipBox(),r=this._card.shadowRoot.querySelector('.content').getBoundingClientRect(),tg=this._propsTarget();
   const n=b&&rsQuadOk(pts)?rsQuadBox(pts,b,{x:r.left-b.sx,y:r.top-b.sy,w:r.width,h:r.height}):null;
   if(!n||tg.kind!=='element'||tg.type!=='element'||tg.id!==C.id){this._clipDraw();return;} // a fold: the corner goes back
+  if(C.key==='display'){const q=pts.map(function(p){return p.map(function(v){return Math.round(v*10)/10;});});this._propsSet(tg,function(it){it.card=Object.assign({},it.card,{display:q});},'display#'+Date.now());this._syncProps(true);this._clipDraw();return;}
   const pr=this.I.profile(this.work,this._vp().w,this._vp().h);
   this._propsSet(tg,function(it){
     // a position of its own for this orientation is changed there
     const own=it[pr]&&['top','left','width','height'].some(function(k){return it[pr][k]!==undefined;}),o=own?it[pr]:it;
     Object.assign(o,n.pos);if(!own)delete it.bottom;
-    it.card=Object.assign({},it.card);if(rsClipIsFull(n.corners))delete it.card.corners;else it.card.corners=n.corners;
+    it.card=Object.assign({},it.card);
+    // the display stays where it is on the photo
+    if(Array.isArray(it.card.display)){const d=rsQuadIn(it.card.display,pts);if(d)it.card.display=d;}
+    if(rsClipIsFull(n.corners))delete it.card.corners;else it.card.corners=n.corners;
   },'corners#'+Date.now());
   this._syncProps(true);this._clipDraw();
 };
@@ -174,7 +184,9 @@ RocStudio.prototype._clipDel=function(){
   const pts=this._clipPts();if(pts.length<=3||C.v>=pts.length)return;
   pts.splice(C.v,1);C.v=-1;this._clipSet(pts);
 };
-RocStudio.prototype._clipAll=function(){if(this._cutS){this._cutS.v=-1;this._clipSet(RS_CLIP_FULL.map(function(p){return p.slice();}));this._clipFocus();}};
+RocStudio.prototype._clipAll=function(){
+  if(this._cutS&&this._cutS.key==='display'){const tg=this._propsTarget();this._clipEnd();this._propsSet(tg,function(it){it.card=Object.assign({},it.card);delete it.card.display;},'display#'+Date.now());this._syncProps(true);return;}
+  if(this._cutS){this._cutS.v=-1;this._clipSet(RS_CLIP_FULL.map(function(p){return p.slice();}));this._clipFocus();}};
 // the TV: `card` as a form (45-props.js)
 RocStudio.prototype._clipDraw=function(){
   const C=this._cutS;if(!C)return;

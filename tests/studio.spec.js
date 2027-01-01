@@ -632,6 +632,26 @@ test('a water heater on the photo: added with what the water panel knows, tried 
   expect(r).toBe(90);expect((await it()).card.dial).toEqual([90,16,12]);expect(await page.evaluate(()=>S.wi)).toEqual({heat:'on'});
   await page.evaluate(()=>S._sr.querySelector('[data-act="heat-try"]').click());await page.waitForTimeout(150);expect(await page.evaluate(()=>S.wi)).toBe(null);
 });
+// 8.29.0: a boiler — filled in, its door and its display set by their corners, the display staying where it is on the photo
+test('a boiler on the photo: added with its rooms, its corners and its display',async({page})=>{
+  await page.goto(base+'/');await ready(page);await openFromCard(page);
+  await page.evaluate(C=>{window.S=eval(C);S.hass.states['climate.a']={entity_id:'climate.a',state:'heat',attributes:{hvac_action:'heating'}};S.work.sections=[{id:'water',title:'W',tap_action:{entity:'climate.a',icon:'mdi:bed'},water:{boiler:{power:'sensor.kw'}}}];S.work.heating={tariff:{entity:'switch.hdo',blocks_heating:true}};S.add('boiler');},CUR);await page.waitForTimeout(200);
+  const c=await page.evaluate(()=>{const r=S._card.shadowRoot.querySelector('.content').getBoundingClientRect();return[r.x,r.y,r.width,r.height];}),P=(x,y)=>[c[0]+c[2]*x,c[1]+c[3]*y];
+  await page.mouse.move(...P(.3,.2));await page.mouse.down();await page.mouse.move(...P(.45,.5),{steps:4});await page.mouse.up();await page.waitForTimeout(700);
+  const it=()=>page.evaluate(()=>(S.work.rooms?S.work.rooms[S.roomIdx]:S.work).elements.slice(-1)[0]);
+  expect((await it()).card).toEqual({type:'custom:room-boiler',power:'sensor.kw',rooms:[{entity:'climate.a',icon:'mdi:bed'}],blocked:{entity:'switch.hdo',state:'on'}});
+  expect(await page.evaluate(()=>[S._cutS.key,S._cutS.hint,S.wi.heat])).toEqual(['corners','bo_hint','on']);
+  const vx=()=>page.evaluate(()=>[...S._cutS.svg.querySelectorAll('.vx')].map(x=>{const r=x.getBoundingClientRect();return[r.x+r.width/2,r.y+r.height/2];}));
+  const drag=async(i,dx,dy)=>{const a=(await vx())[i];await page.mouse.move(...a);await page.mouse.down();await page.mouse.move(a[0]+dx,a[1]+dy,{steps:4});await page.mouse.up();await page.waitForTimeout(350);};
+  const B=()=>page.evaluate(()=>{const e=S._card.shadowRoot.querySelector('.content room-boiler').shadowRoot.querySelector('.d').getBoundingClientRect(),r=S._card.shadowRoot.querySelector('.content').getBoundingClientRect();return[(e.x-r.x)/r.width,(e.y-r.y)/r.height,e.width/r.width];});
+  await page.evaluate(()=>S._clipEnd());await page.waitForTimeout(150);await page.evaluate(()=>S._sr.querySelector('[data-act="bo-display"]').click());await page.waitForTimeout(300);expect(await page.evaluate(()=>S._cutS.key)).toBe('display');
+  await drag(1,20,-15);const d=(await it()).card;expect(d.display.length).toBe(4);expect(d.display[1][0]).toBeGreaterThan(75);expect(d.corners).toBe(undefined);
+  await page.evaluate(()=>S._clipEnd());await page.waitForTimeout(200);const b0=await B();await page.evaluate(()=>S._sr.querySelector('[data-act="tv-corners"]').click());await page.waitForTimeout(300);await drag(2,-25,-40);
+  const e=(await it()).card;expect(e.corners.length).toBe(4);await page.evaluate(()=>S._clipEnd());await page.waitForTimeout(300);const b1=await B();b0.forEach((v,i)=>expect(Math.abs(v-b1[i])).toBeLessThan(.004));
+  await drag0(page);const g=(await it()).card;expect(g.display).toBe(undefined);
+  await page.evaluate(()=>{const i=S._sr.querySelector('.pf-field[data-key="max"] input');i.value='9';i.dispatchEvent(new Event('change',{bubbles:true}));});expect((await it()).card.max).toBe(9);
+});
+const drag0=async page=>{await page.evaluate(()=>S._sr.querySelector('[data-act="bo-display"]').click());await page.waitForTimeout(300);await page.evaluate(()=>S._sr.querySelector('[data-act="clip-all"]').click());await page.waitForTimeout(300);};
 // 8.21.0: a TV on the photo — added, its corners dragged, the element's box follows them; a fold is refused
 test('a TV on the photo: added with its corners, and what it plays laid into them',async({page})=>{
   await page.goto(base+'/');await ready(page);await openFromCard(page);
