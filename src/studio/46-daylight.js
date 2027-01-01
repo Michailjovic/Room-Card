@@ -136,6 +136,7 @@ function rsWhField(ctx,card,onChange){
   if(card.heat_pump===true){ent('power',['sensor']);num('element_above',800);}
   ent('showers',['sensor','input_number']);num('showers_max',3);ent('ready',['sensor','input_datetime']);ent('hygiene',['binary_sensor']);ent('errors',['sensor','binary_sensor']);
   add('drawing','wh_drawing','wh_drawing_h',rsCondWidget(ctx,card.drawing,function(v){set('drawing',v);},{list:true})||rsYamlWidget(ctx,card.drawing,function(v){set('drawing',v);},3));
+  [['bow',6],['round',50]].forEach(function(k){add(k[0],'wh_'+k[0],'wh_'+k[0]+'_h',rsRangeWidget(ctx,RS_RANGE['waterHeater.'+k[0]],card[k[0]],k[1],function(v){set(k[0],v);},ctx.t('wh_'+k[0])));});
   add('glow','rl_glow','rl_glow_h',rsRangeWidget(ctx,RS_RANGE['waterHeater.glow'],card.glow,50,function(v){set('glow',v);},ctx.t('rl_glow')));
   ['dial'].concat(card.heat_pump===true?['fan']:[]).forEach(function(k){
     const v=Array.isArray(card[k])?card[k]:null,b=rsEl('div',{class:'pf-wh-s'}),on=rsEl('select',{class:'pf-in','aria-label':ctx.t('wh_'+k),onchange:function(){set(k,on.value?(k==='dial'?[118,16,12]:[50,109,9]):undefined);ctx.rerender();}});
@@ -150,7 +151,7 @@ function rsWhField(ctx,card,onChange){
 // 8.29.0: the buttons both of them have: the corners of the glass, the display of a boiler, and how it looks while it heats
 function rsSeeBtns(ctx,disp){
   const b=function(act,icon,text,fn,main){return rsEl('button',{type:'button',class:'btn sm'+(main?' primary':''),'data-act':act,onclick:fn},[rsIcon(icon),rsEl('span',{text:ctx.t(text)})]);},l=[];
-  if(ctx.drawClip){l.push(b('tv-corners','mdi:vector-square','tv_corners',function(){ctx.drawClip();},true));if(disp)l.push(b('bo-display','mdi:monitor-small','bo_display',function(){ctx.drawClip('display');}));}
+  if(ctx.drawClip){l.push(b('tv-corners','mdi:cursor-move','see_fit',function(){ctx.drawClip();},true));if(disp)l.push(b('bo-display','mdi:monitor-small','bo_display',function(){ctx.drawClip('display');}));}
   if(ctx.tryOut)l.push(b('heat-try','mdi:play','wh_try',function(){ctx.tryOut('heat');}));
   return rsEl('div',{class:'pf-field wide pf-tv-b'},l);
 }

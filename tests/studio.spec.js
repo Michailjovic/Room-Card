@@ -624,6 +624,7 @@ test('a water heater on the photo: added with what the water panel knows, tried 
   await page.mouse.move(...P(.3,.1));await page.mouse.down();await page.mouse.move(...P(.4,.4),{steps:4});await page.mouse.up();await page.waitForTimeout(700);
   const it=()=>page.evaluate(()=>(S.work.rooms?S.work.rooms[S.roomIdx]:S.work).elements.slice(-1)[0]),o=()=>page.evaluate(()=>S._card.shadowRoot.querySelector('.content room-water-heater')._o);
   expect((await it()).card).toEqual({type:'custom:room-water-heater',entity:'water_heater.b',heating:'binary_sensor.h',ready:'sensor.r'});
+  expect(await page.evaluate(()=>[S._cutS.key,S.wi.heat])).toEqual(['corners','on']);await page.evaluate(()=>S._clipEnd()); // 8.30.0: it is fitted right away
   await page.evaluate(()=>S._sr.querySelector('[data-act="heat-try"]').click());await page.waitForTimeout(200);expect(await o()).toMatchObject({on:true,na:false,el:true,hp:false});
   const pick=(k,v)=>page.evaluate(([k,v])=>{const s=S._sr.querySelector('.pf-field[data-key="'+k+'"] select');s.value=v;s.dispatchEvent(new Event('change',{bubbles:true}));},[k,v]);
   expect(await page.evaluate(()=>!!S._sr.querySelector('.pf-field[data-key="fan"]'))).toBe(false);await pick('heat_pump','1');await page.waitForTimeout(200);expect((await it()).card.heat_pump).toBe(true);expect((await o()).hp).toBe(true);
@@ -631,6 +632,31 @@ test('a water heater on the photo: added with what the water panel knows, tried 
   const r=await page.evaluate(()=>{const r=S._sr.querySelector('.pf-field[data-key="dial"] input[type=range]');r.value='90';r.dispatchEvent(new Event('input',{bubbles:true}));const e=S._card.shadowRoot.querySelector('.content room-water-heater')._cfg.dial[0];r.dispatchEvent(new Event('change',{bubbles:true}));return e;});
   expect(r).toBe(90);expect((await it()).card.dial).toEqual([90,16,12]);expect(await page.evaluate(()=>S.wi)).toEqual({heat:'on'});
   await page.evaluate(()=>S._sr.querySelector('[data-act="heat-try"]').click());await page.waitForTimeout(150);expect(await page.evaluate(()=>S.wi)).toBe(null);
+});
+// 8.30.0: fitted on the photo — inside it is moved, an edge resizes it, a corner turns it; the fan stays on the photo unless it all moves
+test('a water heater is moved, resized and turned on the photo, and found under its tap zone',async({page})=>{
+  await page.goto(base+'/');await ready(page);await openFromCard(page);
+  await page.evaluate(C=>{window.S=eval(C);const c=JSON.parse(JSON.stringify(S.work)),r=c.rooms?c.rooms[S.roomIdx]:c;r.elements=[{id:'wh',top:'20%',left:'30%',width:'12%',height:'40%',card:{type:'custom:room-water-heater',entity:'water_heater.b',heat_pump:true,fan:[50,110,8]}}];r.zones=[{id:'over',top:'10%',left:'25%',width:'25%',height:'60%',tap_action:{action:'none'}}];S._commit(c,'studio');},CUR);await page.waitForTimeout(600);
+  const c=await page.evaluate(()=>{const r=S._card.shadowRoot.querySelector('.content').getBoundingClientRect();return[r.x,r.y,r.width,r.height];}),P=(x,y)=>[c[0]+c[2]*x,c[1]+c[3]*y],sel=()=>page.evaluate(()=>S.sel&&S.sel.type+':'+S.sel.id);
+  await page.mouse.click(...P(.36,.4));await page.waitForTimeout(300);expect(await sel()).toBe('zone:over');expect(await page.evaluate(()=>S._sr.querySelectorAll('[data-act="under"]').length)).toBe(1);
+  await page.mouse.click(...P(.36,.4));await page.waitForTimeout(300);expect(await sel()).toBe('element:wh');await page.mouse.click(...P(.36,.4));await page.waitForTimeout(300);expect(await sel()).toBe('zone:over');
+  await page.mouse.move(...P(.28,.15));await page.mouse.down();await page.mouse.move(...P(.3,.18),{steps:5});await page.mouse.up();await page.waitForTimeout(400);expect(await sel()).toBe('zone:over'); // a drag is not another click
+  await page.evaluate(()=>S._sr.querySelector('[data-act="under"]').click());await page.waitForTimeout(300);expect(await sel()).toBe('element:wh');
+  // its own handle is not under the zone
+  const it=()=>page.evaluate(()=>(S.work.rooms?S.work.rooms[S.roomIdx]:S.work).elements[0]),n=v=>parseFloat(v);
+  const h=await page.evaluate(()=>{const l=[...S._card.shadowRoot.querySelectorAll('[data-el="wh"] .roc-rh')].filter(x=>x.style.display==='block').map(x=>x.getBoundingClientRect()).sort((a,b)=>(b.x+b.y)-(a.x+a.y))[0];return[l.x+l.width/2,l.y+l.height/2];});
+  await page.mouse.move(...h);await page.mouse.down();await page.mouse.move(h[0]+12,h[1]+10,{steps:4});await page.mouse.up();await page.waitForTimeout(500);expect(n((await it()).width)).toBeGreaterThan(12.5);expect(await sel()).toBe('element:wh');
+  await page.evaluate(()=>S._sr.querySelector('[data-act="fit"]').click());await page.waitForTimeout(500);
+  const g=()=>page.evaluate(()=>{const m=q=>[...S._cutS.svg.querySelectorAll(q)].map(x=>{const r=x.getBoundingClientRect();return[r.x+r.width/2,r.y+r.height/2];});return{v:m('.vx'),m:m('.md'),s:m('.sp')};});
+  const drag=async(a,dx,dy)=>{await page.mouse.move(...a);await page.mouse.down();await page.mouse.move(a[0]+dx,a[1]+dy,{steps:5});await page.mouse.up();await page.waitForTimeout(400);};
+  const a=await it(),G=await g();expect(G.v.length).toBe(4);expect(G.m.length).toBe(4);expect(G.s.length).toBe(1);
+  await drag([(G.v[0][0]+G.v[2][0])/2+20,(G.v[0][1]+G.v[2][1])/2+15],30,-20);const b=await it(); // as a whole
+  expect(n(b.left)).toBeGreaterThan(n(a.left)+.5);expect(n(b.top)).toBeLessThan(n(a.top)-.5);expect(Math.abs(n(b.width)-n(a.width))).toBeLessThan(.06);expect(b.card.corners).toBe(undefined);expect(b.card.fan).toEqual(a.card.fan);
+  const G2=await g();await drag(G2.m[1],40,25);const d=await it(),G3=await g(); // the right edge: wider, and nothing else; the fan where it was
+  expect(n(d.width)).toBeGreaterThan(n(b.width)+.5);expect(d.height).toBe(b.height);expect(d.left).toBe(b.left);expect(d.card.corners).toBe(undefined);expect(d.card.fan[0]).toBeLessThan(49);expect(Math.hypot(G3.s[0][0]-G2.s[0][0],G3.s[0][1]-G2.s[0][1])).toBeLessThan(2.5);
+  await drag(G3.v[1],-10,40);const e=await it(),G4=await g();expect(e.card.corners.length).toBe(4);expect(e.card.corners[1][1]).toBeGreaterThan(3);expect(Math.hypot(G4.s[0][0]-G3.s[0][0],G4.s[0][1]-G3.s[0][1])).toBeLessThan(2.5);
+  await drag(G4.s[0],25,-30);const f=await it();expect(f.card.fan[0]).toBeGreaterThan(e.card.fan[0]+2);expect(f.card.fan[1]).toBeLessThan(e.card.fan[1]-2);expect(f.card.fan[2]).toBe(e.card.fan[2]);expect(f.card.corners).toEqual(e.card.corners);
+  await page.evaluate(()=>S._clipEnd());await page.waitForTimeout(200);await page.evaluate(()=>{const r=S._sr.querySelector('.pf-field[data-key="round"] input[type=range]');r.value='0';r.dispatchEvent(new Event('change',{bubbles:true}));});expect((await it()).card.round).toBe(0);
 });
 // 8.29.0: a boiler — filled in, its door and its display set by their corners, the display staying where it is on the photo
 test('a boiler on the photo: added with its rooms, its corners and its display',async({page})=>{
@@ -660,7 +686,7 @@ test('a TV on the photo: added with its corners, and what it plays laid into the
   await page.mouse.move(...P(.2,.2));await page.mouse.down();await page.mouse.move(...P(.6,.6),{steps:4});await page.mouse.up();await page.waitForTimeout(500);
   const it=()=>page.evaluate(()=>(S.work.rooms?S.work.rooms[S.roomIdx]:S.work).elements.slice(-1)[0]);
   const e0=await it();expect(e0.card).toEqual({type:'custom:room-tv-screen'});
-  expect(await page.evaluate(()=>[S._cutS.quad,S.wi.film,S._cutS.svg.querySelectorAll('.vx').length,S._cutS.svg.querySelectorAll('.md').length])).toEqual([true,'on',4,0]);
+  expect(await page.evaluate(()=>[S._cutS.quad,S.wi.film,S._cutS.svg.querySelectorAll('.vx').length,S._cutS.svg.querySelectorAll('.md').length])).toEqual([true,'on',4,4]);
   const vx=()=>page.evaluate(()=>[...S._cutS.svg.querySelectorAll('.vx')].map(x=>{const r=x.getBoundingClientRect();return[r.x+r.width/2,r.y+r.height/2];}));
   const drag=async(i,dx,dy)=>{const a=(await vx())[i];await page.mouse.move(...a);await page.mouse.down();await page.mouse.move(a[0]+dx,a[1]+dy,{steps:4});await page.mouse.up();await page.waitForTimeout(350);};
   let v=await vx();const w=v[1][0]-v[0][0],h=v[2][1]-v[1][1];

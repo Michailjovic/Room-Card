@@ -510,7 +510,7 @@ function rsScalarList(ctx,a,arr,onChange,o){
 }
 
 // ---- a slider (8.20.0): [min, max, step, unit, what the canvas shows while it moves] ----
-const RS_RANGE={'blindFilm.light':[0,100,5,' %','filmLight'],'roomLight.radius':[0,50,1,' %','rlRadius'],'roomLight.glow':[0,100,5,' %','rlGlow'],'waterHeater.glow':[0,100,5,' %','whGlow']};
+const RS_RANGE={'blindFilm.light':[0,100,5,' %','filmLight'],'roomLight.radius':[0,50,1,' %','rlRadius'],'roomLight.glow':[0,100,5,' %','rlGlow'],'waterHeater.glow':[0,100,5,' %','whGlow'],'waterHeater.bow':[0,20,.5,' %','whBow'],'waterHeater.round':[0,100,5,' %','whRound']};
 function rsRangeWidget(ctx,d,value,dflt,onChange,label){
   const set=value!==undefined&&value!==null&&isFinite(Number(value)),v0=set?Number(value):dflt;
   const out=rsEl('span',{class:'pf-day-v'}),r=rsEl('input',{type:'range',class:'pf-rng',min:String(d[0]),max:String(d[1]),step:String(d[2]),'aria-label':label});r.value=String(v0);

@@ -5,7 +5,7 @@
  * GENERATED FILE — assembled from src/ by `npm run assemble` (tools/assemble.js).
  * Edit the parts under src/ and re-assemble; CI fails when this file is out of date.
  */
-const ROC_VERSION='8.29.0';
+const ROC_VERSION='8.30.0';
 // 8.0.0: the user's time format from Home Assistant's profile (12 / 24 hours, else the language's);
 // set from every card's hass, read by the panels' clock times (rocTO)
 let ROC_TIME_FMT='';
@@ -9354,7 +9354,7 @@ function rocWhModel(c,S,lang,now,unit,demo){
   const es=c.errors?S[c.errors]:null,err=!rocWhGone(es)&&(rocHcNum(es.state)>0||es.state==='on');
   return{T:T,num:na?'–':String(Math.round(isFinite(raw)?raw:(F?113:45))),na:na,f:na?0:Math.max(0,Math.min(1,(T-lo)/Math.max(1,fu-lo))),on:on,pump:pump,hp:on&&pump,el:on&&(!pump||strong),
     sh:!na&&isFinite(sh)?Math.max(0,Math.min(6,Math.round(sh))):null,shm:Math.max(1,Math.min(6,Math.round(N(c.showers_max,3)))),hyg:!!(c.hygiene&&S[c.hygiene]&&S[c.hygiene].state==='on'),draw:!on&&c.drawing!==undefined&&!!evalCond(c.drawing,S),err:err,
-    note:err?T2.err:on&&isFinite(rd)&&rd>now?T2.until.replace('{t}',rocO2Time(lang,rd)):'',short:!err&&on&&isFinite(rd)&&rd>now?rocO2Time(lang,rd):'',bow:N(c.bow,null),glow:Math.max(0,Math.min(100,N(c.glow,50)))/50,text:c.temperature!==false};
+    note:err?T2.err:on&&isFinite(rd)&&rd>now?T2.until.replace('{t}',rocO2Time(lang,rd)):'',short:!err&&on&&isFinite(rd)&&rd>now?rocO2Time(lang,rd):'',bow:N(c.bow,null),round:c.round===undefined?null:Math.max(0,Math.min(100,N(c.round,50))),glow:Math.max(0,Math.min(100,N(c.glow,50)))/50,text:c.temperature!==false};
 }
 const ROC_WH_COLD=[[5,20,64],[22,92,190]],ROC_WH_MID=[120,62,150];
 function rocWhMix(a,b,t){return[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t];}
@@ -9376,7 +9376,7 @@ function rocWhBlob(g,c,x,y,rx,ry,a){const t=rocWhTint(rocWhTex().spot,c);g.globa
 // the picture of one moment (pure drawing). w, h: the glass in px, o: the model, t: seconds
 function rocWhDraw(g,w,h,o,t){
   const u=Math.min(w,h*.6),su=u/w,B=(o.bow==null?(w>h*1.1?0:6):o.bow)/100*h,bow=function(y){return B*(1-y/h*1.05);},X=function(s){return w/2+s*w/2;},Y=function(y,s){return y-bow(y)*(1-s*s);};
-  const r=u*.17,hot=rocWhHot(o.T,o.hyg),f=o.f,yb=h*(.035+.93*f),on=o.on,el=!!(on&&o.el),hp=!!(on&&o.hp);
+  const rd=(o.round==null?50:o.round)/50,r=u*.17*rd,hot=rocWhHot(o.T,o.hyg),f=o.f,yb=h*(.035+.93*f),on=o.on,el=!!(on&&o.el),hp=!!(on&&o.hp);
   const line=function(y,wav){g.beginPath();for(let i=0;i<=24;i++){const s=i/12-1,x=X(s),yy=Y(y,s)+(wav?wav(s):0);i?g.lineTo(x,yy):g.moveTo(x,yy);}};
   const N=Math.min(90,Math.round(20/su)),glass=function(k){const a=k||0;g.beginPath();g.moveTo(X(-1)+a,Y(r,-1));for(let i=0;i<=N;i++){const s=i/N*2-1,e=Math.pow(Math.abs(s),6/su)*r*.62;g.lineTo(X(s*(1-a*2/w)),Y(a+e,s));}g.lineTo(X(1)-a,Y(h-r,1));for(let i=N;i>=0;i--){const s=i/N*2-1,e=Math.pow(Math.abs(s),6/su)*r*.62;g.lineTo(X(s*(1-a*2/w)),Y(h-a-e,s));}g.closePath();};
   // the light it throws on the wall and its own body
@@ -12768,18 +12768,45 @@ navSelf._navChipInto(chipCont,chCfg,r);
       }
       // Keyboard nudge — click to select, arrows to nudge, Escape to deselect
       const _tmOutline=(type)=>type==='zone'?'3px solid red':(type==='glow'?'1px dashed rgba(255,214,120,0.95)':'');
+      const _zoneHole=(el)=>{
+        const r=el&&el.getBoundingClientRect(),m=18;
+        for(const id in this._zoneEls){const z=this._zoneEls[id];if(!z)continue;
+          if(z._rocClip!==undefined){z.style.clipPath=z._rocClip;delete z._rocClip;}
+          if(!r)continue;const q=z.getBoundingClientRect();if(!(q.width>0&&r.right+m>q.left&&r.left-m<q.right&&r.bottom+m>q.top&&r.top-m<q.bottom)||z.style.clipPath)continue;
+          const k=q.width/(z.offsetWidth||q.width)||1,p=function(v){return(v/k).toFixed(1)+'px';},l=p(r.left-m-q.left),t=p(r.top-m-q.top),R=p(r.right+m-q.left),b=p(r.bottom+m-q.top),e='calc(100% + 12px)';
+          z._rocClip=z.style.clipPath;z.style.clipPath='polygon(evenodd,-12px -12px,'+e+' -12px,'+e+' '+e+',-12px '+e+',-12px -12px,'+[l+' '+t,R+' '+t,R+' '+b,l+' '+b,l+' '+t].join(',')+')';
+        }
+      };
       const _selectTM=(el,type,id,ev)=>{
         if(this._selectedTM){this._selectedTM.el.style.outline=_tmOutline(this._selectedTM.type);this._selectedTM.el.style.outlineOffset='';}
         this.shadowRoot.querySelectorAll('.roc-rh').forEach(function(h){h.style.display='none';}); // hide every resize handle
         el.style.outline='2px dashed var(--primary-color,#03a9f4)';
         el.style.outlineOffset='2px';
         el.querySelectorAll('.roc-rh').forEach(function(h){h.style.display='block';}); // show only the selected element's handles
+        // 8.30.0: a tap zone lies over everything; while something else is selected it has a hole there, so that its handles can be held
+        _zoneHole(type==='zone'?null:el);
         this._selectedTM={el,type,id};
         // studio: open it in the inspector; Shift / Ctrl / ⌘ = add to (or remove from) a multi-selection
         if(!_selSilent&&typeof this._rocSelSink==='function')try{this._rocSelSink(type,id,{add:!!(ev&&(ev.shiftKey||ev.ctrlKey||ev.metaKey))});}catch(_){}
       };
+      // 8.30.0: another click on what is selected selects what lies under it there (a boiler under its tap zone), and round again
+      let _pdAt=null;
+      content.addEventListener('pointerdown',(e)=>{_pdAt=[e.clientX,e.clientY];},true);
+      const _tmAt=(x,y)=>{
+        const cz=this._selectedTM&&this._selectedTM.type!=='zone'?this._selectedTM.el:null;_zoneHole(null);
+        const maps=[['zone',this._zoneEls],['icon',this._icoEls],['label',this._lblEls],['gauge',this._gaugeEls],['element',this._contEls],['vacuum_widget',this._vwEls],['glow',this._glowEditEls]],out=[];
+        this.shadowRoot.elementsFromPoint(x,y).forEach((n)=>{for(;n&&n!==content;n=n.parentElement)for(const m of maps)for(const id in(m[1]||{}))if(m[1][id]===n){
+          const bl=m[0]==='gauge'&&id.indexOf('__bl_')===0;if(!out.some(function(o){return o.el===n;}))out.push({el:n,type:bl?'blind':m[0],id:bl?id.slice(5):id});return;}});
+        _zoneHole(cz);return out;
+      };
+      const _clickTM=(el,type,id,e)=>{
+        const moved=_pdAt&&Math.hypot(e.clientX-_pdAt[0],e.clientY-_pdAt[1])>4,cur=this._selectedTM;
+        if(moved||e.shiftKey||e.ctrlKey||e.metaKey||!this.shadowRoot.elementsFromPoint){_selectTM(el,type,id,e);return;}
+        const l=_tmAt(e.clientX,e.clientY),i=cur?l.findIndex(function(o){return o.el===cur.el;}):-1,n=l.length?l[i<0?0:(i+1)%l.length]:null;
+        if(n)_selectTM(n.el,n.type,n.id,e);else _selectTM(el,type,id,e);
+      };
       let _selSilent=false;
-      const _deselectTM=()=>{if(this._selectedTM){this._selectedTM.el.style.outline=_tmOutline(this._selectedTM.type);this._selectedTM.el.style.outlineOffset='';this._selectedTM.el.querySelectorAll('.roc-rh').forEach(function(h){h.style.display='none';});this._selectedTM=null;if(!_selSilent&&typeof this._rocSelSink==='function')try{this._rocSelSink(null,null);}catch(_){}}};
+      const _deselectTM=()=>{if(this._selectedTM){this._selectedTM.el.style.outline=_tmOutline(this._selectedTM.type);this._selectedTM.el.style.outlineOffset='';this._selectedTM.el.querySelectorAll('.roc-rh').forEach(function(h){h.style.display='none';});this._selectedTM=null;_zoneHole(null);if(!_selSilent&&typeof this._rocSelSink==='function')try{this._rocSelSink(null,null);}catch(_){}}};
       // Studio (v6.42.0): select / deselect from outside (outline, inspector) without echoing
       // back through _rocSelSink. Returns false when the element is not on the canvas.
       const _tmEl=(type,id)=>{
@@ -12853,35 +12880,35 @@ navSelf._navChipInto(chipCont,chCfg,r);
       // Click to select (capture phase — fires before drag suppression and zone tap actions)
       for(const z of(c.zones||[])){
         const el=this._zoneEls[z.id];if(!el)continue;
-        el.addEventListener('click',(e)=>{e.stopImmediatePropagation();e.preventDefault();_selectTM(el,'zone',z.id,e);},true);
+        el.addEventListener('click',(e)=>{e.stopImmediatePropagation();e.preventDefault();_clickTM(el,'zone',z.id,e);},true);
       }
       for(const ico of(c.icons||[])){
         const el=this._icoEls[ico.id];if(!el)continue;
-        el.addEventListener('click',(e)=>{e.stopImmediatePropagation();e.preventDefault();_selectTM(el,'icon',ico.id,e);},true);
+        el.addEventListener('click',(e)=>{e.stopImmediatePropagation();e.preventDefault();_clickTM(el,'icon',ico.id,e);},true);
       }
       for(const vw of(c.vacuum_widgets||[])){
         const el=this._vwEls[vw.id];if(!el)continue;
-        el.addEventListener('click',(e)=>{e.stopImmediatePropagation();e.preventDefault();_selectTM(el,'vacuum_widget',vw.id,e);},true);
+        el.addEventListener('click',(e)=>{e.stopImmediatePropagation();e.preventDefault();_clickTM(el,'vacuum_widget',vw.id,e);},true);
       }
       for(const g of(c.glows||[])){
         const el=this._glowEditEls[g.id];if(!el)continue;
-        el.addEventListener('click',(e)=>{e.stopImmediatePropagation();e.preventDefault();_selectTM(el,'glow',g.id,e);},true);
+        el.addEventListener('click',(e)=>{e.stopImmediatePropagation();e.preventDefault();_clickTM(el,'glow',g.id,e);},true);
       }
       for(const lbl of(c.labels||[])){
         const el=this._lblEls[lbl.id];if(!el)continue;
-        el.addEventListener('click',(e)=>{e.stopImmediatePropagation();e.preventDefault();_selectTM(el,'label',lbl.id,e);},true);
+        el.addEventListener('click',(e)=>{e.stopImmediatePropagation();e.preventDefault();_clickTM(el,'label',lbl.id,e);},true);
       }
       for(const elCfg of(c.elements||[])){
         const el=this._contEls[elCfg.id];if(!el)continue;
-        el.addEventListener('click',(e)=>{e.stopImmediatePropagation();e.preventDefault();_selectTM(el,'element',elCfg.id,e);},true);
+        el.addEventListener('click',(e)=>{e.stopImmediatePropagation();e.preventDefault();_clickTM(el,'element',elCfg.id,e);},true);
       }
       for(const g of(c.gauges||[])){
         const el=this._gaugeEls[g.id];if(!el)continue;
-        el.addEventListener('click',(e)=>{e.stopImmediatePropagation();e.preventDefault();_selectTM(el,'gauge',g.id,e);},true);
+        el.addEventListener('click',(e)=>{e.stopImmediatePropagation();e.preventDefault();_clickTM(el,'gauge',g.id,e);},true);
       }
       for(const b of(c.blinds||[])){
         const el=this._gaugeEls['__bl_'+b.id];if(!el)continue;
-        el.addEventListener('click',(e)=>{e.stopImmediatePropagation();e.preventDefault();_selectTM(el,'blind',b.id,e);},true);
+        el.addEventListener('click',(e)=>{e.stopImmediatePropagation();e.preventDefault();_clickTM(el,'blind',b.id,e);},true);
       }
       // Click on card background → deselect
       const _hacard=this.shadowRoot.querySelector('ha-card');

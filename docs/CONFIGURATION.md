@@ -1128,6 +1128,7 @@ elements:
 - **`corners`** *(8.29.0)* — four `[x, y]` pairs in percent of the element's box, from the top left clockwise, for a boiler seen at an angle:
   the glass, and what is drawn beside it, is laid into them. In the studio they are dragged on the photo.
 - **`glow`** — its light on the wall, 0 – 100 %, 50 when it is not set. **`bow`** — how much the top of the glass is arched, 6 when it is not set (0 on a lying boiler).
+- **`round`** *(8.30.0)* — how round the corners of the glass are, 0 – 100 %, 50 when it is not set. With a low value the glass can cover the whole front.
   **`temperature: false`** — without the number.
 
 A tap on it belongs to the room, so a zone over it works as before. In the studio: *+ Add → Water heater*, draw a box over the front of the

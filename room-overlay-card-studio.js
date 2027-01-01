@@ -49,7 +49,7 @@
  */
 (function(){
 'use strict';
-const ROC_STUDIO_VERSION='8.29.0';
+const ROC_STUDIO_VERSION='8.30.0';
 // The schema registry (src/schema/roc-schema.js) is bundled here for the validation status. Its
 // UMD footer exports to `module.exports` when `module` exists — this wrapper provides one, so the
 // registry stays private to the studio instead of becoming window globals.
@@ -587,14 +587,16 @@ valid_none:'The schema found nothing to report.',
   wh_heat_pump:'Heated by',wh_kind_rod:'A heating rod',wh_kind_pump:'A heat pump (and a rod)',wh_power:'Its power',wh_power_h:'Tells the rod from the heat pump.',wh_element_above:'The rod heats above (W)',
   wh_showers:'Number of showers',wh_showers_h:'Shown as drops.',wh_showers_max:'Drops in all',wh_ready:'Hot at',wh_ready_h:'A sensor with the time.',wh_hygiene:'Cleaning against legionella',wh_errors:'Faults',
   wh_drawing:'Somebody takes hot water when',wh_drawing_h:'For example the humidity in the bathroom over 60 %.',wh_dial:'Thermometer on the photo',wh_dial_h:'Drawn over the one in the photo, with the right needle.',wh_fan:'Fan of the heat pump',wh_fan_h:'Turns while the heat pump works.',wh_none:'None',wh_shown:'Shown',wh_sp_x:'from the left',wh_sp_y:'from the top',wh_sp_r:'size',
-  t_boiler:'Heating boiler',d_boiler:'Look inside the boiler of the heating on the photo: how much it takes, which rooms the heat goes to, and what it waits for.',bo_hint:'Drag the four corners onto the corners of the glass, where the front of the device is.',
+  see_fit:'Fit it on the photo',see_fit_h:'Move it, resize it and turn it with the mouse or a finger',under:'Under it: {n}',under_hint:'The same as another click on the same place',
+  wh_bow:'Arch of the top',wh_bow_h:'As the round top of the boiler looks on the photo.',wh_round:'Roundness of the corners',wh_round_h:'0 for square corners.',
+  t_boiler:'Heating boiler',d_boiler:'Look inside the boiler of the heating on the photo: how much it takes, which rooms the heat goes to, and what it waits for.',bo_hint:'Inside: move it. An edge: resize it. A corner: turn it the way the device stands.',
   bo_display:'Set its display on the photo',bo_disp_hint:'Drag the four corners onto the display of the boiler. A sign shows there what it does.',bo_nodisp:'Without a display',
   bo_power:'Its power',bo_power_h:'A sensor in W or kW.',bo_max:'Full power (kW)',bo_steps:'Rods (steps of power)',bo_heating:'Heats when',bo_heating_h:'Only for a boiler without a power meter.',bo_rooms:'Rooms',bo_rooms_h:'A thermostat or a valve, and below it its sign.',
   bo_blocked:'Blocked when',bo_blocked_h:'For example in the expensive tariff.',bo_blocked_until:'Blocked until',bo_blocked_until_h:'A sensor with the time.',bo_temperature:'Temperature of the water',bo_errors:'Fault',bo_heat_above:'Heats above (W)',bo_pump_above:'The pump runs above (W)',bo_pump:'Pump',bo_pump_h:'Empty: told from the power.',
-  t_room_light:'Lit surface',d_room_light:'The shade or panel of a lamp on the photo: it shines in the lamp’s colour while the light is on.',rl_hint:'Drag the four corners onto the corners of the lamp’s surface.',
+  t_room_light:'Lit surface',d_room_light:'The shade or panel of a lamp on the photo: it shines in the lamp’s colour while the light is on.',rl_hint:'Drag the four corners onto the corners of the lamp’s surface. Inside, the whole surface moves.',
   rl_entity:'Light',rl_entity_h:'A light or a group; the surface has its colour and brightness.',rl_shape:'Shape',rl_corners:'With corners',rl_round:'Round',rl_radius:'Rounded corners',rl_glow:'Glow around it',rl_glow_h:'A faint one is enough; 0 turns it off.',wi_lit:'Surface',wi_lit_on:'lit surface',g_lc_room:'The whole room',g_lc_ctl:'Gestures, colours and moods',
   // 8.21.0
-  t_tv_screen:'TV',d_tv_screen:'What the TV plays, on the TV of the photo, in its perspective.',tv_corners:'Set the corners on the photo',tv_hint:'Drag the four corners onto the corners of the TV’s screen.',tv_all:'Straight again',
+  t_tv_screen:'TV',d_tv_screen:'What the TV plays, on the TV of the photo, in its perspective.',tv_corners:'Set the corners on the photo',tv_hint:'Drag the four corners onto the corners of the TV’s screen. Inside, the whole picture moves.',tv_all:'Straight again',
   tv_player:'Picture of what plays',tv_player_h:'A media player or an image entity. With several, the one that plays is shown.',player_more:'Another source…',tv_when:'The TV is on when',tv_when_h:'Without a picture a drawn film runs on it. Empty: the player says whether it is on.',
   tv_image:'Picture instead of the drawn film',tv_light:'Light around the TV',tv_light_h:'How strongly it lights the wall; 0 turns the light off',
   // 8.20.0
@@ -864,14 +866,16 @@ ROC_STUDIO_STR.cs={
   wh_heat_pump:'Čím se ohřívá',wh_kind_rod:'Topnou tyčí',wh_kind_pump:'Tepelným čerpadlem (a tyčí)',wh_power:'Odběr',wh_power_h:'Pozná podle něj tyč od čerpadla.',wh_element_above:'Tyč topí nad (W)',
   wh_showers:'Počet sprch',wh_showers_h:'Ukáže se jako kapky.',wh_showers_max:'Kapek celkem',wh_ready:'Hotovo v',wh_ready_h:'Čidlo s časem.',wh_hygiene:'Čištění proti legionele',wh_errors:'Poruchy',
   wh_drawing:'Někdo odebírá horkou vodu, když',wh_drawing_h:'Třeba když je v koupelně vlhkost nad 60 %.',wh_dial:'Teploměr na fotce',wh_dial_h:'Nakreslí se přes ten na fotce a ručička ukazuje správně.',wh_fan:'Ventilátor čerpadla',wh_fan_h:'Točí se, když čerpadlo pracuje.',wh_none:'Není',wh_shown:'Je vidět',wh_sp_x:'zleva',wh_sp_y:'shora',wh_sp_r:'velikost',
-  t_boiler:'Kotel',d_boiler:'Pohled dovnitř kotle na fotce: kolik bere, do kterých místností teplo jde a na co čeká.',bo_hint:'Přetáhni čtyři rohy na rohy skla, tedy na přední stranu zařízení.',
+  see_fit:'Usadit na fotce',see_fit_h:'Posunout, zvětšit a natočit myší nebo prstem',under:'Pod ní: {n}',under_hint:'Stejné jako další kliknutí na stejné místo',
+  wh_bow:'Oblouk nahoře',wh_bow_h:'Jak je na fotce vyklenutý vršek bojleru.',wh_round:'Zaoblení rohů',wh_round_h:'0 pro hranaté rohy.',
+  t_boiler:'Kotel',d_boiler:'Pohled dovnitř kotle na fotce: kolik bere, do kterých místností teplo jde a na co čeká.',bo_hint:'Uvnitř celé posuneš, okrajem změníš velikost, rohem ho natočíš podle zařízení.',
   bo_display:'Nastavit jeho displej na fotce',bo_disp_hint:'Přetáhni čtyři rohy na displej kotle. Znak na něm ukáže, co kotel dělá.',bo_nodisp:'Bez displeje',
   bo_power:'Výkon',bo_power_h:'Čidlo ve W nebo kW.',bo_max:'Plný výkon (kW)',bo_steps:'Topné tyče (stupně výkonu)',bo_heating:'Topí, když',bo_heating_h:'Jen pro kotel bez měření výkonu.',bo_rooms:'Místnosti',bo_rooms_h:'Termostat nebo ventil, pod ním jeho ikona.',
   bo_blocked:'Blokovaný, když',bo_blocked_h:'Například v drahém tarifu.',bo_blocked_until:'Blokovaný do',bo_blocked_until_h:'Čidlo s časem.',bo_temperature:'Teplota vody',bo_errors:'Porucha',bo_heat_above:'Topí nad (W)',bo_pump_above:'Čerpadlo běží nad (W)',bo_pump:'Čerpadlo',bo_pump_h:'Prázdné: pozná se z výkonu.',
-  t_room_light:'Svítící plocha',d_room_light:'Stínidlo nebo panel svítidla na fotce: svítí jeho barvou, když je světlo zapnuté.',rl_hint:'Přetáhni čtyři rohy na rohy svítící plochy svítidla.',
+  t_room_light:'Svítící plocha',d_room_light:'Stínidlo nebo panel svítidla na fotce: svítí jeho barvou, když je světlo zapnuté.',rl_hint:'Přetáhni čtyři rohy na rohy svítící plochy svítidla. Uvnitř posuneš celou plochu.',
   rl_entity:'Světlo',rl_entity_h:'Světlo nebo skupina; plocha má jeho barvu a jas.',rl_shape:'Tvar',rl_corners:'S rohy',rl_round:'Kulatý',rl_radius:'Zaoblení rohů',rl_glow:'Svit okolo',rl_glow_h:'Stačí slabý, 0 ho vypne.',wi_lit:'Plocha',wi_lit_on:'plocha svítí',g_lc_room:'Celá místnost',g_lc_ctl:'Gesta, barvy a nálady',
   // 8.21.0
-  t_tv_screen:'Televize',d_tv_screen:'Co televize hraje, na televizi z fotky a v její perspektivě.',tv_corners:'Nastavit rohy na fotce',tv_hint:'Přetáhni čtyři rohy na rohy obrazovky televize.',tv_all:'Zase rovně',
+  t_tv_screen:'Televize',d_tv_screen:'Co televize hraje, na televizi z fotky a v její perspektivě.',tv_corners:'Nastavit rohy na fotce',tv_hint:'Přetáhni čtyři rohy na rohy obrazovky televize. Uvnitř posuneš celý obraz.',tv_all:'Zase rovně',
   tv_player:'Obrázek toho, co hraje',tv_player_h:'Přehrávač médií nebo obrázková entita. Když jich je víc, ukáže se ta, která právě hraje.',player_more:'Další zdroj…',tv_when:'Televize je zapnutá, když',tv_when_h:'Když obrázek není, běží na ní kreslený film. Prázdné: řídí se přehrávačem.',
   tv_image:'Obrázek místo kresleného filmu',tv_light:'Světlo kolem televize',tv_light_h:'Jak silně osvětluje stěnu; 0 světlo vypne',
   // 8.20.0
@@ -1395,7 +1399,7 @@ select.room{height:32px;border-radius:8px;border:1px solid var(--rs-line);backgr
 .place{position:absolute;inset:0;z-index:30;cursor:crosshair;touch-action:none;}
 .clip{position:absolute;inset:0;width:100%;height:100%;z-index:30;touch-action:none;cursor:crosshair;}
 .clip .bx{fill:none;stroke:rgba(255,255,255,.55);stroke-width:1;stroke-dasharray:5 4;}.clip .pg{fill:rgba(3,169,244,.12);stroke:var(--rs-acc);stroke-width:2;}
-.clip .vx{fill:#fff;stroke:var(--rs-acc);stroke-width:2.5;cursor:grab;}.clip .vx.on{fill:var(--rs-acc);stroke:#fff;}.clip .md{fill:var(--rs-acc);opacity:.85;cursor:copy;}
+.clip .vx{fill:#fff;stroke:var(--rs-acc);stroke-width:2.5;cursor:grab;}.clip .vx.on{fill:var(--rs-acc);stroke:#fff;}.clip .md{fill:var(--rs-acc);opacity:.85;cursor:copy;}.clip.q .pg{cursor:move;}.clip.q .md{cursor:move;stroke:#fff;stroke-width:1.5;opacity:1;}.clip .sp{fill:rgba(255,179,92,.14);stroke:var(--rs-warn,#ffb35c);stroke-width:2;stroke-dasharray:4 3;cursor:grab;}
 .pf-tv-b{flex-direction:row!important;flex-wrap:wrap;gap:8px!important;}
 .pf-range{display:flex;align-items:center;gap:10px;}.pf-range .pf-rng{flex:1;min-width:0;}.pf-range .pf-day-v{min-width:44px;text-align:right;margin:0;}
 .pf-co,.pf-co-l,.pf-cv,.pf-cv-i{display:flex;flex-direction:column;gap:6px;min-width:0;}
@@ -2515,7 +2519,7 @@ function rsScalarList(ctx,a,arr,onChange,o){
 }
 
 // ---- a slider (8.20.0): [min, max, step, unit, what the canvas shows while it moves] ----
-const RS_RANGE={'blindFilm.light':[0,100,5,' %','filmLight'],'roomLight.radius':[0,50,1,' %','rlRadius'],'roomLight.glow':[0,100,5,' %','rlGlow'],'waterHeater.glow':[0,100,5,' %','whGlow']};
+const RS_RANGE={'blindFilm.light':[0,100,5,' %','filmLight'],'roomLight.radius':[0,50,1,' %','rlRadius'],'roomLight.glow':[0,100,5,' %','rlGlow'],'waterHeater.glow':[0,100,5,' %','whGlow'],'waterHeater.bow':[0,20,.5,' %','whBow'],'waterHeater.round':[0,100,5,' %','whRound']};
 function rsRangeWidget(ctx,d,value,dflt,onChange,label){
   const set=value!==undefined&&value!==null&&isFinite(Number(value)),v0=set?Number(value):dflt;
   const out=rsEl('span',{class:'pf-day-v'}),r=rsEl('input',{type:'range',class:'pf-rng',min:String(d[0]),max:String(d[1]),step:String(d[2]),'aria-label':label});r.value=String(v0);
@@ -3410,6 +3414,7 @@ function rsWhField(ctx,card,onChange){
   if(card.heat_pump===true){ent('power',['sensor']);num('element_above',800);}
   ent('showers',['sensor','input_number']);num('showers_max',3);ent('ready',['sensor','input_datetime']);ent('hygiene',['binary_sensor']);ent('errors',['sensor','binary_sensor']);
   add('drawing','wh_drawing','wh_drawing_h',rsCondWidget(ctx,card.drawing,function(v){set('drawing',v);},{list:true})||rsYamlWidget(ctx,card.drawing,function(v){set('drawing',v);},3));
+  [['bow',6],['round',50]].forEach(function(k){add(k[0],'wh_'+k[0],'wh_'+k[0]+'_h',rsRangeWidget(ctx,RS_RANGE['waterHeater.'+k[0]],card[k[0]],k[1],function(v){set(k[0],v);},ctx.t('wh_'+k[0])));});
   add('glow','rl_glow','rl_glow_h',rsRangeWidget(ctx,RS_RANGE['waterHeater.glow'],card.glow,50,function(v){set('glow',v);},ctx.t('rl_glow')));
   ['dial'].concat(card.heat_pump===true?['fan']:[]).forEach(function(k){
     const v=Array.isArray(card[k])?card[k]:null,b=rsEl('div',{class:'pf-wh-s'}),on=rsEl('select',{class:'pf-in','aria-label':ctx.t('wh_'+k),onchange:function(){set(k,on.value?(k==='dial'?[118,16,12]:[50,109,9]):undefined);ctx.rerender();}});
@@ -3424,7 +3429,7 @@ function rsWhField(ctx,card,onChange){
 // 8.29.0: the buttons both of them have: the corners of the glass, the display of a boiler, and how it looks while it heats
 function rsSeeBtns(ctx,disp){
   const b=function(act,icon,text,fn,main){return rsEl('button',{type:'button',class:'btn sm'+(main?' primary':''),'data-act':act,onclick:fn},[rsIcon(icon),rsEl('span',{text:ctx.t(text)})]);},l=[];
-  if(ctx.drawClip){l.push(b('tv-corners','mdi:vector-square','tv_corners',function(){ctx.drawClip();},true));if(disp)l.push(b('bo-display','mdi:monitor-small','bo_display',function(){ctx.drawClip('display');}));}
+  if(ctx.drawClip){l.push(b('tv-corners','mdi:cursor-move','see_fit',function(){ctx.drawClip();},true));if(disp)l.push(b('bo-display','mdi:monitor-small','bo_display',function(){ctx.drawClip('display');}));}
   if(ctx.tryOut)l.push(b('heat-try','mdi:play','wh_try',function(){ctx.tryOut('heat');}));
   return rsEl('div',{class:'pf-field wide pf-tv-b'},l);
 }
@@ -4727,7 +4732,7 @@ class RocStudio{
     this.locked.forEach(function(t){const q=RS_LAYER_SEL[t];if(q)css+=q.map(function(x){return'.content '+x+',.content '+x+' *';}).join(',')+'{pointer-events:none!important;}';});
     css+=this._markCss();
     if(this._zoom&&this._zoom.z>1)css+=this._zoomCss(); // 8.22.0
-    if(this._cutS)css+='.content .roc-rh{display:none!important;}.content *{outline-color:transparent!important;}.content .zone{visibility:hidden!important;}'; // 8.21.0: corners are being set: nothing else in the way
+    if(this._cutS)css+='.content .roc-rh{display:none!important;}.content *{outline-color:transparent!important;}.content .zone,.tm-info,.tm-flip,.roc-regtag{visibility:hidden!important;}'; // 8.21.0: corners are being set: nothing else in the way
     card._rocExtraCss=css;
     const sr=card.shadowRoot;if(!sr)return;
     let st=sr.querySelector('style.roc-xcss');
@@ -5107,8 +5112,15 @@ class RocStudio{
     if(type==='room_light'){const w=rsGuessRoomLight(this,c);if(w){const c2=JSON.parse(rsJ(this.work)),i2=rsListForNew(c2,this.roomIdx,this.global,T.key).find(function(x){return x&&x.id===it.id;});if(i2){i2.card.entity=w;this._commit(c2,'studio');}}}
     if(type==='water_heater'){const w=rsGuessHeater(this,c),c2=JSON.parse(rsJ(this.work)),i2=rsListForNew(c2,this.roomIdx,this.global,T.key).find(function(x){return x&&x.id===it.id;});if(i2&&w.entity){Object.assign(i2.card,w);this._commit(c2,'studio');}} // 8.28.0
     if(type==='boiler'){const w=rsGuessBoiler(this,c),c2=JSON.parse(rsJ(this.work)),i2=rsListForNew(c2,this.roomIdx,this.global,T.key).find(function(x){return x&&x.id===it.id;});if(i2&&Object.keys(w).length){Object.assign(i2.card,w);this._commit(c2,'studio');}} // 8.29.0
-    if(type==='tv_screen'||type==='room_light'||type==='boiler')this._clipStart(it.id,true); // 8.21.0: straight to its corners
+    if(type==='tv_screen'||type==='room_light'||type==='boiler'||type==='water_heater')this._clipStart(it.id,true); // 8.21.0: straight to its corners
     if(type==='weather_window')this._zoomStart(); // 8.22.0
+  }
+  // what lies under a tap zone, by its middle: the cards, gauges and blinds of the photo (8.30.0)
+  _under(s){
+    const card=this._card,self=this;if(!card||typeof card._rocBox!=='function')return[];
+    const z=card._rocBox(s.type,s.id),out=[];if(!z)return out;
+    ['element','gauge','blind'].forEach(function(t){(rsOwner(self.work,self.roomIdx,self.global,RS_TYPES[t].key).list||[]).forEach(function(x){if(!x||x.id==null)return;const p=card._rocBox(t,x.id);if(p&&p.w<90&&p.l+p.w/2>z.l&&p.l+p.w/2<z.l+z.w&&p.t+p.h/2>z.t&&p.t+p.h/2<z.t+z.h)out.push({type:t,id:String(x.id)});});});
+    return out.slice(0,2);
   }
   _renderSelBar(){
     const self=this,b=this._selBar;if(!b)return;
@@ -5146,6 +5158,10 @@ class RocStudio{
         b.appendChild(al);
         if(this._lastSkipped)b.appendChild(rsEl('span',{class:'hint warn',text:this.t('al_skipped',{n:this._lastSkipped})}));
       }
+      const f1=n===1?this._findItem(s.type,s.id):null;
+      // 8.30.0: a tap zone lies over what it belongs to: one click to it. And a picture laid into the photo is set right from here
+      if(f1&&s.type==='zone')this._under(s).forEach(function(u){b.appendChild(rsEl('button',{class:'btn sm',type:'button','data-act':'under',title:self.t('under_hint'),onclick:function(){self._select(u.type,u.id,'bar');}},[rsIcon('mdi:layers-outline'),rsEl('span',{class:'lbl',text:self.t('under',{n:u.id})})]));});
+      if(f1&&s.type==='element'&&(rsIsTv(f1.item)||rsIsRl(f1.item)||rsIsWh(f1.item)||rsIsBo(f1.item)))b.appendChild(rsEl('button',{class:'btn sm primary',type:'button','data-act':'fit',title:this.t('see_fit_h'),onclick:function(){self._clipStart(s.id,true);}},[rsIcon('mdi:cursor-move'),rsEl('span',{class:'lbl',text:this.t('see_fit')})]));
       if(n===1&&RS_TYPES[s.type].canvas)b.appendChild(rsEl('button',{class:'btn sm'+(this._zoom?' on':''),type:'button','data-act':'zoom','aria-pressed':String(!!this._zoom),title:this.t('zoom_hint'),onclick:function(){if(self._zoom){self._zoomEnd();self._renderSelBar();}else self._zoomStart();self._clipFocus();}},[rsIcon(this._zoom?'mdi:magnify-minus-outline':'mdi:magnify-plus-outline'),rsEl('span',{class:'lbl',text:this.t(this._zoom?'zoom_out':'zoom_in')})])); // 8.22.0
       b.appendChild(rsEl('button',{class:'btn sm',type:'button','data-act':'dup',title:this.t('dup_hint'),onclick:function(){self.duplicateSel();}},[rsIcon('mdi:content-duplicate'),rsEl('span',{class:'lbl',text:this.t('dup')})]));
       b.appendChild(rsEl('button',{class:'btn sm',type:'button','data-act':'copy',title:this.t('copy_hint'),onclick:function(){self.copySel();}},[rsIcon('mdi:content-copy'),rsEl('span',{class:'lbl',text:this.t('copy')})]));
@@ -7396,7 +7412,7 @@ RocStudio.prototype._clipStart=function(id,quad,key){
   const self=this;this._cancelPlace();this._clipEnd();this._zoomEnd();
   if(this.mode!=='arrange')this._setMode('arrange');
   const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
-  svg.setAttribute('class','clip');svg.setAttribute('role','application');
+  svg.setAttribute('class','clip'+(quad?' q':''));svg.setAttribute('role','application');
   const q0=quad&&(this._findItem('element',id)||{}).item,rl=!!q0&&rsIsRl(q0),see=!!q0&&(rsIsWh(q0)||rsIsBo(q0)),k0=quad?key==='display'?'display':'corners':null,hint=!quad?'clip_hint':k0==='display'?'bo_disp_hint':see?'bo_hint':rl?'rl_hint':'tv_hint';svg.setAttribute('aria-label',this.t(hint));
   this._cutS={id:String(id),type:quad?'element':'blind',rl:rl,quad:!!quad,key:k0,hint:hint,svg:svg,v:-1,tmp:null,drag:null,wi:this.wi?Object.assign({},this.wi):null};
   // it is only seen while it is down
@@ -7408,23 +7424,25 @@ RocStudio.prototype._clipStart=function(id,quad,key){
     const C=self._cutS,b=self._clipBox();if(!C||!b)return;
     self._clipFocus();
     const pts=self._clipPts(),x=e.clientX-b.sx,y=e.clientY-b.sy,R=C.quad?60:e.pointerType==='touch'?22:13;
+    if(C.quad){self._quadDown(e,b,pts,x,y);return;}
     // the nearest corner; between corners, the nearest middle of an edge
     const dist=function(p){return Math.hypot(b.x+p[0]/100*b.w-x,b.y+p[1]/100*b.h-y);},mid=function(p,k){const n=pts[(k+1)%pts.length];return[(p[0]+n[0])/2,(p[1]+n[1])/2];};
     const best=function(l){let m=-1,d=R;l.forEach(function(p,k){const q=dist(p);if(q<=d){d=q;m=k;}});return{k:m,d:d};};
-    const c=best(pts),ms=C.quad?[]:pts.map(mid),m=best(ms);let i=c.k;
+    const c=best(pts),ms=pts.map(mid),m=best(ms);let i=c.k;
     if(m.k>=0&&(i<0||m.d<c.d-3)){i=m.k+1;pts.splice(i,0,ms[m.k]);}
     C.v=i;if(i>=0){C.tmp=pts;C.drag=e.pointerId;C.moved=false;try{svg.setPointerCapture(e.pointerId);}catch(_){}}
     self._clipDraw();
   });
   svg.addEventListener('pointermove',function(e){
     const C=self._cutS,b=self._clipBox();if(!C||C.drag!==e.pointerId||!b)return;
+    if(C.grab){self._quadMove(e,b);return;}
     const L=self._clipLimits(b),q=function(v,i){return Math.max(L[i],Math.min(L[i+2],v));};
     C.tmp[C.v]=[q((e.clientX-b.sx-b.x)/b.w*100,0),q((e.clientY-b.sy-b.y)/b.h*100,1)];C.moved=true;self._clipDraw();
   });
   const up=function(e){
     const C=self._cutS;if(!C||C.drag!==e.pointerId)return;
-    const pts=C.tmp,ok=C.moved&&e.type==='pointerup';C.drag=null;C.tmp=null;
-    if(ok)self._clipSet(pts);else self._clipDraw();
+    const pts=C.tmp,ok=C.moved&&e.type==='pointerup',G=C.grab;C.drag=null;C.tmp=null;C.grab=null;
+    if(ok&&G&&G.spot)self._spotSet(G.spot,G.at);else if(ok)self._clipSet(pts,!!(G&&G.all));else self._clipDraw();
   };
   svg.addEventListener('pointerup',up);svg.addEventListener('pointercancel',up);
   svg.addEventListener('dblclick',function(e){e.preventDefault();e.stopPropagation();self._clipDel();});
@@ -7437,6 +7455,42 @@ RocStudio.prototype._clipStart=function(id,quad,key){
     self._clipDraw();
   },150);
   this._applyLayerCss();this._renderSelBar();this._clipZoom();this._clipDraw();
+};
+// 8.30.0: four corners are more than four corners: inside them the whole picture is moved, an edge is moved by its middle, and the
+// thermometer and the fan of a water heater by theirs. What is held: a corner (C.v), or C.grab {all | edge | spot}.
+RocStudio.prototype._quadDown=function(e,b,pts,x,y){
+  const C=this._cutS,N=e.pointerType==='touch'?26:15,px=function(p){return[b.x+p[0]/100*b.w,b.y+p[1]/100*b.h];},P=pts.map(px),D=function(p){return Math.hypot(p[0]-x,p[1]-y);};
+  const near=function(l,r){let m=-1,d=r;l.forEach(function(p,k){const q=D(p);if(q<=d){d=q;m=k;}});return{k:m,d:d};};
+  const c=near(P,N),m=near(P.map(function(p,k){const n=P[(k+1)%4];return[(p[0]+n[0])/2,(p[1]+n[1])/2];}),N),S=this._spots(pts),s=near(S.map(function(o){return px(o.at);}),N);
+  const inside=P.every(function(p,i){const a=P[(i+1)%4];return(a[0]-p[0])*(y-p[1])-(a[1]-p[1])*(x-p[0])>0;});
+  C.v=-1;C.grab=null;
+  if(c.k>=0&&c.d<=m.d&&c.d<=s.d)C.v=c.k;else if(s.k>=0&&s.d<=m.d)C.grab={spot:S[s.k].k,at:S[s.k].at};else if(m.k>=0)C.grab={edge:m.k};else if(inside)C.grab={all:true};
+  else C.v=near(P,60).k;
+  if(C.v>=0||C.grab){C.tmp=pts;if(C.grab)Object.assign(C.grab,{x:x,y:y,p:pts.map(function(p){return p.slice();}),s:C.grab.at});C.drag=e.pointerId;C.moved=false;try{C.svg.setPointerCapture(e.pointerId);}catch(_){}}
+  this._clipDraw();
+};
+RocStudio.prototype._quadMove=function(e,b){
+  const C=this._cutS,G=C.grab,L=this._clipLimits(b);let dx=(e.clientX-b.sx-G.x)/b.w*100,dy=(e.clientY-b.sy-G.y)/b.h*100;
+  const keep=function(l){dx=Math.max.apply(null,l.map(function(p){return L[0]-p[0];}).concat(Math.min.apply(null,l.map(function(p){return L[2]-p[0];}).concat(dx))));dy=Math.max.apply(null,l.map(function(p){return L[1]-p[1];}).concat(Math.min.apply(null,l.map(function(p){return L[3]-p[1];}).concat(dy))));};
+  C.moved=true;
+  if(G.spot){G.at=[G.s[0]+dx,G.s[1]+dy];this._clipDraw();return;}
+  let l=[0,1,2,3];
+  if(G.edge>=0){ // only across itself: the size changes, the slant stays
+    l=[G.edge,(G.edge+1)%4];const p=G.p[l[0]],q=G.p[l[1]],nx=-(q[1]-p[1])*b.h,ny=(q[0]-p[0])*b.w,n=nx*nx+ny*ny||1,t=(dx*b.w*nx+dy*b.h*ny)/n;dx=t*nx/b.w;dy=t*ny/b.h;
+  }
+  keep(l.map(function(i){return G.p[i];}));
+  C.tmp=G.p.map(function(p,i){return l.indexOf(i)<0?p.slice():[p[0]+dx,p[1]+dy];});this._clipDraw();
+};
+// the thermometer and the fan of a water heater, where they lie in % of the box
+RocStudio.prototype._spots=function(pts){
+  const C=this._cutS,f=C&&C.key==='corners'&&this._findItem(C.type,C.id),c=f&&rsIsWh(f.item)?f.item.card:null,H=c&&rsQuadH(pts);if(!H)return[];
+  return RS_SPOTS.filter(function(k){return Array.isArray(c[k])&&c[k].length===3;}).map(function(k){
+    const s=c[k].map(Number),at=C.grab&&C.grab.spot===k&&C.tmp?C.grab.at:H.to(s[0]/100,s[1]/100);return{k:k,at:at,r:s[2]/100*(Math.hypot(pts[1][0]-pts[0][0],0)+Math.hypot(pts[2][0]-pts[3][0],0))/2};});
+};
+RocStudio.prototype._spotSet=function(k,at){
+  const C=this._cutS,tg=this._propsTarget(),H=rsQuadH(this._clipPts());if(!H||tg.kind!=='element'||tg.type!=='element'||tg.id!==C.id)return;
+  const p=H.back(at[0],at[1]).map(function(v){return Math.round(v*1000)/10;});
+  this._propsSet(tg,function(it){it.card=Object.assign({},it.card);it.card[k]=[p[0],p[1],it.card[k][2]];},k+'#'+Date.now());this._syncProps(true);this._clipDraw();
 };
 // The canvas goes closer (8.21.0; for any element since 8.22.0): `b`, a box on the stage in screen px, ends in its middle
 // and takes up at most kx of its width and ky of its height — 1 to 5 times closer. Returns how many times.
@@ -7531,26 +7585,42 @@ function rsQuadIn(d,pts){
   return w>0&&h>0?d.map(function(p){return[Math.round((p[0]-l)/w*1000)/10,Math.round((p[1]-t)/h*1000)/10];}):null;
 }
 // round without a fold: a TV seen from anywhere is a convex quadrangle (pure)
+// where a point of the flat picture (0–1, 0–1) lies in the corners q, and back (pure, 8.30.0)
+function rsQuadH(q){
+  const x0=q[0][0],y0=q[0][1],x1=q[1][0],y1=q[1][1],x2=q[2][0],y2=q[2][1],x3=q[3][0],y3=q[3][1],ax=x1-x2,bx=x3-x2,sx=x0-x1+x2-x3,ay=y1-y2,by=y3-y2,sy=y0-y1+y2-y3,d=ax*by-bx*ay;if(!d)return null;
+  const g=(sx*by-bx*sy)/d,k=(ax*sy-sx*ay)/d,a=x1-x0+g*x1,b=x3-x0+k*x3,c=x0,e=y1-y0+g*y1,f=y3-y0+k*y3,i=y0;
+  return{to:function(u,v){const w=g*u+k*v+1;return[(a*u+b*v+c)/w,(e*u+f*v+i)/w];},
+    back:function(x,y){const A=a-g*x,B=b-k*x,E=e-g*y,F=f-k*y,D=A*F-B*E;return[((x-c)*F-B*(y-i))/D,(A*(y-i)-(x-c)*E)/D];}};
+}
+// the thermometer and the fan of a water heater ([x, y, r] in % of the glass) when its corners go from q to p: they stay where they
+// are on the photo. w, h: the box both are in, px (pure)
+function rsQuadSpot(s,q,p,w,h){
+  const A=rsQuadH(q),B=rsQuadH(p),L=function(c){const l=function(i,j){return Math.hypot((c[i][0]-c[j][0])*w,(c[i][1]-c[j][1])*h);};return(l(0,1)+l(3,2))/2;};if(!A||!B||!(L(p)>0))return s;
+  const a=A.to(s[0]/100,s[1]/100),b=B.back(a[0],a[1]),R=function(v){return Math.round(v*10)/10;};return[R(b[0]*100),R(b[1]*100),R(Math.max(.5,s[2]*L(q)/L(p)))];
+}
+const RS_SPOTS=['dial','fan'];
 function rsQuadOk(q){return q.every(function(p,i){const a=q[(i+1)%4],b=q[(i+2)%4];return(a[0]-p[0])*(b[1]-a[1])-(a[1]-p[1])*(b[0]-a[0])>1;});}
-RocStudio.prototype._quadSet=function(pts){
+RocStudio.prototype._quadSet=function(pts,all){
   const C=this._cutS,b=this._clipBox(),r=this._card.shadowRoot.querySelector('.content').getBoundingClientRect(),tg=this._propsTarget();
   const n=b&&rsQuadOk(pts)?rsQuadBox(pts,b,{x:r.left-b.sx,y:r.top-b.sy,w:r.width,h:r.height}):null;
   if(!n||tg.kind!=='element'||tg.type!=='element'||tg.id!==C.id){this._clipDraw();return;} // a fold: the corner goes back
   if(C.key==='display'){const q=pts.map(function(p){return p.map(function(v){return Math.round(v*10)/10;});});this._propsSet(tg,function(it){it.card=Object.assign({},it.card,{display:q});},'display#'+Date.now());this._syncProps(true);this._clipDraw();return;}
+  const q0=this._clipPts();
   const pr=this.I.profile(this.work,this._vp().w,this._vp().h);
   this._propsSet(tg,function(it){
     // a position of its own for this orientation is changed there
     const own=it[pr]&&['top','left','width','height'].some(function(k){return it[pr][k]!==undefined;}),o=own?it[pr]:it;
     Object.assign(o,n.pos);if(!own)delete it.bottom;
     it.card=Object.assign({},it.card);
-    // the display stays where it is on the photo
-    if(Array.isArray(it.card.display)){const d=rsQuadIn(it.card.display,pts);if(d)it.card.display=d;}
+    // the display, the thermometer and the fan stay where they are on the photo; only what is moved as a whole takes them along
+    if(!all&&rsIsWh(it))RS_SPOTS.forEach(function(k){if(Array.isArray(it.card[k])&&it.card[k].length===3)it.card[k]=rsQuadSpot(it.card[k].map(Number),q0,pts,b.w,b.h);});
+    if(!all&&Array.isArray(it.card.display)){const d=rsQuadIn(it.card.display,pts);if(d)it.card.display=d;}
     if(rsClipIsFull(n.corners))delete it.card.corners;else it.card.corners=n.corners;
   },'corners#'+Date.now());
   this._syncProps(true);this._clipDraw();
 };
-RocStudio.prototype._clipSet=function(pts){
-  if(this._cutS.quad){this._quadSet(pts);return;}
+RocStudio.prototype._clipSet=function(pts,all){
+  if(this._cutS.quad){this._quadSet(pts,all);return;}
   const f=this._findItem('blind',this._cutS.id);if(!f)return;
   const tg=this._propsTarget(),v=rsClipIsFull(pts)?undefined:rsClipStr(pts);
   if(tg.kind!=='element'||tg.type!=='blind')return;
@@ -7570,9 +7640,11 @@ RocStudio.prototype._clipDraw=function(){
   const C=this._cutS;if(!C)return;
   const b=this._clipBox();if(!b){C.svg.innerHTML='';C.sig='';return;}
   const pts=this._clipPts(),r=function(v){return Math.round(v*10)/10;},P=pts.map(function(p){return[r(b.x+p[0]/100*b.w),r(b.y+p[1]/100*b.h)];});
-  const sig=rsJ([P,C.v,r(b.x),r(b.y),r(b.w),r(b.h)]);if(sig===C.sig)return;C.sig=sig;
+  const S=C.quad?this._spots(pts):[];
+  const sig=rsJ([P,C.v,S,r(b.x),r(b.y),r(b.w),r(b.h)]);if(sig===C.sig)return;C.sig=sig;
   let s=C.quad?'<polygon class="pg" points="'+P.map(function(p){return p.join(',');}).join(' ')+'"/>':'<rect x="'+r(b.x)+'" y="'+r(b.y)+'" width="'+r(b.w)+'" height="'+r(b.h)+'" class="bx"/><polygon class="pg" points="'+P.map(function(p){return p.join(',');}).join(' ')+'"/>';
-  if(!C.quad)P.forEach(function(p,i){const n=P[(i+1)%P.length];if(Math.hypot(n[0]-p[0],n[1]-p[1])>34)s+='<circle class="md" cx="'+r((p[0]+n[0])/2)+'" cy="'+r((p[1]+n[1])/2)+'" r="4"/>';});
+  S.forEach(function(o){s+='<circle class="sp" data-sp="'+o.k+'" cx="'+r(b.x+o.at[0]/100*b.w)+'" cy="'+r(b.y+o.at[1]/100*b.h)+'" r="'+r(Math.max(8,o.r/100*b.w))+'"/>';});
+  P.forEach(function(p,i){const n=P[(i+1)%P.length];if(Math.hypot(n[0]-p[0],n[1]-p[1])>34)s+='<circle class="md" cx="'+r((p[0]+n[0])/2)+'" cy="'+r((p[1]+n[1])/2)+'" r="4"/>';});
   P.forEach(function(p,i){s+='<circle class="vx'+(C.v===i?' on':'')+'" cx="'+p[0]+'" cy="'+p[1]+'" r="6.5"/>';});
   C.svg.innerHTML=s;
 };

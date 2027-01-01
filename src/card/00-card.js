@@ -3031,18 +3031,45 @@ navSelf._navChipInto(chipCont,chCfg,r);
       }
       // Keyboard nudge — click to select, arrows to nudge, Escape to deselect
       const _tmOutline=(type)=>type==='zone'?'3px solid red':(type==='glow'?'1px dashed rgba(255,214,120,0.95)':'');
+      const _zoneHole=(el)=>{
+        const r=el&&el.getBoundingClientRect(),m=18;
+        for(const id in this._zoneEls){const z=this._zoneEls[id];if(!z)continue;
+          if(z._rocClip!==undefined){z.style.clipPath=z._rocClip;delete z._rocClip;}
+          if(!r)continue;const q=z.getBoundingClientRect();if(!(q.width>0&&r.right+m>q.left&&r.left-m<q.right&&r.bottom+m>q.top&&r.top-m<q.bottom)||z.style.clipPath)continue;
+          const k=q.width/(z.offsetWidth||q.width)||1,p=function(v){return(v/k).toFixed(1)+'px';},l=p(r.left-m-q.left),t=p(r.top-m-q.top),R=p(r.right+m-q.left),b=p(r.bottom+m-q.top),e='calc(100% + 12px)';
+          z._rocClip=z.style.clipPath;z.style.clipPath='polygon(evenodd,-12px -12px,'+e+' -12px,'+e+' '+e+',-12px '+e+',-12px -12px,'+[l+' '+t,R+' '+t,R+' '+b,l+' '+b,l+' '+t].join(',')+')';
+        }
+      };
       const _selectTM=(el,type,id,ev)=>{
         if(this._selectedTM){this._selectedTM.el.style.outline=_tmOutline(this._selectedTM.type);this._selectedTM.el.style.outlineOffset='';}
         this.shadowRoot.querySelectorAll('.roc-rh').forEach(function(h){h.style.display='none';}); // hide every resize handle
         el.style.outline='2px dashed var(--primary-color,#03a9f4)';
         el.style.outlineOffset='2px';
         el.querySelectorAll('.roc-rh').forEach(function(h){h.style.display='block';}); // show only the selected element's handles
+        // 8.30.0: a tap zone lies over everything; while something else is selected it has a hole there, so that its handles can be held
+        _zoneHole(type==='zone'?null:el);
         this._selectedTM={el,type,id};
         // studio: open it in the inspector; Shift / Ctrl / ⌘ = add to (or remove from) a multi-selection
         if(!_selSilent&&typeof this._rocSelSink==='function')try{this._rocSelSink(type,id,{add:!!(ev&&(ev.shiftKey||ev.ctrlKey||ev.metaKey))});}catch(_){}
       };
+      // 8.30.0: another click on what is selected selects what lies under it there (a boiler under its tap zone), and round again
+      let _pdAt=null;
+      content.addEventListener('pointerdown',(e)=>{_pdAt=[e.clientX,e.clientY];},true);
+      const _tmAt=(x,y)=>{
+        const cz=this._selectedTM&&this._selectedTM.type!=='zone'?this._selectedTM.el:null;_zoneHole(null);
+        const maps=[['zone',this._zoneEls],['icon',this._icoEls],['label',this._lblEls],['gauge',this._gaugeEls],['element',this._contEls],['vacuum_widget',this._vwEls],['glow',this._glowEditEls]],out=[];
+        this.shadowRoot.elementsFromPoint(x,y).forEach((n)=>{for(;n&&n!==content;n=n.parentElement)for(const m of maps)for(const id in(m[1]||{}))if(m[1][id]===n){
+          const bl=m[0]==='gauge'&&id.indexOf('__bl_')===0;if(!out.some(function(o){return o.el===n;}))out.push({el:n,type:bl?'blind':m[0],id:bl?id.slice(5):id});return;}});
+        _zoneHole(cz);return out;
+      };
+      const _clickTM=(el,type,id,e)=>{
+        const moved=_pdAt&&Math.hypot(e.clientX-_pdAt[0],e.clientY-_pdAt[1])>4,cur=this._selectedTM;
+        if(moved||e.shiftKey||e.ctrlKey||e.metaKey||!this.shadowRoot.elementsFromPoint){_selectTM(el,type,id,e);return;}
+        const l=_tmAt(e.clientX,e.clientY),i=cur?l.findIndex(function(o){return o.el===cur.el;}):-1,n=l.length?l[i<0?0:(i+1)%l.length]:null;
+        if(n)_selectTM(n.el,n.type,n.id,e);else _selectTM(el,type,id,e);
+      };
       let _selSilent=false;
-      const _deselectTM=()=>{if(this._selectedTM){this._selectedTM.el.style.outline=_tmOutline(this._selectedTM.type);this._selectedTM.el.style.outlineOffset='';this._selectedTM.el.querySelectorAll('.roc-rh').forEach(function(h){h.style.display='none';});this._selectedTM=null;if(!_selSilent&&typeof this._rocSelSink==='function')try{this._rocSelSink(null,null);}catch(_){}}};
+      const _deselectTM=()=>{if(this._selectedTM){this._selectedTM.el.style.outline=_tmOutline(this._selectedTM.type);this._selectedTM.el.style.outlineOffset='';this._selectedTM.el.querySelectorAll('.roc-rh').forEach(function(h){h.style.display='none';});this._selectedTM=null;_zoneHole(null);if(!_selSilent&&typeof this._rocSelSink==='function')try{this._rocSelSink(null,null);}catch(_){}}};
       // Studio (v6.42.0): select / deselect from outside (outline, inspector) without echoing
       // back through _rocSelSink. Returns false when the element is not on the canvas.
       const _tmEl=(type,id)=>{
@@ -3116,35 +3143,35 @@ navSelf._navChipInto(chipCont,chCfg,r);
       // Click to select (capture phase — fires before drag suppression and zone tap actions)
       for(const z of(c.zones||[])){
         const el=this._zoneEls[z.id];if(!el)continue;
-        el.addEventListener('click',(e)=>{e.stopImmediatePropagation();e.preventDefault();_selectTM(el,'zone',z.id,e);},true);
+        el.addEventListener('click',(e)=>{e.stopImmediatePropagation();e.preventDefault();_clickTM(el,'zone',z.id,e);},true);
       }
       for(const ico of(c.icons||[])){
         const el=this._icoEls[ico.id];if(!el)continue;
-        el.addEventListener('click',(e)=>{e.stopImmediatePropagation();e.preventDefault();_selectTM(el,'icon',ico.id,e);},true);
+        el.addEventListener('click',(e)=>{e.stopImmediatePropagation();e.preventDefault();_clickTM(el,'icon',ico.id,e);},true);
       }
       for(const vw of(c.vacuum_widgets||[])){
         const el=this._vwEls[vw.id];if(!el)continue;
-        el.addEventListener('click',(e)=>{e.stopImmediatePropagation();e.preventDefault();_selectTM(el,'vacuum_widget',vw.id,e);},true);
+        el.addEventListener('click',(e)=>{e.stopImmediatePropagation();e.preventDefault();_clickTM(el,'vacuum_widget',vw.id,e);},true);
       }
       for(const g of(c.glows||[])){
         const el=this._glowEditEls[g.id];if(!el)continue;
-        el.addEventListener('click',(e)=>{e.stopImmediatePropagation();e.preventDefault();_selectTM(el,'glow',g.id,e);},true);
+        el.addEventListener('click',(e)=>{e.stopImmediatePropagation();e.preventDefault();_clickTM(el,'glow',g.id,e);},true);
       }
       for(const lbl of(c.labels||[])){
         const el=this._lblEls[lbl.id];if(!el)continue;
-        el.addEventListener('click',(e)=>{e.stopImmediatePropagation();e.preventDefault();_selectTM(el,'label',lbl.id,e);},true);
+        el.addEventListener('click',(e)=>{e.stopImmediatePropagation();e.preventDefault();_clickTM(el,'label',lbl.id,e);},true);
       }
       for(const elCfg of(c.elements||[])){
         const el=this._contEls[elCfg.id];if(!el)continue;
-        el.addEventListener('click',(e)=>{e.stopImmediatePropagation();e.preventDefault();_selectTM(el,'element',elCfg.id,e);},true);
+        el.addEventListener('click',(e)=>{e.stopImmediatePropagation();e.preventDefault();_clickTM(el,'element',elCfg.id,e);},true);
       }
       for(const g of(c.gauges||[])){
         const el=this._gaugeEls[g.id];if(!el)continue;
-        el.addEventListener('click',(e)=>{e.stopImmediatePropagation();e.preventDefault();_selectTM(el,'gauge',g.id,e);},true);
+        el.addEventListener('click',(e)=>{e.stopImmediatePropagation();e.preventDefault();_clickTM(el,'gauge',g.id,e);},true);
       }
       for(const b of(c.blinds||[])){
         const el=this._gaugeEls['__bl_'+b.id];if(!el)continue;
-        el.addEventListener('click',(e)=>{e.stopImmediatePropagation();e.preventDefault();_selectTM(el,'blind',b.id,e);},true);
+        el.addEventListener('click',(e)=>{e.stopImmediatePropagation();e.preventDefault();_clickTM(el,'blind',b.id,e);},true);
       }
       // Click on card background → deselect
       const _hacard=this.shadowRoot.querySelector('ha-card');

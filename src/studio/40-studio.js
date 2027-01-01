@@ -453,7 +453,7 @@ class RocStudio{
     this.locked.forEach(function(t){const q=RS_LAYER_SEL[t];if(q)css+=q.map(function(x){return'.content '+x+',.content '+x+' *';}).join(',')+'{pointer-events:none!important;}';});
     css+=this._markCss();
     if(this._zoom&&this._zoom.z>1)css+=this._zoomCss(); // 8.22.0
-    if(this._cutS)css+='.content .roc-rh{display:none!important;}.content *{outline-color:transparent!important;}.content .zone{visibility:hidden!important;}'; // 8.21.0: corners are being set: nothing else in the way
+    if(this._cutS)css+='.content .roc-rh{display:none!important;}.content *{outline-color:transparent!important;}.content .zone,.tm-info,.tm-flip,.roc-regtag{visibility:hidden!important;}'; // 8.21.0: corners are being set: nothing else in the way
     card._rocExtraCss=css;
     const sr=card.shadowRoot;if(!sr)return;
     let st=sr.querySelector('style.roc-xcss');
@@ -833,8 +833,15 @@ class RocStudio{
     if(type==='room_light'){const w=rsGuessRoomLight(this,c);if(w){const c2=JSON.parse(rsJ(this.work)),i2=rsListForNew(c2,this.roomIdx,this.global,T.key).find(function(x){return x&&x.id===it.id;});if(i2){i2.card.entity=w;this._commit(c2,'studio');}}}
     if(type==='water_heater'){const w=rsGuessHeater(this,c),c2=JSON.parse(rsJ(this.work)),i2=rsListForNew(c2,this.roomIdx,this.global,T.key).find(function(x){return x&&x.id===it.id;});if(i2&&w.entity){Object.assign(i2.card,w);this._commit(c2,'studio');}} // 8.28.0
     if(type==='boiler'){const w=rsGuessBoiler(this,c),c2=JSON.parse(rsJ(this.work)),i2=rsListForNew(c2,this.roomIdx,this.global,T.key).find(function(x){return x&&x.id===it.id;});if(i2&&Object.keys(w).length){Object.assign(i2.card,w);this._commit(c2,'studio');}} // 8.29.0
-    if(type==='tv_screen'||type==='room_light'||type==='boiler')this._clipStart(it.id,true); // 8.21.0: straight to its corners
+    if(type==='tv_screen'||type==='room_light'||type==='boiler'||type==='water_heater')this._clipStart(it.id,true); // 8.21.0: straight to its corners
     if(type==='weather_window')this._zoomStart(); // 8.22.0
+  }
+  // what lies under a tap zone, by its middle: the cards, gauges and blinds of the photo (8.30.0)
+  _under(s){
+    const card=this._card,self=this;if(!card||typeof card._rocBox!=='function')return[];
+    const z=card._rocBox(s.type,s.id),out=[];if(!z)return out;
+    ['element','gauge','blind'].forEach(function(t){(rsOwner(self.work,self.roomIdx,self.global,RS_TYPES[t].key).list||[]).forEach(function(x){if(!x||x.id==null)return;const p=card._rocBox(t,x.id);if(p&&p.w<90&&p.l+p.w/2>z.l&&p.l+p.w/2<z.l+z.w&&p.t+p.h/2>z.t&&p.t+p.h/2<z.t+z.h)out.push({type:t,id:String(x.id)});});});
+    return out.slice(0,2);
   }
   _renderSelBar(){
     const self=this,b=this._selBar;if(!b)return;
@@ -872,6 +879,10 @@ class RocStudio{
         b.appendChild(al);
         if(this._lastSkipped)b.appendChild(rsEl('span',{class:'hint warn',text:this.t('al_skipped',{n:this._lastSkipped})}));
       }
+      const f1=n===1?this._findItem(s.type,s.id):null;
+      // 8.30.0: a tap zone lies over what it belongs to: one click to it. And a picture laid into the photo is set right from here
+      if(f1&&s.type==='zone')this._under(s).forEach(function(u){b.appendChild(rsEl('button',{class:'btn sm',type:'button','data-act':'under',title:self.t('under_hint'),onclick:function(){self._select(u.type,u.id,'bar');}},[rsIcon('mdi:layers-outline'),rsEl('span',{class:'lbl',text:self.t('under',{n:u.id})})]));});
+      if(f1&&s.type==='element'&&(rsIsTv(f1.item)||rsIsRl(f1.item)||rsIsWh(f1.item)||rsIsBo(f1.item)))b.appendChild(rsEl('button',{class:'btn sm primary',type:'button','data-act':'fit',title:this.t('see_fit_h'),onclick:function(){self._clipStart(s.id,true);}},[rsIcon('mdi:cursor-move'),rsEl('span',{class:'lbl',text:this.t('see_fit')})]));
       if(n===1&&RS_TYPES[s.type].canvas)b.appendChild(rsEl('button',{class:'btn sm'+(this._zoom?' on':''),type:'button','data-act':'zoom','aria-pressed':String(!!this._zoom),title:this.t('zoom_hint'),onclick:function(){if(self._zoom){self._zoomEnd();self._renderSelBar();}else self._zoomStart();self._clipFocus();}},[rsIcon(this._zoom?'mdi:magnify-minus-outline':'mdi:magnify-plus-outline'),rsEl('span',{class:'lbl',text:this.t(this._zoom?'zoom_out':'zoom_in')})])); // 8.22.0
       b.appendChild(rsEl('button',{class:'btn sm',type:'button','data-act':'dup',title:this.t('dup_hint'),onclick:function(){self.duplicateSel();}},[rsIcon('mdi:content-duplicate'),rsEl('span',{class:'lbl',text:this.t('dup')})]));
       b.appendChild(rsEl('button',{class:'btn sm',type:'button','data-act':'copy',title:this.t('copy_hint'),onclick:function(){self.copySel();}},[rsIcon('mdi:content-copy'),rsEl('span',{class:'lbl',text:this.t('copy')})]));

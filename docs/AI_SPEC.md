@@ -31,7 +31,7 @@ card's schema. If a key is not in the grammar, the card does not know it.
   The shade of a lamp that shines while its light is on: `card: {type: custom:room-light, entity: light.x | group | [several], corners, shape: ellipse, radius, glow}`
   (8.24.0), instead of an overlay image of a lit lamp.
   A boiler seen through: `card: {type: custom:room-water-heater, entity: water_heater.x, low, full, heating, heat_pump, power, element_above, showers,
-  showers_max, ready, drawing: <cond>, hygiene, errors, dial: [x,y,r], fan: [x,y,r], glow, bow, temperature, corners}` (8.28.0), instead of a gauge and a label.
+  showers_max, ready, drawing: <cond>, hygiene, errors, dial: [x,y,r], fan: [x,y,r], glow, bow, round, temperature, corners}` (8.28.0), instead of a gauge and a label.
   The boiler of the heating seen through: `card: {type: custom:room-boiler, power: sensor.x, max: <kW>, steps, rooms: [{entity: climate.x | valve.x, icon, when}],
   blocked: <cond>, blocked_until: <time sensor>, heating, pump, heat_above, pump_above, temperature, errors, corners, display: [[x,y] ×4], glow}` (8.29.0).
 - **Layout:** two profiles, `portrait` and `landscape`, chosen by the shape of the space the card

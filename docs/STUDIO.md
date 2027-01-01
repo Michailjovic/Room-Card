@@ -248,7 +248,11 @@ The form of a blind offers only what its kind reads (no slats on a screen).
 
 *(8.28.0)* **+ Add → Water heater**, draw a box over the front of the boiler on the photo: that is the glass. What the water panel already knows
 is filled in, the rest is in the form. **Show it heating** tries it on the canvas. *Thermometer on the photo* and *Fan* are set by three sliders each.
-*(8.29.0)* **Set the corners on the photo**, for a boiler seen at an angle: drag the four corners onto the corners of the glass.
+*(8.30.0)* **Fit it on the photo** puts the glass where it belongs: drag inside to move it, the middle of an edge to resize it, a corner to turn
+it the way the boiler stands. The thermometer and the fan (dashed circles) are dragged there too. *Arch of the top* and *Roundness of the corners*
+are sliders in the form. The button is also in the bar above the canvas; a TV, a lit surface and a boiler of the heating are fitted the same way.
+
+A tap zone usually lies over the picture. Click once more on the same place, or press *Under it: …* in the bar, to select the picture.
 
 ### A boiler of the heating
 

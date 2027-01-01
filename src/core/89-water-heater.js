@@ -20,7 +20,7 @@ function rocWhModel(c,S,lang,now,unit,demo){
   const es=c.errors?S[c.errors]:null,err=!rocWhGone(es)&&(rocHcNum(es.state)>0||es.state==='on');
   return{T:T,num:na?'–':String(Math.round(isFinite(raw)?raw:(F?113:45))),na:na,f:na?0:Math.max(0,Math.min(1,(T-lo)/Math.max(1,fu-lo))),on:on,pump:pump,hp:on&&pump,el:on&&(!pump||strong),
     sh:!na&&isFinite(sh)?Math.max(0,Math.min(6,Math.round(sh))):null,shm:Math.max(1,Math.min(6,Math.round(N(c.showers_max,3)))),hyg:!!(c.hygiene&&S[c.hygiene]&&S[c.hygiene].state==='on'),draw:!on&&c.drawing!==undefined&&!!evalCond(c.drawing,S),err:err,
-    note:err?T2.err:on&&isFinite(rd)&&rd>now?T2.until.replace('{t}',rocO2Time(lang,rd)):'',short:!err&&on&&isFinite(rd)&&rd>now?rocO2Time(lang,rd):'',bow:N(c.bow,null),glow:Math.max(0,Math.min(100,N(c.glow,50)))/50,text:c.temperature!==false};
+    note:err?T2.err:on&&isFinite(rd)&&rd>now?T2.until.replace('{t}',rocO2Time(lang,rd)):'',short:!err&&on&&isFinite(rd)&&rd>now?rocO2Time(lang,rd):'',bow:N(c.bow,null),round:c.round===undefined?null:Math.max(0,Math.min(100,N(c.round,50))),glow:Math.max(0,Math.min(100,N(c.glow,50)))/50,text:c.temperature!==false};
 }
 const ROC_WH_COLD=[[5,20,64],[22,92,190]],ROC_WH_MID=[120,62,150];
 function rocWhMix(a,b,t){return[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t];}
@@ -42,7 +42,7 @@ function rocWhBlob(g,c,x,y,rx,ry,a){const t=rocWhTint(rocWhTex().spot,c);g.globa
 // the picture of one moment (pure drawing). w, h: the glass in px, o: the model, t: seconds
 function rocWhDraw(g,w,h,o,t){
   const u=Math.min(w,h*.6),su=u/w,B=(o.bow==null?(w>h*1.1?0:6):o.bow)/100*h,bow=function(y){return B*(1-y/h*1.05);},X=function(s){return w/2+s*w/2;},Y=function(y,s){return y-bow(y)*(1-s*s);};
-  const r=u*.17,hot=rocWhHot(o.T,o.hyg),f=o.f,yb=h*(.035+.93*f),on=o.on,el=!!(on&&o.el),hp=!!(on&&o.hp);
+  const rd=(o.round==null?50:o.round)/50,r=u*.17*rd,hot=rocWhHot(o.T,o.hyg),f=o.f,yb=h*(.035+.93*f),on=o.on,el=!!(on&&o.el),hp=!!(on&&o.hp);
   const line=function(y,wav){g.beginPath();for(let i=0;i<=24;i++){const s=i/12-1,x=X(s),yy=Y(y,s)+(wav?wav(s):0);i?g.lineTo(x,yy):g.moveTo(x,yy);}};
   const N=Math.min(90,Math.round(20/su)),glass=function(k){const a=k||0;g.beginPath();g.moveTo(X(-1)+a,Y(r,-1));for(let i=0;i<=N;i++){const s=i/N*2-1,e=Math.pow(Math.abs(s),6/su)*r*.62;g.lineTo(X(s*(1-a*2/w)),Y(a+e,s));}g.lineTo(X(1)-a,Y(h-r,1));for(let i=N;i>=0;i--){const s=i/N*2-1,e=Math.pow(Math.abs(s),6/su)*r*.62;g.lineTo(X(s*(1-a*2/w)),Y(h-a-e,s));}g.closePath();};
   // the light it throws on the wall and its own body

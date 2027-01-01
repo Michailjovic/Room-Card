@@ -1,5 +1,21 @@
 # Changelog
 
+## [8.30.0] - 2027-01-01
+
+Release notes: [`RELEASE_NOTES_v8.30.0.md`](docs/releases/RELEASE_NOTES_v8.30.0.md).
+
+### Added
+- **Studio: *Fit it on the photo*** for the water heater and the boiler, in the bar above the canvas and in their form. One place for the
+  position, the size and the angle: inside the picture moves, the middle of an edge resizes it, a corner turns it. The same holds for the
+  corners of a TV and of a lit surface. The thermometer and the fan of a water heater are dragged there too, and stay where they are on the
+  photo while the glass around them changes. A new water heater starts with it.
+- **Studio:** another click on the same place selects what lies under it, and a selected tap zone has a button *Under it: …* – a boiler, a TV or a
+  blind under its tap zone was to be found only in the list.
+- **Water heater:** `round`, the roundness of the corners of its glass, and `bow` have sliders in the studio.
+
+### Fixed
+- **Studio:** the handles of an element under a tap zone could not be held: the zone moved instead.
+
 ## [8.29.0] - 2027-01-01
 
 Release notes: [`RELEASE_NOTES_v8.29.0.md`](docs/releases/RELEASE_NOTES_v8.29.0.md).
