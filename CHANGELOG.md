@@ -1,5 +1,18 @@
 # Changelog
 
+## [8.34.1] - 2027-01-02
+
+Release notes: [`RELEASE_NOTES_v8.34.1.md`](docs/releases/RELEASE_NOTES_v8.34.1.md).
+
+### Changed
+- **Appliances, *All cheap*:** waits twelve hours at most for a low tariff that holds the whole program. Before, a program a few minutes too long for
+  today's low tariff could wait until the next afternoon.
+
+### Fixed
+- **A start tomorrow says so:** in the appliances panel, in the overview and on the floor in front of `custom:room-dishwasher`. It gave only the time.
+- **`custom:room-dishwasher`:** only the letters are on the floor. On some computers there was a pattern of waves around them. The same cause is gone from
+  `custom:room-caption`.
+
 ## [8.34.0] - 2027-01-02
 
 Release notes: [`RELEASE_NOTES_v8.34.0.md`](docs/releases/RELEASE_NOTES_v8.34.0.md).

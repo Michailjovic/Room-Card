@@ -25,6 +25,7 @@ if(SRC){
   for(const[p,x]of[['none','wash'],['prerinse','rinse'],['mainwash','wash'],['finalrinse','rinse'],['drying','dry']])t('the dishwasher: '+p+' is '+x,D(DS('run',p)).st===x,D(DS('run',p)));
   m=D(DS('run','mainwash'));t('when it ends stands on the floor',m.txt==='do 20:50'&&m.say==='myje, do 20:50'&&!m.open,m);m=D(DS('run','drying',1));t('its door ajar while it dries',m.open);t('…but not while it washes',!D(DS('run','mainwash',1)).open);
   m=D(DS('ready','none',1));t('ready: nothing, also with the door open',m.na,m);m=D(Object.assign(DS('ready'),{'i.w':st('on'),'i.p':st(new Date(NOW+2*36e5).toISOString())}));t('it waits for the cheap tariff',m.st==='wait'&&m.txt==='od 22:00',m);
+  m=D(Object.assign(DS('ready'),{'i.w':st('on'),'i.p':st(new Date(NOW+20*36e5).toISOString())}));t('…tomorrow is said',/^zítra 1[0-9]:/.test(m.txt),m);
   m=D(Object.assign(DS('inactive'),{'i.l':st('on')}),{done:{entity:'i.l',state:'on'}});t('the dishes are still in it',m.st==='fin'&&m.txt==='hotovo',m);
 
   const K=(S,last,c)=>w.eval('rocCkModel')(Object.assign({when:{entity:'s.h',operator:'>',value:200}},c),S,'cs',NOW,'',false,last);

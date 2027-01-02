@@ -33,6 +33,9 @@ if(SRC){
   t('only the heating has to fit: at once',plan('cheap',at(16),150,95)===at(16));
   t('…a start in the high tariff waits for its end',plan('cheap',at(14,50),150,95)===at(15,20));
   t('over midnight',plan('all',at(23),181,60)===at(2,20,1),new Date(plan('all',at(23),181,60)).toString());
+  { // 2. 1. 2027: an Eco of 275 min closed at 14:24, 16 min too long for the low tariff to 18:40, waited 23 hours for the next afternoon
+    const sg=[[0,120,false],[120,160,true],[160,340,false],[340,380,true],[380,560,false],[560,600,true],[600,780,false],[780,820,true],[820,1120,false],[1120,1160,true],[1160,1340,false],[1340,1380,true],[1380,1440,false]],Q=(m,n)=>P('rocAaPlan')(m,n,275,173,P('rocAaHighs')(sg,n,n+3*864e5));
+    t('all: no day of waiting for a few minutes of drying',Q('all',at(14,24))===null&&Q('cheap',at(14,24))===at(14,24));t('…but a few hours are fine',Q('all',at(8))===at(13,40),new Date(Q('all',at(8))).toString());}
   t('longer than every low tariff: all says no',P('rocAaPlan')('all',at(12),2000,60,H(at(12)))===null);
   t('no tariff: at once, and the chosen time holds',P('rocAaPlan')('all',5e6,150,95,[])===5e6&&P('rocAaPlan')('time',5e6,150,95,[],9e6)===9e6&&P('rocAaPlan')('time',5e6,150,95,[],1e6)===5e6);
   t('high tariff that touches midnight is one span',P('rocAaHighs')([[0,60,true],[60,1380,false],[1380,1440,true]],at(12),at(12)+864e5).filter(x=>x[1]-x[0]===120*MIN).length>=1);
@@ -85,7 +88,8 @@ const flush=n=>new Promise(r=>setTimeout(r,n||40));
   t('start: minutes, the time and the mode for the script',g&&g[0]==='script.w_start'&&g[1].minutes>=28&&g[1].minutes<=31&&/^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d$/.test(g[1].at)&&g[1].mode==='cheap',calls);
   t('…a second tap is not possible',q('[data-ap="go"]').disabled);
   S['sensor.w']=st('delayedstart');S['input_datetime.w']=st(g[1].at);await upd();
-  t('it waits: start now or cancel',!!q('[data-ap="gonow"]')&&!!q('[data-ap="cancel"]')&&/Začne v/.test(txt()));
+  t('it waits: start now or cancel',!!q('[data-ap="gonow"]')&&!!q('[data-ap="cancel"]')&&/Začne (zítra )?v/.test(txt()));
+  {const tm=new Date();tm.setDate(tm.getDate()+1);tm.setHours(13,40,0,0);const was=S['input_datetime.w'],z=n=>('0'+n).slice(-2);S['input_datetime.w']=st(tm.getFullYear()+'-'+z(tm.getMonth()+1)+'-'+z(tm.getDate())+' 13:40:20');await upd();t('a start tomorrow says so',/Začne zítra ve? 13:40/.test(txt()),txt().slice(0,200));S['input_datetime.w']=was;await upd();}
   const row=[...sr.querySelectorAll('.roc-ovs-r')].map(x=>x.textContent).join('|');t('…the overview says it too',/Pračka/.test(row)&&/\d:\d\d/.test(row),row);
   calls.length=0;click('[data-ap="cancel"]');t('cancel',calls[0]&&calls[0][0]==='script.w_cancel',calls);
   calls.length=0;click('[data-ap="gonow"]');t('start now',calls[0]&&calls[0][0]==='script.w_start'&&calls[0][1].minutes===0&&calls[0][1].mode==='now',calls);

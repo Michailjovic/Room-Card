@@ -4,8 +4,8 @@
 // `custom:room-dishwasher`  inside the dishwasher: washing, rinsing, drying, and on the floor in front of it when it ends
 // `custom:room-cooking`     the light of the cooker hood, and steam from the pot, while somebody cooks
 // `custom:room-robot-dock`  a robot vacuum parked on the photo: its light says how it is, and while it works its place is empty
-const ROC_KI_STR={en:{until:'until {t}',from:'from {t}',fin:'done',err:'fault',act:'check it',pause:'paused',heat:'heating up',bake:'baking',hot:'still hot',light:'lit',wash:'washing',rinse:'rinsing',dry:'drying',tumble:'running',spin:'running',wait:'waiting',cook:'somebody cooks',home:'in its dock',charge:'charging',away:'away',bad:'needs help',busy:'busy in its dock'},
-  cs:{until:'do {t}',from:'od {t}',fin:'hotovo',err:'porucha',act:'zkontroluj',pause:'pauza',heat:'nahřívá se',bake:'peče',hot:'ještě horká',light:'svítí',wash:'myje',rinse:'oplachuje',dry:'suší',tumble:'běží',spin:'běží',wait:'čeká',cook:'vaří se',home:'v doku',charge:'nabíjí se',away:'je pryč',bad:'potřebuje pomoc',busy:'v doku má práci'}};
+const ROC_KI_STR={en:{until:'until {t}',from:'from {t}',tmr:'tomorrow {t}',fin:'done',err:'fault',act:'check it',pause:'paused',heat:'heating up',bake:'baking',hot:'still hot',light:'lit',wash:'washing',rinse:'rinsing',dry:'drying',tumble:'running',spin:'running',wait:'waiting',cook:'somebody cooks',home:'in its dock',charge:'charging',away:'away',bad:'needs help',busy:'busy in its dock'},
+  cs:{until:'do {t}',from:'od {t}',tmr:'zítra {t}',fin:'hotovo',err:'porucha',act:'zkontroluj',pause:'pauza',heat:'nahřívá se',bake:'peče',hot:'ještě horká',light:'svítí',wash:'myje',rinse:'oplachuje',dry:'suší',tumble:'běží',spin:'běží',wait:'čeká',cook:'vaří se',home:'v doku',charge:'nabíjí se',away:'je pryč',bad:'potřebuje pomoc',busy:'v doku má práci'}};
 function rocKiT(lang){return ROC_KI_STR[lang]||ROC_KI_STR.en;}
 function rocKiTime(lang,t){return rocO2Time(lang,new Date(Math.round(t/60000)*60000));}
 // soft clouds that rise from x, y: w wide at the start, h high, a strong (t: seconds)
@@ -88,14 +88,15 @@ function rocDwModel(c,S,lang,now,unit,demo){
   const T=rocKiT(lang),A=rocAaModel(lang,Object.assign({},c,{programs:undefined}),S,now),ps=c.phase?S[c.phase]:null;let until=0,open=A.door;
   let st=A.kind==='run'?rocWaPhase(rocWhGone(ps)?'':ps.state,false):{wait:'wait',pause:'pause',fin:'fin',act:'act',err:'err'}[A.kind]||'off';if(st==='spin'||st==='tumble')st='wash';
   if(!demo&&st==='off'&&c.done!==undefined&&evalCond(c.done,S))st='fin';
-  let txt=st==='fin'||st==='err'||st==='act'||st==='pause'?T[st]:st==='wait'?(isFinite(A.start)&&A.start>now?T.from.replace('{t}',rocKiTime(lang,A.start)):T.wait):st!=='off'&&isFinite(A.end)?T.until.replace('{t}',rocKiTime(lang,A.end)):'';
+  let txt=st==='fin'||st==='err'||st==='act'||st==='pause'?T[st]:st==='wait'?(isFinite(A.start)&&A.start>now?(rocAaTmr(A.start,now)?T.tmr:T.from).replace('{t}',rocKiTime(lang,A.start)):T.wait):st!=='off'&&isFinite(A.end)?T.until.replace('{t}',rocKiTime(lang,A.end)):'';
   if(demo){const i=Math.floor(now/5000);st=['wash','rinse','dry','dry'][i%4];open=i%4===3;txt=T.until.replace('{t}',rocKiTime(lang,now+27e5));until=(i+1)*5000;}
   return{na:st==='off',st:st,open:open&&(st==='dry'||st==='fin'),txt:txt,until:until,glow:rocStPc(c.glow,50)/50,say:st==='off'?'':T[st]+(txt&&txt!==T[st]?', '+txt:'')};
 }
 class RoomDishwasher extends RocSeeThrough{
   static getStubConfig(h){const s=(h&&h.states)||{};return{state:Object.keys(s).filter(function(i){return/^sensor\..*(dishwasher|mycka).*(operation_state|machine_state|status|state)$/.test(i);}).sort()[0]||''};}
   _check(c){if(c.floor!==undefined&&c.floor!==false&&!rocTvCorners(c.floor))throw new Error('room-dishwasher: `floor` are four [x, y] pairs in %, from the top left clockwise');['window','crop'].forEach(function(k){if(c[k]!==undefined&&!rocKiRect(c[k]))throw new Error('room-dishwasher: `'+k+'` is [x, y, width, height] in %');});this._bad={};}
-  _html(){return'<style>.d{'+ROC_KI_TXT+'font-weight:700;letter-spacing:.01em;color:color-mix(in srgb,rgb(var(--c)) 45%,#fff);text-shadow:0 0 .25em rgb(var(--c)),0 0 .7em rgba(var(--c),.8);overflow:visible;mix-blend-mode:screen;opacity:.92;}.p{position:absolute;overflow:hidden;opacity:0;transition:opacity 1.2s ease;}.p img{position:absolute;max-width:none;display:block;}@media(prefers-reduced-motion:reduce){.p{transition:none;}}</style><div class="d" aria-hidden="true"></div>';}
+  // only the letters on the floor: no light around them, and no blending, which some graphics cards fill with a pattern (8.34.1)
+  _html(){return'<style>.d{'+ROC_KI_TXT+'font-weight:700;letter-spacing:.01em;color:color-mix(in srgb,rgb(var(--c)) 45%,#fff);text-shadow:0 0 .22em rgba(var(--c),.55);overflow:visible;opacity:.9;}.p{position:absolute;overflow:hidden;opacity:0;transition:opacity 1.2s ease;}.p img{position:absolute;max-width:none;display:block;}@media(prefers-reduced-motion:reduce){.p{transition:none;}}</style><div class="d" aria-hidden="true"></div>';}
   _reach(w,h){return[[0,h*.95]];}
   _model(S,lang,now,unit,demo){return rocDwModel(this._cfg,S,lang,now,unit,demo);}
   _says(o){return o.say;}
@@ -113,8 +114,7 @@ class RoomDishwasher extends RocSeeThrough{
   _now(o,T,q){const k=ROC_DW_LOOK[o.st];return rocKiMove(T,{lit:k.lit,jet:k.jet,warm:k.warm,c:k.c.slice(),op:o.open?1:0},['lit','jet','warm','c','op'],q*2.6);}
   _draw(g,w,h,m,t){
     const css=rocWhCss,mix=rocWhMix,W=rocKiRect(this._cfg.window,ROC_DW_WIN),x=W[0]/100*w,y=W[1]/100*h,a=W[2]/100*w,b=W[3]/100*h,pic=!!this._pic(m),lit=m.lit;let q;
-    rocStGlow(g,w,h,h*.55,m.c,(.13*lit+.05)*m.glow);
-    if(this._cfg.floor!==false&&m.txt){const f=rocTvCorners(this._cfg.floor||ROC_DW_FLOOR),fx=(f[0][0]+f[1][0])/200*w,fy=(f[0][1]+f[2][1])/200*h;g.save();g.globalCompositeOperation='screen';rocWhBlob(g,m.c,fx,fy,w*.62,h*.15,.34);g.restore();}
+    rocStGlow(g,w,h,h*.55,m.c,(.13*lit+(m.st==='wait'?0:.05))*m.glow);
     if(lit>.01){g.save();g.beginPath();g.roundRect(x,y,a,b,Math.min(a,b)*.05);g.clip();
       if(!pic)this._inside(g,x,y,a,b,m,t);
       g.globalCompositeOperation='screen';

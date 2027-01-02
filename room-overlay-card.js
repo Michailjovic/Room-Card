@@ -5,7 +5,7 @@
  * GENERATED FILE — assembled from src/ by `npm run assemble` (tools/assemble.js).
  * Edit the parts under src/ and re-assemble; CI fails when this file is out of date.
  */
-const ROC_VERSION='8.34.0';
+const ROC_VERSION='8.34.1';
 // 8.0.0: the user's time format from Home Assistant's profile (12 / 24 hours, else the language's);
 // set from every card's hass, read by the panels' clock times (rocTO)
 let ROC_TIME_FMT='';
@@ -7009,24 +7009,26 @@ function rocWpUpdate(card){
 const ROC_AA_STR={
   en:{title:'Appliances',idle:'The appliances rest',h_run:'{n} is running',h_wait:'{n} is waiting',
     s_off:'Off',s_ready:'Ready',s_run:'Running',s_wait:'Waiting',s_fin:'Done',s_act:'Needs you',s_err:'Error',s_na:'Not responding',s_pause:'Paused',
-    m_run:'Done at about {t}.',m_wait:'Starts at {a}, done at about {b}.',m_wait0:'Starts at {a}.',m_door:'The door is open.',m_fin:'You can empty it.',m_act:'Have a look at it.',m_na:'Check the plug and the Wi-Fi.',
+    m_run:'Done at about {t}.',m_wait_t:'Starts tomorrow at {a}, done about {b}.',m_wait:'Starts at {a}, done at about {b}.',m_wait0_t:'Starts tomorrow at {a}.',m_wait0:'Starts at {a}.',m_door:'The door is open.',m_fin:'You can empty it.',m_act:'Have a look at it.',m_na:'Check the plug and the Wi-Fi.',
     more:'Details',open:'Open',on:'Turn on',off:'Turn off',prog:'Program',opts:'More options',opts_x:'Fewer options',care:'Care',
     now:'Now',cheap:'Good value',all:'All cheap',time:'At a time',range:'{a} to {b}',len_m:'measured',len_a:'the appliance\'s estimate',left:'left',nolen:'The length of this program is not known yet.',
     lg_heat:'heating',lg_rest:'the rest',lg_done:'done',lg_low:'low tariff',lg_high:'high tariff',
-    ok_all:'The whole program runs in the low tariff.',ok_heat:'The heating runs in the low tariff.',bad_heat:'{n} min of the heating fall into the high tariff.',bad_len:'{n} min fall into the high tariff.',no_all:'This program is longer than the low tariff, so it cannot run in it as a whole.',est:'After midnight it counts with today\'s times.',
-    go:'Start now',go_at:'Start at {t}',cancel:'Cancel the start',sent:'Sent…',close:'Close the door, then it can start.',close_now:'Close the door and it starts at once.',close_at:'Close the door and it starts at {t}.',remote:'Press Remote Start on the appliance, then it can be started from here.',prev:'This is how it would go. The program is chosen once it is on.',pick:'Choose a program to see when it would run.',
-    less:'A quarter of an hour earlier',mores:'A quarter of an hour later',all_x:'All about the appliance',r_fin:'Done: {n}',r_act:'Check: {n}',r_w:'{n} at {t}',r_wd:'Done at {t}',aria:'The program from {a} to {b}'},
+    ok_all:'The whole program runs in the low tariff.',ok_heat:'The heating runs in the low tariff.',bad_heat:'{n} min of the heating fall into the high tariff.',bad_len:'{n} min fall into the high tariff.',no_all:'The whole program does not fit into the low tariff within twelve hours, so the heating decides.',est:'After midnight it counts with today\'s times.',
+    go:'Start now',go_at_t:'Start tomorrow at {t}',go_at:'Start at {t}',cancel:'Cancel the start',sent:'Sent…',close:'Close the door, then it can start.',close_now:'Close the door and it starts at once.',close_at_t:'Close the door and it starts tomorrow at {t}.',close_at:'Close the door and it starts at {t}.',remote:'Press Remote Start on the appliance, then it can be started from here.',prev:'This is how it would go. The program is chosen once it is on.',pick:'Choose a program to see when it would run.',
+    less:'A quarter of an hour earlier',mores:'A quarter of an hour later',all_x:'All about the appliance',r_fin:'Done: {n}',r_act:'Check: {n}',r_w_t:'{n} tomorrow at {t}',r_w:'{n} at {t}',r_wd:'Done at {t}',aria:'The program from {a} to {b}'},
   cs:{title:'Spotřebiče',idle:'Spotřebiče stojí',h_run:'{n} běží',h_wait:'{n} čeká na svůj čas',
     s_off:'Vypnuto',s_ready:'Připraveno',s_run:'Běží',s_wait:'Čeká',s_fin:'Hotovo',s_act:'Potřebuje tě',s_err:'Chyba',s_na:'Nehlásí se',s_pause:'Pozastaveno',
-    m_run:'Hotovo asi v {t}.',m_wait:'Začne v {a}, hotovo asi v {b}.',m_wait0:'Začne v {a}.',m_door:'Dvířka jsou otevřená.',m_fin:'Můžeš to vyndat.',m_act:'Zkontroluj spotřebič.',m_na:'Zkontroluj zásuvku a Wi-Fi.',
+    m_run:'Hotovo asi v {t}.',m_wait_t:'Začne zítra v {a}, hotovo asi v {b}.',m_wait:'Začne v {a}, hotovo asi v {b}.',m_wait0_t:'Začne zítra v {a}.',m_wait0:'Začne v {a}.',m_door:'Dvířka jsou otevřená.',m_fin:'Můžeš to vyndat.',m_act:'Zkontroluj spotřebič.',m_na:'Zkontroluj zásuvku a Wi-Fi.',
     more:'Podrobnosti',open:'Otevřít',on:'Zapnout',off:'Vypnout',prog:'Program',opts:'Další volby',opts_x:'Méně voleb',care:'Péče',
     now:'Hned',cheap:'Výhodně',all:'Celé levně',time:'V určitý čas',range:'{a} až {b}',len_m:'podle měření',len_a:'odhad spotřebiče',left:'zbývá',nolen:'Délku tohohle programu zatím neznám.',
     lg_heat:'ohřev',lg_rest:'zbytek programu',lg_done:'hotovo',lg_low:'levný proud',lg_high:'drahý proud',
-    ok_all:'Celý program proběhne v levném proudu.',ok_heat:'Ohřev proběhne v levném proudu.',bad_heat:'{n} min ohřevu spadne do drahého proudu.',bad_len:'{n} min spadne do drahého proudu.',no_all:'Tenhle program je delší než levný proud, celý se do něj nevejde.',est:'Po půlnoci počítám s dnešními časy.',
-    go:'Spustit hned',go_at:'Spustit v {t}',cancel:'Zrušit start',sent:'Posláno…',close:'Zavři dvířka, pak půjde spustit.',close_now:'Zavři dvířka a hned začne.',close_at:'Zavři dvířka a začne v {t}.',remote:'Zmáčkni na spotřebiči Remote Start, pak půjde spustit odsud.',prev:'Takhle by to vyšlo. Program se zvolí, až spotřebič zapneš.',pick:'Vyber program a ukáže se, kdy to vyjde.',
-    less:'O čtvrt hodiny dřív',mores:'O čtvrt hodiny později',all_x:'Všechno o spotřebiči',r_fin:'Hotovo: {n}',r_act:'Zkontroluj: {n}',r_w:'{n} v {t}',r_wd:'Hotovo v {t}',aria:'Program od {a} do {b}'},
+    ok_all:'Celý program proběhne v levném proudu.',ok_heat:'Ohřev proběhne v levném proudu.',bad_heat:'{n} min ohřevu spadne do drahého proudu.',bad_len:'{n} min spadne do drahého proudu.',no_all:'Celý program se v příštích 12 hodinách do levného proudu nevejde, rozhoduje proto ohřev.',est:'Po půlnoci počítám s dnešními časy.',
+    go:'Spustit hned',go_at_t:'Spustit zítra v {t}',go_at:'Spustit v {t}',cancel:'Zrušit start',sent:'Posláno…',close:'Zavři dvířka, pak půjde spustit.',close_now:'Zavři dvířka a hned začne.',close_at_t:'Zavři dvířka a začne zítra v {t}.',close_at:'Zavři dvířka a začne v {t}.',remote:'Zmáčkni na spotřebiči Remote Start, pak půjde spustit odsud.',prev:'Takhle by to vyšlo. Program se zvolí, až spotřebič zapneš.',pick:'Vyber program a ukáže se, kdy to vyjde.',
+    less:'O čtvrt hodiny dřív',mores:'O čtvrt hodiny později',all_x:'Všechno o spotřebiči',r_fin:'Hotovo: {n}',r_act:'Zkontroluj: {n}',r_w_t:'{n} zítra v {t}',r_w:'{n} v {t}',r_wd:'Hotovo v {t}',aria:'Program od {a} do {b}'},
 };
 function rocAaT(lang,k,v){const t=ROC_AA_STR[lang]||ROC_AA_STR.en;let s=t[k]!=null?t[k]:ROC_AA_STR.en[k];if(v)for(const x in v)s=s.replace('{'+x+'}',v[x]);return rocCsAt(lang,s);}
+// tomorrow has to be said: a bare 13:40 in the afternoon reads like a start that was missed (8.34.1)
+function rocAaTmr(t,now){const d=new Date(now);d.setHours(24,0,0,0);return t>=d.getTime();}
 function rocAaSec(cAll,id){return(Array.isArray(cAll&&cAll.sections)?cAll.sections:[]).find(function(s){return s&&s.appliances&&typeof s.appliances==='object'&&(id?s.id===id:true);})||null;}
 function rocAaItems(sec){const a=sec&&sec.appliances,l=Array.isArray(a)?a:(a&&a.items);return(Array.isArray(l)?l:[]).filter(function(q){return q&&typeof q==='object'&&q.state;});}
 function rocAaIds(items){const o=[];items.forEach(function(q){['state','power','door','waiting','planned','remaining'].forEach(function(k){if(typeof q[k]==='string'&&q[k])o.push(q[k]);});});return o;}
@@ -7041,11 +7043,13 @@ function rocAaHighs(segs,now,to){
   return o;
 }
 function rocAaOver(H,a,b){return H.reduce(function(n,h){return n+Math.max(0,Math.min(b,h[1])-Math.max(a,h[0]));},0);}
-// when to start; min: the programme's and its heating's minutes. null = it never fits (only for `all`)
+// when to start; min: the programme's and its heating's minutes. `all` waits twelve hours at most: the end of a programme is drying, and
+// a day's wait for a few minutes of it is worth nothing. null = it does not fit by then (only for `all`)
+const ROC_AA_WAIT=12*36e5;
 function rocAaPlan(mode,now,len,heat,H,at){
   if(mode==='now'||!H.length&&mode!=='time')return now;
   if(mode==='time')return Math.max(now,at||now);
-  const need=((mode==='all'?len:heat)||0)*60000+60000,c=[now].concat(H.map(function(h){return h[1];}).filter(function(t){return t>now&&t<now+86400000;}));
+  const need=((mode==='all'?len:heat)||0)*60000+60000,c=[now].concat(H.map(function(h){return h[1];}).filter(function(t){return t>now&&t<now+(mode==='all'?ROC_AA_WAIT:86400000);}));
   const t=c.find(function(x){return rocAaOver(H,x,x+need)===0;});
   if(t!=null)return t;
   if(mode==='all')return null;
@@ -7090,7 +7094,7 @@ function rocAaModel(lang,q,S,now){
   }
   const tm=function(t){return rocO2Time(lang,new Date(Math.round(t/60000)*60000));},K={off:'s_off',ready:'s_ready',run:'s_run',wait:'s_wait',fin:'s_fin',act:'s_act',err:'s_err',na:'s_na',pause:'s_pause'};
   o.status=T(K[o.kind]);o.cls=o.kind==='run'||o.kind==='wait'||o.kind==='pause'?'on':o.kind==='err'||o.kind==='na'?'bad':o.kind==='act'||o.kind==='fin'?'on':'';
-  o.msg=o.kind==='run'&&isFinite(o.end)?T('m_run',{t:tm(o.end)}):o.kind==='wait'&&isFinite(o.start)?(isFinite(o.end)?T('m_wait',{a:tm(o.start),b:tm(o.end)}):T('m_wait0',{a:tm(o.start)})):o.kind==='fin'?T('m_fin'):o.kind==='act'?T('m_act'):o.kind==='na'?T('m_na'):'';
+  o.msg=o.kind==='run'&&isFinite(o.end)?T('m_run',{t:tm(o.end)}):o.kind==='wait'&&isFinite(o.start)?(isFinite(o.end)?T('m_wait'+(rocAaTmr(o.start,now)?'_t':''),{a:tm(o.start),b:tm(o.end)}):T('m_wait0'+(rocAaTmr(o.start,now)?'_t':''),{a:tm(o.start)})):o.kind==='fin'?T('m_fin'):o.kind==='act'?T('m_act'):o.kind==='na'?T('m_na'):'';
   if(o.door&&(o.kind==='run'||o.kind==='wait'))o.msg=T('m_door')+(o.msg?' '+o.msg:'');
   return o;
 }
@@ -7106,7 +7110,7 @@ function rocAaRow(X){
   for(const sec of secs)for(const q of rocAaItems(sec)){
     const o=rocAaModel(X.lang,q,X.hass.states,X.now);if(o.kind!=='wait'||!isFinite(o.start))continue;
     const f=function(t){return rocO2Time(X.lang,new Date(Math.round(t/60000)*60000));};
-    return{title:rocAaT(X.lang,'r_w',{n:o.name,t:f(o.start)}),text:isFinite(o.end)?rocAaT(X.lang,'r_wd',{t:f(o.end)}):'',color:'var(--roc-active-c)',active:true,tap:{action:'open-section',section:sec.id,item:q.id}};
+    return{title:rocAaT(X.lang,'r_w'+(rocAaTmr(o.start,X.now)?'_t':''),{n:o.name,t:f(o.start)}),text:isFinite(o.end)?rocAaT(X.lang,'r_wd',{t:f(o.end)}):'',color:'var(--roc-active-c)',active:true,tap:{action:'open-section',section:sec.id,item:q.id}};
   }
   return null;
 }
@@ -7213,14 +7217,14 @@ function rocAaUpdate(card){
   }else if(plan){
     const F=hourly(X.now,isFinite(L.len)?L.end:X.now,12),near=L.start-X.now<60000,mid0=new Date(X.now);mid0.setHours(24,0,0,0);
     const say=!isFinite(L.len)?['mu',T(!L.p&&o.programs.length?'pick':'nolen')]:!L.H.length?null:L.over>0?['bad',T(L.heat?'bad_heat':'bad_len',{n:L.over})]:L.overAll===0?['ok',T('ok_all')]:['ok',T('ok_heat')];
-    const why=o.kind==='off'?'':o.door?T(auto?(near?'close_now':'close_at'):'close',{t:tm(L.start)}):!o.remote?T('remote'):'';
+    const why=o.kind==='off'?'':o.door?T(auto?(near?'close_now':'close_at'+(rocAaTmr(L.start,X.now)?'_t':'')):'close',{t:tm(L.start)}):!o.remote?T('remote'):'';
     mid=(isFinite(L.len)?'<div class="aa-big"><b>'+T('range',{a:tm(L.start),b:tm(L.end)})+'</b><span>'+E(rocO2Dur(lang,L.len))+'<br>'+E(L.p&&L.p.note||rocAaT(lang,L.own?'len_m':'len_a'))+'</span></div>':'')
       +rocAaLine(lang,{from:F[0],to:F[1],now:X.now,start:isFinite(L.len)?L.start:NaN,end:L.end,heat:L.heat,highs:X.segs?L.H:null})+rocAaLegend(lang,(L.heat?['heat','rest']:isFinite(L.len)?['rest']:[]).concat(X.segs?['low','high']:[]))
       +(say?'<p class="'+say[0]+'">'+say[1]+(L.lost?' '+T('no_all'):'')+(X.segs&&L.end>mid0.getTime()&&isFinite(L.len)?' '+T('est'):'')+'</p>':'')
       +'<div class="aa-end">'+(L.modes.length>1?'<div class="ct-seg'+(L.modes.length>3?' wide':'')+'" style="--n:'+Math.min(4,L.modes.length)+'">'+L.modes.map(function(m){return'<button data-ap="mode" data-v="'+m+'" aria-pressed="'+(m===L.mode)+'"'+(m===L.mode?' class="on"':'')+'>'+T(m)+'</button>';}).join('')+'</div>':'')
       +(L.mode==='time'?'<div class="aa-tm"><button class="ap-bt" data-ap="at" data-v="-15" aria-label="'+T('less')+'">−</button><b>'+E(tm(L.start))+'</b><button class="ap-bt" data-ap="at" data-v="15" aria-label="'+T('mores')+'">+</button></div>':'')
       +(o.kind==='off'?(L.p?'<p class="mu">'+T('prev')+'</p>':'')+(Q.power?'<button class="ap-bt on aa-go" data-ap="power" data-v="on">'+T('on')+'</button>':'')
-        :(why?'<p class="warn">'+why+'</p>':'')+(Q.start&&!(auto&&o.door)?'<button class="ap-bt on aa-go" data-ap="go"'+(why||P.sent?' disabled':'')+'>'+(P.sent?T('sent'):near?T('go'):T('go_at',{t:tm(L.start)}))+'</button>':''))+'</div>';
+        :(why?'<p class="warn">'+why+'</p>':'')+(Q.start&&!(auto&&o.door)?'<button class="ap-bt on aa-go" data-ap="go"'+(why||P.sent?' disabled':'')+'>'+(P.sent?T('sent'):near?T('go'):T('go_at'+(rocAaTmr(L.start,X.now)?'_t':''),{t:tm(L.start)}))+'</button>':''))+'</div>';
   }else mid='<div class="aa-big"><b>'+E(o.status)+'</b></div>'+(o.msg?'<p>'+E(o.msg)+'</p>':'')+(X.segs?rocAaLine(lang,{from:hourly(X.now,X.now,12)[0],to:hourly(X.now,X.now,12)[1],now:X.now,start:NaN,end:NaN,highs:L.H}):'');
   const kv=(Array.isArray(Q.info)?Q.info:[]).map(function(x){return x?[val(x.name),val(x.value)]:['',''];}).filter(function(x){return x[0]&&x[1];});
   const left='<section class="ap-b"><div class="pc">'+pic(o)+'<div><h4>'+E(o.status)+'</h4></div></div>'+(kv.length?'<div class="ap-kv">'+kv.map(function(r){return'<div><span>'+E(r[0])+'</span><b>'+E(r[1])+'</b></div>';}).join('')+'</div>':'')
@@ -10178,8 +10182,8 @@ class RoomLock extends RocSeeThrough{
 // `custom:room-dishwasher`  inside the dishwasher: washing, rinsing, drying, and on the floor in front of it when it ends
 // `custom:room-cooking`     the light of the cooker hood, and steam from the pot, while somebody cooks
 // `custom:room-robot-dock`  a robot vacuum parked on the photo: its light says how it is, and while it works its place is empty
-const ROC_KI_STR={en:{until:'until {t}',from:'from {t}',fin:'done',err:'fault',act:'check it',pause:'paused',heat:'heating up',bake:'baking',hot:'still hot',light:'lit',wash:'washing',rinse:'rinsing',dry:'drying',tumble:'running',spin:'running',wait:'waiting',cook:'somebody cooks',home:'in its dock',charge:'charging',away:'away',bad:'needs help',busy:'busy in its dock'},
-  cs:{until:'do {t}',from:'od {t}',fin:'hotovo',err:'porucha',act:'zkontroluj',pause:'pauza',heat:'nahřívá se',bake:'peče',hot:'ještě horká',light:'svítí',wash:'myje',rinse:'oplachuje',dry:'suší',tumble:'běží',spin:'běží',wait:'čeká',cook:'vaří se',home:'v doku',charge:'nabíjí se',away:'je pryč',bad:'potřebuje pomoc',busy:'v doku má práci'}};
+const ROC_KI_STR={en:{until:'until {t}',from:'from {t}',tmr:'tomorrow {t}',fin:'done',err:'fault',act:'check it',pause:'paused',heat:'heating up',bake:'baking',hot:'still hot',light:'lit',wash:'washing',rinse:'rinsing',dry:'drying',tumble:'running',spin:'running',wait:'waiting',cook:'somebody cooks',home:'in its dock',charge:'charging',away:'away',bad:'needs help',busy:'busy in its dock'},
+  cs:{until:'do {t}',from:'od {t}',tmr:'zítra {t}',fin:'hotovo',err:'porucha',act:'zkontroluj',pause:'pauza',heat:'nahřívá se',bake:'peče',hot:'ještě horká',light:'svítí',wash:'myje',rinse:'oplachuje',dry:'suší',tumble:'běží',spin:'běží',wait:'čeká',cook:'vaří se',home:'v doku',charge:'nabíjí se',away:'je pryč',bad:'potřebuje pomoc',busy:'v doku má práci'}};
 function rocKiT(lang){return ROC_KI_STR[lang]||ROC_KI_STR.en;}
 function rocKiTime(lang,t){return rocO2Time(lang,new Date(Math.round(t/60000)*60000));}
 // soft clouds that rise from x, y: w wide at the start, h high, a strong (t: seconds)
@@ -10262,14 +10266,15 @@ function rocDwModel(c,S,lang,now,unit,demo){
   const T=rocKiT(lang),A=rocAaModel(lang,Object.assign({},c,{programs:undefined}),S,now),ps=c.phase?S[c.phase]:null;let until=0,open=A.door;
   let st=A.kind==='run'?rocWaPhase(rocWhGone(ps)?'':ps.state,false):{wait:'wait',pause:'pause',fin:'fin',act:'act',err:'err'}[A.kind]||'off';if(st==='spin'||st==='tumble')st='wash';
   if(!demo&&st==='off'&&c.done!==undefined&&evalCond(c.done,S))st='fin';
-  let txt=st==='fin'||st==='err'||st==='act'||st==='pause'?T[st]:st==='wait'?(isFinite(A.start)&&A.start>now?T.from.replace('{t}',rocKiTime(lang,A.start)):T.wait):st!=='off'&&isFinite(A.end)?T.until.replace('{t}',rocKiTime(lang,A.end)):'';
+  let txt=st==='fin'||st==='err'||st==='act'||st==='pause'?T[st]:st==='wait'?(isFinite(A.start)&&A.start>now?(rocAaTmr(A.start,now)?T.tmr:T.from).replace('{t}',rocKiTime(lang,A.start)):T.wait):st!=='off'&&isFinite(A.end)?T.until.replace('{t}',rocKiTime(lang,A.end)):'';
   if(demo){const i=Math.floor(now/5000);st=['wash','rinse','dry','dry'][i%4];open=i%4===3;txt=T.until.replace('{t}',rocKiTime(lang,now+27e5));until=(i+1)*5000;}
   return{na:st==='off',st:st,open:open&&(st==='dry'||st==='fin'),txt:txt,until:until,glow:rocStPc(c.glow,50)/50,say:st==='off'?'':T[st]+(txt&&txt!==T[st]?', '+txt:'')};
 }
 class RoomDishwasher extends RocSeeThrough{
   static getStubConfig(h){const s=(h&&h.states)||{};return{state:Object.keys(s).filter(function(i){return/^sensor\..*(dishwasher|mycka).*(operation_state|machine_state|status|state)$/.test(i);}).sort()[0]||''};}
   _check(c){if(c.floor!==undefined&&c.floor!==false&&!rocTvCorners(c.floor))throw new Error('room-dishwasher: `floor` are four [x, y] pairs in %, from the top left clockwise');['window','crop'].forEach(function(k){if(c[k]!==undefined&&!rocKiRect(c[k]))throw new Error('room-dishwasher: `'+k+'` is [x, y, width, height] in %');});this._bad={};}
-  _html(){return'<style>.d{'+ROC_KI_TXT+'font-weight:700;letter-spacing:.01em;color:color-mix(in srgb,rgb(var(--c)) 45%,#fff);text-shadow:0 0 .25em rgb(var(--c)),0 0 .7em rgba(var(--c),.8);overflow:visible;mix-blend-mode:screen;opacity:.92;}.p{position:absolute;overflow:hidden;opacity:0;transition:opacity 1.2s ease;}.p img{position:absolute;max-width:none;display:block;}@media(prefers-reduced-motion:reduce){.p{transition:none;}}</style><div class="d" aria-hidden="true"></div>';}
+  // only the letters on the floor: no light around them, and no blending, which some graphics cards fill with a pattern (8.34.1)
+  _html(){return'<style>.d{'+ROC_KI_TXT+'font-weight:700;letter-spacing:.01em;color:color-mix(in srgb,rgb(var(--c)) 45%,#fff);text-shadow:0 0 .22em rgba(var(--c),.55);overflow:visible;opacity:.9;}.p{position:absolute;overflow:hidden;opacity:0;transition:opacity 1.2s ease;}.p img{position:absolute;max-width:none;display:block;}@media(prefers-reduced-motion:reduce){.p{transition:none;}}</style><div class="d" aria-hidden="true"></div>';}
   _reach(w,h){return[[0,h*.95]];}
   _model(S,lang,now,unit,demo){return rocDwModel(this._cfg,S,lang,now,unit,demo);}
   _says(o){return o.say;}
@@ -10287,8 +10292,7 @@ class RoomDishwasher extends RocSeeThrough{
   _now(o,T,q){const k=ROC_DW_LOOK[o.st];return rocKiMove(T,{lit:k.lit,jet:k.jet,warm:k.warm,c:k.c.slice(),op:o.open?1:0},['lit','jet','warm','c','op'],q*2.6);}
   _draw(g,w,h,m,t){
     const css=rocWhCss,mix=rocWhMix,W=rocKiRect(this._cfg.window,ROC_DW_WIN),x=W[0]/100*w,y=W[1]/100*h,a=W[2]/100*w,b=W[3]/100*h,pic=!!this._pic(m),lit=m.lit;let q;
-    rocStGlow(g,w,h,h*.55,m.c,(.13*lit+.05)*m.glow);
-    if(this._cfg.floor!==false&&m.txt){const f=rocTvCorners(this._cfg.floor||ROC_DW_FLOOR),fx=(f[0][0]+f[1][0])/200*w,fy=(f[0][1]+f[2][1])/200*h;g.save();g.globalCompositeOperation='screen';rocWhBlob(g,m.c,fx,fy,w*.62,h*.15,.34);g.restore();}
+    rocStGlow(g,w,h,h*.55,m.c,(.13*lit+(m.st==='wait'?0:.05))*m.glow);
     if(lit>.01){g.save();g.beginPath();g.roundRect(x,y,a,b,Math.min(a,b)*.05);g.clip();
       if(!pic)this._inside(g,x,y,a,b,m,t);
       g.globalCompositeOperation='screen';
@@ -10575,7 +10579,7 @@ function rocCpModel(c,S,lang,now,unit,demo,since){
 }
 class RoomCaption extends RocSeeThrough{
   static getStubConfig(h){const s=Object.keys((h&&h.states)||{});return{entity:s.filter(function(i){return/^sensor\..*(sound_mode|surround|audio_format)/.test(i);}).sort()[0]||''};}
-  _html(){return'<style>.d{position:absolute;left:0;top:0;transform-origin:0 0;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;white-space:nowrap;line-height:1.08;font-weight:700;letter-spacing:.01em;opacity:0;transition:opacity 1.1s ease;mix-blend-mode:screen;color:color-mix(in srgb,rgb(var(--c)) 30%,#fff);text-shadow:0 0 .25em rgb(var(--c)),0 0 .8em rgba(var(--c),.75);}.d.on{opacity:.94;}.d span+span{font-size:.82em;font-weight:600;opacity:.9;}@media(prefers-reduced-motion:reduce){.d{transition:none;}}</style><div class="d" aria-hidden="true"></div>';}
+  _html(){return'<style>.d{position:absolute;left:0;top:0;transform-origin:0 0;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;white-space:nowrap;line-height:1.08;font-weight:700;letter-spacing:.01em;opacity:0;transition:opacity 1.1s ease;color:color-mix(in srgb,rgb(var(--c)) 30%,#fff);text-shadow:0 0 .25em rgba(var(--c),.7);}.d.on{opacity:.94;}.d span+span{font-size:.82em;font-weight:600;opacity:.9;}@media(prefers-reduced-motion:reduce){.d{transition:none;}}</style><div class="d" aria-hidden="true"></div>';}
   // since when it says this: the state knows it, also after a reload
   _model(S,lang,now,unit,demo){
     const c=this._cfg,t=rocCpText(c,S),s=c.entity&&S[c.entity],on=c.when===undefined||!!evalCond(c.when,S),k=on?t:'';

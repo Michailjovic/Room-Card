@@ -140,7 +140,7 @@ function rocCpModel(c,S,lang,now,unit,demo,since){
 }
 class RoomCaption extends RocSeeThrough{
   static getStubConfig(h){const s=Object.keys((h&&h.states)||{});return{entity:s.filter(function(i){return/^sensor\..*(sound_mode|surround|audio_format)/.test(i);}).sort()[0]||''};}
-  _html(){return'<style>.d{position:absolute;left:0;top:0;transform-origin:0 0;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;white-space:nowrap;line-height:1.08;font-weight:700;letter-spacing:.01em;opacity:0;transition:opacity 1.1s ease;mix-blend-mode:screen;color:color-mix(in srgb,rgb(var(--c)) 30%,#fff);text-shadow:0 0 .25em rgb(var(--c)),0 0 .8em rgba(var(--c),.75);}.d.on{opacity:.94;}.d span+span{font-size:.82em;font-weight:600;opacity:.9;}@media(prefers-reduced-motion:reduce){.d{transition:none;}}</style><div class="d" aria-hidden="true"></div>';}
+  _html(){return'<style>.d{position:absolute;left:0;top:0;transform-origin:0 0;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;white-space:nowrap;line-height:1.08;font-weight:700;letter-spacing:.01em;opacity:0;transition:opacity 1.1s ease;color:color-mix(in srgb,rgb(var(--c)) 30%,#fff);text-shadow:0 0 .25em rgba(var(--c),.7);}.d.on{opacity:.94;}.d span+span{font-size:.82em;font-weight:600;opacity:.9;}@media(prefers-reduced-motion:reduce){.d{transition:none;}}</style><div class="d" aria-hidden="true"></div>';}
   // since when it says this: the state knows it, also after a reload
   _model(S,lang,now,unit,demo){
     const c=this._cfg,t=rocCpText(c,S),s=c.entity&&S[c.entity],on=c.when===undefined||!!evalCond(c.when,S),k=on?t:'';

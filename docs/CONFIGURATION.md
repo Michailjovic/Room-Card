@@ -2196,7 +2196,8 @@ A program that differs only by another setting (a temperature, soaking) needs `a
 
 - **now** — at once.
 - **cheap** — as soon as the heating fits into the low tariff; the rest of the program may run in the high one.
-- **all** — as soon as the whole program fits; not offered for a program longer than any low tariff.
+- **all** — as soon as the whole program fits. When it does not fit within twelve hours, or is longer than any low tariff, it is not offered and *cheap* applies:
+  the end of a program is mostly drying, which takes next to nothing.
 - **time** — at a time you choose, by quarters of an hour.
 
 The tariff comes from the overview's `tariff` row (`schedule`) and `heating.tariff`. Only today's schedule is known, so the panel says
