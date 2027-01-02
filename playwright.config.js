@@ -7,7 +7,7 @@
 'use strict';
 const {defineConfig}=require('@playwright/test');
 module.exports=defineConfig({
-  testMatch:['tests/e2e.spec.js','tests/studio.spec.js','tests/floorplan.spec.js','tests/switch.spec.js','tests/gestures.spec.js','tests/window.spec.js','tests/overview.spec.js','tests/pictures.spec.js','tests/lights.spec.js','tests/popup.spec.js','tests/heater.spec.js','tests/boiler.spec.js','tests/hall.spec.js','tests/kitchen.spec.js','tests/bedroom.spec.js'],
+  testMatch:['tests/e2e.spec.js','tests/studio.spec.js','tests/floorplan.spec.js','tests/switch.spec.js','tests/gestures.spec.js','tests/window.spec.js','tests/overview.spec.js','tests/pictures.spec.js','tests/lights.spec.js','tests/popup.spec.js','tests/heater.spec.js','tests/boiler.spec.js','tests/hall.spec.js','tests/kitchen.spec.js','tests/bedroom.spec.js','tests/living.spec.js'],
   timeout:30000,
   retries:1,
   use:{

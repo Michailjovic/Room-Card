@@ -860,7 +860,7 @@ class RocStudio{
     }
     if(this._cutS){
       b.appendChild(rsEl('span',{class:'hint',text:this.t(this._cutS.hint)}));
-      b.appendChild(rsEl('button',{class:'btn sm',type:'button','data-act':'clip-all',onclick:function(){self._clipAll();}},[this.t(this._cutS.key==='floor'?'se_nofloor':this._cutS.key==='display'?'bo_nodisp':this._cutS.quad?'tv_all':'clip_all')]));
+      b.appendChild(rsEl('button',{class:'btn sm',type:'button','data-act':'clip-all',onclick:function(){self._clipAll();}},[this.t(this._cutS.key==='window'?'se_window_reset':this._cutS.key==='floor'?'se_nofloor':this._cutS.key==='display'?'bo_nodisp':this._cutS.quad?'tv_all':'clip_all')]));
       b.appendChild(rsEl('button',{class:'btn sm primary',type:'button','data-act':'clip-done',onclick:function(){self._clipEnd();}},[this.t('clip_done')]));
       return;
     }
@@ -1097,7 +1097,7 @@ class RocStudio{
       tryFilter:function(f){const c=self._card;if(c&&c._baseEl){c._baseEl.style.transition='none';c._baseEl.style.filter=f;if(c._rocCloth)c._rocCloth(f);}},
       // 8.20.0: the film on the canvas while its light is being set; drawing the visible part of a blind
       tryOut:function(k,v){self._tryOut(k,v);},
-      drawClip:tg.kind==='element'&&(tg.type==='blind'||rsIsTv(item)||rsIsRl(item)||rsSee(item))?function(k){self._clipStart(tg.id,tg.type!=='blind',k);}:null,
+      drawClip:tg.kind==='element'&&(tg.type==='blind'||tg.type==='element')?function(k){self._clipStart(tg.id,tg.type!=='blind'&&k!=='clip',k==='clip'?undefined:k);}:null,
       openPart:function(k){self.selectCard(k);self._propsOpen.add('image');self._syncProps(true);},
     };
   }

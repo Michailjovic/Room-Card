@@ -9,7 +9,9 @@ function rsIsBo(it){return!!(it&&it.card&&it.card.type==='custom:room-boiler');}
 const RS_SEE={'custom:room-water-heater':{t:'water_heater',spots:['dial','fan']},'custom:room-boiler':{t:'boiler'},'custom:room-washer':{t:'washer',spots:['drum'],display:[[22,82],[78,82],[78,95],[22,95]]},
   'custom:room-glass-door':{t:'glass_door'},'custom:room-network':{t:'network'},'custom:room-power':{t:'power_display'},'custom:room-lock':{t:'door_lock'},
   'custom:room-oven':{t:'oven',display:[[36,-58],[64,-58],[64,-36],[36,-36]]},'custom:room-dishwasher':{t:'dishwasher',display:[[14,122],[86,122],[87.5,138],[12.5,138]],dkey:'floor'},'custom:room-cooking':{t:'cooking',spots:['steam']},'custom:room-robot-dock':{t:'robot_dock',spots:['dot']},
-  'custom:room-charger':{t:'charger',spots:['ring'],display:[[44,40],[98,40],[98,66],[44,66]]},'custom:room-dehumidifier':{t:'dehumidifier',spots:['air'],display:[[14,30],[86,30],[86,52],[14,52]]}}; // 8.32.0, 8.33.0; `dkey`: where its four corners of a text are kept, `display` when it is not said
+  'custom:room-charger':{t:'charger',spots:['ring'],display:[[44,40],[98,40],[98,66],[44,66]]},'custom:room-dehumidifier':{t:'dehumidifier',spots:['air'],display:[[14,30],[86,30],[86,52],[14,52]]},
+  'custom:room-mirror':{t:'mirror',display:[[6,8],[94,12],[94,52],[6,54]],dkey:'window',still:true},'custom:room-rings':{t:'rings'},'custom:room-chair':{t:'chair',spots:['knob','head','seat','legs']},'custom:room-caption':{t:'caption'},
+  'custom:room-fog':{t:'fog',spots:['number']},'custom:room-shower':{t:'shower',spots:['head'],display:[[34,14],[44,14],[44,23],[34,23]]},'custom:room-toothbrush':{t:'toothbrush',spots:['cup']}}; // 8.32.0, 8.33.0, 8.34.0; `dkey`: where its four corners of a text are kept, `display` when it is not said
 function rsSee(it){const c=it&&it.card&&it.card.type;return(typeof c==='string'&&RS_SEE[c])||null;}
 function rsIsRl(it){return!!(it&&it.card&&it.card.type==='custom:room-light');} // 8.24.0: a lit surface
 function rsIsWx(it){return!!(it&&it.card&&it.card.type===RS_WX_TYPE);}
@@ -174,6 +176,13 @@ const RS_SEE_F={
   robot_dock:[['vacuum','ent',['vacuum']],['battery','ent',['sensor']],['status','ent',['sensor']],['error','ent',['sensor','binary_sensor']],['gap','pick',[['','se_gap_yes'],['1','se_gap_no']],false],['glow','glow']],
   charger:[['switch','ent',['switch','input_boolean']],['power','ent',['sensor']],['above','num',8],['waiting','pick',[['','se_wait_yes'],['1','se_wait_no']],false],['tilt','num',25],['glow','glow']],
   dehumidifier:[['entity','ent',['humidifier','switch','fan']],['humidity','ent',['sensor']],['tank','ent',['binary_sensor']],['defrost','ent',['binary_sensor']],['fault','ent',['binary_sensor','sensor']],['idle','pick',[['','se_idle_yes'],['1','se_idle_no']],false],['glow','glow']],
+  mirror:[],
+  rings:[['rings','rows',['sensor'],[['name','text'],['color','color'],['max','num',100]]],['names','pick',[['','se_names_yes'],['1','se_names_no']],false],['layout','pick2',[['','se_lay_auto'],['column','se_lay_col'],['row','se_lay_row']]],['when','cond'],['glow','glow']],
+  chair:[['switch','ent',['switch','input_boolean']],['power','ent',['sensor']],['above','num',50],['color','color'],['glow','glow']],
+  caption:[['entity','ent',['sensor','select','input_select','input_text','media_player','scene']],['attribute','text'],['names','map'],['hold','num',12],['when','cond'],['color','color'],['glow','glow']],
+  fog:[['humidity','ent',['sensor']],['from','num',60],['to','num',82],['light','ents',['light','switch']],['number','pick',[['','se_number_yes'],['1','se_number_no']],false,[50,50,36]]],
+  shower:[['humidity','ent',['sensor']],['when','cond'],['rise','num',8],['fall','num',4],['from','num',60],['to','num',82],['glow','glow']],
+  toothbrush:[['brushes','rows',['sensor','binary_sensor'],[['name','text'],['color','color'],['pressure','ent',['sensor','binary_sensor']]]],['seconds','num',120],['sectors','num',4],['glow','glow']],
   network:[['online','ent',['binary_sensor','device_tracker']],['traffic','ents',['sensor']],['traffic_max','num',100],['problem','cond'],['columns','num',12],['rows','num',2],['glow','glow']],
   power_display:[['power','ent',['sensor']],['high','cond'],['overload','cond'],['glow','glow']],
   door_lock:[['unlocked','ents',['event','lock','sensor','binary_sensor']],['doorbell','ents',['event','binary_sensor']],['lock','ent',['lock']],['hold','num',60],['battery','ent',['sensor','binary_sensor']],['alarm','ents',['event','binary_sensor']],['problem','cond'],['glow','glow']]};
@@ -181,14 +190,31 @@ function rsSeeField(ctx,card,onChange){
   let cur=card;const T=RS_SEE[card.type],f=rsEl('div',{class:'pf-field wide pf-tv','data-key':'card'}),g=rsEl('div',{class:'pf-grid pf-subgrid'});
   const set=function(k,v){const n=Object.assign({},cur);if(v===undefined||v===''||v===null)delete n[k];else n[k]=v;cur=n;onChange(n);};
   const pick=function(l,v,fn,label){const s=rsEl('select',{class:'pf-in','aria-label':label,onchange:function(){fn(s.value);}});l.forEach(function(o){s.appendChild(rsEl('option',{value:o[0],text:o[1]}));});s.value=v;return s;};
-  g.appendChild(rsSeeBtns(ctx,!!T.display,T.dkey));
+  g.appendChild(rsSeeBtns(ctx,!!T.display,T.dkey,T.still));if(ctx.t('se_'+T.t+'_about')!=='se_'+T.t+'_about')g.appendChild(rsEl('div',{class:'pf-field wide pf-hint',text:ctx.t('se_'+T.t+'_about')}));
   RS_SEE_F[T.t].forEach(function(r){
     const key=r[0],kind=r[1],own='se_'+T.t+'_'+key,lk=kind==='glow'?'rl_glow':ctx.t(own)!==own?own:'se_'+key,hk=lk+(kind==='parts'?'_p':'_h'),label=ctx.t(lk),b=rsFieldBox(label,key,true);let w;
     if(kind==='ent')w=rsEntityInput(ctx,card[key],r[2],function(v){set(key,v);});
     else if(kind==='num'){w=rsEl('input',{class:'pf-in',type:'number',min:'0',step:'any',placeholder:String(r[2]),'aria-label':label});if(typeof card[key]==='number')w.value=String(card[key]);w.addEventListener('change',function(){set(key,w.value===''?undefined:+w.value);});}
     else if(kind==='glow')w=rsRangeWidget(ctx,RS_RANGE['waterHeater.glow'],card.glow,50,function(v){set('glow',v);},label);
     else if(kind==='cond')w=rsCondWidget(ctx,card[key],function(v){set(key,v);},{list:true})||rsYamlWidget(ctx,card[key],function(v){set(key,v);},3);
-    else if(kind==='pick')w=pick(r[2].map(function(o){return[o[0],ctx.t(o[1])];}),card[key]===r[3]?'1':'',function(v){set(key,v?r[3]:undefined);},label);
+    else if(kind==='pick')w=pick(r[2].map(function(o){return[o[0],ctx.t(o[1])];}),card[key]===r[3]?'1':'',function(v){set(key,v?r[3]:r[4]);},label);
+    else if(kind==='pick2')w=pick(r[2].map(function(o){return[o[0],ctx.t(o[1])];}),card[key]||'',function(v){set(key,v||undefined);},label);
+    else if(kind==='text'||kind==='color'){w=rsSimpleWidget(ctx,kind==='text'?'str':'color',card[key],function(v){set(key,v);},{});}
+    // 8.34.0: a list of things, each with an entity and a few more words about it; and short names for long texts
+    else if(kind==='rows'){let l=[].concat(card[key]||[]).filter(Boolean).map(function(x){return typeof x==='string'?{entity:x}:x;});w=rsEl('div',{class:'pf-slist'});
+      const put=function(n,re){l=n;set(key,n.length?n.map(function(x){return Object.keys(x).length===1?x.entity:x;}):undefined);if(re)ctx.rerender();};
+      l.forEach(function(x,i){const ch=function(k,v){const n=l.slice();n[i]=Object.assign({},n[i]);if(v===undefined||v===''||v===null)delete n[i][k];else n[i][k]=v;put(n);};
+        w.appendChild(rsEl('div',{class:'pf-srow'},[rsEntityInput(ctx,x.entity,r[2],function(v){if(v)ch('entity',v);else{const n=l.slice();n.splice(i,1);put(n,true);}}),
+          rsEl('button',{type:'button',class:'pf-ib','data-act':'remove',title:ctx.t('remove'),'aria-label':ctx.t('remove'),onclick:function(){const n=l.slice();n.splice(i,1);put(n,true);}},[rsIcon('mdi:close')])]));
+        r[3].forEach(function(q){const t=ctx.t('se_r_'+q[0]);let e;if(q[1]==='ent')e=rsEntityInput(ctx,x[q[0]],q[2],function(v){ch(q[0],v);});else if(q[1]==='num'){e=rsEl('input',{class:'pf-in',type:'number',step:'any',placeholder:String(q[2]),'aria-label':t});if(typeof x[q[0]]==='number')e.value=String(x[q[0]]);e.addEventListener('change',function(){ch(q[0],e.value===''?undefined:+e.value);});}else e=rsSimpleWidget(ctx,q[1]==='text'?'str':'color',x[q[0]],function(v){ch(q[0],v);},{});
+          w.appendChild(rsEl('div',{class:'pf-srow pf-sub','data-r':q[0]},[rsEl('span',{class:'pf-hint',style:'flex:0 0 34%',text:t}),e]));});});
+      if(l.length<4)w.appendChild(rsEl('div',{class:'pf-srow add'},[rsEntityInput(ctx,'',r[2],function(v){if(v)put(l.concat([{entity:v}]),true);})]));}
+    else if(kind==='map'){let m=Object.keys(card[key]||{}).map(function(k){return[k,String(card[key][k])];});w=rsEl('div',{class:'pf-slist'});
+      const put=function(n,re){m=n;const o={};n.forEach(function(x){if(x[0])o[x[0]]=x[1];});set(key,Object.keys(o).length?o:undefined);if(re)ctx.rerender();},inp=function(v,ph,fn){const e=rsEl('input',{class:'pf-in',type:'text',placeholder:ctx.t(ph),'aria-label':ctx.t(ph)});e.value=v;e.addEventListener('change',function(){fn(e.value.trim());});return e;};
+      const s=card.entity&&ctx.hass&&ctx.hass.states&&ctx.hass.states[card.entity],now=s&&String(s.state)||'';
+      m.forEach(function(x,i){w.appendChild(rsEl('div',{class:'pf-srow'},[inp(x[0],'se_map_from',function(v){const n=m.slice();if(v)n[i]=[v,n[i][1]];else n.splice(i,1);put(n,!v);}),inp(x[1],'se_map_to',function(v){const n=m.slice();n[i]=[n[i][0],v];put(n);}),
+        rsEl('button',{type:'button',class:'pf-ib','data-act':'remove',title:ctx.t('remove'),'aria-label':ctx.t('remove'),onclick:function(){const n=m.slice();n.splice(i,1);put(n,true);}},[rsIcon('mdi:close')])]));});
+      w.appendChild(rsEl('div',{class:'pf-srow add'},[rsEl('button',{type:'button',class:'btn sm','data-act':'map-add',onclick:function(){const k=now&&!/^(off|unknown|unavailable)$/.test(now)&&!m.some(function(x){return x[0]===now;})?now:'…';put(m.concat([[k,'']]),true);}},[rsIcon('mdi:plus'),rsEl('span',{text:ctx.t('se_map_add')})])]));}
     else if(kind==='room'){const l=(Array.isArray(ctx.work.rooms)?ctx.work.rooms:[]).filter(Boolean).map(function(x){return[String(x.id||x.name||''),String(x.name||x.id||'')];}).filter(function(x){return x[0];}),v=card.room==null?'':String(card.room);
       if(v&&!l.some(function(x){return x[0]===v;}))l.push([v,v]);w=pick([['',ctx.t('se_room_none')]].concat(l),v,function(x){set('room',x);},label);}
     // a number of equal parts, or how wide each of them is
@@ -215,6 +241,11 @@ function rsGuessSee(self,c,type){
       const p=Object.keys(S).filter(function(i){const b=String(a.state).replace(/_(operation_state|machine_state|job_state|state|status)$/,'');return i.indexOf(b)===0&&/(process_phase|job_state|program_phase|phase)$/.test(i)&&i!==a.state;}).sort()[0];if(p)o.phase=p;return o;}}
   if(type==='door_lock'){const p=L.map(function(s){return s&&s.arrivals;}).find(Boolean);if(p){const l=(p.log||[]).map(function(x){return typeof x==='string'?{entity:x}:x;}).filter(function(x){return x&&x.entity;}),u=l.filter(function(x){return x.how!=='bell'&&x.how!=='alarm';}).map(function(x){return x.entity;}),b=l.find(function(x){return x.how==='bell';});
     if(u.length)o.unlocked=u.length>1?u:u[0];if(b)o.doorbell=b.entity;if(p.lock)o.lock=p.lock;return o;}}
+  if(type==='fog'||type==='shower'){ // 8.34.0: the humidity of this room, as the card knows it; the light of the mirror is next to it
+    const r=(c.rooms||[])[self.roomIdx]||c,h=(function f(x){let y='';if(x&&typeof x==='object')Object.keys(x).some(function(k){const v=x[k];if(typeof v==='string'&&/^sensor\./.test(v)&&S[v]&&(S[v].attributes||{}).device_class==='humidity')y=v;else if(v&&typeof v==='object')y=f(v);return!!y;});return y;})([r.nav_stats,r.labels,r.badges,r.elements,r.status,r.overview_tile]);
+    if(h)o.humidity=h;if(type==='fog'){const l=((r.light_controls||{}).entities||[]).map(function(x){return x&&typeof x==='object'?x:{entity:x};}).find(function(x){return x.entity&&/mirror|zrcadl/i.test(x.entity+' '+(x.name||''));});if(l)o.light=l.entity;}
+    if(h)return o;}
+  if(type==='rings'){const p=L.map(function(s){return s&&s.computer;}).find(function(x){return x&&Array.isArray(x.load)&&x.load.length;});if(p){o.rings=p.load.slice(0,4).map(function(x){return typeof x==='string'?x:x&&x.name?{entity:x.entity,name:x.name}:x&&x.entity;}).filter(Boolean);return o;}}
   if(type==='charger'){const p=L.map(function(s){return s&&s.charger;}).find(Boolean);if(p){['switch','power','above'].forEach(function(k){if(p[k]!==undefined)o[k]=p[k];});return o;}}
   if(type==='dehumidifier'){ // 8.33.0: the one of this room, when the panel for the air has several
     const l=[].concat.apply([],L.map(function(s){return(s&&s.air&&s.air.rooms)||[];})).map(function(x){return typeof x==='string'?{entity:x}:x;}).filter(function(x){return x&&x.entity;}),r=(c.rooms||[])[self.roomIdx]||{},w=[r.id,r.name,r.overview_tile&&r.overview_tile.name].filter(Boolean).map(function(x){return String(x).toLowerCase().replace(/[\s-]+/g,'_');});
@@ -230,10 +261,10 @@ function rsGuessSee(self,c,type){
   return o;
 }
 // 8.29.0: the buttons both of them have: the corners of the glass, the display of a boiler, and how it looks while it heats
-function rsSeeBtns(ctx,disp,dkey){
+function rsSeeBtns(ctx,disp,dkey,still){
   const b=function(act,icon,text,fn,main){return rsEl('button',{type:'button',class:'btn sm'+(main?' primary':''),'data-act':act,onclick:fn},[rsIcon(icon),rsEl('span',{text:ctx.t(text)})]);},l=[];
-  if(ctx.drawClip){l.push(b('tv-corners','mdi:cursor-move','see_fit',function(){ctx.drawClip();},true));if(disp)l.push(b('bo-display','mdi:monitor-small',dkey?'se_floor_set':'bo_display',function(){ctx.drawClip('display');}));}
-  if(ctx.tryOut)l.push(b('heat-try','mdi:play','wh_try',function(){ctx.tryOut('heat');}));
+  if(ctx.drawClip){l.push(b('tv-corners','mdi:cursor-move','see_fit',function(){ctx.drawClip();},true));if(disp)l.push(b('bo-display','mdi:monitor-small',dkey==='window'?'se_window_set':dkey?'se_floor_set':'bo_display',function(){ctx.drawClip('display');}));}
+  if(ctx.tryOut&&!still)l.push(b('heat-try','mdi:play','wh_try',function(){ctx.tryOut('heat');}));
   return rsEl('div',{class:'pf-field wide pf-tv-b'},l);
 }
 // the boiler of the heating: what it takes and how much it can, where the heat goes, and what it waits for

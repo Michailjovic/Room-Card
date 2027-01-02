@@ -1,5 +1,24 @@
 # Changelog
 
+## [8.34.0] - 2027-01-02
+
+Release notes: [`RELEASE_NOTES_v8.34.0.md`](docs/releases/RELEASE_NOTES_v8.34.0.md).
+
+### Added
+- **A mirror on the photo:** `custom:room-mirror` shows the window of the room turned round, with the same sky, blinds and projection screen.
+- **How busy a computer is:** `custom:room-rings`, up to four rings of light on a cabinet or a wall.
+- **A massage chair:** `custom:room-chair`, a ring while its plug is on, waves along the back while it works.
+- **A caption on a surface:** `custom:room-caption`, a word on a table or a wall for a while after it changes. Long texts shrink to fit or take two
+  lines; `names` gives them shorter ones.
+- **A mirror that fogs up:** `custom:room-fog`, by the humidity of the room, which is written in it with a finger.
+- **A shower:** `custom:room-shower`, water, steam and how long it has been running. A humidity sensor is enough: a shower begins where the humidity
+  climbs fast and ends at its peak. `when` takes a sensor of its own instead.
+- **A toothbrush timer:** `custom:room-toothbrush`, two minutes from when a toothbrush leaves its charger, each person in their own color.
+- **Weather window:** `light_only` for a window into a light shaft or with frosted glass: no sky, only as much light as there is outside.
+- **`clip_path` for `elements`:** the panes of a window, or what stands in front of a card. Drawn on the photo in the studio, as for blinds.
+- **`custom:room-dehumidifier`:** `screen: true` puts a dark display behind the humidity, for a dehumidifier with a light body.
+- **Studio:** all of them under *+ Add* with their forms.
+
 ## [8.33.1] - 2027-01-02
 
 Release notes: [`RELEASE_NOTES_v8.33.1.md`](docs/releases/RELEASE_NOTES_v8.33.1.md).

@@ -215,6 +215,8 @@ host.lovelace={config:{title:'Demo',views:[{title:'Home',path:'home',cards:[cfg]
 card.setConfig(cfg);card.hass=hass();host.appendChild(card);
 function push(){TPL.forEach(o=>{const v=render(o.t);if(v!==o.v){o.v=v;o.cb({result:v});}});const h=hass();card.hass=h;const S=C._rocStudio&&C._rocStudio.Studio&&C._rocStudio.Studio.current;if(S&&typeof S.setHass==='function')S.setHass(h);}
 window.__demo={card,hass,callService,put,push,cleanStep,HOME,get states(){return states;}};
+// every three minutes somebody picks the toothbrush up again
+setInterval(()=>{put('sensor.toothbrush','charging');push();setTimeout(()=>{put('sensor.toothbrush','running');push();},1500);},18e4);
 
 // The cards in the card's popups: a small remote for universal-remote-card and plain tiles for Home Assistant's own (neither
 // is part of the demo). The remote's buttons run its own actions against the mock.

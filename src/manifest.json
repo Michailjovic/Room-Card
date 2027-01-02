@@ -56,6 +56,8 @@
         "core/89-hall.js",
         "core/89-kitchen.js",
         "core/89-bedroom.js",
+        "core/89-living.js",
+        "core/89-bathroom.js",
         "core/90-cover-badges-cards.js",
         "card/00-card.js",
         "editor/00-yaml-filters.js",

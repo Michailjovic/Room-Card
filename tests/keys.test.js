@@ -134,7 +134,7 @@ function variants(t,key,type){
   return out;
 }
 // sample values where the schema type alone (str / any) gives no working value
-const VAL={'filterCond.daylight':['weather.w'],'filterCond.night':['brightness(0.3)'],'filterCond.day':['brightness(1.6)'],
+const VAL={'element.clip_path':['polygon(0% 0%, 50% 0%, 50% 50%)'],'filterCond.daylight':['weather.w'],'filterCond.night':['brightness(0.3)'],'filterCond.day':['brightness(1.6)'],
   animation:['pulse','blink'],format:['raw','relative'],padding:['9px'],image_ratio:['2/1'],animation_speed:['9s'],
   buttons:[['up','down']],min_brightness:[200],visible_template:['{{ false }}'],active_state:['on'],
   'transform.map':[{'40':'rotate(9deg)','*':'rotate(1deg)'}],'companion.type':['custom:fz-card'],

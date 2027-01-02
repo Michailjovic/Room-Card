@@ -51,11 +51,11 @@ class RoomDehumidifier extends RocSeeThrough{
   static getStubConfig(h){const s=(h&&h.states)||{};return{entity:Object.keys(s).filter(function(i){return i.indexOf('humidifier.')===0;}).sort()[0]||''};}
   _check(c){if(c.display!==undefined&&c.display!==false&&!rocTvCorners(c.display))throw new Error('room-dehumidifier: `display` are four [x, y] pairs in %, from the top left clockwise');if(c.air!==undefined&&c.air!==false&&!rocWhSpot(c.air))throw new Error('room-dehumidifier: `air` is [x, y, width] in %');}
   _reach(w,h){return[[w*.3,h*.95]];}
-  _html(){return'<style>.d{'+ROC_KI_TXT+'font-weight:700;overflow:visible;text-shadow:0 0 .4em rgba(var(--c),.95);transition:opacity .8s;}</style><div class="d" aria-hidden="true"></div>';}
+  _html(){return'<style>.d{'+ROC_KI_TXT+'font-weight:700;overflow:visible;text-shadow:0 0 .4em rgba(var(--c),.95);transition:opacity .8s;}.d.s{background:#070c14;border-radius:.22em;box-shadow:inset 0 0 0 .04em rgba(255,255,255,.1);}</style><div class="d" aria-hidden="true"></div>';}
   _model(S,lang,now,unit,demo){return rocDhModel(this._cfg,S,lang,now,unit,demo);}
   _says(o){return o.say;}
   _place(bw,bh){this._bx=[bw,bh];this._show(this._o);}
-  _show(o){const c=this._cfg.display,d=this.shadowRoot.querySelector('.d');if(!this._bx)return;rocKiText(d,c===false?null:rocTvCorners(c||ROC_DH_DISP),this._bx[0],this._bx[1],o&&o.txt,ROC_DH_COL[o?o.st:'off'],.92);d.style.opacity=o&&o.st==='idle'?'.62':'1';}
+  _show(o){const c=this._cfg.display,d=this.shadowRoot.querySelector('.d');if(!this._bx)return;rocKiText(d,c===false?null:rocTvCorners(c||ROC_DH_DISP),this._bx[0],this._bx[1],o&&o.txt,ROC_DH_COL[o?o.st:'off'],this._cfg.screen===true?.78:.92);d.classList.toggle('s',this._cfg.screen===true);d.style.opacity=o&&o.st==='idle'?(this._cfg.screen===true?'.85':'.62'):'1';}
   _now(o,T,q){return rocKiMove(T,{c:ROC_DH_COL[o.st].slice(),air:o.st==='run'?1:0,lit:o.st==='idle'||o.st==='off'?0:1,bad:o.st==='full'||o.st==='err'?1:0},['c','air','lit','bad'],q*2.4);}
   _draw(g,w,h,m,t){
     const css=rocWhCss,pu=m.bad>.01?1-.45*m.bad*(.5+.5*Math.sin(t*3.4)):1,A=this._cfg.air===false?null:rocWhSpot(this._cfg.air)||[50,1,76];

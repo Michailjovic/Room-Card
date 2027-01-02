@@ -639,7 +639,7 @@ function rsKeyField(ctx,key,def,value,onChange,o){
   // a value that can grow into an object: show / hide "More options…" as soon as it is set / cleared
   const grows=objName&&canDeep&&(simple==='bool'||simple==='entity');
   box.appendChild(rsSimpleWidget(ctx,simple,value,grows?function(v){onChange(v);if((value===undefined||value===false)!==(v===undefined||v===false))ctx.rerender();}:onChange,wo));
-  if(key==='clip_path'&&ctx.drawClip)box.appendChild(rsEl('button',{type:'button',class:'btn sm','data-act':'clip-draw',onclick:function(){ctx.drawClip();}},[rsIcon('mdi:vector-polygon'),rsEl('span',{text:ctx.t('clip_draw')})])); // 8.20.0
+  if(key==='clip_path'&&ctx.drawClip&&!Array.isArray(value))box.appendChild(rsEl('button',{type:'button',class:'btn sm','data-act':'clip-draw',onclick:function(){ctx.drawClip('clip');}},[rsIcon('mdi:vector-polygon'),rsEl('span',{text:ctx.t('clip_draw')})])); // 8.20.0
   if(isProf)link(ctx.t('per_profile'),function(){onChange({portrait:value,landscape:value});ctx.rerender();});
   if(alts.indexOf('list:condVal')>=0)link(ctx.t('as_conditions'),function(){onChange([{condition:{entity:'',state:'on'},value:value===undefined?'':value},{value:value===undefined?'':value}]);ctx.rerender();},'as-conditions');
   // a simple value that can grow into an object: `true` → {} (still on), an entity → {entity: …}

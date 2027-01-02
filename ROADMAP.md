@@ -1,6 +1,6 @@
 # Room Overlay Card — Roadmap
 
-Current release: **8.33.1** (2027-01-02). Verified against Home Assistant 2026.11.3, installed from
+Current release: **8.34.0** (2027-01-02). Verified against Home Assistant 2026.11.3, installed from
 its Marketplace.
 
 The full record of every release is [`CHANGELOG.md`](CHANGELOG.md). Finished plans live in
@@ -93,6 +93,7 @@ author through the betas; 8.0.0 adds the embedded cards' own editors.
 - ✅ **8.32.0** — the kitchen comes alive: the oven, the dishwasher, cooking, the parked robot and a wall of glass blocks; the lock warns of its battery, and names of cards are set in the panel.
 - ✅ **8.33.0** — the bedroom: a TV that grows dark before it turns itself off, a charger with a panel of its own, and a dehumidifier that shows the humidity.
 - ✅ **8.33.1** — the panel of a charger says when it last charged, also when its plug was turned on since.
+- ✅ **8.34.0** — the living room and the bathroom: a mirror with the room's window in it, a computer's load, a massage chair, a caption on a surface; a mirror that fogs up, a shower found in the humidity, a toothbrush timer, a window into a light shaft.
 
 ## 🎯 Next — 8.x
 - **A walk through the studio together** — is everything where one looks for it; the map in the

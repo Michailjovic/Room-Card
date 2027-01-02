@@ -25,7 +25,7 @@ card's schema. If a key is not in the grammar, the card does not know it.
   (filter stops blended by a sensor) dim and tint it; `glows` light up lamps in it. An entry
   `{daylight: weather.x, cover: cover.y, night: …, day: …}` in `filter_conditions` follows the sun,
   the clouds and the blind. The sky in a window of the photo is an element with
-  `card: {type: custom:room-weather-window, entity: weather.x}` (part of this card, 8.1.0).
+  `card: {type: custom:room-weather-window, entity: weather.x}` (part of this card, 8.1.0; `light_only: true` = no sky, a light shaft or frosted glass, 8.34.0).
   What a TV on the photo plays is an element with `card: {type: custom:room-tv-screen, player: media_player.x | image.y | [several], when: <cond>,
   corners: [[x,y] ×4 from the top left clockwise, % of the box], image, light, off_timer: timer.x | {entity, after: <s>} | [several]}` (8.21.0; `off_timer`, the picture goes dark as it runs out, 8.33.0).
   The shade of a lamp that shines while its light is on: `card: {type: custom:room-light, entity: light.x | group | [several], corners, shape: ellipse, radius, glow}`
@@ -40,7 +40,11 @@ card's schema. If a key is not in the grammar, the card does not know it.
   done: <cond>, window: [x,y,w,h], image, image_dry, crop: [x,y,w,h], floor: [4 corners]|false}`, `custom:room-cooking {when: <cond>, hold, steam: [x,y,w]|false, light, color}`,
   `custom:room-robot-dock {vacuum, battery, status, error, dot: [x,y,r], gap}`.
   Also (8.33.0): `custom:room-charger {switch, power, above, waiting: false, ring: [x,y,r], tilt, display: [4 corners]|false}`, `custom:room-dehumidifier {entity, humidity, tank, defrost, fault, idle: false, air: [x,y,w]|false,
-  display: [4 corners]|false}`.
+  display: [4 corners]|false, screen: true}`.
+  Also (8.34.0): `custom:room-mirror {window: [4 corners], of: [ids], dim}` (the room's weather window and blinds, mirrored), `custom:room-rings {rings: [sensor | {entity, name, color, max}], layout: column|row, names: false, when}`,
+  `custom:room-chair {switch, power, above, knob|head|seat|legs: [x,y,w], color}`, `custom:room-caption {entity, attribute, names: {text: shorter}, hold: <s, 0 = always>, when, color}`,
+  `custom:room-fog {humidity, from, to, light, number: [x,y,h]|false}`, `custom:room-shower {humidity, rise, fall, when, from, to, head: [x,y,w], display: [4 corners]}` (finds a shower in a fast humidity sensor),
+  `custom:room-toothbrush {brushes: [sensor | {entity, name, color, pressure, active: [states]}], seconds, sectors, cup: [x,y,r]}`.
   The boiler of the heating seen through: `card: {type: custom:room-boiler, power: sensor.x, max: <kW>, steps, rooms: [{entity: climate.x | valve.x, icon, when}],
   blocked: <cond>, blocked_until: <time sensor>, heating, pump, heat_above, pump_above, temperature, errors, corners, display: [[x,y] ×4], glow}` (8.29.0).
 - **Layout:** two profiles, `portrait` and `landscape`, chosen by the shape of the space the card
@@ -775,6 +779,7 @@ element {
   overflow: str;
   border_radius: len;
   background: color;
+  clip_path: str @8.34.0;
   tap_action: action;
   hold_action: action;
   double_tap_action: action;

@@ -2766,12 +2766,14 @@ navSelf._navChipInto(chipCont,chCfg,r);
       if(tm)cont.title='[element] '+el.id;
       // 8.1.0: the weather window is part of the picture — a tap or a swipe on it belongs to the room
       if(rocIsWx(el)){cont.style.setProperty('--roc-window-radius','0');if(!tm)cont.style.pointerEvents='none';}
+      if(typeof el.clip_path==='string'&&/^\s*polygon\(/i.test(el.clip_path))cont.style.clipPath=el.clip_path; // 8.34.0: the panes of a window, what stands in front of it
       if(rocIsPic(el)){cont.style.overflow='visible';if(!tm)cont.style.pointerEvents='none';} // 8.21.0: a TV, 8.24.0: a lit surface: its light falls beside it
       const self=this,elId=el.id;
       const wrap=this._haCard(el.card,function(cardEl){
         if(self._renderGen!==_gen)return; // stale render
         self._cardEls[elId]=cardEl;
         if(el.card&&el.card.type==='custom:room-glass-door')try{cardEl.roomCard=self._config;}catch(_){} // 8.31.0
+        if(el.card&&el.card.type==='custom:room-mirror')try{cardEl.roomView={card:self,elements:(c.elements||[]).map(function(x){return tApply(x,_tier);}),blinds:(c.blinds||[]).map(function(x){return tApply(x,_tier);})};}catch(_){} // 8.34.0
         if(self._hass)try{cardEl.hass=self._hass;}catch(_){}
       });
       if(wrap)cont.appendChild(wrap);

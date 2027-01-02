@@ -261,6 +261,14 @@ its whole front, the one of cooking reaches from the cooker hood down to the hob
 light of the robot. *Set the time on the floor* lays the time of the dishwasher in front of it. A glass door becomes a wall of glass blocks
 under **It is**.
 
+### A mirror, a computer, a massage chair and a caption; a fogged mirror, a shower and a toothbrush
+
+*(8.34.0)* All under **+ Add**. Draw the box, then **Fit it on the photo**; dashed circles are the parts to drag onto their place: the head of the shower, the knob of
+the chair, the number in the fog. For a **Mirror** also set **Where the window is in it**: its corners may lie outside the glass. A **Caption** has *Shorter names*:
+*Add a name* takes what the sensor says now.
+
+**The visible part** of any element is drawn with the button next to its *Clip path*, as for a blind: the panes of a window, a cabin of glass.
+
 ### A charger, a dehumidifier and a TV that turns itself off
 
 *(8.33.0)* **+ Add → Charger**: draw the box around the charger with room above it and beside it, drag the dashed circle onto its top, and set how flat the

@@ -792,6 +792,7 @@ Guide: [CONFIGURATION.md](CONFIGURATION.md#embedded-ha-cards).
 | `overflow` | string |  |  |
 | `border_radius` | length |  |  |
 | `background` | colour |  |  |
+| `clip_path` | string |  | since 8.34.0 |
 | `tap_action` | [action](#t-action) |  |  |
 | `hold_action` | [action](#t-action) |  |  |
 | `double_tap_action` | [action](#t-action) |  |  |

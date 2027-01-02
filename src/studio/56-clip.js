@@ -19,10 +19,11 @@ RocStudio.prototype._clipStart=function(id,quad,key){
   if(this.mode!=='arrange')this._setMode('arrange');
   const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
   svg.setAttribute('class','clip'+(quad?' q':''));svg.setAttribute('role','application');
-  const q0=quad&&(this._findItem('element',id)||{}).item,rl=!!q0&&rsIsRl(q0),see=!!q0&&!!rsSee(q0),k0=quad?key==='display'?(rsSee(q0)&&rsSee(q0).dkey)||'display':'corners':null,hint=!quad?'clip_hint':k0==='floor'?'se_floor_hint':k0==='display'?'bo_disp_hint':see?'bo_hint':rl?'rl_hint':'tv_hint';svg.setAttribute('aria-label',this.t(hint));
-  this._cutS={id:String(id),type:quad?'element':'blind',rl:rl,quad:!!quad,key:k0,hint:hint,svg:svg,v:-1,tmp:null,drag:null,wi:this.wi?Object.assign({},this.wi):null};
+  const q0=quad&&(this._findItem('element',id)||{}).item,rl=!!q0&&rsIsRl(q0),see=!!q0&&!!rsSee(q0),k0=quad?key==='display'?(rsSee(q0)&&rsSee(q0).dkey)||'display':'corners':null,hint=!quad?'clip_hint':k0==='window'?'se_window_hint':k0==='floor'?'se_floor_hint':k0==='display'?'bo_disp_hint':see?'bo_hint':rl?'rl_hint':'tv_hint';svg.setAttribute('aria-label',this.t(hint));
+  this._cutS={id:String(id),type:quad||this.sel&&this.sel.type==='element'&&this.sel.id===String(id)?'element':'blind',rl:rl,quad:!!quad,key:k0,hint:hint,svg:svg,v:-1,tmp:null,drag:null,wi:this.wi?Object.assign({},this.wi):null};
   // it is only seen while it is down
   if(rl)this.setWhatIf({lit:'on'});else if(see)this.setWhatIf({heat:'on'});else if(quad)this.setWhatIf({film:'on'});
+  else if(this._cutS.type==='element'){const e=(this._findItem('element',id)||{}).item;if(e&&rsSee(e))this.setWhatIf({heat:'on'});else if(e&&rsIsWx(e))this.setWhatIf({blind:'open'});} // 8.34.0: any element may be cut
   else if(!(this.wi&&this.wi.film))this.setWhatIf({blind:'closed'});
   this._stage.appendChild(svg);
   svg.addEventListener('pointerdown',function(e){
@@ -164,7 +165,7 @@ RocStudio.prototype._clipFocus=function(){
 // the blind's box on the stage, in screen px
 RocStudio.prototype._clipBox=function(){
   const C=this._cutS,sr=this._card&&this._card.shadowRoot;if(!C||!sr)return null;
-  const el=C.quad?[...sr.querySelectorAll('.content>.elcont')].find(function(x){return x.getAttribute('data-el')===C.id;}):[...sr.querySelectorAll('[data-gauge]')].find(function(x){return x.getAttribute('data-gauge')==='__bl_'+C.id;});if(!el)return null;
+  const el=C.type==='element'?[...sr.querySelectorAll('.content>.elcont')].find(function(x){return x.getAttribute('data-el')===C.id;}):[...sr.querySelectorAll('[data-gauge]')].find(function(x){return x.getAttribute('data-gauge')==='__bl_'+C.id;});if(!el)return null;
   const r=el.getBoundingClientRect(),s=C.svg.getBoundingClientRect();
   return r.width>0&&r.height>0?{x:r.left-s.left,y:r.top-s.top,w:r.width,h:r.height,sx:s.left,sy:s.top}:null;
 };
@@ -209,7 +210,7 @@ RocStudio.prototype._quadSet=function(pts,all){
   const C=this._cutS,b=this._clipBox(),r=this._card.shadowRoot.querySelector('.content').getBoundingClientRect(),tg=this._propsTarget();
   const n=b&&rsQuadOk(pts)?rsQuadBox(pts,b,{x:r.left-b.sx,y:r.top-b.sy,w:r.width,h:r.height}):null;
   if(!n||tg.kind!=='element'||tg.type!=='element'||tg.id!==C.id){this._clipDraw();return;} // a fold: the corner goes back
-  if(C.key==='display'||C.key==='floor'){const q=pts.map(function(p){return p.map(function(v){return Math.round(v*10)/10;});});this._propsSet(tg,function(it){it.card=Object.assign({},it.card,{[C.key]:q});},'display#'+Date.now());this._syncProps(true);this._clipDraw();return;}
+  if(C.key==='display'||C.key==='floor'||C.key==='window'){const q=pts.map(function(p){return p.map(function(v){return Math.round(v*10)/10;});});this._propsSet(tg,function(it){it.card=Object.assign({},it.card,{[C.key]:q});},'display#'+Date.now());this._syncProps(true);this._clipDraw();return;}
   const q0=this._clipPts();
   const pr=this.I.profile(this.work,this._vp().w,this._vp().h);
   this._propsSet(tg,function(it){
@@ -219,16 +220,16 @@ RocStudio.prototype._quadSet=function(pts,all){
     it.card=Object.assign({},it.card);
     // the display, the thermometer and the fan stay where they are on the photo; only what is moved as a whole takes them along
     if(!all&&rsSee(it))(rsSee(it).spots||[]).forEach(function(k){if(Array.isArray(it.card[k])&&it.card[k].length===3)it.card[k]=rsQuadSpot(it.card[k].map(Number),q0,pts,b.w,b.h);});
-    ['display','floor'].forEach(function(k){if(!all&&Array.isArray(it.card[k])){const d=rsQuadIn(it.card[k],pts);if(d)it.card[k]=d;}});
+    ['display','floor','window'].forEach(function(k){if(!all&&Array.isArray(it.card[k])){const d=rsQuadIn(it.card[k],pts);if(d)it.card[k]=d;}});
     if(rsClipIsFull(n.corners))delete it.card.corners;else it.card.corners=n.corners;
   },'corners#'+Date.now());
   this._syncProps(true);this._clipDraw();
 };
 RocStudio.prototype._clipSet=function(pts,all){
   if(this._cutS.quad){this._quadSet(pts,all);return;}
-  const f=this._findItem('blind',this._cutS.id);if(!f)return;
+  const ty=this._cutS.type,f=this._findItem(ty,this._cutS.id);if(!f)return;
   const tg=this._propsTarget(),v=rsClipIsFull(pts)?undefined:rsClipStr(pts);
-  if(tg.kind!=='element'||tg.type!=='blind')return;
+  if(tg.kind!=='element'||tg.type!==ty)return;
   this._propsSet(tg,function(it){if(v===undefined)delete it.clip_path;else it.clip_path=v;},'clip_path#'+Date.now()); // each drag undoes by itself
   this._syncProps(true);this._clipDraw();
 };
@@ -238,7 +239,7 @@ RocStudio.prototype._clipDel=function(){
   pts.splice(C.v,1);C.v=-1;this._clipSet(pts);
 };
 RocStudio.prototype._clipAll=function(){
-  if(this._cutS&&(this._cutS.key==='display'||this._cutS.key==='floor')){const kk=this._cutS.key,see=rsSee((this._findItem('element',this._cutS.id)||{}).item);const tg=this._propsTarget();this._clipEnd();this._propsSet(tg,function(it){it.card=Object.assign({},it.card);if(see&&see.display)it.card[kk]=false;else delete it.card[kk];},'display#'+Date.now());this._syncProps(true);return;}
+  if(this._cutS&&(this._cutS.key==='display'||this._cutS.key==='floor'||this._cutS.key==='window')){const kk=this._cutS.key,see=rsSee((this._findItem('element',this._cutS.id)||{}).item);const tg=this._propsTarget();this._clipEnd();this._propsSet(tg,function(it){it.card=Object.assign({},it.card);if(see&&see.display&&kk!=='window')it.card[kk]=false;else delete it.card[kk];},'display#'+Date.now());this._syncProps(true);return;}
   if(this._cutS){this._cutS.v=-1;this._clipSet(RS_CLIP_FULL.map(function(p){return p.slice();}));this._clipFocus();}};
 // the TV: `card` as a form (45-props.js)
 RocStudio.prototype._clipDraw=function(){

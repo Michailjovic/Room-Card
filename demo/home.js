@@ -65,8 +65,12 @@ export function addHome(S){
     st(v,'docked',{battery_level:bat[i],supported_features:30524});st('sensor.'+VAC[i]+'_status','charging');
     ['main_brush','side_brush','filter','sensor'].forEach((k,j)=>st('sensor.'+VAC[i]+'_'+k+'_time_left',left[i][j],n(k.replace('_',' ')+' time left',{unit_of_measurement:'h'})));
     st('number.'+VAC[i]+'_volume','50',n('Volume',{min:0,max:100,step:10,unit_of_measurement:'%'}));st('switch.'+VAC[i]+'_do_not_disturb','on',n('Do not disturb'));});
+  // the living room and the bathroom on the photo: a massage, a film's sound, a shower that began five minutes ago, a toothbrush in the hand
+  st('switch.massage_chair','on',n('Massage chair'));st('sensor.massage_chair_power',68,n('Massage chair power',{unit_of_measurement:'W',device_class:'power'}));st('sensor.receiver_sound_mode','Dolby Atmos',n('Sound mode'));
+  st('sensor.bathroom_humidity_fast',91,n('Humidity by the shower',{unit_of_measurement:'%',device_class:'humidity'}));st('sensor.toothbrush','running',n('Toothbrush'),.4);st('sensor.toothbrush_pressure','normal',n('Toothbrush pressure'));
   computer(S,true);
 }
+const T0=Date.now(),SHOWER=[[-110,50],[-60,49.5],[-20,49],[-5.2,49],[-4.6,58],[-4,72],[-3,84],[-2,89],[-.5,91]];
 // the computer on or off: its agent answers only while it runs
 export function computer(S,on){
   const st=(e,s,a)=>{const o=S[e]||{};S[e]={entity_id:e,state:String(s),attributes:Object.assign({},o.attributes,a||{}),last_changed:iso(0),last_updated:iso(0)};},P='sensor.pc_';
@@ -100,6 +104,7 @@ export function history(m,S){
     if(id==='water_heater.bojler'){const T=[50.4,50,49.4,49,47.7,46.2,45.1,47.9,50.3,52.5,52.8,52.3,51.6,51,50.2,49.6,48.4,45.2,42.1,41,40.4,40,42.6,45.4,48];r[id]=T.map((v,i)=>({s:'eco',a:{current_temperature:v,temperature:53},lu:(n-(24-i)*HR)/1000}));}
     else if(DOOR[id])r[id]=DOOR[id].slice().reverse().map(q=>({s:new Date(n-q[0]*HR).toISOString(),a:{event_type:q[2],value:q[1]},lu:(n-q[0]*HR)/1000}));
     else if(id==='binary_sensor.ariston_is_heating')r[id]=[[24,'off'],[18,'on'],[14,'off'],[2.8,'on']].map(q=>({s:q[1],lu:(n-q[0]*HR)/1000}));
+    else if(id==='sensor.bathroom_humidity_fast')r[id]=SHOWER.map(q=>({s:String(q[1]),lu:(T0+q[0]*6e4)/1000}));
     else{const v=parseFloat(S[id]&&S[id].state);r[id]=isFinite(v)?Array.from({length:49},(_,i)=>({s:String(Math.round((v+Math.sin((i-48)/8)*v*.03)*10)/10),lu:(t0+(n-t0)*i/48)/1000})):S[id]?[{s:S[id].state,lu:t0/1000}]:[];}});
   return r;
 }

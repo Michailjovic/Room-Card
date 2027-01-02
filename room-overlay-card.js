@@ -5,7 +5,7 @@
  * GENERATED FILE — assembled from src/ by `npm run assemble` (tools/assemble.js).
  * Edit the parts under src/ and re-assemble; CI fails when this file is out of date.
  */
-const ROC_VERSION='8.33.1';
+const ROC_VERSION='8.34.0';
 // 8.0.0: the user's time format from Home Assistant's profile (12 / 24 hours, else the language's);
 // set from every card's hass, read by the panels' clock times (rocTO)
 let ROC_TIME_FMT='';
@@ -1044,10 +1044,16 @@ class RoomWeatherWindow extends HTMLElement{
     const id=Object.keys((hass&&hass.states)||{}).filter(function(e){return e.indexOf('weather.')===0;}).sort()[0];
     return{entity:id||''};
   }
-  static getConfigForm(){return{schema:[{name:'entity',selector:{entity:{domain:'weather'}}}]};}
+  static getConfigForm(){
+    const cs=function(){try{return/^cs/.test(document.documentElement.lang||document.querySelector('home-assistant').hass.language);}catch(_){return false;}};
+    return{schema:[{name:'entity',selector:{entity:{domain:'weather'}}},{name:'light_only',selector:{boolean:{}}}],
+      computeLabel:function(s){return s.name==='light_only'?(cs()?'Jen světlo, bez oblohy':'Only the light, no sky'):undefined;},
+      computeHelper:function(s){return s.name==='light_only'?(cs()?'Pro okno do světlíku nebo s matným sklem':'For a window into a light shaft or with frosted glass'):undefined;}};
+  }
   setConfig(c){
     if(!c||typeof c!=='object')throw new Error('room-weather-window: configuration is missing');
     if(c.entity!==undefined&&c.entity!==''&&(typeof c.entity!=='string'||c.entity.indexOf('weather.')!==0))throw new Error('room-weather-window: `entity` must be a weather entity (weather.…)');
+    if(c.light_only!==undefined&&typeof c.light_only!=='boolean')throw new Error('room-weather-window: `light_only` is true or false');
     this._cfg=c;this._sync(true);
   }
   set hass(h){this._hass=h;this._sync();} // called on every state change in the house: see the early way out in _sync
@@ -1072,12 +1078,22 @@ class RoomWeatherWindow extends HTMLElement{
   _sync(force){
     if(!this._win||!this._cfg||!this._hass||!this.isConnected)return;
     const s=this._hass.states||{},id=this._cfg.entity||RoomWeatherWindow.getStubConfig(this._hass).entity;
+    if(this._cfg.light_only===true)return this._shaft(rocWx.light(rocWx.read(s,id)));
+    if(this._sh){this._sh.remove();this._sh=null;this._win.rest(!this.offsetWidth);this._seen='';}
     const o=rocWx.read(s,id),k=o.state+','+Math.round(o.elev*2)+','+o.cover+','+Math.round(o.wind);
     if(!force&&k===this._seen)return; // nothing the sky shows has changed: no layout read
     this._seen=k;
     // a window a few pixels wide (a room thumbnail) shows the sky, but motion there only costs layers
     const r=this.getBoundingClientRect();
     this._win.set(o,rocReducedMotion()||(r.width>0&&r.width<40));
+  }
+  // `light_only` (8.34.0): a window into a light shaft or through frosted glass. No sky in it, only as much light as there is outside
+  _shaft(l){
+    l=Math.round(l*50)/50;
+    if(!this._sh){const d=this._sh=document.createElement('div');d.className='w';d.setAttribute('aria-hidden','true');d.style.transition='opacity 2s ease';this._win.rest(true);this.shadowRoot.appendChild(d);this._seen='';}
+    if(this._seen==='l'+l)return;this._seen='l'+l;
+    const c=function(n,d){return'rgb('+n.map(function(v,i){return Math.round(v+(d[i]-v)*l);}).join(',')+')';};
+    this._sh.style.background='linear-gradient(90deg,rgba(6,10,20,.28),transparent 30%,transparent 74%,rgba(6,10,20,.2)),linear-gradient(180deg,'+c([20,27,46],[224,234,244])+','+c([13,19,34],[184,199,216])+' 46%,'+c([8,12,23],[122,139,162])+')';
   }
 }
 if(!customElements.get(ROC_WX_TAG))customElements.define(ROC_WX_TAG,RoomWeatherWindow);
@@ -10398,11 +10414,11 @@ class RoomDehumidifier extends RocSeeThrough{
   static getStubConfig(h){const s=(h&&h.states)||{};return{entity:Object.keys(s).filter(function(i){return i.indexOf('humidifier.')===0;}).sort()[0]||''};}
   _check(c){if(c.display!==undefined&&c.display!==false&&!rocTvCorners(c.display))throw new Error('room-dehumidifier: `display` are four [x, y] pairs in %, from the top left clockwise');if(c.air!==undefined&&c.air!==false&&!rocWhSpot(c.air))throw new Error('room-dehumidifier: `air` is [x, y, width] in %');}
   _reach(w,h){return[[w*.3,h*.95]];}
-  _html(){return'<style>.d{'+ROC_KI_TXT+'font-weight:700;overflow:visible;text-shadow:0 0 .4em rgba(var(--c),.95);transition:opacity .8s;}</style><div class="d" aria-hidden="true"></div>';}
+  _html(){return'<style>.d{'+ROC_KI_TXT+'font-weight:700;overflow:visible;text-shadow:0 0 .4em rgba(var(--c),.95);transition:opacity .8s;}.d.s{background:#070c14;border-radius:.22em;box-shadow:inset 0 0 0 .04em rgba(255,255,255,.1);}</style><div class="d" aria-hidden="true"></div>';}
   _model(S,lang,now,unit,demo){return rocDhModel(this._cfg,S,lang,now,unit,demo);}
   _says(o){return o.say;}
   _place(bw,bh){this._bx=[bw,bh];this._show(this._o);}
-  _show(o){const c=this._cfg.display,d=this.shadowRoot.querySelector('.d');if(!this._bx)return;rocKiText(d,c===false?null:rocTvCorners(c||ROC_DH_DISP),this._bx[0],this._bx[1],o&&o.txt,ROC_DH_COL[o?o.st:'off'],.92);d.style.opacity=o&&o.st==='idle'?'.62':'1';}
+  _show(o){const c=this._cfg.display,d=this.shadowRoot.querySelector('.d');if(!this._bx)return;rocKiText(d,c===false?null:rocTvCorners(c||ROC_DH_DISP),this._bx[0],this._bx[1],o&&o.txt,ROC_DH_COL[o?o.st:'off'],this._cfg.screen===true?.78:.92);d.classList.toggle('s',this._cfg.screen===true);d.style.opacity=o&&o.st==='idle'?(this._cfg.screen===true?'.85':'.62'):'1';}
   _now(o,T,q){return rocKiMove(T,{c:ROC_DH_COL[o.st].slice(),air:o.st==='run'?1:0,lit:o.st==='idle'||o.st==='off'?0:1,bad:o.st==='full'||o.st==='err'?1:0},['c','air','lit','bad'],q*2.4);}
   _draw(g,w,h,m,t){
     const css=rocWhCss,pu=m.bad>.01?1-.45*m.bad*(.5+.5*Math.sin(t*3.4)):1,A=this._cfg.air===false?null:rocWhSpot(this._cfg.air)||[50,1,76];
@@ -10417,6 +10433,313 @@ class RoomDehumidifier extends RocSeeThrough{
   _every(o,T){return o.st==='run'?50:o.st==='full'||o.st==='err'?70:T&&(T.air>.01||T.lit>.01&&o.st==='idle')?60:3000;}
 }
 [['room-charger',RoomCharger],['room-dehumidifier',RoomDehumidifier]].forEach(function(x){if(!customElements.get(x[0]))customElements.define(x[0],x[1]);ROC_SEE.push(x[0]);});
+// ---- The living room on the photo (v8.34.0) ---------------------------------------------------------------
+// Four more small cards for `elements:`:
+// `custom:room-mirror`   a mirror on the photo: the window of the room in it, turned round, with the same sky and the same blinds
+// `custom:room-rings`    how busy a computer is, as rings of light on a cabinet or a wall
+// `custom:room-chair`    a massage chair: a ring of light while its plug is on, waves along the back while it works
+// `custom:room-caption`  a word laid on a surface of the photo for a while when it changes: the sound mode, the song, a scene
+const ROC_LI_STR={en:{on:'on, ready',work:'massage',ready:'on'},cs:{on:'zapnuté, čeká',work:'masíruje',ready:'zapnuté'}};
+function rocLiT(lang){return ROC_LI_STR[lang]||ROC_LI_STR.en;}
+
+// ---- the mirror ----
+const ROC_MI_WIN=[[6,8],[94,12],[94,52],[6,54]];
+function rocMiPc(v){const m=/^\s*(-?\d+(?:\.\d+)?)\s*%\s*$/.exec(String(v==null?'':v));return m?+m[1]:NaN;}
+function rocMiBox(o){const b={l:rocMiPc(o&&o.left),t:rocMiPc(o&&o.top),w:rocMiPc(o&&o.width),h:rocMiPc(o&&o.height)};return b.w>0&&b.h>0&&isFinite(b.l)&&isFinite(b.t)?b:null;}
+// what the mirror shows: the window of the room and the blinds over it, each laid out on a stage of their own (pure).
+// view: the room as the card draws it, ids: only these of them. → {stage: box in % of the photo, win: the window in it, items}
+function rocMiStage(view,ids){
+  const want=function(o){return o&&(!Array.isArray(ids)||!ids.length||ids.indexOf(o.id)>=0);},E=(view&&view.elements||[]).filter(function(e){return rocIsWx(e)&&want(e)&&rocMiBox(e);}),B=(view&&view.blinds||[]).filter(function(b){return want(b)&&rocMiBox(b);});
+  const win=rocMiBox(E[0]||B.find(function(b){return b.blind_type!=='screen';})||B[0]);if(!win)return null;
+  const over=function(b){const q=rocMiBox(b);return q.l<win.l+win.w&&q.l+q.w>win.l&&q.t<win.t+win.h&&q.t+q.h>win.t;},bl=B.filter(over),all=E.slice(0,1).concat(bl).map(rocMiBox);
+  const l=Math.min.apply(null,all.map(function(q){return q.l;})),t=Math.min.apply(null,all.map(function(q){return q.t;})),w=Math.max.apply(null,all.map(function(q){return q.l+q.w;}))-l,h=Math.max.apply(null,all.map(function(q){return q.t+q.h;}))-t,p=function(v){return+v.toFixed(3)+'%';};
+  const put=function(o){const q=rocMiBox(o),n=Object.assign({},o,{left:p((q.l-l)/w*100),top:p((q.t-t)/h*100),width:p(q.w/w*100),height:p(q.h/h*100)});['control','portrait','landscape','mobile','desktop','tablet','ultrawide','tap_action','hold_action','double_tap_action','clip_path','group'].forEach(function(k){delete n[k];});return n;};
+  return{stage:{l:l,t:t,w:w,h:h},win:{l:(win.l-l)/w,t:(win.t-t)/h,w:win.w/w,h:win.h/h},elements:E.slice(0,1).map(put),blinds:bl.map(put)};
+}
+class RoomMirror extends HTMLElement{
+  static getStubConfig(){return{window:ROC_MI_WIN};}
+  setConfig(c){
+    if(!c||typeof c!=='object')throw new Error('room-mirror: configuration is missing');
+    ['window','corners'].forEach(function(k){if(c[k]!==undefined&&!rocTvCorners(c[k]))throw new Error('room-mirror: `'+k+'` are four [x, y] pairs in %, from the top left clockwise');});
+    this._cfg=c;this._build();
+  }
+  set roomView(v){this._view=v;this._build();} // the room it hangs in, as the card draws it
+  set hass(h){this._hass=h;if(this._in){this._in.hass=h;this._light();}}
+  // the cloth of a screen hangs in the same light as on the photo: the room has worked it out already
+  _light(){
+    const self=this,A=this._view&&this._view.card,B=this._in;if(!A||!B||!this._o||!this._o.blinds.some(function(b){return b.blind_type==='screen';}))return;
+    const go=function(){self._lr=0;const f=A._gaugeFills||{},t=B._gaugeFills||{};for(const k in t){const a=f[k]&&f[k]._rocCloth,b=t[k]&&t[k]._rocCloth;if(a&&b){if(b.style.background!==a.style.background){b.style.background=a.style.background;b.style.backgroundBlendMode=a.style.backgroundBlendMode;}b.style.filter=a.style.filter;}}};
+    if(!this._lr)this._lr=requestAnimationFrame(go);clearTimeout(this._lt);this._lt=setTimeout(go,900); // once more when the photo has loaded
+  }
+  get hass(){return this._hass;}
+  getCardSize(){return 3;}
+  connectedCallback(){
+    if(!this._box){const sr=this.attachShadow({mode:'open'});sr.innerHTML='<style>:host{display:block;position:relative;aspect-ratio:1/3;pointer-events:none;}.m{position:absolute;inset:0;overflow:hidden;}.s{position:absolute;left:0;top:0;transform-origin:0 0;}</style><div class="m" aria-hidden="true"><div class="s"></div></div>';this._box=sr.querySelector('.m');this._st=sr.querySelector('.s');}
+    const self=this;if(!this._ro&&typeof ResizeObserver!=='undefined'){this._ro=new ResizeObserver(function(){self._fit();});this._ro.observe(this);}
+    this._build();
+  }
+  disconnectedCallback(){if(this._ro){this._ro.disconnect();this._ro=null;}cancelAnimationFrame(this._lr);this._lr=0;clearTimeout(this._lt);}
+  // the photo it lies on, for the shape of the window
+  _photo(){let n=this;for(let i=0;n&&i<12;i++){n=n.parentNode||n.host;if(n&&n.classList&&n.classList.contains('content'))return n.offsetHeight>0?n.offsetWidth/n.offsetHeight:0;if(n&&n.nodeType===11)n=n.host;}return 0;}
+  _build(){
+    if(!this._st||!this._cfg||!this._view||!this.isConnected)return;
+    const o=rocMiStage(this._view,this._cfg.of),k=JSON.stringify(o);if(k===this._k&&this._in)return;this._k=k;this._o=o;this._st.textContent='';this._in=null;if(!o)return;
+    const e=this._in=document.createElement('room-overlay-card');e.style.cssText='display:block;width:100%;';this._st.appendChild(e);this._ar=0;this._fit();
+  }
+  _fit(){
+    const o=this._o,e=this._in,w=this.offsetWidth,h=this.offsetHeight;if(!o||!e||!w||!h)return;
+    const ar=(this._photo()||16/9)*o.stage.w/o.stage.h,W=320,H=Math.round(W/ar); // as large as it has to be for a reflection
+    if(Math.abs(ar-(this._ar||0))>.01){this._ar=ar;
+      try{e.setConfig({type:'custom:room-overlay-card',base_image:"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 "+W+' '+H+"'/%3E",aspect_ratio:W+'/'+H,border_radius:'0',nav:{style:'none'},follow_mode:'manual',elements:o.elements,blinds:o.blinds,_roc_mini:true,_roc_preview:true,_roc_mirror:true});if(this._hass){e.hass=this._hass;this._light();}}catch(x){console.warn('[room-overlay-card] room-mirror:',x);}}
+    const q=(rocTvCorners(this._cfg.window)||ROC_MI_WIN).map(function(p){return[p[0]/100*w,p[1]/100*h];}),rw=o.win.w*W,rh=o.win.h*H,m=rocTvMatrix(rw,rh,q),s=this._st.style;
+    s.width=W+'px';s.height=H+'px';s.transform=(m||'none')+' translate('+(rw+o.win.l*W).toFixed(2)+'px,'+(-o.win.t*H).toFixed(2)+'px) scale(-1,1)'; // what is on the left is on the right
+    const d=rocStPc(this._cfg.dim,25),g=rocTvCorners(this._cfg.corners);s.filter=d>0?'brightness('+((100-d)/100).toFixed(2)+')':'';
+    this._box.style.clipPath=g?'polygon('+g.map(function(p){return p[0]+'% '+p[1]+'%';}).join(',')+')':'';
+  }
+}
+
+// ---- the rings ----
+const ROC_RG_COL=[[94,200,255],[255,176,87],[170,140,255],[96,230,160]];
+function rocRgList(c){return(Array.isArray(c&&c.rings)?c.rings:[c&&c.rings]).map(function(q){return typeof q==='string'?{entity:q}:q;}).filter(function(q){return q&&typeof q.entity==='string'&&q.entity;}).slice(0,4);}
+function rocRgName(q,s){if(q.name!==undefined)return String(q.name);const t=(q.entity+' '+(s&&s.attributes&&s.attributes.friendly_name||'')).toLowerCase();return/gpu|graf/.test(t)?'GPU':/cpu|proces/.test(t)?'CPU':/ram|mem|pam/.test(t)?'RAM':String(s&&s.attributes&&s.attributes.friendly_name||'').slice(0,10);}
+function rocRgModel(c,S,lang,now,unit,demo){
+  const on=demo||c.when===undefined||!!evalCond(c.when,S);
+  const l=rocRgList(c).map(function(q,i){const s=S[q.entity],mx=rocHcNum(q.max)>0?rocHcNum(q.max):100,v=demo?[34,71,48,60][i]:rocWhGone(s)?NaN:rocHcNum(s.state);return{n:rocRgName(q,s),v:isFinite(v)?Math.max(0,Math.min(1,v/mx)):-1,t:isFinite(v)?String(Math.round(v)):'',c:(q.color&&parseCssColor(String(q.color)))||ROC_RG_COL[i]};});
+  const ok=on&&l.some(function(r){return r.v>=0;});
+  return{na:!ok,l:l,on:ok,glow:rocStPc(c.glow,50)/50,say:ok?l.filter(function(r){return r.t;}).map(function(r){return r.n+' '+r.t+' %';}).join(', '):''};
+}
+class RoomRings extends RocSeeThrough{
+  static getStubConfig(h){const s=Object.keys((h&&h.states)||{}),f=function(re){return s.filter(function(i){return re.test(i);}).sort()[0];};return{rings:[f(/^sensor\..*(cpu(_?(load|usage|use|percent))?$|processor_use)/),f(/^sensor\..*gpu(_?(load|usage|use|percent))?$/)].filter(Boolean)};}
+  _check(c){if(!rocRgList(c).length&&c.rings!==undefined&&[].concat(c.rings).filter(Boolean).length)throw new Error('room-rings: `rings` is a list of sensors');}
+  _model(S,lang,now,unit,demo){return rocRgModel(this._cfg,S,lang,now,unit,demo);}
+  _says(o){return o.say;}
+  _now(o,T,q){const k=Math.min(1,q*2.4);if(!T||!T.v||T.v.length!==o.l.length)return{a:o.on?1:0,v:o.l.map(function(r){return Math.max(0,r.v);})};const d=(o.on?1:0)-T.a;T.a=Math.abs(d)<.01?(o.on?1:0):T.a+d*k;o.l.forEach(function(r,i){const x=Math.max(0,r.v)-T.v[i];T.v[i]=Math.abs(x)<.002?Math.max(0,r.v):T.v[i]+x*k;});return T;}
+  _draw(g,w,h,m,t){
+    const a=m.a,n=m.l.length;if(a<.01||!n)return;const css=rocWhCss,mix=rocWhMix,col=this._cfg.layout?this._cfg.layout==='column':h>w,nm=this._cfg.names!==false,cw=col?w:w/n,ch=col?h/n:h,r=Math.min(cw*.4,ch*(nm?.34:.42)),lw=Math.max(1,r*.19);
+    g.save();g.textAlign='center';g.textBaseline='middle';
+    m.l.forEach(function(q,i){const x=col?w/2:cw*(i+.5),y=(col?ch*i:0)+ch*(nm?.42:.5),v=m.v[i],hot=Math.max(0,(v-.75)*4),c=mix(q.c,[255,92,70],hot),b=.3+.7*v,pu=1-.12*v*(.5+.5*Math.sin(t*(1.5+3*v)+i));
+      g.globalCompositeOperation='screen';rocWhBlob(g,c,x,y,r*2.1,r*2.1,.34*a*b*pu*m.glow);g.globalCompositeOperation='source-over';
+      g.lineCap='round';g.lineWidth=lw;g.strokeStyle=css(mix(c,[120,130,150],.5),.2*a);g.beginPath();g.arc(x,y,r,0,7);g.stroke();
+      if(v>.004){const e=-Math.PI/2+6.2832*v;g.strokeStyle=css(mix(c,[255,255,255],.18),.95*a*pu);g.beginPath();g.arc(x,y,r,-Math.PI/2,e);g.stroke();}
+      if(q.t){g.fillStyle=css(mix(c,[255,255,255],.82),.96*a);g.font='600 '+(r*.82).toFixed(1)+'px '+m.font;g.fillText(q.t,x,y+r*.05);}
+      if(nm&&q.n){g.fillStyle=css(mix(c,[255,255,255],.5),.8*a);g.font='500 '+(r*.42).toFixed(1)+'px '+m.font;g.fillText(q.n,x,y+r*1.52,cw);}});
+    g.restore();
+  }
+  _every(o,T){return T&&(T.a<1||o.l.some(function(r,i){return Math.abs(Math.max(0,r.v)-T.v[i])>.001;}))?50:120;}
+}
+
+// ---- the chair ----
+const ROC_CR_KNOB=[48,58,5],ROC_CR_PATH=[[24,14,22],[40,52,22],[64,60,14]];
+function rocCrModel(c,S,lang,now,unit,demo){
+  const T=rocLiT(lang),s=c.switch?S[c.switch]:null,p=c.power?S[c.power]:null,w=rocWhGone(p)?NaN:rocPcW(p),lim=rocHcNum(c.above)>=0?rocHcNum(c.above):50,na=c.switch?rocWhGone(s):!isFinite(w);
+  const on=!na&&(!s||s.state==='on'),work=demo||on&&w>lim,st=work?'work':on&&(s||w>0)?'on':'off';
+  return{na:st==='off',st:st,glow:rocStPc(c.glow,50)/50,say:st==='work'?T.work:st==='on'?T.on:''};
+}
+class RoomChair extends RocSeeThrough{
+  static getStubConfig(h){const s=Object.keys((h&&h.states)||{}),f=function(re){return s.filter(function(i){return re.test(i);}).sort()[0];},a=f(/^switch\..*(kreslo|chair|massage|masaz)/),b=f(/^sensor\..*(kreslo|chair|massage|masaz).*power$/),o={};if(a)o.switch=a;if(b)o.power=b;return o;}
+  _check(c){['knob','head','seat','legs'].forEach(function(k){if(c[k]!==undefined&&!(k==='knob'&&c[k]===false)&&!rocWhSpot(c[k]))throw new Error('room-chair: `'+k+'` is [x, y, width] in %');});}
+  _model(S,lang,now,unit,demo){return rocCrModel(this._cfg,S,lang,now,unit,demo);}
+  _says(o){return o.say;}
+  _now(o,T,q){return rocKiMove(T,{on:o.st==='off'?0:1,wk:o.st==='work'?1:0},['on','wk'],q*2.4);}
+  _draw(g,w,h,m,t){
+    const css=rocWhCss,C=this._cfg,K=C.knob===false?null:rocWhSpot(C.knob)||ROC_CR_KNOB,c=parseCssColor(String(C.color||''))||[96,236,160],P=['head','seat','legs'].map(function(k,i){const s=rocWhSpot(C[k])||ROC_CR_PATH[i];return[s[0]/100*w,s[1]/100*h,s[2]/100*w];});
+    if(m.on<.01&&m.wk<.01)return;g.save();g.globalCompositeOperation='screen';
+    if(m.wk>.01){ // waves that run from the head to the feet, across the body
+      const at=function(p){const a=(1-p)*(1-p),b=2*p*(1-p),d=p*p,q=[2*P[1][0]-(P[0][0]+P[2][0])/2,2*P[1][1]-(P[0][1]+P[2][1])/2];return[a*P[0][0]+b*q[0]+d*P[2][0],a*P[0][1]+b*q[1]+d*P[2][1],p<.5?P[0][2]+(P[1][2]-P[0][2])*p*2:P[1][2]+(P[2][2]-P[1][2])*(p*2-1)];};
+      g.lineCap='round';const n=5;
+      for(let i=0;i<n;i++){const p=(t*.16+i/n)%1,A=at(p),B=at(Math.min(1,p+.02)),D=at(Math.max(0,p-.02)),dx=B[0]-D[0],dy=B[1]-D[1],L=Math.hypot(dx,dy)||1,nx=-dy/L,ny=dx/L,r=A[2]/2,f=Math.pow(Math.sin(Math.PI*p),.7)*m.wk,ux=dx/L*r*.45,uy=dy/L*r*.45;
+        rocWhBlob(g,c,A[0],A[1],r*1.25,r*1.25,.2*f*m.glow);
+        [[.3,.16],[.15,.34],[.065,.75]].forEach(function(k){g.strokeStyle=css(rocWhMix(c,[255,255,255],k[1]*.5),k[1]*f);g.lineWidth=Math.max(.8,r*k[0]);g.beginPath();g.moveTo(A[0]+nx*r-ux,A[1]+ny*r-uy);g.quadraticCurveTo(A[0]+ux,A[1]+uy,A[0]-nx*r-ux,A[1]-ny*r-uy);g.stroke();});}}
+    if(K&&m.on>.01){const x=K[0]/100*w,y=K[1]/100*h,r=K[2]/100*w,pu=m.wk>.5?.75+.25*Math.sin(t*2.6):.8,a=m.on*pu;
+      rocWhBlob(g,c,x,y,r*2.5,r*2.5,(.3+.3*m.wk)*a*m.glow);g.lineWidth=Math.max(.9,r*.24);g.strokeStyle=css(c,.6*a);g.beginPath();g.arc(x,y,r,0,7);g.stroke();g.lineWidth=Math.max(.6,r*.1);g.strokeStyle=css(rocWhMix(c,[255,255,255],.7),.9*a);g.stroke();}
+    g.restore();
+  }
+  _every(o,T){return o.st==='work'?50:T&&(T.wk>.01||T.on>.01&&T.on<.99)?60:3000;}
+}
+
+// ---- the caption ----
+const ROC_CP_NO=/^(|off|none|null|unknown|unavailable|idle|standby|stopped|-)$/i;
+// one line, or two when they can be larger: broken at a dash, else at the space nearest to the middle (pure). w, h: the surface in px
+function rocCpLines(txt,w,h){
+  const size=function(l){return Math.min(h*(l.length>1?.43:.8),w*.96/Math.max(2,Math.max.apply(null,l.map(function(s){return s.length;}))*.57));},one=[txt];if(txt.length<12)return{l:one,s:size(one)};
+  let i=txt.indexOf(' - ');const two=i>0?[txt.slice(0,i).trim(),txt.slice(i+3).trim()]:(function(){let b=-1;for(let k=txt.indexOf(' ');k>=0;k=txt.indexOf(' ',k+1))if(b<0||Math.abs(k-txt.length/2)<Math.abs(b-txt.length/2))b=k;return b>0?[txt.slice(0,b),txt.slice(b+1)]:null;})();
+  return two&&two[0]&&two[1]&&size(two)>size(one)*1.05?{l:two,s:size(two)}:{l:one,s:size(one)};
+}
+function rocCpText(c,S){
+  const s=c.entity?S[c.entity]:null;if(!s)return'';const raw=String(c.attribute?(s.attributes||{})[c.attribute]??'':s.state).replace(/\s+/g,' ').trim(),N=c.names&&typeof c.names==='object'?c.names:{};
+  const k=Object.keys(N).find(function(x){return x.replace(/\s+/g,' ').trim().toLowerCase()===raw.toLowerCase();});if(k!==undefined)return String(N[k]==null?'':N[k]).trim();return ROC_CP_NO.test(raw)?'':raw;
+}
+function rocCpModel(c,S,lang,now,unit,demo,since){
+  const hold=rocHcNum(c.hold)>=0?rocHcNum(c.hold)*1000:12000,on=c.when===undefined||!!evalCond(c.when,S),t=demo?(rocCpText(c,S)||'Dolby Atmos'):on?rocCpText(c,S):'',end=hold?since+hold:Infinity,z=!!t&&(demo||now<end);
+  return{na:!z,txt:t,on:z,until:z&&!demo&&isFinite(end)?end:0,glow:rocStPc(c.glow,50)/50,say:z?t:''};
+}
+class RoomCaption extends RocSeeThrough{
+  static getStubConfig(h){const s=Object.keys((h&&h.states)||{});return{entity:s.filter(function(i){return/^sensor\..*(sound_mode|surround|audio_format)/.test(i);}).sort()[0]||''};}
+  _html(){return'<style>.d{position:absolute;left:0;top:0;transform-origin:0 0;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;white-space:nowrap;line-height:1.08;font-weight:700;letter-spacing:.01em;opacity:0;transition:opacity 1.1s ease;mix-blend-mode:screen;color:color-mix(in srgb,rgb(var(--c)) 30%,#fff);text-shadow:0 0 .25em rgb(var(--c)),0 0 .8em rgba(var(--c),.75);}.d.on{opacity:.94;}.d span+span{font-size:.82em;font-weight:600;opacity:.9;}@media(prefers-reduced-motion:reduce){.d{transition:none;}}</style><div class="d" aria-hidden="true"></div>';}
+  // since when it says this: the state knows it, also after a reload
+  _model(S,lang,now,unit,demo){
+    const c=this._cfg,t=rocCpText(c,S),s=c.entity&&S[c.entity],on=c.when===undefined||!!evalCond(c.when,S),k=on?t:'';
+    if(k!==this._tx){const lc=Date.parse(s&&s.last_changed||'');this._at0=this._tx===undefined?(isFinite(lc)?Math.min(now,lc):0):now;this._tx=k;}
+    return rocCpModel(c,S,lang,now,unit,demo,this._at0||0);
+  }
+  _says(o){return o.say;}
+  _place(bw,bh){this._bx=[bw,bh];this._lk='';this._show(this._o);}
+  _show(o){
+    const d=this.shadowRoot.querySelector('.d');if(!this._bx||!o)return;d.classList.toggle('on',o.on);if(!o.txt||!o.on)return; // it fades with its words
+    const s=rocStQuad(d,rocTvCorners(this._cfg.corners)||ROC_TV_BOX,this._bx[0],this._bx[1]),L=rocCpLines(o.txt,s[0],s[1]),k=L.l.join('\n')+L.s.toFixed(1);if(k===this._lk)return;this._lk=k;
+    d.style.fontSize=L.s.toFixed(1)+'px';d.style.setProperty('--c',(parseCssColor(String(this._cfg.color||''))||[96,180,255]).map(Math.round).join());d.textContent='';L.l.forEach(function(x){const e=document.createElement('span');e.textContent=x;d.appendChild(e);});
+  }
+  _now(o,T,q){return rocKiMove(T,{a:o.on?1:0},['a'],q*2);}
+  _draw(g,w,h,m){if(m.a<.01)return;const c=parseCssColor(String(this._cfg.color||''))||[96,180,255];g.save();g.globalCompositeOperation='screen';rocWhBlob(g,c,w/2,h/2,w*.62,h*.95,.3*m.a*m.glow);g.restore();}
+  _every(o,T){return T&&T.a!==(o.on?1:0)?50:3000;}
+}
+[['room-mirror',RoomMirror],['room-rings',RoomRings],['room-chair',RoomChair],['room-caption',RoomCaption]].forEach(function(x){if(!customElements.get(x[0]))customElements.define(x[0],x[1]);ROC_SEE.push(x[0]);});
+// ---- The bathroom on the photo (v8.34.0) ------------------------------------------------------------------
+// Three more small cards for `elements:`, drawn and fitted like the rest of the family (88-see-through.js):
+// `custom:room-fog`         a mirror that fogs up with the humidity, and the humidity written in it with a finger
+// `custom:room-shower`      water, steam and how long it has been running; a shower is found in the humidity alone
+// `custom:room-toothbrush`  two minutes counted down while somebody brushes, for one toothbrush or several
+const ROC_BA_STR={en:{fog:'the mirror is fogged, {n}',shower:'the shower runs, {n} min',steam:'steam in the shower',min:'min',brush:'brushing',left:'{t} left',done:'done',hard:'too much pressure'},
+  cs:{fog:'zrcadlo je zamlžené, {n}',shower:'sprcha běží {n} min',steam:'ve sprše je pára',min:'min',brush:'čistí se zuby',left:'zbývá {t}',done:'hotovo',hard:'moc velký tlak'}};
+function rocBaT(lang){return ROC_BA_STR[lang]||ROC_BA_STR.en;}
+function rocBaHum(c,S){const s=c.humidity?S[c.humidity]:null;return rocWhGone(s)?NaN:rocHcNum(s.state);}
+// how much of it there is, 0 – 1: nothing under `from`, all of it over `to`
+function rocBaLevel(h,c){const a=rocHcNum(c.from)>=0?rocHcNum(c.from):60,b=rocHcNum(c.to)>a?rocHcNum(c.to):a+22;return isFinite(h)?Math.round(Math.max(0,Math.min(1,(h-a)/(b-a)))*40)/40:0;}
+
+// drops and steam need numbers that have nothing to do with their neighbour's
+function rocBaRnd(n){let a=(n*2654435761)>>>0;return function(){a=(a+1831565813)>>>0;let t=Math.imul(a^a>>>15,a|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296;};}
+
+// ---- the mirror ----
+// numbers as a finger writes them: each a few strokes in a box 1 wide and 1.6 high
+const ROC_FG_GL={0:[[[.5,.05],[.12,.35],[.1,1.1],[.45,1.55],[.85,1.2],[.9,.45],[.55,.04]]],1:[[[.25,.4],[.6,.05],[.56,1.55]]],2:[[[.12,.4],[.4,.05],[.82,.25],[.75,.75],[.1,1.52],[.92,1.5]]],3:[[[.15,.15],[.6,.05],[.85,.4],[.42,.74],[.9,1.1],[.6,1.52],[.1,1.42]]],4:[[[.62,.05],[.1,1.02],[.95,1]],[[.7,.62],[.66,1.58]]],
+  5:[[[.85,.08],[.22,.1],[.18,.72],[.66,.66],[.92,1.08],[.62,1.52],[.1,1.44]]],6:[[[.75,.06],[.25,.6],[.12,1.2],[.5,1.55],[.88,1.2],[.55,.82],[.16,1.1]]],7:[[[.1,.1],[.9,.08],[.38,1.56]]],8:[[[.55,.72],[.18,.4],[.5,.05],[.82,.36],[.5,.74],[.12,1.15],[.5,1.55],[.9,1.16],[.52,.72]]],9:[[[.84,.5],[.45,.82],[.14,.45],[.48,.06],[.85,.38],[.78,1.05],[.5,1.56]]],'%':[[[.95,.1],[.12,1.5]],[[.28,.1],[.08,.34],[.3,.56],[.46,.3],[.28,.1]],[[.82,1.02],[.62,1.28],[.84,1.5],[1.02,1.24],[.82,1.02]]]};
+function rocFgWrite(g,txt,cx,cy,H,lw){
+  const u=H/1.6,l=String(txt).split(''),adv=function(c){return c===' '?.34:c==='%'?1.3:1.22;},W=l.reduce(function(a,c){return a+adv(c);},0)*u;let x=cx-W/2;
+  g.lineCap='round';g.lineJoin='round';g.lineWidth=lw;
+  l.forEach(function(c,i){(ROC_FG_GL[c]||[]).forEach(function(s){const p=s.map(function(q){return[x+q[0]*u,cy-H/2+q[1]*u+(i%2?.03:-.02)*u];});g.beginPath();g.moveTo(p[0][0],p[0][1]);for(let k=1;k<p.length-1;k++)g.quadraticCurveTo(p[k][0],p[k][1],(p[k][0]+p[k+1][0])/2,(p[k][1]+p[k+1][1])/2);g.lineTo(p[p.length-1][0],p[p.length-1][1]);g.stroke();});x+=adv(c)*u;});
+}
+function rocFgModel(c,S,lang,now,unit,demo){
+  const h=demo?[72,91][Math.floor(now/5000)%2]:rocBaHum(c,S),a=demo?.9:rocBaLevel(h,c),t=Math.round(h)+(lang==='en'?'%':' %'),l=c.light?[].concat(c.light).some(function(e){return S[e]&&S[e].state==='on';}):false;
+  return{na:a<=0,a:a,txt:a>.3&&c.number!==false?String(Math.round(h)):'',lit:l,until:demo?(Math.floor(now/5000)+1)*5000:0,say:a>0?rocBaT(lang).fog.replace('{n}',t):''};
+}
+class RoomFog extends RocSeeThrough{
+  _check(c){if(c.number!==undefined&&typeof c.number!=='boolean'&&!rocWhSpot(c.number))throw new Error('room-fog: `number` is [x, y, height] in %, or false');}
+  static getStubConfig(h){const s=(h&&h.states)||{};return{humidity:Object.keys(s).filter(function(i){return/^sensor\./.test(i)&&(s[i].attributes||{}).device_class==='humidity'&&/bath|koup/.test(i);}).sort()[0]||''};}
+  _model(S,lang,now,unit,demo){return rocFgModel(this._cfg,S,lang,now,unit,demo);}
+  _says(o){return o.say;}
+  _now(o,T,q){const k=Math.min(1,q*.55);if(!T)return{f:o.a,l:o.lit?1:0};const d=o.a-T.f,e=(o.lit?1:0)-T.l;T.f=Math.abs(d)<.004?o.a:T.f+d*k;T.l=Math.abs(e)<.01?(o.lit?1:0):T.l+e*Math.min(1,q*3);return T;} // it comes and goes slowly
+  _draw(g,w,h,m,t){
+    const f=m.f;if(f<.01)return;const css=rocWhCss,mix=rocWhMix,c=mix([116,132,156],[206,216,230],m.l),C=this._fc=this._fc||document.createElement('canvas'),d=this._b.d,W=Math.max(1,Math.round(w*d)),H=Math.max(1,Math.round(h*d));if(C.width!==W||C.height!==H){C.width=W;C.height=H;}
+    const x=C.getContext('2d');if(!x)return;x.setTransform(1,0,0,1,0,0);x.globalCompositeOperation='source-over';x.clearRect(0,0,W,H);x.setTransform(d,0,0,d,0,0);
+    // thicker at the top, where the warm air goes, and never quite even
+    const q=x.createLinearGradient(0,0,0,h),e=function(v){return Math.max(0,Math.min(1,v));};q.addColorStop(0,css(c,.8*e(f*1.5)));q.addColorStop(.5,css(c,.74*e(f*1.25-.05)));q.addColorStop(1,css(mix(c,[255,255,255],.1),.66*e(f*1.2-.18)));x.fillStyle=q;x.fillRect(0,0,w,h);
+    for(let i=0;i<16;i++){const R=rocBaRnd(i*3+5),p=t*.02+i;rocWhBlob(x,mix(c,[255,255,255],.3),w*(R()*1.1-.05)+Math.sin(p)*w*.02,h*R(),w*(.12+.2*R()),h*(.14+.22*R()),.16*f);}
+    x.globalCompositeOperation='destination-out';
+    const a=Math.max(0,Math.min(1,(f-.3)*3));
+    if(m.txt&&a>0){const P=rocWhSpot(this._cfg.number)||[50,50,36],Z=P[2]/100*h,px=P[0]/100*w,py=P[1]/100*h,tx=m.txt+' %',lw=Z*.115;[[2.1,.25],[1.35,.5],[1,1]].forEach(function(k){x.strokeStyle='rgba(0,0,0,'+(k[1]*.82*a).toFixed(3)+')';rocFgWrite(x,tx,px,py,Z,lw*k[0]);});
+      // a drop that runs down from where the finger was
+      for(let i=0;i<4;i++){const R=rocBaRnd(i+41),X=px+Z*2*(R()-.5),L=Z*(.3+.5*R())*Math.min(1,f*1.1),y=py+Z*(.44+.08*R());x.strokeStyle='rgba(0,0,0,'+(.5*a).toFixed(3)+')';x.lineWidth=lw*.34;x.beginPath();x.moveTo(X,y);x.quadraticCurveTo(X+w*.004,y+L*.5,X,y+L);x.stroke();}}
+    g.save();g.setTransform(1,0,0,1,this._b.x*d,this._b.y*d);g.drawImage(C,0,0);g.restore();
+  }
+  _every(o,T){return T&&(Math.abs(T.f-o.a)>.004)?60:400;}
+}
+
+// ---- the shower ----
+// a shower in the humidity (pure). rows: [[ms, %]] of the last two hours. It starts where the humidity leaves its lowest point of the
+// last ten minutes for good, and ends at its peak, once it has fallen again. → {from, to} with `to` 0 while it runs, or null
+function rocShFind(rows,now,rise,fall){
+  const R=(rows||[]).filter(function(p){return isFinite(p[1])&&p[0]<=now;});let o=null,pk=null,q=[],at=0; // q: indexes whose values only grow, the lowest first
+  for(let i=0;i<R.length;i++){
+    const p=R[i];
+    if(o&&!o.to){if(p[1]>pk[1])pk=p;if(pk[1]-p[1]>=fall||p[0]-o.from>54e5){o.to=pk[0];q=[i];at=i;}continue;}
+    while(q.length&&R[q[q.length-1]][1]>=p[1])q.pop();q.push(i);while(R[q[0]][0]<p[0]-6e5)q.shift();
+    const l=R[q[0]][1];if(p[1]-l<rise)continue;
+    let k=i;while(k>at&&R[k][1]>l+2)k--;o={from:R[k][0],to:0};pk=p;
+  }
+  return o;
+}
+function rocShModel(c,S,lang,now,unit,demo,found,since){
+  const T=rocBaT(lang),h=demo?88:rocBaHum(c,S);let run=false,from=0;
+  if(demo){run=Math.floor(now/8000)%4<3;from=now-6*6e4;}
+  else if(c.when!==undefined){run=!!evalCond(c.when,S);from=since||now;}
+  else{run=!!found&&!found.to&&now-found.from<54e5;from=found?found.from:0;}
+  const st=Math.max(run?.45:0,rocBaLevel(h,c)),n=Math.max(1,Math.round((now-from)/6e4));
+  return{na:!run&&st<=0,run:run,steam:st,txt:run?n+' '+T.min:'',until:run?(demo?(Math.floor(now/8000)+1)*8000:from+(Math.round((now-from)/6e4)+.5)*6e4):0,glow:rocStPc(c.glow,50)/50,say:run?T.shower.replace('{n}',n):st>0?T.steam:''};
+}
+const ROC_SH_HEAD=[50,10,46];
+class RoomShower extends RocSeeThrough{
+  static getStubConfig(h){return RoomFog.getStubConfig(h);}
+  _check(c){if(c.display!==undefined&&c.display!==false&&!rocTvCorners(c.display))throw new Error('room-shower: `display` are four [x, y] pairs in %, from the top left clockwise');if(c.head!==undefined&&!rocWhSpot(c.head))throw new Error('room-shower: `head` is [x, y, width] in %');}
+  _html(){return'<style>.d{'+ROC_KI_TXT+'font-weight:700;border-radius:.15em;background:rgba(4,12,20,.9);text-shadow:0 0 .4em rgb(var(--c));}</style><div class="d" aria-hidden="true"></div>';}
+  // what the sensor said in the last two hours: read once, then kept as it goes on
+  _model(S,lang,now,unit,demo){
+    const c=this._cfg,h=rocBaHum(c,S),id=c.humidity,self=this;
+    if(c.when===undefined&&id&&isFinite(h)){
+      if(this._rid!==id){this._rid=id;this._rows=[];if(this._hass&&typeof this._hass.callWS==='function'){let p;try{p=Promise.resolve(this._hass.callWS({type:'history/history_during_period',start_time:new Date(now-72e5).toISOString(),end_time:new Date(now).toISOString(),entity_ids:[id],minimal_response:true,no_attributes:true,significant_changes_only:false}));}catch(_){p=Promise.reject(_);}
+        p.then(function(r){if(self._rid!==id)return;const l=(r&&r[id]||[]).map(function(x){return[rocAnMs(x.lu!==undefined?x.lu:x.lc!==undefined?x.lc:x.last_changed),rocHcNum(x.s!==undefined?x.s:x.state)];}).filter(function(x){return isFinite(x[0])&&isFinite(x[1]);}),e=l.length?l[l.length-1][0]:0;self._rows=l.concat(self._rows.filter(function(x){return x[0]>e;}));self._fd=0;self._sync();}).catch(function(){});}}
+      const L=this._rows,z=L[L.length-1];if(!z||z[1]!==h){L.push([now,h]);this._fd=0;}while(L.length&&L[0][0]<now-72e5)L.shift();
+      if(!this._fd){this._fd=1;this._f=rocShFind(L,now,rocHcNum(c.rise)>0?rocHcNum(c.rise):8,rocHcNum(c.fall)>0?rocHcNum(c.fall):4);} // only when there is a new value
+    }
+    if(c.when!==undefined){const on=!!evalCond(c.when,S);if(on&&!this._on0)this._on0=now;if(!on)this._on0=0;}
+    return rocShModel(c,S,lang,now,unit,demo,c.when===undefined?this._f:null,this._on0);
+  }
+  _says(o){return o.say;}
+  _place(bw,bh){this._bx=[bw,bh];this._show(this._o);}
+  _show(o){const c=this._cfg.display;if(this._bx)rocKiText(this.shadowRoot.querySelector('.d'),c?rocTvCorners(c):null,this._bx[0],this._bx[1],o&&o.txt,[110,205,255],.5);}
+  _now(o,T,q){return rocKiMove(T,{w:o.run?1:0,s:o.steam},['w','s'],q*1.1);}
+  _draw(g,w,h,m,t){
+    const css=rocWhCss,H=rocWhSpot(this._cfg.head)||ROC_SH_HEAD,x0=H[0]/100*w,y0=H[1]/100*h,a=H[2]/100*w,fl=h*.95,u=Math.min(w,h*.5);if(m.w<.01&&m.s<.01)return;
+    g.save();g.beginPath();g.rect(0,0,w,h);g.clip();g.globalCompositeOperation='screen';
+    if(m.w>.01){ // the water: each drop a short streak, faster the lower it is
+      for(let i=0;i<90;i++){const R=rocBaRnd(i*3+11),s=.9+.5*R(),p=(t*s+R())%1,y=y0+(fl-y0)*Math.pow(p,1.35),l=(fl-y0)*(.025+.05*p),k=(R()-.5)*(1+.18*p),x=x0+k*a;g.strokeStyle=css([206,230,255],m.w*(.16+.4*R())*Math.min(1,p*9)*Math.min(1,(1-p)*8));g.lineWidth=Math.max(.6,u*(.004+.005*R()));g.beginPath();g.moveTo(x,y);g.lineTo(x+k*a*.01,Math.min(fl,y+l));g.stroke();}
+      for(let i=0;i<14;i++){const R=rocBaRnd(i+301),p=(t*1.9+R())%1,x=x0+(R()-.5)*a*1.1;g.strokeStyle=css([200,226,255],.5*m.w*(1-p));g.lineWidth=Math.max(.5,u*.005);g.beginPath();g.ellipse(x,fl,u*.05*p,u*.014*p,0,0,7);g.stroke();}
+      rocWhBlob(g,[170,205,245],x0,fl,a*.8,h*.045,.4*m.w*m.glow);}
+    if(m.s>.01){for(let i=0;i<20;i++){const R=rocBaRnd(i*5+77),v=.035+.03*R(),p=(t*v+R())%1,x=w*(.08+.84*R())+Math.sin(t*.25+i)*w*.06,y=h*(1.02-1.05*p),r=u*(.24+.3*R());rocWhBlob(g,[214,224,238],x,y,r,r*.8,.16*m.s*Math.pow(Math.sin(Math.PI*p),.8));}}
+    g.restore();
+  }
+  _every(o,T){return o.run||T&&T.w>.01?45:T&&T.s>.01?90:3000;}
+}
+
+// ---- the toothbrush ----
+const ROC_TB_ON=/^(on|running|brushing|active|initializing|selection_menu)$/i,ROC_TB_COL=[[89,230,176],[120,190,255],[255,176,92],[206,150,255]];
+function rocTbList(c){return(Array.isArray(c&&c.brushes)?c.brushes:[c&&c.brushes||c&&c.entity]).map(function(q){return typeof q==='string'?{entity:q}:q;}).filter(function(q){return q&&typeof q.entity==='string'&&q.entity;}).slice(0,4);}
+// mem: {entity: [picked up, last seen in the hand]}: a brush changes its state more than once while it is in the hand, and drops out for
+// a moment; only the charger, or 20 s of something else, end it (pure but for mem)
+function rocTbModel(c,S,lang,now,unit,demo,mem){
+  const T=rocBaT(lang),all=(rocHcNum(c.seconds)>0?rocHcNum(c.seconds):120)*1000,after=6000,n=Math.max(1,Math.min(12,Math.round(rocHcNum(c.sectors)>0?rocHcNum(c.sectors):4)));let o=null;
+  rocTbList(c).forEach(function(q,i){
+    const s=S[q.entity],re=Array.isArray(q.active)?function(v){return q.active.map(String).indexOf(v)>=0;}:function(v){return ROC_TB_ON.test(v);},on=!!s&&re(String(s.state));
+    let M=mem[q.entity];if(!on){if(M&&s&&(s.state==='charging'||s.state==='off'||now-M[1]>2e4))delete mem[q.entity];return;}
+    if(!M){const l=Date.parse(s.last_changed||'');M=mem[q.entity]=[isFinite(l)&&l<=now?l:now,now];}M[1]=now;
+    const e=now-M[0];if(e<all+after&&(!o||e<o.e))o={e:e,q:q,i:i};});
+  if(demo)o={e:now%128000,q:rocTbList(c)[0]||{},i:0};
+  if(!o)return{na:true,on:false,say:''};
+  const d=o.e>=all,left=Math.max(0,Math.ceil((all-o.e)/1000)),ps=o.q.pressure?S[o.q.pressure]:null,hard=!demo&&!d&&!!ps&&/^(high|on|too_high|hard)$/i.test(ps.state),tx=Math.floor(left/60)+':'+('0'+left%60).slice(-2);
+  return{na:false,on:true,done:d,hard:hard,p:Math.round(Math.min(1,o.e/all)*1000)/1000,txt:d?'':tx,n:n,name:String(o.q.name||''),c:(o.q.color&&parseCssColor(String(o.q.color)))||ROC_TB_COL[o.i],until:now+(d?Math.max(200,all+after-o.e):1000-o.e%1000+20),glow:rocStPc(c.glow,50)/50,say:(o.q.name?o.q.name+': ':'')+(d?T.done:hard?T.hard:T.brush+', '+T.left.replace('{t}',tx))};
+}
+class RoomToothbrush extends RocSeeThrough{
+  static getStubConfig(h){const s=(h&&h.states)||{},k=Object.keys(s),b=k.filter(function(i){return/^(sensor|binary_sensor)\./.test(i)&&/toothbrush|io_series|oral_?b|sonicare|smart_series|genius/.test(i)&&/^(charging|idle|running|selection_menu|off|on|initializing)$/.test(s[i].state);}).sort();if(!b.length)return{brushes:[]};
+    return{brushes:b.slice(0,2).map(function(e){const p=e+'_pressure',o={entity:e};if(s[p])o.pressure=p;return o;})};}
+  _check(c){if(c.cup!==undefined&&c.cup!==false&&!rocWhSpot(c.cup))throw new Error('room-toothbrush: `cup` is [x, y, radius] in %');}
+  _reach(w,h){const k=rocWhSpot(this._cfg&&this._cfg.cup);if(!k)return[];const x=k[0]/100*w,y=k[1]/100*h,r=k[2]/100*w*2;return[[Math.max(0,x+r-w,r-x),Math.max(0,y+r-h,r-y)]];}
+  _model(S,lang,now,unit,demo){this._mem=this._mem||{};return rocTbModel(this._cfg,S,lang,now,unit,demo,this._mem);}
+  _says(o){return o.say;}
+  _now(o,T,q){const a=o.on?1:0;if(!T)return{a:a,pp:o.p||0,k:o};const d=a-T.a;T.a=Math.abs(d)<.01?a:T.a+d*Math.min(1,q*4);if(o.on){T.k=o;T.pp=o.p<T.pp?o.p:T.pp+(o.p-T.pp)*Math.min(1,q*4);}return T;}
+  _draw(g,w,h,m,t){
+    const a=m.a,o=m.k;if(a<.01||!o||!o.on)return;const css=rocWhCss,mix=rocWhMix,x=w/2,y=h/2,R=Math.min(w,h)*.38,lw=R*.2,red=[255,92,78],c=o.hard?red:o.c,pu=o.hard?.7+.3*Math.sin(t*9):o.done?.8+.2*Math.sin(t*5):1,K=rocWhSpot(this._cfg.cup);
+    g.save();if(K){g.globalCompositeOperation='screen';const kx=K[0]/100*w,ky=K[1]/100*h,r=K[2]/100*w;rocWhBlob(g,c,kx,ky,r*1.9,r*1.9,.55*a*pu*o.glow);g.globalCompositeOperation='source-over';}
+    const q=g.createRadialGradient(x,y,R*.6,x,y,R*1.34);q.addColorStop(0,css([8,14,24],.66*a));q.addColorStop(.78,css([8,14,24],.5*a));q.addColorStop(1,css([8,14,24],0));g.fillStyle=q;g.fillRect(0,0,w,h);
+    g.globalCompositeOperation='screen';rocWhBlob(g,c,x,y,R*1.5,R*1.5,.3*a*pu*o.glow);g.globalCompositeOperation='source-over';
+    const n=o.n,gap=n>1?.1:0,part=6.2832/n;g.lineCap='round';g.lineWidth=lw;
+    for(let i=0;i<n;i++){const s=-Math.PI/2+i*part+gap*1.3,e=-Math.PI/2+(i+1)*part-gap*1.3,f=Math.max(0,Math.min(1,m.pp*n-i));g.strokeStyle=css([150,166,190],.24*a);g.beginPath();g.arc(x,y,R,s,e);g.stroke();if(f>.02){g.strokeStyle=css(mix(c,[255,255,255],.14),.96*a*pu);g.beginPath();g.arc(x,y,R,s,s+(e-s)*f);g.stroke();}}
+    g.textAlign='center';g.textBaseline='middle';g.fillStyle=css(mix(c,[255,255,255],.85),a);
+    if(o.done){g.lineWidth=R*.13;g.strokeStyle=css(mix(c,[255,255,255],.6),a);g.beginPath();g.moveTo(x-R*.32,y+R*.02);g.lineTo(x-R*.07,y+R*.27);g.lineTo(x+R*.36,y-R*.25);g.stroke();}
+    else{g.font='700 '+(R*.56).toFixed(1)+'px '+m.font;g.fillText(o.txt,x,y+(o.name?-R*.06:R*.04));if(o.name){g.font='500 '+(R*.25).toFixed(1)+'px '+m.font;g.fillStyle=css(mix(c,[255,255,255],.6),.85*a);g.fillText(o.name,x,y+R*.4,R*1.3);}}
+    g.restore();
+  }
+  _every(o,T){return o.on?(o.hard||o.done?50:120):T&&T.a>.01?50:3000;}
+}
+[['room-fog',RoomFog],['room-shower',RoomShower],['room-toothbrush',RoomToothbrush]].forEach(function(x){if(!customElements.get(x[0]))customElements.define(x[0],x[1]);ROC_SEE.push(x[0]);});
 // ---- Cover control (roleta) ------------------------------------------------
 const CC_COLORS={red:'#f44336',pink:'#e91e63',purple:'#926bc7','deep-purple':'#674fa1',indigo:'#4e5cb5',blue:'#2196f3','light-blue':'#03a9f4',cyan:'#00bcd4',teal:'#009688',green:'#4caf50','light-green':'#8bc34a',lime:'#cddc39',yellow:'#ffeb3b',amber:'#ffc107',orange:'#ff9800','deep-orange':'#ff5722',brown:'#795548',grey:'#9e9e9e',gray:'#9e9e9e','blue-grey':'#607d8b','blue-gray':'#607d8b',black:'#000000',white:'#ffffff'};
 function ccColor(x){if(!x)return'';const k=String(x).trim().toLowerCase();return CC_COLORS[k]||x;}
@@ -13317,12 +13640,14 @@ navSelf._navChipInto(chipCont,chCfg,r);
       if(tm)cont.title='[element] '+el.id;
       // 8.1.0: the weather window is part of the picture — a tap or a swipe on it belongs to the room
       if(rocIsWx(el)){cont.style.setProperty('--roc-window-radius','0');if(!tm)cont.style.pointerEvents='none';}
+      if(typeof el.clip_path==='string'&&/^\s*polygon\(/i.test(el.clip_path))cont.style.clipPath=el.clip_path; // 8.34.0: the panes of a window, what stands in front of it
       if(rocIsPic(el)){cont.style.overflow='visible';if(!tm)cont.style.pointerEvents='none';} // 8.21.0: a TV, 8.24.0: a lit surface: its light falls beside it
       const self=this,elId=el.id;
       const wrap=this._haCard(el.card,function(cardEl){
         if(self._renderGen!==_gen)return; // stale render
         self._cardEls[elId]=cardEl;
         if(el.card&&el.card.type==='custom:room-glass-door')try{cardEl.roomCard=self._config;}catch(_){} // 8.31.0
+        if(el.card&&el.card.type==='custom:room-mirror')try{cardEl.roomView={card:self,elements:(c.elements||[]).map(function(x){return tApply(x,_tier);}),blinds:(c.blinds||[]).map(function(x){return tApply(x,_tier);})};}catch(_){} // 8.34.0
         if(self._hass)try{cardEl.hass=self._hass;}catch(_){}
       });
       if(wrap)cont.appendChild(wrap);

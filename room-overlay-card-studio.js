@@ -49,7 +49,7 @@
  */
 (function(){
 'use strict';
-const ROC_STUDIO_VERSION='8.33.1';
+const ROC_STUDIO_VERSION='8.34.0';
 // The schema registry (src/schema/roc-schema.js) is bundled here for the validation status. Its
 // UMD footer exports to `module.exports` when `module` exists — this wrapper provides one, so the
 // registry stays private to the studio instead of becoming window globals.
@@ -235,7 +235,7 @@ const S={
   coverControl:{keys:{placement:{t:'prof:bool|enum:off|float|dock'},display:{t:'prof:bool|enum:off|popover|float|dock',legacy:true},slider:{t:'bool'},presets:{t:'list:coverPreset'},buttons:{t:'any'},
     name:{t:'str'},top:{t:'len'},left:{t:'len'},width:{t:'len'},height:{t:'len'}}},
   coverPreset:{keys:{position:{t:'num'},icon:{t:'str'},color:{t:'color'},name:{t:'str'}}},
-  element:{keys:Object.assign({},POS,{bottom:{t:'len'},card:{t:'card'},overflow:{t:'str'},border_radius:{t:'len'},background:{t:'color'}},ACTS,VIS,COCKPIT,PROF_OVR),fromEl:true},
+  element:{keys:Object.assign({},POS,{bottom:{t:'len'},card:{t:'card'},overflow:{t:'str'},border_radius:{t:'len'},background:{t:'color'},clip_path:{t:'str',since:'8.34.0'}},ACTS,VIS,COCKPIT,PROF_OVR),fromEl:true},
   glow:{keys:Object.assign({},POS,{entity:{t:'entity'},size:{t:'len'},shape:{t:'enum:circle|ellipse|wash'},angle:{t:'num|str'},intensity:{t:'num'},
     falloff:{t:'enum:soft|tight|wide'},color:{t:'color'},fallback_color:{t:'color'},blend:{t:'str'},animation:{t:'enum:none|flicker|pulse'},animation_speed:{t:'str'},
     min_brightness:{t:'num'},anchor:{t:'enum:center|corner'},transition:{t:'str'}},VIS,COCKPIT,PROF_OVR)},
@@ -609,6 +609,14 @@ valid_none:'The schema found nothing to report.',
   t_cooking:'Cooking',d_cooking:'The light of the cooker hood and steam from the pot while somebody cooks.',
   t_charger:'Charger',d_charger:'A ring of light and the power while something charges, amber while it waits turned off.',t_dehumidifier:'Dehumidifier',d_dehumidifier:'The humidity on its front, air above it while it dries, red with a full tank.',
   se_switch:'Its plug',se_above:'Charges above (W)',se_above_h:'Chargers take a little also with nothing on them.',se_waiting:'While the plug is off',se_wait_yes:'An amber ring',se_wait_no:'Nothing',se_tilt:'How flat the ring is (%)',se_tilt_h:'Its height to its width: 100 is seen from above, 10 from the side.',se_entity:'Dehumidifier',se_humidity:'Humidity',se_humidity_h:'A sensor in the room; empty = its own.',se_tank:'Full tank',se_defrost:'Defrosting',se_fault:'Fault',se_idle:'While it is off',se_idle_yes:'Shows the humidity dimly',se_idle_no:'Nothing',
+  t_mirror:'Mirror',d_mirror:'The window of the room in a mirror on the photo: the same sky, the same blinds.',t_rings:'Rings',d_rings:'How busy a computer is, as rings of light on a cabinet or a wall.',t_chair:'Massage chair',d_chair:'A ring while its plug is on, waves along the back while it works.',t_caption:'Caption',d_caption:'A word on a table or a wall for a while when it changes: the sound mode, a scene.',
+  t_fog:'Fogged mirror',d_fog:'The mirror fogs up with the humidity, which is written in it with a finger.',t_shower:'Shower',d_shower:'Water, steam and how long it has been running. The humidity alone tells.',t_toothbrush:'Toothbrush',d_toothbrush:'Two minutes counted down from when a toothbrush leaves its charger.',
+  se_mirror_about:'It shows the weather window and the blinds of this room by itself. Set the corners of the glass and where the window is in it; that may reach beyond the glass.',se_window_set:'Where the window is in it',se_window_hint:'Drag the four corners of the window as the mirror shows it; they may lie outside the glass.',se_window_reset:'Back to the default place',
+  se_rings:'Rings',se_rings_h:'Up to four sensors in %, or with their own maximum.',se_r_name:'Name',se_r_color:'Color',se_r_max:'Maximum',se_r_pressure:'Pressure',se_names:'Names',se_names_yes:'Under the rings',se_names_no:'No names',se_layout:'One after another',se_lay_auto:'By the shape',se_lay_col:'Top to bottom',se_lay_row:'Side by side',se_color:'Color',
+  se_chair_above:'Massages above (W)',se_caption_entity:'What it says',se_caption_attribute:'From an attribute',se_caption_names:'Shorter names',se_caption_names_h:'A long text shrinks to fit, or takes two lines. Or say it your way.',se_caption_hold:'Shown for (s)',se_caption_hold_h:'After each change; 0 = always.',se_map_from:'What the sensor says',se_map_to:'What to show',se_map_add:'Add a name',
+  se_fog_humidity:'Humidity in the room',se_fog_humidity_h:'A sensor that answers within a minute.',se_from:'Begins at (%)',se_to:'All of it at (%)',se_fog_light:'Light of the mirror',se_fog_light_h:'Lit from inside, the fog is white.',se_number:'Humidity in the fog',se_number_yes:'Written with a finger',se_number_no:'Only fog',
+  se_shower_humidity:'Humidity in the room',se_shower_humidity_h:'A shower is where it climbs fast; the end is where it starts to fall.',se_shower_when:'Or it runs while',se_shower_when_h:'With a sensor of its own, such as a flow meter, the humidity is used only for the steam.',se_rise:'Begins with a rise of (%)',se_fall:'Ends with a fall of (%)',
+  se_brushes:'Toothbrushes',se_brushes_h:'The state sensor of each: the countdown runs from when it leaves the charger.',se_seconds:'How long (s)',se_sectors:'Parts of the ring',
   tv_off:'Turns itself off by',tv_off_h:'While this timer runs, the picture grows dark and a thin line shows what is left.',tv_after:'and then waits (s)',tv_off_try:'Show how it goes dark',wi_off:'TV',wi_off_on:'about to turn off',
   t_robot_dock:'Parked robot vacuum',d_robot_dock:'Its light says how it is. While it works, its place is empty.',
   se_temperature:'Temperature inside',se_target:'Set temperature',se_light:'Its light',se_cooking_light:'Light of the hood',se_light_yes:'Shown',se_light_no:'Not shown',se_food:'The loaf',se_food_yes:'Shown',se_food_no:'Without it',se_door:'Its door',se_door_h:'Ajar while it dries: steam comes out.',
@@ -911,6 +919,14 @@ ROC_STUDIO_STR.cs={
   t_cooking:'Vaření',d_cooking:'Světlo digestoře a pára z hrnce, když se vaří.',
   t_charger:'Nabíječka',d_charger:'Při nabíjení světelný kroužek a watty, oranžová, když čeká vypnutá.',t_dehumidifier:'Vysoušeč',d_dehumidifier:'Vlhkost na jeho čele, při vysoušení proud vzduchu, s plnou nádržkou zčervená.',
   se_switch:'Její zásuvka',se_above:'Nabíjí nad (W)',se_above_h:'Trochu bere nabíječka i naprázdno.',se_waiting:'Když je zásuvka vypnutá',se_wait_yes:'Oranžový kroužek',se_wait_no:'Nic',se_tilt:'Jak plochý je kroužek (%)',se_tilt_h:'Výška ku šířce: 100 je pohled shora, 10 ze strany.',se_entity:'Vysoušeč',se_humidity:'Vlhkost',se_humidity_h:'Čidlo v místnosti; prázdné = jeho vlastní.',se_tank:'Plná nádržka',se_defrost:'Odmrazování',se_fault:'Porucha',se_idle:'Když je vypnutý',se_idle_yes:'Tlumeně ukazuje vlhkost',se_idle_no:'Nic',
+  t_mirror:'Zrcadlo',d_mirror:'Okno místnosti v zrcadle na fotce: stejná obloha, stejné rolety.',t_rings:'Kroužky',d_rings:'Vytížení počítače jako světelné kroužky na skříni nebo na zdi.',t_chair:'Masážní křeslo',d_chair:'Kroužek, když je zásuvka zapnutá, při masáži vlny po opěradle.',t_caption:'Nápis',d_caption:'Slovo na stole nebo na zdi, na chvíli po změně: zvukový režim, scéna.',
+  t_fog:'Zamlžené zrcadlo',d_fog:'Zrcadlo se zamlží podle vlhkosti a ta je v něm napsaná prstem.',t_shower:'Sprcha',d_shower:'Voda, pára a jak dlouho už teče. Stačí čidlo vlhkosti.',t_toothbrush:'Zubní kartáček',d_toothbrush:'Dvě minuty odpočtu od chvíle, kdy kartáček opustí nabíječku.',
+  se_mirror_about:'Okno s počasím a rolety z téhle místnosti ukazuje samo. Nastav rohy skla a kde v něm okno je; klidně může přesahovat přes okraj.',se_window_set:'Kde je v něm okno',se_window_hint:'Táhni čtyři rohy okna tak, jak ho zrcadlo ukazuje; mohou ležet i mimo sklo.',se_window_reset:'Vrátit na výchozí místo',
+  se_rings:'Kroužky',se_rings_h:'Až čtyři čidla v %, nebo s vlastním maximem.',se_r_name:'Název',se_r_color:'Barva',se_r_max:'Maximum',se_r_pressure:'Tlak',se_names:'Názvy',se_names_yes:'Pod kroužky',se_names_no:'Bez názvů',se_layout:'Uspořádání',se_lay_auto:'Podle tvaru',se_lay_col:'Pod sebou',se_lay_row:'Vedle sebe',se_color:'Barva',
+  se_chair_above:'Masíruje nad (W)',se_caption_entity:'Co říká',se_caption_attribute:'Z atributu',se_caption_names:'Kratší názvy',se_caption_names_h:'Dlouhý text se zmenší nebo rozdělí do dvou řádků. Nebo ho napiš po svém.',se_caption_hold:'Svítí (s)',se_caption_hold_h:'Po každé změně; 0 = pořád.',se_map_from:'Co hlásí čidlo',se_map_to:'Co ukázat',se_map_add:'Přidat název',
+  se_fog_humidity:'Vlhkost v místnosti',se_fog_humidity_h:'Čidlo, které reaguje do minuty.',se_from:'Začíná na (%)',se_to:'Naplno od (%)',se_fog_light:'Světlo zrcadla',se_fog_light_h:'Když svítí, je mlha bílá.',se_number:'Vlhkost v mlze',se_number_yes:'Napsaná prstem',se_number_no:'Jen mlha',
+  se_shower_humidity:'Vlhkost v místnosti',se_shower_humidity_h:'Sprcha je tam, kde rychle stoupá; konec tam, kde začne klesat.',se_shower_when:'Nebo teče, když',se_shower_when_h:'S vlastním čidlem, třeba průtokoměrem, se podle vlhkosti řídí už jen pára.',se_rise:'Začíná vzestupem o (%)',se_fall:'Končí poklesem o (%)',
+  se_brushes:'Kartáčky',se_brushes_h:'Stavové čidlo každého z nich: odpočet běží od chvíle, kdy opustí nabíječku.',se_seconds:'Jak dlouho (s)',se_sectors:'Dílků kroužku',
   tv_off:'Sama se vypne podle',tv_off_h:'Když tenhle časovač běží, obraz tmavne a tenká čárka ukazuje, kolik zbývá.',tv_after:'a pak ještě čeká (s)',tv_off_try:'Ukázat ztmavení',wi_off:'Televize',wi_off_on:'za chvíli se vypne',
   t_robot_dock:'Zaparkovaný vysavač',d_robot_dock:'Dioda ukazuje, jak na tom je. Když uklízí, jeho místo je prázdné.',
   se_temperature:'Teplota uvnitř',se_target:'Nastavená teplota',se_light:'Její světlo',se_cooking_light:'Světlo digestoře',se_light_yes:'Ukázat',se_light_no:'Neukazovat',se_food:'Bochník',se_food_yes:'Ukázat',se_food_no:'Bez něj',se_door:'Dvířka',se_door_h:'Pootevřená při sušení: jde z nich pára.',
@@ -1836,6 +1852,13 @@ const RS_PRESETS={
   robot_dock:{is:'element',after:'blind',key:'elements',icon:'mdi:robot-vacuum',canvas:true,draw:'box',idp:'robot_',def:{width:'10%',height:'3%',card:{type:'custom:room-robot-dock',dot:[50,30,1.3]}}},
   charger:{is:'element',after:'blind',key:'elements',icon:'mdi:lightning-bolt-circle',canvas:true,draw:'box',idp:'charger_',def:{width:'8%',height:'9.5%',card:{type:'custom:room-charger',ring:[24,70,13]}}}, // 8.33.0, and the one below
   dehumidifier:{is:'element',after:'blind',key:'elements',icon:'mdi:air-humidifier',canvas:true,draw:'box',idp:'dry_',def:{width:'4%',height:'10%',card:{type:'custom:room-dehumidifier',air:[50,1,76]}}},
+  mirror:{is:'element',after:'blind',key:'elements',icon:'mdi:mirror',canvas:true,draw:'box',idp:'mirror_',def:{width:'6%',height:'60%',card:{type:'custom:room-mirror'}}}, // 8.34.0, and the six below
+  rings:{is:'element',after:'blind',key:'elements',icon:'mdi:chart-donut',canvas:true,draw:'box',idp:'rings_',def:{width:'4%',height:'28%',card:{type:'custom:room-rings'}}},
+  chair:{is:'element',after:'blind',key:'elements',icon:'mdi:seat-recline-extra',canvas:true,draw:'box',idp:'chair_',def:{width:'20%',height:'32%',card:{type:'custom:room-chair',knob:[51,71,4],head:[21,12,23],seat:[33,46,24],legs:[50,64,14]}}},
+  caption:{is:'element',after:'blind',key:'elements',icon:'mdi:text-short',canvas:true,draw:'box',idp:'caption_',def:{width:'20%',height:'4%',card:{type:'custom:room-caption'}}},
+  fog:{is:'element',after:'blind',key:'elements',icon:'mdi:mirror-rectangle',canvas:true,draw:'box',idp:'fog_',def:{width:'18%',height:'26%',card:{type:'custom:room-fog',number:[50,50,36]}}},
+  shower:{is:'element',after:'blind',key:'elements',icon:'mdi:shower-head',canvas:true,draw:'box',idp:'shower_',def:{width:'22%',height:'90%',card:{type:'custom:room-shower',head:[50,10,46]}}},
+  toothbrush:{is:'element',after:'blind',key:'elements',icon:'mdi:toothbrush-electric',canvas:true,draw:'box',idp:'brush_',def:{width:'6%',height:'11%',card:{type:'custom:room-toothbrush'}}},
   room_light:{is:'element',after:'blind',key:'elements',icon:'mdi:wall-sconce-flat-variant',canvas:true,draw:'box',idp:'light_',def:{width:'12%',height:'8%',card:{type:'custom:room-light'}}}, // 8.24.0
 };
 const RS_TYPE_ORDER=['zone','icon','label','gauge','glow','blind','element','vacuum_widget','badge','overlay','group'];
@@ -2713,7 +2736,7 @@ function rsKeyField(ctx,key,def,value,onChange,o){
   // a value that can grow into an object: show / hide "More options…" as soon as it is set / cleared
   const grows=objName&&canDeep&&(simple==='bool'||simple==='entity');
   box.appendChild(rsSimpleWidget(ctx,simple,value,grows?function(v){onChange(v);if((value===undefined||value===false)!==(v===undefined||v===false))ctx.rerender();}:onChange,wo));
-  if(key==='clip_path'&&ctx.drawClip)box.appendChild(rsEl('button',{type:'button',class:'btn sm','data-act':'clip-draw',onclick:function(){ctx.drawClip();}},[rsIcon('mdi:vector-polygon'),rsEl('span',{text:ctx.t('clip_draw')})])); // 8.20.0
+  if(key==='clip_path'&&ctx.drawClip&&!Array.isArray(value))box.appendChild(rsEl('button',{type:'button',class:'btn sm','data-act':'clip-draw',onclick:function(){ctx.drawClip('clip');}},[rsIcon('mdi:vector-polygon'),rsEl('span',{text:ctx.t('clip_draw')})])); // 8.20.0
   if(isProf)link(ctx.t('per_profile'),function(){onChange({portrait:value,landscape:value});ctx.rerender();});
   if(alts.indexOf('list:condVal')>=0)link(ctx.t('as_conditions'),function(){onChange([{condition:{entity:'',state:'on'},value:value===undefined?'':value},{value:value===undefined?'':value}]);ctx.rerender();},'as-conditions');
   // a simple value that can grow into an object: `true` → {} (still on), an entity → {entity: …}
@@ -3365,7 +3388,9 @@ function rsIsBo(it){return!!(it&&it.card&&it.card.type==='custom:room-boiler');}
 const RS_SEE={'custom:room-water-heater':{t:'water_heater',spots:['dial','fan']},'custom:room-boiler':{t:'boiler'},'custom:room-washer':{t:'washer',spots:['drum'],display:[[22,82],[78,82],[78,95],[22,95]]},
   'custom:room-glass-door':{t:'glass_door'},'custom:room-network':{t:'network'},'custom:room-power':{t:'power_display'},'custom:room-lock':{t:'door_lock'},
   'custom:room-oven':{t:'oven',display:[[36,-58],[64,-58],[64,-36],[36,-36]]},'custom:room-dishwasher':{t:'dishwasher',display:[[14,122],[86,122],[87.5,138],[12.5,138]],dkey:'floor'},'custom:room-cooking':{t:'cooking',spots:['steam']},'custom:room-robot-dock':{t:'robot_dock',spots:['dot']},
-  'custom:room-charger':{t:'charger',spots:['ring'],display:[[44,40],[98,40],[98,66],[44,66]]},'custom:room-dehumidifier':{t:'dehumidifier',spots:['air'],display:[[14,30],[86,30],[86,52],[14,52]]}}; // 8.32.0, 8.33.0; `dkey`: where its four corners of a text are kept, `display` when it is not said
+  'custom:room-charger':{t:'charger',spots:['ring'],display:[[44,40],[98,40],[98,66],[44,66]]},'custom:room-dehumidifier':{t:'dehumidifier',spots:['air'],display:[[14,30],[86,30],[86,52],[14,52]]},
+  'custom:room-mirror':{t:'mirror',display:[[6,8],[94,12],[94,52],[6,54]],dkey:'window',still:true},'custom:room-rings':{t:'rings'},'custom:room-chair':{t:'chair',spots:['knob','head','seat','legs']},'custom:room-caption':{t:'caption'},
+  'custom:room-fog':{t:'fog',spots:['number']},'custom:room-shower':{t:'shower',spots:['head'],display:[[34,14],[44,14],[44,23],[34,23]]},'custom:room-toothbrush':{t:'toothbrush',spots:['cup']}}; // 8.32.0, 8.33.0, 8.34.0; `dkey`: where its four corners of a text are kept, `display` when it is not said
 function rsSee(it){const c=it&&it.card&&it.card.type;return(typeof c==='string'&&RS_SEE[c])||null;}
 function rsIsRl(it){return!!(it&&it.card&&it.card.type==='custom:room-light');} // 8.24.0: a lit surface
 function rsIsWx(it){return!!(it&&it.card&&it.card.type===RS_WX_TYPE);}
@@ -3530,6 +3555,13 @@ const RS_SEE_F={
   robot_dock:[['vacuum','ent',['vacuum']],['battery','ent',['sensor']],['status','ent',['sensor']],['error','ent',['sensor','binary_sensor']],['gap','pick',[['','se_gap_yes'],['1','se_gap_no']],false],['glow','glow']],
   charger:[['switch','ent',['switch','input_boolean']],['power','ent',['sensor']],['above','num',8],['waiting','pick',[['','se_wait_yes'],['1','se_wait_no']],false],['tilt','num',25],['glow','glow']],
   dehumidifier:[['entity','ent',['humidifier','switch','fan']],['humidity','ent',['sensor']],['tank','ent',['binary_sensor']],['defrost','ent',['binary_sensor']],['fault','ent',['binary_sensor','sensor']],['idle','pick',[['','se_idle_yes'],['1','se_idle_no']],false],['glow','glow']],
+  mirror:[],
+  rings:[['rings','rows',['sensor'],[['name','text'],['color','color'],['max','num',100]]],['names','pick',[['','se_names_yes'],['1','se_names_no']],false],['layout','pick2',[['','se_lay_auto'],['column','se_lay_col'],['row','se_lay_row']]],['when','cond'],['glow','glow']],
+  chair:[['switch','ent',['switch','input_boolean']],['power','ent',['sensor']],['above','num',50],['color','color'],['glow','glow']],
+  caption:[['entity','ent',['sensor','select','input_select','input_text','media_player','scene']],['attribute','text'],['names','map'],['hold','num',12],['when','cond'],['color','color'],['glow','glow']],
+  fog:[['humidity','ent',['sensor']],['from','num',60],['to','num',82],['light','ents',['light','switch']],['number','pick',[['','se_number_yes'],['1','se_number_no']],false,[50,50,36]]],
+  shower:[['humidity','ent',['sensor']],['when','cond'],['rise','num',8],['fall','num',4],['from','num',60],['to','num',82],['glow','glow']],
+  toothbrush:[['brushes','rows',['sensor','binary_sensor'],[['name','text'],['color','color'],['pressure','ent',['sensor','binary_sensor']]]],['seconds','num',120],['sectors','num',4],['glow','glow']],
   network:[['online','ent',['binary_sensor','device_tracker']],['traffic','ents',['sensor']],['traffic_max','num',100],['problem','cond'],['columns','num',12],['rows','num',2],['glow','glow']],
   power_display:[['power','ent',['sensor']],['high','cond'],['overload','cond'],['glow','glow']],
   door_lock:[['unlocked','ents',['event','lock','sensor','binary_sensor']],['doorbell','ents',['event','binary_sensor']],['lock','ent',['lock']],['hold','num',60],['battery','ent',['sensor','binary_sensor']],['alarm','ents',['event','binary_sensor']],['problem','cond'],['glow','glow']]};
@@ -3537,14 +3569,31 @@ function rsSeeField(ctx,card,onChange){
   let cur=card;const T=RS_SEE[card.type],f=rsEl('div',{class:'pf-field wide pf-tv','data-key':'card'}),g=rsEl('div',{class:'pf-grid pf-subgrid'});
   const set=function(k,v){const n=Object.assign({},cur);if(v===undefined||v===''||v===null)delete n[k];else n[k]=v;cur=n;onChange(n);};
   const pick=function(l,v,fn,label){const s=rsEl('select',{class:'pf-in','aria-label':label,onchange:function(){fn(s.value);}});l.forEach(function(o){s.appendChild(rsEl('option',{value:o[0],text:o[1]}));});s.value=v;return s;};
-  g.appendChild(rsSeeBtns(ctx,!!T.display,T.dkey));
+  g.appendChild(rsSeeBtns(ctx,!!T.display,T.dkey,T.still));if(ctx.t('se_'+T.t+'_about')!=='se_'+T.t+'_about')g.appendChild(rsEl('div',{class:'pf-field wide pf-hint',text:ctx.t('se_'+T.t+'_about')}));
   RS_SEE_F[T.t].forEach(function(r){
     const key=r[0],kind=r[1],own='se_'+T.t+'_'+key,lk=kind==='glow'?'rl_glow':ctx.t(own)!==own?own:'se_'+key,hk=lk+(kind==='parts'?'_p':'_h'),label=ctx.t(lk),b=rsFieldBox(label,key,true);let w;
     if(kind==='ent')w=rsEntityInput(ctx,card[key],r[2],function(v){set(key,v);});
     else if(kind==='num'){w=rsEl('input',{class:'pf-in',type:'number',min:'0',step:'any',placeholder:String(r[2]),'aria-label':label});if(typeof card[key]==='number')w.value=String(card[key]);w.addEventListener('change',function(){set(key,w.value===''?undefined:+w.value);});}
     else if(kind==='glow')w=rsRangeWidget(ctx,RS_RANGE['waterHeater.glow'],card.glow,50,function(v){set('glow',v);},label);
     else if(kind==='cond')w=rsCondWidget(ctx,card[key],function(v){set(key,v);},{list:true})||rsYamlWidget(ctx,card[key],function(v){set(key,v);},3);
-    else if(kind==='pick')w=pick(r[2].map(function(o){return[o[0],ctx.t(o[1])];}),card[key]===r[3]?'1':'',function(v){set(key,v?r[3]:undefined);},label);
+    else if(kind==='pick')w=pick(r[2].map(function(o){return[o[0],ctx.t(o[1])];}),card[key]===r[3]?'1':'',function(v){set(key,v?r[3]:r[4]);},label);
+    else if(kind==='pick2')w=pick(r[2].map(function(o){return[o[0],ctx.t(o[1])];}),card[key]||'',function(v){set(key,v||undefined);},label);
+    else if(kind==='text'||kind==='color'){w=rsSimpleWidget(ctx,kind==='text'?'str':'color',card[key],function(v){set(key,v);},{});}
+    // 8.34.0: a list of things, each with an entity and a few more words about it; and short names for long texts
+    else if(kind==='rows'){let l=[].concat(card[key]||[]).filter(Boolean).map(function(x){return typeof x==='string'?{entity:x}:x;});w=rsEl('div',{class:'pf-slist'});
+      const put=function(n,re){l=n;set(key,n.length?n.map(function(x){return Object.keys(x).length===1?x.entity:x;}):undefined);if(re)ctx.rerender();};
+      l.forEach(function(x,i){const ch=function(k,v){const n=l.slice();n[i]=Object.assign({},n[i]);if(v===undefined||v===''||v===null)delete n[i][k];else n[i][k]=v;put(n);};
+        w.appendChild(rsEl('div',{class:'pf-srow'},[rsEntityInput(ctx,x.entity,r[2],function(v){if(v)ch('entity',v);else{const n=l.slice();n.splice(i,1);put(n,true);}}),
+          rsEl('button',{type:'button',class:'pf-ib','data-act':'remove',title:ctx.t('remove'),'aria-label':ctx.t('remove'),onclick:function(){const n=l.slice();n.splice(i,1);put(n,true);}},[rsIcon('mdi:close')])]));
+        r[3].forEach(function(q){const t=ctx.t('se_r_'+q[0]);let e;if(q[1]==='ent')e=rsEntityInput(ctx,x[q[0]],q[2],function(v){ch(q[0],v);});else if(q[1]==='num'){e=rsEl('input',{class:'pf-in',type:'number',step:'any',placeholder:String(q[2]),'aria-label':t});if(typeof x[q[0]]==='number')e.value=String(x[q[0]]);e.addEventListener('change',function(){ch(q[0],e.value===''?undefined:+e.value);});}else e=rsSimpleWidget(ctx,q[1]==='text'?'str':'color',x[q[0]],function(v){ch(q[0],v);},{});
+          w.appendChild(rsEl('div',{class:'pf-srow pf-sub','data-r':q[0]},[rsEl('span',{class:'pf-hint',style:'flex:0 0 34%',text:t}),e]));});});
+      if(l.length<4)w.appendChild(rsEl('div',{class:'pf-srow add'},[rsEntityInput(ctx,'',r[2],function(v){if(v)put(l.concat([{entity:v}]),true);})]));}
+    else if(kind==='map'){let m=Object.keys(card[key]||{}).map(function(k){return[k,String(card[key][k])];});w=rsEl('div',{class:'pf-slist'});
+      const put=function(n,re){m=n;const o={};n.forEach(function(x){if(x[0])o[x[0]]=x[1];});set(key,Object.keys(o).length?o:undefined);if(re)ctx.rerender();},inp=function(v,ph,fn){const e=rsEl('input',{class:'pf-in',type:'text',placeholder:ctx.t(ph),'aria-label':ctx.t(ph)});e.value=v;e.addEventListener('change',function(){fn(e.value.trim());});return e;};
+      const s=card.entity&&ctx.hass&&ctx.hass.states&&ctx.hass.states[card.entity],now=s&&String(s.state)||'';
+      m.forEach(function(x,i){w.appendChild(rsEl('div',{class:'pf-srow'},[inp(x[0],'se_map_from',function(v){const n=m.slice();if(v)n[i]=[v,n[i][1]];else n.splice(i,1);put(n,!v);}),inp(x[1],'se_map_to',function(v){const n=m.slice();n[i]=[n[i][0],v];put(n);}),
+        rsEl('button',{type:'button',class:'pf-ib','data-act':'remove',title:ctx.t('remove'),'aria-label':ctx.t('remove'),onclick:function(){const n=m.slice();n.splice(i,1);put(n,true);}},[rsIcon('mdi:close')])]));});
+      w.appendChild(rsEl('div',{class:'pf-srow add'},[rsEl('button',{type:'button',class:'btn sm','data-act':'map-add',onclick:function(){const k=now&&!/^(off|unknown|unavailable)$/.test(now)&&!m.some(function(x){return x[0]===now;})?now:'…';put(m.concat([[k,'']]),true);}},[rsIcon('mdi:plus'),rsEl('span',{text:ctx.t('se_map_add')})])]));}
     else if(kind==='room'){const l=(Array.isArray(ctx.work.rooms)?ctx.work.rooms:[]).filter(Boolean).map(function(x){return[String(x.id||x.name||''),String(x.name||x.id||'')];}).filter(function(x){return x[0];}),v=card.room==null?'':String(card.room);
       if(v&&!l.some(function(x){return x[0]===v;}))l.push([v,v]);w=pick([['',ctx.t('se_room_none')]].concat(l),v,function(x){set('room',x);},label);}
     // a number of equal parts, or how wide each of them is
@@ -3571,6 +3620,11 @@ function rsGuessSee(self,c,type){
       const p=Object.keys(S).filter(function(i){const b=String(a.state).replace(/_(operation_state|machine_state|job_state|state|status)$/,'');return i.indexOf(b)===0&&/(process_phase|job_state|program_phase|phase)$/.test(i)&&i!==a.state;}).sort()[0];if(p)o.phase=p;return o;}}
   if(type==='door_lock'){const p=L.map(function(s){return s&&s.arrivals;}).find(Boolean);if(p){const l=(p.log||[]).map(function(x){return typeof x==='string'?{entity:x}:x;}).filter(function(x){return x&&x.entity;}),u=l.filter(function(x){return x.how!=='bell'&&x.how!=='alarm';}).map(function(x){return x.entity;}),b=l.find(function(x){return x.how==='bell';});
     if(u.length)o.unlocked=u.length>1?u:u[0];if(b)o.doorbell=b.entity;if(p.lock)o.lock=p.lock;return o;}}
+  if(type==='fog'||type==='shower'){ // 8.34.0: the humidity of this room, as the card knows it; the light of the mirror is next to it
+    const r=(c.rooms||[])[self.roomIdx]||c,h=(function f(x){let y='';if(x&&typeof x==='object')Object.keys(x).some(function(k){const v=x[k];if(typeof v==='string'&&/^sensor\./.test(v)&&S[v]&&(S[v].attributes||{}).device_class==='humidity')y=v;else if(v&&typeof v==='object')y=f(v);return!!y;});return y;})([r.nav_stats,r.labels,r.badges,r.elements,r.status,r.overview_tile]);
+    if(h)o.humidity=h;if(type==='fog'){const l=((r.light_controls||{}).entities||[]).map(function(x){return x&&typeof x==='object'?x:{entity:x};}).find(function(x){return x.entity&&/mirror|zrcadl/i.test(x.entity+' '+(x.name||''));});if(l)o.light=l.entity;}
+    if(h)return o;}
+  if(type==='rings'){const p=L.map(function(s){return s&&s.computer;}).find(function(x){return x&&Array.isArray(x.load)&&x.load.length;});if(p){o.rings=p.load.slice(0,4).map(function(x){return typeof x==='string'?x:x&&x.name?{entity:x.entity,name:x.name}:x&&x.entity;}).filter(Boolean);return o;}}
   if(type==='charger'){const p=L.map(function(s){return s&&s.charger;}).find(Boolean);if(p){['switch','power','above'].forEach(function(k){if(p[k]!==undefined)o[k]=p[k];});return o;}}
   if(type==='dehumidifier'){ // 8.33.0: the one of this room, when the panel for the air has several
     const l=[].concat.apply([],L.map(function(s){return(s&&s.air&&s.air.rooms)||[];})).map(function(x){return typeof x==='string'?{entity:x}:x;}).filter(function(x){return x&&x.entity;}),r=(c.rooms||[])[self.roomIdx]||{},w=[r.id,r.name,r.overview_tile&&r.overview_tile.name].filter(Boolean).map(function(x){return String(x).toLowerCase().replace(/[\s-]+/g,'_');});
@@ -3586,10 +3640,10 @@ function rsGuessSee(self,c,type){
   return o;
 }
 // 8.29.0: the buttons both of them have: the corners of the glass, the display of a boiler, and how it looks while it heats
-function rsSeeBtns(ctx,disp,dkey){
+function rsSeeBtns(ctx,disp,dkey,still){
   const b=function(act,icon,text,fn,main){return rsEl('button',{type:'button',class:'btn sm'+(main?' primary':''),'data-act':act,onclick:fn},[rsIcon(icon),rsEl('span',{text:ctx.t(text)})]);},l=[];
-  if(ctx.drawClip){l.push(b('tv-corners','mdi:cursor-move','see_fit',function(){ctx.drawClip();},true));if(disp)l.push(b('bo-display','mdi:monitor-small',dkey?'se_floor_set':'bo_display',function(){ctx.drawClip('display');}));}
-  if(ctx.tryOut)l.push(b('heat-try','mdi:play','wh_try',function(){ctx.tryOut('heat');}));
+  if(ctx.drawClip){l.push(b('tv-corners','mdi:cursor-move','see_fit',function(){ctx.drawClip();},true));if(disp)l.push(b('bo-display','mdi:monitor-small',dkey==='window'?'se_window_set':dkey?'se_floor_set':'bo_display',function(){ctx.drawClip('display');}));}
+  if(ctx.tryOut&&!still)l.push(b('heat-try','mdi:play','wh_try',function(){ctx.tryOut('heat');}));
   return rsEl('div',{class:'pf-field wide pf-tv-b'},l);
 }
 // the boiler of the heating: what it takes and how much it can, where the heat goes, and what it waits for
@@ -5298,7 +5352,7 @@ class RocStudio{
     }
     if(this._cutS){
       b.appendChild(rsEl('span',{class:'hint',text:this.t(this._cutS.hint)}));
-      b.appendChild(rsEl('button',{class:'btn sm',type:'button','data-act':'clip-all',onclick:function(){self._clipAll();}},[this.t(this._cutS.key==='floor'?'se_nofloor':this._cutS.key==='display'?'bo_nodisp':this._cutS.quad?'tv_all':'clip_all')]));
+      b.appendChild(rsEl('button',{class:'btn sm',type:'button','data-act':'clip-all',onclick:function(){self._clipAll();}},[this.t(this._cutS.key==='window'?'se_window_reset':this._cutS.key==='floor'?'se_nofloor':this._cutS.key==='display'?'bo_nodisp':this._cutS.quad?'tv_all':'clip_all')]));
       b.appendChild(rsEl('button',{class:'btn sm primary',type:'button','data-act':'clip-done',onclick:function(){self._clipEnd();}},[this.t('clip_done')]));
       return;
     }
@@ -5535,7 +5589,7 @@ class RocStudio{
       tryFilter:function(f){const c=self._card;if(c&&c._baseEl){c._baseEl.style.transition='none';c._baseEl.style.filter=f;if(c._rocCloth)c._rocCloth(f);}},
       // 8.20.0: the film on the canvas while its light is being set; drawing the visible part of a blind
       tryOut:function(k,v){self._tryOut(k,v);},
-      drawClip:tg.kind==='element'&&(tg.type==='blind'||rsIsTv(item)||rsIsRl(item)||rsSee(item))?function(k){self._clipStart(tg.id,tg.type!=='blind',k);}:null,
+      drawClip:tg.kind==='element'&&(tg.type==='blind'||tg.type==='element')?function(k){self._clipStart(tg.id,tg.type!=='blind'&&k!=='clip',k==='clip'?undefined:k);}:null,
       openPart:function(k){self.selectCard(k);self._propsOpen.add('image');self._syncProps(true);},
     };
   }
@@ -7573,10 +7627,11 @@ RocStudio.prototype._clipStart=function(id,quad,key){
   if(this.mode!=='arrange')this._setMode('arrange');
   const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
   svg.setAttribute('class','clip'+(quad?' q':''));svg.setAttribute('role','application');
-  const q0=quad&&(this._findItem('element',id)||{}).item,rl=!!q0&&rsIsRl(q0),see=!!q0&&!!rsSee(q0),k0=quad?key==='display'?(rsSee(q0)&&rsSee(q0).dkey)||'display':'corners':null,hint=!quad?'clip_hint':k0==='floor'?'se_floor_hint':k0==='display'?'bo_disp_hint':see?'bo_hint':rl?'rl_hint':'tv_hint';svg.setAttribute('aria-label',this.t(hint));
-  this._cutS={id:String(id),type:quad?'element':'blind',rl:rl,quad:!!quad,key:k0,hint:hint,svg:svg,v:-1,tmp:null,drag:null,wi:this.wi?Object.assign({},this.wi):null};
+  const q0=quad&&(this._findItem('element',id)||{}).item,rl=!!q0&&rsIsRl(q0),see=!!q0&&!!rsSee(q0),k0=quad?key==='display'?(rsSee(q0)&&rsSee(q0).dkey)||'display':'corners':null,hint=!quad?'clip_hint':k0==='window'?'se_window_hint':k0==='floor'?'se_floor_hint':k0==='display'?'bo_disp_hint':see?'bo_hint':rl?'rl_hint':'tv_hint';svg.setAttribute('aria-label',this.t(hint));
+  this._cutS={id:String(id),type:quad||this.sel&&this.sel.type==='element'&&this.sel.id===String(id)?'element':'blind',rl:rl,quad:!!quad,key:k0,hint:hint,svg:svg,v:-1,tmp:null,drag:null,wi:this.wi?Object.assign({},this.wi):null};
   // it is only seen while it is down
   if(rl)this.setWhatIf({lit:'on'});else if(see)this.setWhatIf({heat:'on'});else if(quad)this.setWhatIf({film:'on'});
+  else if(this._cutS.type==='element'){const e=(this._findItem('element',id)||{}).item;if(e&&rsSee(e))this.setWhatIf({heat:'on'});else if(e&&rsIsWx(e))this.setWhatIf({blind:'open'});} // 8.34.0: any element may be cut
   else if(!(this.wi&&this.wi.film))this.setWhatIf({blind:'closed'});
   this._stage.appendChild(svg);
   svg.addEventListener('pointerdown',function(e){
@@ -7718,7 +7773,7 @@ RocStudio.prototype._clipFocus=function(){
 // the blind's box on the stage, in screen px
 RocStudio.prototype._clipBox=function(){
   const C=this._cutS,sr=this._card&&this._card.shadowRoot;if(!C||!sr)return null;
-  const el=C.quad?[...sr.querySelectorAll('.content>.elcont')].find(function(x){return x.getAttribute('data-el')===C.id;}):[...sr.querySelectorAll('[data-gauge]')].find(function(x){return x.getAttribute('data-gauge')==='__bl_'+C.id;});if(!el)return null;
+  const el=C.type==='element'?[...sr.querySelectorAll('.content>.elcont')].find(function(x){return x.getAttribute('data-el')===C.id;}):[...sr.querySelectorAll('[data-gauge]')].find(function(x){return x.getAttribute('data-gauge')==='__bl_'+C.id;});if(!el)return null;
   const r=el.getBoundingClientRect(),s=C.svg.getBoundingClientRect();
   return r.width>0&&r.height>0?{x:r.left-s.left,y:r.top-s.top,w:r.width,h:r.height,sx:s.left,sy:s.top}:null;
 };
@@ -7763,7 +7818,7 @@ RocStudio.prototype._quadSet=function(pts,all){
   const C=this._cutS,b=this._clipBox(),r=this._card.shadowRoot.querySelector('.content').getBoundingClientRect(),tg=this._propsTarget();
   const n=b&&rsQuadOk(pts)?rsQuadBox(pts,b,{x:r.left-b.sx,y:r.top-b.sy,w:r.width,h:r.height}):null;
   if(!n||tg.kind!=='element'||tg.type!=='element'||tg.id!==C.id){this._clipDraw();return;} // a fold: the corner goes back
-  if(C.key==='display'||C.key==='floor'){const q=pts.map(function(p){return p.map(function(v){return Math.round(v*10)/10;});});this._propsSet(tg,function(it){it.card=Object.assign({},it.card,{[C.key]:q});},'display#'+Date.now());this._syncProps(true);this._clipDraw();return;}
+  if(C.key==='display'||C.key==='floor'||C.key==='window'){const q=pts.map(function(p){return p.map(function(v){return Math.round(v*10)/10;});});this._propsSet(tg,function(it){it.card=Object.assign({},it.card,{[C.key]:q});},'display#'+Date.now());this._syncProps(true);this._clipDraw();return;}
   const q0=this._clipPts();
   const pr=this.I.profile(this.work,this._vp().w,this._vp().h);
   this._propsSet(tg,function(it){
@@ -7773,16 +7828,16 @@ RocStudio.prototype._quadSet=function(pts,all){
     it.card=Object.assign({},it.card);
     // the display, the thermometer and the fan stay where they are on the photo; only what is moved as a whole takes them along
     if(!all&&rsSee(it))(rsSee(it).spots||[]).forEach(function(k){if(Array.isArray(it.card[k])&&it.card[k].length===3)it.card[k]=rsQuadSpot(it.card[k].map(Number),q0,pts,b.w,b.h);});
-    ['display','floor'].forEach(function(k){if(!all&&Array.isArray(it.card[k])){const d=rsQuadIn(it.card[k],pts);if(d)it.card[k]=d;}});
+    ['display','floor','window'].forEach(function(k){if(!all&&Array.isArray(it.card[k])){const d=rsQuadIn(it.card[k],pts);if(d)it.card[k]=d;}});
     if(rsClipIsFull(n.corners))delete it.card.corners;else it.card.corners=n.corners;
   },'corners#'+Date.now());
   this._syncProps(true);this._clipDraw();
 };
 RocStudio.prototype._clipSet=function(pts,all){
   if(this._cutS.quad){this._quadSet(pts,all);return;}
-  const f=this._findItem('blind',this._cutS.id);if(!f)return;
+  const ty=this._cutS.type,f=this._findItem(ty,this._cutS.id);if(!f)return;
   const tg=this._propsTarget(),v=rsClipIsFull(pts)?undefined:rsClipStr(pts);
-  if(tg.kind!=='element'||tg.type!=='blind')return;
+  if(tg.kind!=='element'||tg.type!==ty)return;
   this._propsSet(tg,function(it){if(v===undefined)delete it.clip_path;else it.clip_path=v;},'clip_path#'+Date.now()); // each drag undoes by itself
   this._syncProps(true);this._clipDraw();
 };
@@ -7792,7 +7847,7 @@ RocStudio.prototype._clipDel=function(){
   pts.splice(C.v,1);C.v=-1;this._clipSet(pts);
 };
 RocStudio.prototype._clipAll=function(){
-  if(this._cutS&&(this._cutS.key==='display'||this._cutS.key==='floor')){const kk=this._cutS.key,see=rsSee((this._findItem('element',this._cutS.id)||{}).item);const tg=this._propsTarget();this._clipEnd();this._propsSet(tg,function(it){it.card=Object.assign({},it.card);if(see&&see.display)it.card[kk]=false;else delete it.card[kk];},'display#'+Date.now());this._syncProps(true);return;}
+  if(this._cutS&&(this._cutS.key==='display'||this._cutS.key==='floor'||this._cutS.key==='window')){const kk=this._cutS.key,see=rsSee((this._findItem('element',this._cutS.id)||{}).item);const tg=this._propsTarget();this._clipEnd();this._propsSet(tg,function(it){it.card=Object.assign({},it.card);if(see&&see.display&&kk!=='window')it.card[kk]=false;else delete it.card[kk];},'display#'+Date.now());this._syncProps(true);return;}
   if(this._cutS){this._cutS.v=-1;this._clipSet(RS_CLIP_FULL.map(function(p){return p.slice();}));this._clipFocus();}};
 // the TV: `card` as a form (45-props.js)
 RocStudio.prototype._clipDraw=function(){

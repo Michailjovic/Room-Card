@@ -50,6 +50,13 @@ const RS_PRESETS={
   robot_dock:{is:'element',after:'blind',key:'elements',icon:'mdi:robot-vacuum',canvas:true,draw:'box',idp:'robot_',def:{width:'10%',height:'3%',card:{type:'custom:room-robot-dock',dot:[50,30,1.3]}}},
   charger:{is:'element',after:'blind',key:'elements',icon:'mdi:lightning-bolt-circle',canvas:true,draw:'box',idp:'charger_',def:{width:'8%',height:'9.5%',card:{type:'custom:room-charger',ring:[24,70,13]}}}, // 8.33.0, and the one below
   dehumidifier:{is:'element',after:'blind',key:'elements',icon:'mdi:air-humidifier',canvas:true,draw:'box',idp:'dry_',def:{width:'4%',height:'10%',card:{type:'custom:room-dehumidifier',air:[50,1,76]}}},
+  mirror:{is:'element',after:'blind',key:'elements',icon:'mdi:mirror',canvas:true,draw:'box',idp:'mirror_',def:{width:'6%',height:'60%',card:{type:'custom:room-mirror'}}}, // 8.34.0, and the six below
+  rings:{is:'element',after:'blind',key:'elements',icon:'mdi:chart-donut',canvas:true,draw:'box',idp:'rings_',def:{width:'4%',height:'28%',card:{type:'custom:room-rings'}}},
+  chair:{is:'element',after:'blind',key:'elements',icon:'mdi:seat-recline-extra',canvas:true,draw:'box',idp:'chair_',def:{width:'20%',height:'32%',card:{type:'custom:room-chair',knob:[51,71,4],head:[21,12,23],seat:[33,46,24],legs:[50,64,14]}}},
+  caption:{is:'element',after:'blind',key:'elements',icon:'mdi:text-short',canvas:true,draw:'box',idp:'caption_',def:{width:'20%',height:'4%',card:{type:'custom:room-caption'}}},
+  fog:{is:'element',after:'blind',key:'elements',icon:'mdi:mirror-rectangle',canvas:true,draw:'box',idp:'fog_',def:{width:'18%',height:'26%',card:{type:'custom:room-fog',number:[50,50,36]}}},
+  shower:{is:'element',after:'blind',key:'elements',icon:'mdi:shower-head',canvas:true,draw:'box',idp:'shower_',def:{width:'22%',height:'90%',card:{type:'custom:room-shower',head:[50,10,46]}}},
+  toothbrush:{is:'element',after:'blind',key:'elements',icon:'mdi:toothbrush-electric',canvas:true,draw:'box',idp:'brush_',def:{width:'6%',height:'11%',card:{type:'custom:room-toothbrush'}}},
   room_light:{is:'element',after:'blind',key:'elements',icon:'mdi:wall-sconce-flat-variant',canvas:true,draw:'box',idp:'light_',def:{width:'12%',height:'8%',card:{type:'custom:room-light'}}}, // 8.24.0
 };
 const RS_TYPE_ORDER=['zone','icon','label','gauge','glow','blind','element','vacuum_widget','badge','overlay','group'];

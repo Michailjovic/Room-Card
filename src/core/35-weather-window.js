@@ -295,10 +295,16 @@ class RoomWeatherWindow extends HTMLElement{
     const id=Object.keys((hass&&hass.states)||{}).filter(function(e){return e.indexOf('weather.')===0;}).sort()[0];
     return{entity:id||''};
   }
-  static getConfigForm(){return{schema:[{name:'entity',selector:{entity:{domain:'weather'}}}]};}
+  static getConfigForm(){
+    const cs=function(){try{return/^cs/.test(document.documentElement.lang||document.querySelector('home-assistant').hass.language);}catch(_){return false;}};
+    return{schema:[{name:'entity',selector:{entity:{domain:'weather'}}},{name:'light_only',selector:{boolean:{}}}],
+      computeLabel:function(s){return s.name==='light_only'?(cs()?'Jen světlo, bez oblohy':'Only the light, no sky'):undefined;},
+      computeHelper:function(s){return s.name==='light_only'?(cs()?'Pro okno do světlíku nebo s matným sklem':'For a window into a light shaft or with frosted glass'):undefined;}};
+  }
   setConfig(c){
     if(!c||typeof c!=='object')throw new Error('room-weather-window: configuration is missing');
     if(c.entity!==undefined&&c.entity!==''&&(typeof c.entity!=='string'||c.entity.indexOf('weather.')!==0))throw new Error('room-weather-window: `entity` must be a weather entity (weather.…)');
+    if(c.light_only!==undefined&&typeof c.light_only!=='boolean')throw new Error('room-weather-window: `light_only` is true or false');
     this._cfg=c;this._sync(true);
   }
   set hass(h){this._hass=h;this._sync();} // called on every state change in the house: see the early way out in _sync
@@ -323,12 +329,22 @@ class RoomWeatherWindow extends HTMLElement{
   _sync(force){
     if(!this._win||!this._cfg||!this._hass||!this.isConnected)return;
     const s=this._hass.states||{},id=this._cfg.entity||RoomWeatherWindow.getStubConfig(this._hass).entity;
+    if(this._cfg.light_only===true)return this._shaft(rocWx.light(rocWx.read(s,id)));
+    if(this._sh){this._sh.remove();this._sh=null;this._win.rest(!this.offsetWidth);this._seen='';}
     const o=rocWx.read(s,id),k=o.state+','+Math.round(o.elev*2)+','+o.cover+','+Math.round(o.wind);
     if(!force&&k===this._seen)return; // nothing the sky shows has changed: no layout read
     this._seen=k;
     // a window a few pixels wide (a room thumbnail) shows the sky, but motion there only costs layers
     const r=this.getBoundingClientRect();
     this._win.set(o,rocReducedMotion()||(r.width>0&&r.width<40));
+  }
+  // `light_only` (8.34.0): a window into a light shaft or through frosted glass. No sky in it, only as much light as there is outside
+  _shaft(l){
+    l=Math.round(l*50)/50;
+    if(!this._sh){const d=this._sh=document.createElement('div');d.className='w';d.setAttribute('aria-hidden','true');d.style.transition='opacity 2s ease';this._win.rest(true);this.shadowRoot.appendChild(d);this._seen='';}
+    if(this._seen==='l'+l)return;this._seen='l'+l;
+    const c=function(n,d){return'rgb('+n.map(function(v,i){return Math.round(v+(d[i]-v)*l);}).join(',')+')';};
+    this._sh.style.background='linear-gradient(90deg,rgba(6,10,20,.28),transparent 30%,transparent 74%,rgba(6,10,20,.2)),linear-gradient(180deg,'+c([20,27,46],[224,234,244])+','+c([13,19,34],[184,199,216])+' 46%,'+c([8,12,23],[122,139,162])+')';
   }
 }
 if(!customElements.get(ROC_WX_TAG))customElements.define(ROC_WX_TAG,RoomWeatherWindow);

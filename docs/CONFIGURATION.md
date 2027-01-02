@@ -1000,6 +1000,9 @@ elements:
       hours_to_show: 6
 ```
 
+**`clip_path`** *(8.34.0)* — a CSS `polygon(…)` in percent of the element: only that part of it is seen, for the panes of a window or for what stands in front
+of it on the photo. In the studio it is drawn with the button next to the field.
+
 ### Weather window (v8.1.0)
 
 The sky outside, drawn in the window of the photo: the sun and the moon, clouds that move with the
@@ -1026,6 +1029,10 @@ takes over its box.
 It is made for phones and wall tablets. The sky is painted once, when the weather or the light
 changes; from then on the graphics chip only moves the finished pictures. While the window is hidden
 (a closed blind) or another room is shown, it stops. A tap or a swipe on it belongs to the room.
+
+**A window without a sky** *(8.34.0)*: `light_only: true` in `card` is for a window into a light shaft or with frosted glass. It shows only as much light
+as there is outside: dark at night, dimmer under clouds. To leave the bars between the panes as they are on the photo, cut the element to
+the panes with [`clip_path`](#embedded-ha-cards).
 Devices set to reduced motion get a still picture. The amount of cloud comes from the entity's
 `cloud_coverage` when it reports one, the speed of the clouds from `wind_speed`.
 
@@ -1420,8 +1427,133 @@ A tap zone over it can open the [panel of the charger](#a-charger-charger).
 - **`entity`** — the dehumidifier: a `humidifier`, a `switch` or a `fan`. **`humidity`** — a sensor in the room; its own one when it is not set.
 - **`tank`** — full: it turns red. **`defrost`** — while it defrosts, no air comes out. **`fault`** — red too.
 - **`display`** — four `[x, y]` pairs in percent of the box, where the humidity is written; `false` for none. **`idle: false`** — nothing while it
-  is off; otherwise the humidity stays there, dim.
+  is off; otherwise the humidity stays there, dim. **`screen: true`** *(8.34.0)* — a small dark display behind it, for a light body.
 - **`air`** — `[x, y, width]` in percent of the box, where the air comes out; `false` for none.
+
+### The living room on the photo (v8.34.0)
+
+Four more small cards, in the same file, for any room. All but the mirror take `glow`, and all take `corners` like the ones above.
+
+```yaml
+elements:
+  - id: mirror                  # the glass of a wardrobe
+    top: "9.7%"
+    left: "0%"
+    width: "3.6%"
+    height: "89.3%"
+    card:
+      type: custom:room-mirror
+      window: [[-14.5, 7.2], [100, 8.2], [100, 41], [-14.5, 42]]
+  - id: computer
+    top: "36.4%"
+    left: "88.6%"
+    width: "2.8%"
+    height: "28.5%"
+    card:
+      type: custom:room-rings
+      rings: [sensor.pc_cpu, sensor.pc_gpu, { entity: sensor.pc_memory, name: RAM }]
+  - id: chair
+    top: "51%"
+    left: "12.6%"
+    width: "22.2%"
+    height: "31.3%"
+    card:
+      type: custom:room-chair
+      switch: switch.massage_chair
+      power: sensor.massage_chair_power
+      above: 50
+  - id: sound
+    top: "63.5%"
+    left: "39.4%"
+    width: "20.7%"
+    height: "3.6%"
+    card:
+      type: custom:room-caption
+      entity: sensor.receiver_sound_mode
+      names: { Dolby Audio - DD + Neural:X: Dolby Neural:X }
+```
+
+**`custom:room-mirror`** — needs a [weather window](#weather-window-v810) or a blind in the same room, and shows all that hangs in front of it.
+
+- **`window`** — four `[x, y]` pairs in percent of the box: the corners of the window as the mirror shows it. They may lie outside the glass.
+- **`of`** — ids of the window and the blinds to show, when not all of them. **`dim`** — how much darker than the window it is, in percent, 25 when it is not set.
+
+**`custom:room-rings`**
+
+- **`rings`** — up to four sensors, or `{ entity, name, color, max }`; `max` is 100 when it is not set. Above 75 % a ring turns red. A ring without a value is empty,
+  and with no value at all nothing is drawn.
+- **`layout`** — `column` or `row`; by the shape when it is not set. **`names: false`** — no names. **`when`** — a [condition](#conditions): only while it holds.
+
+**`custom:room-chair`**
+
+- **`switch`** — its plug: a ring of light while it is on. **`power`**, **`above`** — it works above this many watts, 50 when it is not set.
+- **`knob`**, **`head`**, **`seat`**, **`legs`** — `[x, y, width]` in percent of the box: where the ring is, and the way the waves take. `knob: false` for no ring.
+- **`color`** — of the light.
+
+**`custom:room-caption`**
+
+- **`entity`**, **`attribute`** — what it says. `off`, `idle`, `standby` and the like say nothing.
+- **`names`** — other words for some of them, an empty one to say nothing. **`hold`** — how many seconds it stays after a change, 12 when it is not set, 0 for always.
+- **`when`** — a [condition](#conditions): only while it holds. **`color`** — of the light.
+- A long text shrinks to fit the surface. When it is larger in two lines, it takes two: at a dash with spaces around it, otherwise at the space nearest to its middle.
+
+### The bathroom on the photo (v8.34.0)
+
+```yaml
+elements:
+  - id: mirror
+    top: "8.9%"
+    left: "39.6%"
+    width: "19.3%"
+    height: "27.5%"
+    card:
+      type: custom:room-fog
+      humidity: sensor.bathroom_humidity
+      light: switch.bathroom_mirror
+      number: [40, 62, 27]
+  - id: shower                  # the glass of the cabin
+    top: "0%"
+    left: "66%"
+    width: "31.6%"
+    height: "98.7%"
+    clip_path: polygon(0% 12.6%, 22% 1%, 100% 0%, 100% 100%, 24% 100%, 0% 88%)
+    card:
+      type: custom:room-shower
+      humidity: sensor.bathroom_humidity
+      head: [45.6, 8.5, 25]
+      display: [[33.6, 14.5], [43.3, 14.5], [43.3, 23.2], [33.6, 23.2]]
+  - id: toothbrush
+    top: "12.1%"
+    left: "51.2%"
+    width: "6.8%"
+    height: "12.7%"
+    card:
+      type: custom:room-toothbrush
+      brushes:
+        - { entity: sensor.toothbrush_eva, name: Eva, pressure: sensor.toothbrush_eva_pressure }
+        - { entity: sensor.toothbrush_adam, name: Adam }
+```
+
+**`custom:room-fog`**
+
+- **`humidity`** — a sensor in the room. **`from`**, **`to`** — the fog begins at this humidity and is complete at this one, 60 and 82 when they are not set.
+- **`light`** — the light of the mirror, or several: lit, the fog is white. **`number`** — `[x, y, height]` in percent of the box, where the humidity is written;
+  `false` for none.
+
+**`custom:room-shower`**
+
+- **`humidity`** — a sensor that answers within a minute. A shower begins when the humidity rises by **`rise`** percent (8) within ten minutes, and is over when it
+  falls by **`fall`** percent (4) from its peak; the card looks back two hours, so it knows after a reload too. The minutes are approximate.
+- **`when`** — a [condition](#conditions) instead, for example a flow meter. The humidity is then used only for the steam.
+- **`from`**, **`to`** — the steam, as for the fog. **`head`** — `[x, y, width]` in percent of the box, where the water comes out.
+- **`display`** — four `[x, y]` pairs in percent of the box, where the minutes are written. **`glow`** — the light where the water lands.
+
+**`custom:room-toothbrush`**
+
+- **`brushes`** — up to four: the state sensor of each, or `{ entity, name, color, pressure, active }`. The countdown runs from when a brush leaves its charger, since many
+  report that better than the brushing itself; `active` is a list of states that count as brushing, when yours has other ones. With two in the hand, the last one counts.
+- **`seconds`** — how long, 120 when it is not set. **`sectors`** — parts of the ring, 4 when it is not set. A brush left out of its charger disappears by itself.
+- **`pressure`** of a brush — red while it is `high` or `on`. **`cup`** — `[x, y, radius]` in percent of the box: the cup that shines with it, also outside the box.
 
 ### Companion cards (above / below the image)
 

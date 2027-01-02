@@ -3005,6 +3005,96 @@
        ]
       ]
      }
+    },
+    {
+     "id": "shaft_window",
+     "left": "25.9%",
+     "top": "7.98%",
+     "width": "7.3%",
+     "height": "19.2%",
+     "z_index": 0,
+     "card": {
+      "type": "custom:room-weather-window",
+      "entity": "weather.weather_google",
+      "light_only": true
+     },
+     "clip_path": "polygon(0% 0%, 30.6% 0%, 30.6% 47.3%, 0% 47.3%, 0% 0%, 35% 0%, 64% 0%, 64% 47.3%, 35% 47.3%, 35% 0%, 0% 0%, 68.3% 0%, 100% 0%, 100% 47.3%, 68.3% 47.3%, 68.3% 0%, 0% 0%, 0% 52.3%, 30.6% 52.3%, 30.6% 100%, 0% 100%, 0% 52.3%, 0% 0%, 35% 52.3%, 64% 52.3%, 64% 100%, 35% 100%, 35% 52.3%, 0% 0%, 68.3% 52.3%, 100% 52.3%, 100% 100%, 68.3% 100%, 68.3% 52.3%, 0% 0%)"
+    },
+    {
+     "id": "fogged_mirror",
+     "left": "39.56%",
+     "top": "8.86%",
+     "width": "19.31%",
+     "height": "27.47%",
+     "z_index": 5,
+     "card": {
+      "type": "custom:room-fog",
+      "humidity": "sensor.bathroom_humidity_fast",
+      "light": "switch.switch_bathroom_switch_2",
+      "number": [
+       40,
+       62,
+       27
+      ]
+     }
+    },
+    {
+     "id": "shower",
+     "left": "66.01%",
+     "top": "0%",
+     "width": "31.55%",
+     "height": "98.67%",
+     "z_index": 7,
+     "card": {
+      "type": "custom:room-shower",
+      "humidity": "sensor.bathroom_humidity_fast",
+      "head": [
+       45.6,
+       8.5,
+       25
+      ],
+      "display": [
+       [
+        33.6,
+        14.5
+       ],
+       [
+        43.3,
+        14.5
+       ],
+       [
+        43.3,
+        23.2
+       ],
+       [
+        33.6,
+        23.2
+       ]
+      ]
+     },
+     "clip_path": "polygon(0% 12.6%,22% 1%,100% 0%,100% 100%,24% 100%,0% 88%)"
+    },
+    {
+     "id": "toothbrush",
+     "left": "51.18%",
+     "top": "12.11%",
+     "width": "6.75%",
+     "height": "12.7%",
+     "z_index": 7,
+     "card": {
+      "type": "custom:room-toothbrush",
+      "brushes": [
+       {
+        "entity": "sensor.toothbrush",
+        "pressure": "sensor.toothbrush_pressure"
+       }
+      ],
+      "cup": [
+       112,
+       305,
+       22
+      ]
+     }
     }
    ],
    "light_controls": {
@@ -3174,6 +3264,18 @@
    ],
    "elements": [
     {
+     "id": "weather_window",
+     "top": "17.2%",
+     "left": "38.2%",
+     "width": "23.7%",
+     "height": "30.2%",
+     "z_index": 4,
+     "card": {
+      "type": "custom:room-weather-window",
+      "entity": "weather.weather_google"
+     }
+    },
+    {
      "id": "light_ceiling",
      "top": "5.16%",
      "left": "48.3%",
@@ -3200,6 +3302,146 @@
         100
        ]
       ]
+     }
+    },
+    {
+     "id": "wardrobe_mirror",
+     "left": "0%",
+     "top": "9.74%",
+     "width": "3.61%",
+     "height": "89.33%",
+     "z_index": 4,
+     "card": {
+      "type": "custom:room-mirror",
+      "window": [
+       [
+        -14.5,
+        7.2
+       ],
+       [
+        100,
+        8.2
+       ],
+       [
+        100,
+        41
+       ],
+       [
+        -14.5,
+        42
+       ]
+      ]
+     }
+    },
+    {
+     "id": "computer_load",
+     "z_index": 4,
+     "left": "88.56%",
+     "top": "36.43%",
+     "width": "2.78%",
+     "height": "28.54%",
+     "card": {
+      "type": "custom:room-rings",
+      "rings": [
+       {
+        "entity": "sensor.pc_cpu",
+        "name": "CPU"
+       },
+       {
+        "entity": "sensor.pc_gpu",
+        "name": "GPU"
+       },
+       {
+        "entity": "sensor.pc_memory",
+        "name": "RAM"
+       }
+      ],
+      "corners": [
+       [
+        0,
+        3.3
+       ],
+       [
+        100,
+        0
+       ],
+       [
+        100,
+        100
+       ],
+       [
+        0,
+        95.1
+       ]
+      ]
+     }
+    },
+    {
+     "id": "massage_chair",
+     "left": "12.62%",
+     "top": "51.04%",
+     "width": "22.21%",
+     "height": "31.32%",
+     "z_index": 4,
+     "card": {
+      "type": "custom:room-chair",
+      "switch": "switch.massage_chair",
+      "power": "sensor.massage_chair_power",
+      "knob": [
+       51.4,
+       71,
+       4.4
+      ],
+      "head": [
+       21,
+       12,
+       23
+      ],
+      "seat": [
+       33,
+       46,
+       24
+      ],
+      "legs": [
+       50,
+       64,
+       14
+      ],
+      "above": 50
+     }
+    },
+    {
+     "id": "sound_mode",
+     "z_index": 4,
+     "left": "39.39%",
+     "top": "63.46%",
+     "width": "20.73%",
+     "height": "3.6%",
+     "card": {
+      "type": "custom:room-caption",
+      "entity": "sensor.receiver_sound_mode",
+      "hold": 0,
+      "corners": [
+       [
+        7.7,
+        0
+       ],
+       [
+        95.8,
+        0
+       ],
+       [
+        100,
+        100
+       ],
+       [
+        0,
+        100
+       ]
+      ],
+      "names": {
+       "Dolby Audio - DD + Neural:X": "Dolby Neural:X"
+      }
      }
     }
    ]
