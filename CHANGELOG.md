@@ -1,5 +1,13 @@
 # Changelog
 
+## [8.33.1] - 2027-01-02
+
+Release notes: [`RELEASE_NOTES_v8.33.1.md`](docs/releases/RELEASE_NOTES_v8.33.1.md).
+
+### Fixed
+- **Panel for a charger:** *Last charged* took the moment a plug is turned on for charging, and gave the start of the hour instead of the end of the
+  charge. Now it is the end of the last charge; when that was more than a day ago, only the day.
+
 ## [8.33.0] - 2027-01-02
 
 Release notes: [`RELEASE_NOTES_v8.33.0.md`](docs/releases/RELEASE_NOTES_v8.33.0.md).

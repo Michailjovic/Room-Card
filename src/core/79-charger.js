@@ -25,18 +25,18 @@ function rocCgState(c,S){
 function rocCgRuns(rows,lim){
   const o=[];(rows||[]).forEach(function(r){if(!(r[1]>lim))return;const l=o[o.length-1],b=r[0]+r[2],k=r[1]*r[2]/36e8;if(l&&r[0]-l.b<=600001){l.b=b;l.k+=k;}else o.push({a:r[0],b:b,k:k});});return o;
 }
-function rocCgWhen(lang,t,now){const d=new Date(t),h=rocO2Time(lang,d);if(d.toDateString()===new Date(now).toDateString())return lang==='cs'?'v '+h:'at '+h;
-  return rocCgT(lang,'at',{d:d.toDateString()===new Date(now-864e5).toDateString()?rocCgT(lang,'yest'):d.toLocaleDateString(lang,{weekday:'short',day:'numeric',month:'numeric'}),t:h});}
+function rocCgWhen(lang,t,now,day){const d=new Date(t),h=rocO2Time(lang,d);if(d.toDateString()===new Date(now).toDateString())return lang==='cs'?'v '+h:'at '+h;
+  const n=d.toDateString()===new Date(now-864e5).toDateString()?rocCgT(lang,'yest'):d.toLocaleDateString(lang,{weekday:'short',day:'numeric',month:'numeric'});return day?n.replace(/\.$/,''):rocCgT(lang,'at',{d:n,t:h});}
 // what the panel says (pure). tar: rocApTariff, H: {rows, days, last} from the statistics, pend: what was just asked for
 function rocCgModel(lang,c,S,now,tar,H,pend){
   const T=function(k,v){return rocCgT(lang,k,v);},X=rocCgState(c,S),lim=rocCgLim(c);if(!X)return{kind:'na',head:T('na'),line:'',msg:T('na_h'),hint:'',btn:null,watts:'',kv:[]};
   const on=pend===undefined?X.on:pend,run=on&&X.run,auto=c.until==='tariff'&&!!tar,high=!!(tar&&tar.high),end=tar&&tar.until>now?rocO2Time(lang,tar.until):'',R=rocCgRuns(H&&H.rows,lim),L=R[R.length-1];
-  const kind=run?'run':on?'idle':auto&&high?'wait':'off',cur=run&&L&&now-L.b<9e5?L:null,last=run?0:Math.max(L?L.b:0,H&&H.last||0);
+  const kind=run?'run':on?'idle':auto&&high?'wait':'off',cur=run&&L&&now-L.b<9e5?L:null,last=run?'':L?rocCgWhen(lang,L.b,now):H&&H.last?rocCgWhen(lang,H.last,now,true):''; // the hours only know the day
   const auto_=!auto?'':on?(high?T('off_next'):end?T('off_at',{t:end}):''):high?(end?T('on_at',{t:end}):''):T('on_next');
   const D=H&&H.days?H.days.filter(function(d){return isFinite(d.v);}):[],kw=function(v){return rocHcFmt(lang,v,v<1?2:1)+' kWh';},kv=[];
   if(D.length){const t=H.days[H.days.length-1].v;if(isFinite(t))kv.push([T('today'),kw(t)]);kv.push([T('sum'),kw(D.reduce(function(a,d){return a+d.v;},0))]);}
   return{kind:kind,run:run,on:on,head:T(kind),watts:on&&isFinite(X.w)?Math.round(X.w)+' W':'',line:cur?[T('since',{t:rocO2Time(lang,cur.a)}),cur.k>=.005?T('sofar',{n:rocHcFmt(lang,cur.k,2)}):''].filter(Boolean).join(', '):'',
-    msg:last?T('last',{t:rocCgWhen(lang,last,now)}):'',hint:[!on&&high&&auto?T('high'):'',auto_].filter(Boolean).join(' '),btn:c.switch?{to:on?'off':'on',text:T(on?'b_off':auto&&high?'b_now':'b_on')}:null,kv:kv};
+    msg:last?T('last',{t:last}):'',hint:[!on&&high&&auto?T('high'):'',auto_].filter(Boolean).join(' '),btn:c.switch?{to:on?'off':'on',text:T(on?'b_off':auto&&high?'b_now':'b_on')}:null,kv:kv};
 }
 // the day as a picture (pure): rows [[start, W, length]], off: [[from, to]]
 function rocCgPic(lang,rows,off,from,to,w,h){
@@ -60,7 +60,8 @@ function rocCgOpen(card,id){
   ['pointermove','pointerdown','pointerleave'].forEach(function(n){P.el.addEventListener(n,function(e){rocWpPoint(card,e);});});
   rocWsTpl(card,P,(Array.isArray(c.info)?c.info:[]).reduce(function(l,q){return l.concat(q?[q.name,q.value]:[]);},[]));rocApUpdate(card);
 }
-// five minutes at a time for the day, hours for the 14 days, and when the plug was on
+// five minutes at a time for the day, hours for the 14 days, and when the plug was on. Means only: a plug that is turned on
+// takes more for a moment, and that is no charging (8.33.1)
 function rocCgLoad(card,c){
   const hass=card._hass,now=Date.now(),k=[c.power,c.energy,c.switch,c.switch&&hass.states[c.switch]&&hass.states[c.switch].state].join();if(typeof hass.callWS!=='function')return;
   const D=card._cgSt;if(D&&D.k===k&&now-D.at<300000)return;
@@ -69,7 +70,7 @@ function rocCgLoad(card,c){
   if(c.power)ask({type:'recorder/statistics_during_period',start_time:iso(now-864e5-3e5),end_time:iso(now),statistic_ids:[c.power],period:'5minute',types:['mean'],units:{power:'W'}},
     function(r){N.day=(r&&r[c.power]||[]).map(function(x){const a=rocAnMs(x.start),b=rocAnMs(x.end);return[a,rocHcNum(x.mean),b>a?b-a:3e5];});},function(){N.day=N.day||[];});else N.day=[];
   const from=new Date(now);from.setHours(0,0,0,0);from.setDate(from.getDate()-ROC_PC_DAYS+1);const ids=[c.energy,c.power].filter(Boolean);
-  if(ids.length)ask({type:'recorder/statistics_during_period',start_time:from.toISOString(),end_time:iso(now),statistic_ids:ids,period:'hour',types:['change','max'],units:{energy:'kWh',power:'W'}},function(r){N.en=r&&r[c.energy]||[];N.pw=r&&r[c.power]||[];},function(){N.en=N.en||[];N.pw=N.pw||[];});
+  if(ids.length)ask({type:'recorder/statistics_during_period',start_time:from.toISOString(),end_time:iso(now),statistic_ids:ids,period:'hour',types:['change','mean'],units:{energy:'kWh',power:'W'}},function(r){N.en=r&&r[c.energy]||[];N.pw=(r&&r[c.power]||[]).map(function(x){return{start:x.start,max:x.mean};});},function(){N.en=N.en||[];N.pw=N.pw||[];});
   if(c.switch)ask({type:'history/history_during_period',start_time:iso(now-864e5),end_time:iso(now),entity_ids:[c.switch],minimal_response:true,no_attributes:true,significant_changes_only:false},
     function(r){N.sw=(r&&r[c.switch]||[]).map(function(x){return[rocAnMs(x.lc!==undefined?x.lc:x.lu!==undefined?x.lu:x.last_changed),String(x.s!==undefined?x.s:x.state)];});},function(){N.sw=N.sw||[];});
 }
