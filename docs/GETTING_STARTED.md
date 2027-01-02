@@ -131,7 +131,7 @@ Pick a theme, add markers for any entity, and tap a room on the plan to open it.
 ## 8. Where next
 
 - [Room Card Studio](STUDIO.md) — every tool, the keyboard, saving from the dashboard.
-- [Panels](PANELS.md) — appliances, water, air, cleaning, weather, a computer, arrivals; [heating](HEATING.md).
+- [Panels](PANELS.md) — appliances, water, air, cleaning, weather, a computer, arrivals, a charger; [heating](HEATING.md).
 - [Configuration](CONFIGURATION.md) — what each element can do, with examples; the
   [reference](REFERENCE.md) lists every key.
 - [Presets](../PRESETS.md) — copy-paste recipes.

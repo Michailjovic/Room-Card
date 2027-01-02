@@ -12,7 +12,7 @@ When writing a config for a user: never invent entity ids; every element needs a
 - [Getting started](https://raw.githubusercontent.com/Michailjovic/Room-Card/master/docs/GETTING_STARTED.md): install, the wizard, a first room, step by step
 - [Room Card Studio](https://raw.githubusercontent.com/Michailjovic/Room-Card/master/docs/STUDIO.md): the editor
 - [Overview page](https://raw.githubusercontent.com/Michailjovic/Room-Card/master/docs/OVERVIEW.md): every room as a live tile, the weather, status rows with charts, launchers
-- [Panels](https://raw.githubusercontent.com/Michailjovic/Room-Card/master/docs/PANELS.md): appliances, hot water and the boiler, dehumidifiers, cleaning, weather, a computer, arrivals, any card
+- [Panels](https://raw.githubusercontent.com/Michailjovic/Room-Card/master/docs/PANELS.md): appliances, hot water and the boiler, dehumidifiers, cleaning, weather, a computer, arrivals, a charger, any card
 - [Heating](https://raw.githubusercontent.com/Michailjovic/Room-Card/master/docs/HEATING.md): Versatile Thermostat rooms, the house panel, strategy and administration
 - [Floor plan page](https://raw.githubusercontent.com/Michailjovic/Room-Card/master/docs/FLOORPLAN.md): the home as a vector plan, AnyVac import, vacuums
 - [Presets](https://raw.githubusercontent.com/Michailjovic/Room-Card/master/PRESETS.md): copy-paste recipes

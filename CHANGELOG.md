@@ -1,5 +1,21 @@
 # Changelog
 
+## [8.33.0] - 2027-01-02
+
+Release notes: [`RELEASE_NOTES_v8.33.0.md`](docs/releases/RELEASE_NOTES_v8.33.0.md).
+
+### Added
+- **A TV that is about to turn itself off:** `off_timer` of `custom:room-tv-screen`, one timer or several. While it runs, the picture and the
+  light around the TV grow dark, and a thin line shows what is left. `after` adds the seconds the TV still waits once the timer is over.
+  A timer longer than ten minutes darkens the picture only in its last ten. A pause shorter than 15 seconds does not show the line.
+- **A charger on the photo:** `custom:room-charger`, a ring of light with a flash and the power while something charges, an amber ring while
+  its plug is off.
+- **A panel for a charger:** `sections[].charger` for a plug with a meter: whether something charges, since when and how much it took, the power over the
+  last 24 hours with the hours the plug was off, and the energy of each of the last 14 days. With `until: tariff` it says when an automation switches
+  the plug again.
+- **A dehumidifier on the photo:** `custom:room-dehumidifier`, the humidity on its front, air above it while it dries, red with a full tank.
+- **Studio:** all of them under *+ Add* and in *Section panels* with their forms; *Show how it goes dark* plays the end of the timer on the canvas.
+
 ## [8.32.0] - 2027-01-02
 
 Release notes: [`RELEASE_NOTES_v8.32.0.md`](docs/releases/RELEASE_NOTES_v8.32.0.md).

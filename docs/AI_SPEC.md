@@ -27,7 +27,7 @@ card's schema. If a key is not in the grammar, the card does not know it.
   the clouds and the blind. The sky in a window of the photo is an element with
   `card: {type: custom:room-weather-window, entity: weather.x}` (part of this card, 8.1.0).
   What a TV on the photo plays is an element with `card: {type: custom:room-tv-screen, player: media_player.x | image.y | [several], when: <cond>,
-  corners: [[x,y] ×4 from the top left clockwise, % of the box], image, light}` (8.21.0).
+  corners: [[x,y] ×4 from the top left clockwise, % of the box], image, light, off_timer: timer.x | {entity, after: <s>} | [several]}` (8.21.0; `off_timer`, the picture goes dark as it runs out, 8.33.0).
   The shade of a lamp that shines while its light is on: `card: {type: custom:room-light, entity: light.x | group | [several], corners, shape: ellipse, radius, glow}`
   (8.24.0), instead of an overlay image of a lit lamp.
   A boiler seen through: `card: {type: custom:room-water-heater, entity: water_heater.x, low, full, heating, heat_pump, power, element_above, showers,
@@ -39,6 +39,8 @@ card's schema. If a key is not in the grammar, the card does not know it.
   The kitchen (8.32.0): `custom:room-oven {state, temperature, target, remaining, progress, light, food, hot_above, display}`, `custom:room-dishwasher {state, phase, remaining, progress, door, planned, waiting,
   done: <cond>, window: [x,y,w,h], image, image_dry, crop: [x,y,w,h], floor: [4 corners]|false}`, `custom:room-cooking {when: <cond>, hold, steam: [x,y,w]|false, light, color}`,
   `custom:room-robot-dock {vacuum, battery, status, error, dot: [x,y,r], gap}`.
+  Also (8.33.0): `custom:room-charger {switch, power, above, waiting: false, ring: [x,y,r], tilt, display: [4 corners]|false}`, `custom:room-dehumidifier {entity, humidity, tank, defrost, fault, idle: false, air: [x,y,w]|false,
+  display: [4 corners]|false}`.
   The boiler of the heating seen through: `card: {type: custom:room-boiler, power: sensor.x, max: <kW>, steps, rooms: [{entity: climate.x | valve.x, icon, when}],
   blocked: <cond>, blocked_until: <time sensor>, heating, pump, heat_above, pump_above, temperature, errors, corners, display: [[x,y] ×4], glow}` (8.29.0).
 - **Layout:** two profiles, `portrait` and `landscape`, chosen by the shape of the space the card
@@ -47,7 +49,7 @@ card's schema. If a key is not in the grammar, the card does not know it.
 - **Overview page:** `overview: {weather, status: {rows}, grid, dock: {items}}` (8.4.0+). Rows are types (`heating`, `hot_water`, `tariff`,
   `appliances`, `vacuums`, `dehumidifiers`, `battery`, `updates`) or any entity; `task: true` puts one in a card of its own, `chart: true`
   adds a small chart. `dock.items` are launchers: `{section|lens, image, image_active, active, visible}`.
-- **Panels:** a section with one of `appliances`, `water`, `air`, `cleaning`, `weather`, `computer`, `arrivals` is a wide panel made for that part
+- **Panels:** a section with one of `appliances`, `water`, `air`, `cleaning`, `weather`, `computer`, `arrivals`, `charger` is a wide panel made for that part
   of the home (docs/PANELS.md); `wide: true` with `card` shows any card across the width. They do not automate anything: the start
   script, the drying rules or the usual water target are the user's automations.
 - **Sections** without those keys are pop-up panels of tiles. Elements join one with
@@ -958,6 +960,7 @@ section {
   wide: bool = false @8.14.0;
   computer: pcPanel @8.16.0;
   arrivals: arrPanel @8.31.0;
+  charger: cgPanel @8.33.0;
 }
 tile {
   id: str;
@@ -1135,6 +1138,19 @@ arrLog (or a bare entity string) {
   entity!: entity;
   how: "card"|"fingerprint"|"code"|"temporary"|"app"|"key"|"face"|"unlock"|"bell"|"alarm";
   who: map | str;
+}
+cgPanel {
+  switch: entity;
+  power!: entity;
+  energy: entity;
+  above: num = 8;
+  until: "tariff";
+  name: str;
+  icon: str;
+  image: url;
+  image_active: url;
+  info: waterInfo[];
+  more: action;
 }
 pcPanel {
   name: str;

@@ -21,7 +21,7 @@ every room. Every element type also accepts its own keys under `portrait:` / `la
 - **Shared values:** [`cond`](#t-cond) · [`condVal`](#t-condval) · [`action`](#t-action) · [`transform`](#t-transform) · [`spin`](#t-spin) · [`gradStop`](#t-gradstop) · [`baseImageCond`](#t-baseimagecond) · [`filterCond`](#t-filtercond) · [`weather`](#t-weather) · [`brightnessModel`](#t-brightnessmodel) · [`bmSource`](#t-bmsource) · [`bmStop`](#t-bmstop) · [`companion`](#t-companion)
 - **Elements on the image:** [`overlay`](#t-overlay) · [`stateImage`](#t-stateimage) · [`overlayConds`](#t-overlayconds) · [`zone`](#t-zone) · [`slider`](#t-slider) · [`badge`](#t-badge) · [`icon`](#t-icon) · [`label`](#t-label) · [`gauge`](#t-gauge) · [`blind`](#t-blind) · [`coverControl`](#t-covercontrol) · [`blindFilm`](#t-blindfilm) · [`coverPreset`](#t-coverpreset) · [`element`](#t-element) · [`glow`](#t-glow) · [`sharedAction`](#t-sharedaction) · [`group`](#t-group) · [`vacuumWidget`](#t-vacuumwidget) · [`vacuumRef`](#t-vacuumref) · [`lightControls`](#t-lightcontrols) · [`lightAll`](#t-lightall) · [`lightMood`](#t-lightmood) · [`lightEntity`](#t-lightentity)
 - **Navigation:** [`nav`](#t-nav) · [`navMini`](#t-navmini) · [`navStatus`](#t-navstatus) · [`navChip`](#t-navchip)
-- **Sections (cockpit tiles):** [`section`](#t-section) · [`tile`](#t-tile) · [`quick`](#t-quick) · [`airPanel`](#t-airpanel) · [`airRoom`](#t-airroom) · [`devControl`](#t-devcontrol) · [`waterPanel`](#t-waterpanel) · [`waterHeater`](#t-waterheater) · [`waterInfo`](#t-waterinfo) · [`waterBoiler`](#t-waterboiler) · [`applPanel`](#t-applpanel) · [`appliance`](#t-appliance) · [`applProgram`](#t-applprogram) · [`cleanPanel`](#t-cleanpanel) · [`cleanVacuum`](#t-cleanvacuum) · [`cleanPart`](#t-cleanpart) · [`weatherPanel`](#t-weatherpanel) · [`arrPanel`](#t-arrpanel) · [`arrLog`](#t-arrlog) · [`pcPanel`](#t-pcpanel) · [`pcScreen`](#t-pcscreen) · [`tileOverlay`](#t-tileoverlay)
+- **Sections (cockpit tiles):** [`section`](#t-section) · [`tile`](#t-tile) · [`quick`](#t-quick) · [`airPanel`](#t-airpanel) · [`airRoom`](#t-airroom) · [`devControl`](#t-devcontrol) · [`waterPanel`](#t-waterpanel) · [`waterHeater`](#t-waterheater) · [`waterInfo`](#t-waterinfo) · [`waterBoiler`](#t-waterboiler) · [`applPanel`](#t-applpanel) · [`appliance`](#t-appliance) · [`applProgram`](#t-applprogram) · [`cleanPanel`](#t-cleanpanel) · [`cleanVacuum`](#t-cleanvacuum) · [`cleanPart`](#t-cleanpart) · [`weatherPanel`](#t-weatherpanel) · [`arrPanel`](#t-arrpanel) · [`arrLog`](#t-arrlog) · [`cgPanel`](#t-cgpanel) · [`pcPanel`](#t-pcpanel) · [`pcScreen`](#t-pcscreen) · [`tileOverlay`](#t-tileoverlay)
 - **Overview page:** [`overview`](#t-overview) · [`ovSignals`](#t-ovsignals) · [`ovHeader`](#t-ovheader) · [`ovHeaderItem`](#t-ovheaderitem) · [`ovPill`](#t-ovpill) · [`ovSide`](#t-ovside) · [`ovSideCard`](#t-ovsidecard) · [`ovGrid`](#t-ovgrid) · [`ovWeather`](#t-ovweather) · [`ovStatus`](#t-ovstatus) · [`ovRow`](#t-ovrow) · [`ovAppl`](#t-ovappl) · [`ovPageDock`](#t-ovpagedock) · [`ovDockItem`](#t-ovdockitem) · [`ovDock`](#t-ovdock) · [`overviewTile`](#t-overviewtile) · [`ovChip`](#t-ovchip)
 - **Heating controller:** [`heating`](#t-heating) · [`hcRoom`](#t-hcroom) · [`hcTariff`](#t-hctariff) · [`hcSupply`](#t-hcsupply) · [`hcLog`](#t-hclog) · [`hcEnt`](#t-hcent) · [`hcStrategy`](#t-hcstrategy) · [`hcBlocked`](#t-hcblocked) · [`hcStratRoom`](#t-hcstratroom)
 - **Floor plan page:** [`floorplan`](#t-floorplan) · [`fpRoom`](#t-fproom) · [`fpLight`](#t-fplight) · [`fpOpening`](#t-fpopening) · [`fpItem`](#t-fpitem) · [`fpVacuum`](#t-fpvacuum) · [`fpTransform`](#t-fptransform) · [`fpHeating`](#t-fpheating) · [`fpPass`](#t-fppass) · [`fpLayers`](#t-fplayers) · [`fpEntity`](#t-fpentity) · [`fpBackground`](#t-fpbackground) · [`fpThemeBy`](#t-fpthemeby) · [`fpWall`](#t-fpwall) · [`fpSource`](#t-fpsource) · [`fpTrace`](#t-fptrace)
@@ -1084,6 +1084,7 @@ Guide: [CONFIGURATION.md](CONFIGURATION.md#sections--panels-cockpit-tiles).
 | `wide` | boolean | `false` | since 8.14.0 |
 | `computer` | [`pcPanel`](#t-pcpanel) |  | since 8.16.0 |
 | `arrivals` | [`arrPanel`](#t-arrpanel) |  | since 8.31.0 |
+| `charger` | [`cgPanel`](#t-cgpanel) |  | since 8.33.0 |
 
 <a id="t-tile"></a>
 
@@ -1387,6 +1388,26 @@ A bare `entity` string is accepted as the short form (`- light.kitchen`). Guide:
 | `entity` | entity id |  | required |
 | `how` | `card` · `fingerprint` · `code` · `temporary` · `app` · `key` · `face` · `unlock` · `bell` · `alarm` |  |  |
 | `who` | object **or** string |  |  |
+
+<a id="t-cgpanel"></a>
+
+### A charger (`sections[].charger`) — `cgPanel`
+
+Guide: [CONFIGURATION.md](CONFIGURATION.md#a-charger-charger).
+
+| Key | Type | Default | Notes |
+|---|---|---|---|
+| `switch` | entity id |  |  |
+| `power` | entity id |  | required |
+| `energy` | entity id |  |  |
+| `above` | number | `8` |  |
+| `until` | `tariff` |  |  |
+| `name` | string |  |  |
+| `icon` | string |  |  |
+| `image` | image URL |  |  |
+| `image_active` | image URL |  |  |
+| `info` | list of [`waterInfo`](#t-waterinfo) |  |  |
+| `more` | [action](#t-action) |  |  |
 
 <a id="t-pcpanel"></a>
 

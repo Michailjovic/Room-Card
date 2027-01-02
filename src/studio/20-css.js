@@ -198,6 +198,7 @@ textarea.pf-in{height:auto;padding:6px 8px;resize:vertical;font:12px/1.45 ui-mon
 .pf-add{align-self:flex-start;display:inline-flex;align-items:center;gap:4px;border:1px dashed var(--rs-line);background:none;border-radius:6px;padding:4px 10px;cursor:pointer;color:var(--rs-acc);font-size:12px;}
 .pf-add ha-icon{--mdc-icon-size:16px;}
 .pf-srow{display:flex;gap:4px;align-items:center;}
+.pf-after{gap:10px;font-size:13px;opacity:.9;}.pf-after>.pf-in{flex:0 0 90px;}
 .pf-srow>.pf-in,.pf-srow>.pf-dl,.pf-srow>.pf-ent,.pf-srow>.pf-url,.pf-srow>.pf-urlw{flex:1;min-width:0;}
 .pf-dl{width:100%;}
 .pf-inh{font-size:12px;color:var(--rs-txt2);padding:6px 8px;border:1px dashed var(--rs-line);border-radius:6px;}

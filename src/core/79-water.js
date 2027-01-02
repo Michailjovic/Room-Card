@@ -135,7 +135,7 @@ function rocWpPoint(card,e){
   if(C.bars)p=C.pts.find(function(q){return t>=q[0]&&t<q[0]+3600000;});else C.pts.forEach(function(q){if(q[0]<=t)p=q;});
   const l=el.querySelector('[data-wp-x]'),tip=el.querySelector('[data-wp-tip]');if(!p||!tip){if(tip)tip.hidden=true;if(l)l.setAttribute('visibility','hidden');return;}
   const tx=C.bars?Q.l+(p[0]+1800000-from)/(el._n-from)*(w-Q.l-Q.r):Math.max(Q.l,Math.min(w-Q.r,x));l.setAttribute('x1',tx);l.setAttribute('x2',tx);l.setAttribute('visibility','visible');
-  tip.innerHTML=(C.bars?rocHcEsc(rocO2Time(lang,p[0])+'–'+rocO2Time(lang,p[0]+3600000)):rocHcEsc(rocO2Time(lang,t)))+'<b>'+rocHcEsc(C.bars?rocHcFmt(lang,p[1],2)+' kWh':rocO2Deg(lang,p[1],0))+'</b>';tip.hidden=false;
+  tip.innerHTML=(C.bars?rocHcEsc(rocO2Time(lang,p[0])+'–'+rocO2Time(lang,p[0]+3600000)):rocHcEsc(rocO2Time(lang,t)))+'<b>'+rocHcEsc(C.fmt?C.fmt(p[1]):C.bars?rocHcFmt(lang,p[1],2)+' kWh':rocO2Deg(lang,p[1],0))+'</b>';tip.hidden=false;
   const tw=tip.offsetWidth;tip.style.left=Math.max(0,Math.min(w-tw,tx+(tx>w/2?-tw-10:10)))+'px';
 }
 // ----- the panel -----------------------------------------------------------------------------------

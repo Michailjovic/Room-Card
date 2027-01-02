@@ -48,6 +48,8 @@ const RS_PRESETS={
   dishwasher:{is:'element',after:'blind',key:'elements',icon:'mdi:dishwasher',canvas:true,draw:'box',idp:'dishwasher_',def:{width:'11%',height:'19%',card:{type:'custom:room-dishwasher'}}},
   cooking:{is:'element',after:'blind',key:'elements',icon:'mdi:pot-steam',canvas:true,draw:'box',idp:'cooking_',def:{width:'12%',height:'21%',card:{type:'custom:room-cooking',steam:[56,52,14]}}},
   robot_dock:{is:'element',after:'blind',key:'elements',icon:'mdi:robot-vacuum',canvas:true,draw:'box',idp:'robot_',def:{width:'10%',height:'3%',card:{type:'custom:room-robot-dock',dot:[50,30,1.3]}}},
+  charger:{is:'element',after:'blind',key:'elements',icon:'mdi:lightning-bolt-circle',canvas:true,draw:'box',idp:'charger_',def:{width:'8%',height:'9.5%',card:{type:'custom:room-charger',ring:[24,70,13]}}}, // 8.33.0, and the one below
+  dehumidifier:{is:'element',after:'blind',key:'elements',icon:'mdi:air-humidifier',canvas:true,draw:'box',idp:'dry_',def:{width:'4%',height:'10%',card:{type:'custom:room-dehumidifier',air:[50,1,76]}}},
   room_light:{is:'element',after:'blind',key:'elements',icon:'mdi:wall-sconce-flat-variant',canvas:true,draw:'box',idp:'light_',def:{width:'12%',height:'8%',card:{type:'custom:room-light'}}}, // 8.24.0
 };
 const RS_TYPE_ORDER=['zone','icon','label','gauge','glow','blind','element','vacuum_widget','badge','overlay','group'];

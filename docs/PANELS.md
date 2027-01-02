@@ -8,14 +8,14 @@ what each one does and the shortest way to have it; every key is in the configur
 panel.
 
 - [How a panel is made](#how-a-panel-is-made)
-- [Appliances](#appliances) · [Hot water and the boiler](#hot-water-and-the-boiler) · [Dehumidifiers](#dehumidifiers) · [Cleaning](#cleaning) · [Weather](#weather) · [A computer](#a-computer) · [Arrivals](#arrivals) · [Any card](#any-card)
+- [Appliances](#appliances) · [Hot water and the boiler](#hot-water-and-the-boiler) · [Dehumidifiers](#dehumidifiers) · [Cleaning](#cleaning) · [Weather](#weather) · [A computer](#a-computer) · [Arrivals](#arrivals) · [A charger](#a-charger) · [Any card](#any-card)
 - [Heating](HEATING.md) and [lights](LIGHTS.md) have panels of their own
 - [What the card does and what your automations do](#what-the-card-does-and-what-your-automations-do)
 
 ## How a panel is made
 
 A panel is a [section](CONFIGURATION.md#sections--panels-cockpit-tiles) with one of the keys `appliances`, `water`,
-`air`, `cleaning`, `weather`, `computer`, `arrivals`, or with `wide: true` and a card. A section without any of them stays a
+`air`, `cleaning`, `weather`, `computer`, `arrivals`, `charger`, or with `wide: true` and a card. A section without any of them stays a
 side panel of tiles.
 
 ```yaml
@@ -28,7 +28,7 @@ sections:
 ```
 
 **In the studio:** *Section panels → + → Blank*, then fill in the panel you want under *Content*: *Appliances*, *Water*,
-*Dehumidifiers*, *Cleaning*, *Weather*, *Computer*, *Arrivals*. The recipes beside *Blank* make sections of tiles.
+*Dehumidifiers*, *Cleaning*, *Weather*, *Computer*, *Arrivals*, *Charger*. The recipes beside *Blank* make sections of tiles.
 
 **Open it** from anywhere with an action. `item` opens one appliance or one vacuum at once:
 
@@ -195,6 +195,26 @@ Leave `who` out at first: the list then says *Card 10*. The button **Names** *(8
 the time it was last used, and you write whose it is.
 
 All keys: [Arrivals](CONFIGURATION.md#arrivals-arrivals).
+
+## A charger
+
+*(8.33.0)* For a measuring plug with phones, a laptop or a bike on it: whether something charges and since when, what it took over the last day,
+and each of the last 14 days.
+
+```yaml
+  - id: charger
+    title: Charger
+    icon: mdi:power-plug
+    charger:
+      switch: switch.bedroom_charger
+      power: sensor.bedroom_charger_power
+      energy: sensor.bedroom_charger_energy
+      until: tariff          # only when an automation switches the plug by the tariff
+```
+
+With `until: tariff` the panel says when the plug turns on or off next. In the high tariff the button reads *Charge now*.
+
+All keys: [A charger](CONFIGURATION.md#a-charger-charger).
 
 ## Any card
 

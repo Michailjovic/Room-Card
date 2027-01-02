@@ -812,7 +812,7 @@
    }
   },
   "sensor.plug_shelly_bedroom_charger_power": {
-   "state": "0",
+   "state": "41.6",
    "attributes": {
     "friendly_name": "Plug shelly bedroom charger power",
     "device_class": "power",
@@ -990,7 +990,7 @@
    }
   },
   "switch.shelly_plug_s_gen3_bedroom_charger": {
-   "state": "off",
+   "state": "on",
    "attributes": {
     "friendly_name": "Shelly plug s gen3 bedroom charger"
    }
@@ -1043,6 +1043,14 @@
     "temperature": 9.4,
     "humidity": 81,
     "temperature_unit": "°C"
+   }
+  },
+  "sensor.plug_shelly_bedroom_charger_energy": {
+   "state": "26.2",
+   "attributes": {
+    "friendly_name": "Bedroom charger energy",
+    "device_class": "energy",
+    "unit_of_measurement": "kWh"
    }
   }
  },

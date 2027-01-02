@@ -27,7 +27,7 @@ function rsActTypes(ctx){
 }
 
 // the keys that make a section a panel for one part of the home (8.10.0 – 8.16.0)
-const RS_SEC_PANELS=['appliances','water','air','cleaning','weather','computer','arrivals'];
+const RS_SEC_PANELS=['appliances','water','air','cleaning','weather','computer','arrivals','charger'];
 function rsSecKeys(sec){
   const has=function(k){return sec[k]!==undefined&&sec[k]!==null;},pan=RS_SEC_PANELS.filter(has),til=['tiles','source','domain'],crd=['card','wide'];
   return pan.length?pan:til.some(has)?til:has('card')?crd:RS_SEC_PANELS.concat(til,crd);

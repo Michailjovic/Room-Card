@@ -49,7 +49,7 @@
  */
 (function(){
 'use strict';
-const ROC_STUDIO_VERSION='8.32.0';
+const ROC_STUDIO_VERSION='8.33.0';
 // The schema registry (src/schema/roc-schema.js) is bundled here for the validation status. Its
 // UMD footer exports to `module.exports` when `module` exists — this wrapper provides one, so the
 // registry stays private to the studio instead of becoming window globals.
@@ -264,7 +264,9 @@ const S={
   // ---------------------------------------------------------------- cockpit sections (v6.8.0)
   section:{keys:{id:{t:'str',req:true},title:{t:'str'},icon:{t:'str'},subtitle:{t:'str'},placement:{t:'enum:sheet-right|sheet-bottom|full|dialog'},
     placement_portrait:{t:'enum:screen|inline'},size:{t:'len'},columns:{t:'num'},badge:{t:'enum:auto|none'},backdrop:{t:'bool'},
-    visible_template:{t:'tmpl'},source:{t:'enum:auto'},domain:{t:'str'},card:{t:'card'},tiles:{t:'list:tile'},air:{t:'obj:airPanel',since:'8.10.0'},water:{t:'obj:waterPanel',since:'8.11.0'},appliances:{t:'obj:applPanel',since:'8.12.0'},cleaning:{t:'obj:cleanPanel',since:'8.13.0'},weather:{t:'obj:weatherPanel',since:'8.14.0'},wide:{t:'bool',d:false,since:'8.14.0'},computer:{t:'obj:pcPanel',since:'8.16.0'},arrivals:{t:'obj:arrPanel',since:'8.31.0'}}},
+    visible_template:{t:'tmpl'},source:{t:'enum:auto'},domain:{t:'str'},card:{t:'card'},tiles:{t:'list:tile'},air:{t:'obj:airPanel',since:'8.10.0'},water:{t:'obj:waterPanel',since:'8.11.0'},appliances:{t:'obj:applPanel',since:'8.12.0'},cleaning:{t:'obj:cleanPanel',since:'8.13.0'},weather:{t:'obj:weatherPanel',since:'8.14.0'},wide:{t:'bool',d:false,since:'8.14.0'},computer:{t:'obj:pcPanel',since:'8.16.0'},arrivals:{t:'obj:arrPanel',since:'8.31.0'},charger:{t:'obj:cgPanel',since:'8.33.0'}}},
+  // 8.33.0: a wide panel for a plug that things are charged from
+  cgPanel:{keys:{switch:{t:'entity'},power:{t:'entity',req:true},energy:{t:'entity'},above:{t:'num',d:8},until:{t:'enum:tariff'},name:{t:'str'},icon:{t:'str'},image:{t:'url'},image_active:{t:'url'},info:{t:'list:waterInfo'},more:{t:'action'}}},
   // 8.31.0: a wide panel for a door lock: who unlocked it, when and how
   arrPanel:{keys:{log:{t:'list:arrLog',req:true},count:{t:'num',d:10},days:{t:'num',d:14},lock:{t:'entity'},battery:{t:'entity'},info:{t:'list:waterInfo'},more:{t:'action'}}},
   arrLog:{keys:{entity:{t:'entity',req:true},how:{t:'enum:card|fingerprint|code|temporary|app|key|face|unlock|bell|alarm'},who:{t:'map|str'}},scalar:'entity'},
@@ -605,6 +607,9 @@ valid_none:'The schema found nothing to report.',
   t_oven:'Oven',d_oven:'Look inside: the heating glows, the loaf rises and browns, and the display says how hot it is.',
   t_dishwasher:'Dishwasher',d_dishwasher:'Look inside while it washes, rinses and dries. On the floor in front of it stands when it ends.',
   t_cooking:'Cooking',d_cooking:'The light of the cooker hood and steam from the pot while somebody cooks.',
+  t_charger:'Charger',d_charger:'A ring of light and the power while something charges, amber while it waits turned off.',t_dehumidifier:'Dehumidifier',d_dehumidifier:'The humidity on its front, air above it while it dries, red with a full tank.',
+  se_switch:'Its plug',se_above:'Charges above (W)',se_above_h:'Chargers take a little also with nothing on them.',se_waiting:'While the plug is off',se_wait_yes:'An amber ring',se_wait_no:'Nothing',se_tilt:'How flat the ring is (%)',se_tilt_h:'Its height to its width: 100 is seen from above, 10 from the side.',se_entity:'Dehumidifier',se_humidity:'Humidity',se_humidity_h:'A sensor in the room; empty = its own.',se_tank:'Full tank',se_defrost:'Defrosting',se_fault:'Fault',se_idle:'While it is off',se_idle_yes:'Shows the humidity dimly',se_idle_no:'Nothing',
+  tv_off:'Turns itself off by',tv_off_h:'While this timer runs, the picture grows dark and a thin line shows what is left.',tv_after:'and then waits (s)',tv_off_try:'Show how it goes dark',wi_off:'TV',wi_off_on:'about to turn off',
   t_robot_dock:'Parked robot vacuum',d_robot_dock:'Its light says how it is. While it works, its place is empty.',
   se_temperature:'Temperature inside',se_target:'Set temperature',se_light:'Its light',se_cooking_light:'Light of the hood',se_light_yes:'Shown',se_light_no:'Not shown',se_food:'The loaf',se_food_yes:'Shown',se_food_no:'Without it',se_door:'Its door',se_door_h:'Ajar while it dries: steam comes out.',
   se_image:'Picture of the inside',se_image_h:'May move. Empty: it is drawn.',se_image_dry:'Picture while it dries',se_crop:'Part of the picture (%)',se_crop_h:'Left, top, width, height.',se_window:'Window in the door (%)',se_window_h:'Left, top, width, height.',
@@ -904,6 +909,9 @@ ROC_STUDIO_STR.cs={
   t_oven:'Trouba',d_oven:'Pohled dovnitř: topné těleso žhne, bochník kyne a zlátne a displej ukazuje teplotu.',
   t_dishwasher:'Myčka',d_dishwasher:'Pohled dovnitř při mytí, oplachu i sušení. Na podlaze před ní svítí, kdy skončí.',
   t_cooking:'Vaření',d_cooking:'Světlo digestoře a pára z hrnce, když se vaří.',
+  t_charger:'Nabíječka',d_charger:'Při nabíjení světelný kroužek a watty, oranžová, když čeká vypnutá.',t_dehumidifier:'Vysoušeč',d_dehumidifier:'Vlhkost na jeho čele, při vysoušení proud vzduchu, s plnou nádržkou zčervená.',
+  se_switch:'Její zásuvka',se_above:'Nabíjí nad (W)',se_above_h:'Trochu bere nabíječka i naprázdno.',se_waiting:'Když je zásuvka vypnutá',se_wait_yes:'Oranžový kroužek',se_wait_no:'Nic',se_tilt:'Jak plochý je kroužek (%)',se_tilt_h:'Výška ku šířce: 100 je pohled shora, 10 ze strany.',se_entity:'Vysoušeč',se_humidity:'Vlhkost',se_humidity_h:'Čidlo v místnosti; prázdné = jeho vlastní.',se_tank:'Plná nádržka',se_defrost:'Odmrazování',se_fault:'Porucha',se_idle:'Když je vypnutý',se_idle_yes:'Tlumeně ukazuje vlhkost',se_idle_no:'Nic',
+  tv_off:'Sama se vypne podle',tv_off_h:'Když tenhle časovač běží, obraz tmavne a tenká čárka ukazuje, kolik zbývá.',tv_after:'a pak ještě čeká (s)',tv_off_try:'Ukázat ztmavení',wi_off:'Televize',wi_off_on:'za chvíli se vypne',
   t_robot_dock:'Zaparkovaný vysavač',d_robot_dock:'Dioda ukazuje, jak na tom je. Když uklízí, jeho místo je prázdné.',
   se_temperature:'Teplota uvnitř',se_target:'Nastavená teplota',se_light:'Její světlo',se_cooking_light:'Světlo digestoře',se_light_yes:'Ukázat',se_light_no:'Neukazovat',se_food:'Bochník',se_food_yes:'Ukázat',se_food_no:'Bez něj',se_door:'Dvířka',se_door_h:'Pootevřená při sušení: jde z nich pára.',
   se_image:'Obrázek vnitřku',se_image_h:'Může být pohyblivý. Prázdné: nakreslí se.',se_image_dry:'Obrázek při sušení',se_crop:'Část obrázku (%)',se_crop_h:'Zleva, shora, šířka, výška.',se_window:'Okno ve dvířkách (%)',se_window_h:'Zleva, shora, šířka, výška.',
@@ -1178,6 +1186,7 @@ en:{
   'weatherPanel.entity':'Weather|Empty = the first one there is','weatherPanel.days':'Days|How many of the coming ones','weatherPanel.text':'A text of yours|A template, for example a written forecast','weatherPanel.warning':'Warning|A template; shown on top while it returns something','weatherPanel.info':'More rows|A name and a value each, templates work','weatherPanel.more':'Button for more|What it opens',
   // 8.13.0
   // 8.16.0
+  'section.charger':'Charger|A wide panel for a plug with a meter that things are charged from','cgPanel.switch':'Plug|Turned on and off in the panel','cgPanel.power':'Power','cgPanel.energy':'Energy counter|For the chart of the last 14 days','cgPanel.above':'Charges above (W)|Chargers take a little also with nothing on them','cgPanel.until':'Switched by|tariff: an automation turns it on and off by the tariff, and the panel says when','cgPanel.name':'Name','cgPanel.icon':'Icon','cgPanel.image':'Picture','cgPanel.image_active':'Picture while it charges','cgPanel.info':'More rows|A name and a value each, templates work','cgPanel.more':'Button for more|What it opens',
   'section.arrivals':'Arrivals|A wide panel for a door lock instead of tiles','arrPanel.log':'What the lock reports|An event, a lock or a sensor for each way of unlocking','arrPanel.count':'Unlocks in the list','arrPanel.days':'Days back|As long as the history in Home Assistant goes','arrPanel.lock':'Lock|Only when it reports whether it is locked','arrPanel.battery':'Battery','arrPanel.info':'More facts','arrPanel.more':'More button','arrLog.entity':'Entity','arrLog.how':'How','arrLog.who':'Names|The number of a card, a fingerprint or a code, and whose it is','section.computer':'Computer|A wide panel for a computer instead of tiles','pcPanel.name':'Name','pcPanel.icon':'Icon','pcPanel.image':'Picture, off','pcPanel.image_active':'Picture, on','pcPanel.power':'Power|A measuring plug; it says whether the computer runs','pcPanel.on_above':'Runs above (W)','pcPanel.energy':'Energy counter|For the chart of the last 14 days','pcPanel.turn_on':'Turns it on|A Wake-on-LAN button, a script or a switch','pcPanel.turn_off':'Shuts it down|A button of the agent in the computer, a script or a switch','pcPanel.since':'Started at|A sensor with the time of the last start','pcPanel.load':'Load|Sensors in %','pcPanel.screens':'Screens','pcPanel.disks':'Disks|Sensors of free space','pcPanel.buttons':'More buttons|Shown while it runs','pcPanel.info':'More rows|A name and a value each, templates work','pcPanel.more':'Button for more|What it opens',
   'pcScreen.entity':'Switch','pcScreen.name':'Name','pcScreen.power':'Power',
   'section.cleaning':'Cleaning|A wide panel with the rooms, the plan and the vacuums instead of tiles','cleanPanel.vacuums':'Vacuums|Empty = the vacuums of the floor plan','cleanPanel.more':'Button for the map|Empty = the vacuums\' dashboard of the floor plan',
@@ -1303,6 +1312,7 @@ cs:{
   'weatherPanel.entity':'Počasí|Prázdné = první, které najde','weatherPanel.days':'Dny|Kolik dalších dní ukázat','weatherPanel.text':'Vlastní text|Šablona, třeba slovní předpověď','weatherPanel.warning':'Výstraha|Šablona; ukáže se nahoře, dokud něco vrací','weatherPanel.info':'Další řádky|Vždy název a hodnota, fungují šablony','weatherPanel.more':'Tlačítko pro víc|Co otevře',
   // 8.13.0
   // 8.16.0
+  'section.charger':'Nabíječka|Široký panel pro měřicí zásuvku, ze které se nabíjí','cgPanel.switch':'Zásuvka|V panelu se zapíná a vypíná','cgPanel.power':'Příkon','cgPanel.energy':'Počítadlo energie|Pro graf posledních 14 dní','cgPanel.above':'Nabíjí nad (W)|Trochu bere nabíječka i naprázdno','cgPanel.until':'Spíná ji|tariff: zapíná a vypíná ji automatizace podle tarifu a panel říká kdy','cgPanel.name':'Název','cgPanel.icon':'Ikona','cgPanel.image':'Obrázek','cgPanel.image_active':'Obrázek při nabíjení','cgPanel.info':'Další řádky|Vždy název a hodnota, fungují šablony','cgPanel.more':'Tlačítko pro víc|Co otevře',
   'section.arrivals':'Příchody|Široký panel pro zámek dveří místo dlaždic','arrPanel.log':'Co zámek hlásí|Událost, zámek nebo čidlo pro každý způsob odemčení','arrPanel.count':'Odemčení v seznamu','arrPanel.days':'Dní zpátky|Nejvýš tak daleko, jak sahá historie v Home Assistantu','arrPanel.lock':'Zámek|Jen když hlásí, jestli je zamčený','arrPanel.battery':'Baterie','arrPanel.info':'Další údaje','arrPanel.more':'Tlačítko Více','arrLog.entity':'Entita','arrLog.how':'Jak','arrLog.who':'Jména|Číslo karty, otisku nebo kódu a čí je','section.computer':'Počítač|Široký panel pro počítač místo dlaždic','pcPanel.name':'Název','pcPanel.icon':'Ikona','pcPanel.image':'Obrázek, vypnutý','pcPanel.image_active':'Obrázek, běží','pcPanel.power':'Odběr|Měřicí zásuvka; pozná podle ní, jestli počítač běží','pcPanel.on_above':'Běží nad (W)','pcPanel.energy':'Počítadlo energie|Pro graf posledních 14 dní','pcPanel.turn_on':'Zapíná|Tlačítko Wake-on-LAN, skript nebo spínač','pcPanel.turn_off':'Vypíná|Tlačítko programu v počítači, skript nebo spínač','pcPanel.since':'Spuštěný od|Senzor s časem posledního startu','pcPanel.load':'Vytížení|Senzory v %','pcPanel.screens':'Obrazovky','pcPanel.disks':'Disky|Senzory volného místa','pcPanel.buttons':'Další tlačítka|Jen když běží','pcPanel.info':'Další řádky|Vždy název a hodnota, fungují šablony','pcPanel.more':'Tlačítko pro víc|Co otevře',
   'pcScreen.entity':'Spínač','pcScreen.name':'Název','pcScreen.power':'Odběr',
   'section.cleaning':'Úklid|Široký panel s místnostmi, plánem a vysavači místo dlaždic','cleanPanel.vacuums':'Vysavače|Prázdné = vysavače z půdorysu','cleanPanel.more':'Tlačítko pro mapu|Prázdné = stránka vysavačů z půdorysu',
@@ -1561,6 +1571,7 @@ textarea.pf-in{height:auto;padding:6px 8px;resize:vertical;font:12px/1.45 ui-mon
 .pf-add{align-self:flex-start;display:inline-flex;align-items:center;gap:4px;border:1px dashed var(--rs-line);background:none;border-radius:6px;padding:4px 10px;cursor:pointer;color:var(--rs-acc);font-size:12px;}
 .pf-add ha-icon{--mdc-icon-size:16px;}
 .pf-srow{display:flex;gap:4px;align-items:center;}
+.pf-after{gap:10px;font-size:13px;opacity:.9;}.pf-after>.pf-in{flex:0 0 90px;}
 .pf-srow>.pf-in,.pf-srow>.pf-dl,.pf-srow>.pf-ent,.pf-srow>.pf-url,.pf-srow>.pf-urlw{flex:1;min-width:0;}
 .pf-dl{width:100%;}
 .pf-inh{font-size:12px;color:var(--rs-txt2);padding:6px 8px;border:1px dashed var(--rs-line);border-radius:6px;}
@@ -1823,6 +1834,8 @@ const RS_PRESETS={
   dishwasher:{is:'element',after:'blind',key:'elements',icon:'mdi:dishwasher',canvas:true,draw:'box',idp:'dishwasher_',def:{width:'11%',height:'19%',card:{type:'custom:room-dishwasher'}}},
   cooking:{is:'element',after:'blind',key:'elements',icon:'mdi:pot-steam',canvas:true,draw:'box',idp:'cooking_',def:{width:'12%',height:'21%',card:{type:'custom:room-cooking',steam:[56,52,14]}}},
   robot_dock:{is:'element',after:'blind',key:'elements',icon:'mdi:robot-vacuum',canvas:true,draw:'box',idp:'robot_',def:{width:'10%',height:'3%',card:{type:'custom:room-robot-dock',dot:[50,30,1.3]}}},
+  charger:{is:'element',after:'blind',key:'elements',icon:'mdi:lightning-bolt-circle',canvas:true,draw:'box',idp:'charger_',def:{width:'8%',height:'9.5%',card:{type:'custom:room-charger',ring:[24,70,13]}}}, // 8.33.0, and the one below
+  dehumidifier:{is:'element',after:'blind',key:'elements',icon:'mdi:air-humidifier',canvas:true,draw:'box',idp:'dry_',def:{width:'4%',height:'10%',card:{type:'custom:room-dehumidifier',air:[50,1,76]}}},
   room_light:{is:'element',after:'blind',key:'elements',icon:'mdi:wall-sconce-flat-variant',canvas:true,draw:'box',idp:'light_',def:{width:'12%',height:'8%',card:{type:'custom:room-light'}}}, // 8.24.0
 };
 const RS_TYPE_ORDER=['zone','icon','label','gauge','glow','blind','element','vacuum_widget','badge','overlay','group'];
@@ -2088,7 +2101,7 @@ function rsActTypes(ctx){
 }
 
 // the keys that make a section a panel for one part of the home (8.10.0 – 8.16.0)
-const RS_SEC_PANELS=['appliances','water','air','cleaning','weather','computer','arrivals'];
+const RS_SEC_PANELS=['appliances','water','air','cleaning','weather','computer','arrivals','charger'];
 function rsSecKeys(sec){
   const has=function(k){return sec[k]!==undefined&&sec[k]!==null;},pan=RS_SEC_PANELS.filter(has),til=['tiles','source','domain'],crd=['card','wide'];
   return pan.length?pan:til.some(has)?til:has('card')?crd:RS_SEC_PANELS.concat(til,crd);
@@ -3351,7 +3364,8 @@ function rsIsBo(it){return!!(it&&it.card&&it.card.type==='custom:room-boiler');}
 // 8.31.0: everything that is seen through or shines on the photo, by its card: what the studio calls it, and what of it lies in its box
 const RS_SEE={'custom:room-water-heater':{t:'water_heater',spots:['dial','fan']},'custom:room-boiler':{t:'boiler'},'custom:room-washer':{t:'washer',spots:['drum'],display:[[22,82],[78,82],[78,95],[22,95]]},
   'custom:room-glass-door':{t:'glass_door'},'custom:room-network':{t:'network'},'custom:room-power':{t:'power_display'},'custom:room-lock':{t:'door_lock'},
-  'custom:room-oven':{t:'oven',display:[[36,-58],[64,-58],[64,-36],[36,-36]]},'custom:room-dishwasher':{t:'dishwasher',display:[[14,122],[86,122],[87.5,138],[12.5,138]],dkey:'floor'},'custom:room-cooking':{t:'cooking',spots:['steam']},'custom:room-robot-dock':{t:'robot_dock',spots:['dot']}}; // 8.32.0; `dkey`: where its four corners of a text are kept, `display` when it is not said
+  'custom:room-oven':{t:'oven',display:[[36,-58],[64,-58],[64,-36],[36,-36]]},'custom:room-dishwasher':{t:'dishwasher',display:[[14,122],[86,122],[87.5,138],[12.5,138]],dkey:'floor'},'custom:room-cooking':{t:'cooking',spots:['steam']},'custom:room-robot-dock':{t:'robot_dock',spots:['dot']},
+  'custom:room-charger':{t:'charger',spots:['ring'],display:[[44,40],[98,40],[98,66],[44,66]]},'custom:room-dehumidifier':{t:'dehumidifier',spots:['air'],display:[[14,30],[86,30],[86,52],[14,52]]}}; // 8.32.0, 8.33.0; `dkey`: where its four corners of a text are kept, `display` when it is not said
 function rsSee(it){const c=it&&it.card&&it.card.type;return(typeof c==='string'&&RS_SEE[c])||null;}
 function rsIsRl(it){return!!(it&&it.card&&it.card.type==='custom:room-light');} // 8.24.0: a lit surface
 function rsIsWx(it){return!!(it&&it.card&&it.card.type===RS_WX_TYPE);}
@@ -3434,6 +3448,7 @@ function rsWxField(ctx,card,onChange,item){
   f.appendChild(rsEl('div',{class:'pf-links'},[rsEl('button',{type:'button',class:'pf-link','data-act':'to-daylight',text:ctx.t('wx_day'),onclick:function(){ctx.openPart('image');}})]));
   return f;
 }
+function rsTvTimers(v){return[].concat(v===undefined||v===null?[]:v).map(function(q){return typeof q==='string'?{entity:q,after:0}:{entity:q&&q.entity,after:+(q&&q.after)||0};}).filter(function(q){return typeof q.entity==='string'&&q.entity;});}
 // 8.21.0: a TV on the photo — `card` as a form: its corners, whose picture it shows, when it is on, its light
 function rsTvField(ctx,card,onChange){
   let cur=card;
@@ -3447,6 +3462,15 @@ function rsTvField(ctx,card,onChange){
   add('player','tv_player','tv_player_h',rsPlayersInput(ctx,card.player,function(v){set('player',v);}));
   add('when','tv_when','tv_when_h',rsCondWidget(ctx,card.when,function(v){set('when',v);},{list:true})||rsYamlWidget(ctx,card.when,function(v){set('when',v);},3));
   add('image','tv_image',null,rsSimpleWidget(ctx,'url',card.image,function(v){set('image',v);}));
+  // 8.33.0: the timers that turn it off, each with how long it then still waits
+  {let l=rsTvTimers(card.off_timer);const box=rsEl('div',{class:'pf-slist'}),put=function(n,re){l=n;const o=n.map(function(x){return x.after>0?{entity:x.entity,after:x.after}:x.entity;});set('off_timer',o.length?(o.length===1?o[0]:o):undefined);if(re)ctx.rerender();};
+    l.forEach(function(q,i){const a=rsEl('input',{class:'pf-in',type:'number',min:'0',step:'1',placeholder:'0','aria-label':ctx.t('tv_after')});if(q.after>0)a.value=String(q.after);a.addEventListener('change',function(){const n=l.slice();n[i]={entity:n[i].entity,after:+a.value||0};put(n);});
+      box.appendChild(rsEl('div',{class:'pf-srow'},[rsEntityInput(ctx,q.entity,['timer'],function(v){const n=l.slice();if(v)n[i]={entity:v,after:n[i].after};else n.splice(i,1);put(n,!v);}),
+        rsEl('button',{type:'button',class:'pf-ib','data-act':'remove',title:ctx.t('remove'),'aria-label':ctx.t('remove'),onclick:function(){const n=l.slice();n.splice(i,1);put(n,true);}},[rsIcon('mdi:close')])]));
+      box.appendChild(rsEl('label',{class:'pf-srow pf-after'},[rsEl('span',{text:ctx.t('tv_after')}),a]));});
+    box.appendChild(rsEl('div',{class:'pf-srow add'},[rsEntityInput(ctx,'',['timer'],function(v){if(v)put(l.concat([{entity:v,after:0}]),true);})]));
+    if(l.length&&ctx.tryOut)box.appendChild(rsEl('div',{class:'pf-srow'},[rsEl('button',{type:'button',class:'btn sm','data-act':'off-try',onclick:function(){ctx.tryOut('off');}},[rsIcon('mdi:play'),rsEl('span',{text:ctx.t('tv_off_try')})])]));
+    add('off_timer','tv_off','tv_off_h',box);}
   add('light','tv_light','tv_light_h',rsRangeWidget(ctx,RS_RANGE['blindFilm.light'],card.light,50,function(v){set('light',v);},ctx.t('tv_light')));
   f.appendChild(g);
   f.appendChild(rsEl('div',{class:'pf-links'},[rsEl('button',{type:'button',class:'pf-link','data-act':'as-yaml',text:ctx.t('as_yaml'),onclick:function(){ctx.yamlKeys.add('card');ctx.rerender();}})]));
@@ -3504,6 +3528,8 @@ const RS_SEE_F={
   dishwasher:[['state','ent',['sensor','binary_sensor']],['phase','ent',['sensor','select']],['remaining','ent',['sensor']],['progress','ent',['sensor','number']],['planned','ent',['input_datetime','sensor']],['door','ent',['binary_sensor','sensor']],['image','url'],['image_dry','url'],['crop','rect','0, 0, 100, 100'],['window','rect','11, 15, 78, 78'],['done','cond'],['glow','glow']],
   cooking:[['when','cond'],['hold','num',120],['light','pick',[['','se_light_yes'],['1','se_light_no']],false],['glow','glow']],
   robot_dock:[['vacuum','ent',['vacuum']],['battery','ent',['sensor']],['status','ent',['sensor']],['error','ent',['sensor','binary_sensor']],['gap','pick',[['','se_gap_yes'],['1','se_gap_no']],false],['glow','glow']],
+  charger:[['switch','ent',['switch','input_boolean']],['power','ent',['sensor']],['above','num',8],['waiting','pick',[['','se_wait_yes'],['1','se_wait_no']],false],['tilt','num',25],['glow','glow']],
+  dehumidifier:[['entity','ent',['humidifier','switch','fan']],['humidity','ent',['sensor']],['tank','ent',['binary_sensor']],['defrost','ent',['binary_sensor']],['fault','ent',['binary_sensor','sensor']],['idle','pick',[['','se_idle_yes'],['1','se_idle_no']],false],['glow','glow']],
   network:[['online','ent',['binary_sensor','device_tracker']],['traffic','ents',['sensor']],['traffic_max','num',100],['problem','cond'],['columns','num',12],['rows','num',2],['glow','glow']],
   power_display:[['power','ent',['sensor']],['high','cond'],['overload','cond'],['glow','glow']],
   door_lock:[['unlocked','ents',['event','lock','sensor','binary_sensor']],['doorbell','ents',['event','binary_sensor']],['lock','ent',['lock']],['hold','num',60],['battery','ent',['sensor','binary_sensor']],['alarm','ents',['event','binary_sensor']],['problem','cond'],['glow','glow']]};
@@ -3545,6 +3571,11 @@ function rsGuessSee(self,c,type){
       const p=Object.keys(S).filter(function(i){const b=String(a.state).replace(/_(operation_state|machine_state|job_state|state|status)$/,'');return i.indexOf(b)===0&&/(process_phase|job_state|program_phase|phase)$/.test(i)&&i!==a.state;}).sort()[0];if(p)o.phase=p;return o;}}
   if(type==='door_lock'){const p=L.map(function(s){return s&&s.arrivals;}).find(Boolean);if(p){const l=(p.log||[]).map(function(x){return typeof x==='string'?{entity:x}:x;}).filter(function(x){return x&&x.entity;}),u=l.filter(function(x){return x.how!=='bell'&&x.how!=='alarm';}).map(function(x){return x.entity;}),b=l.find(function(x){return x.how==='bell';});
     if(u.length)o.unlocked=u.length>1?u:u[0];if(b)o.doorbell=b.entity;if(p.lock)o.lock=p.lock;return o;}}
+  if(type==='charger'){const p=L.map(function(s){return s&&s.charger;}).find(Boolean);if(p){['switch','power','above'].forEach(function(k){if(p[k]!==undefined)o[k]=p[k];});return o;}}
+  if(type==='dehumidifier'){ // 8.33.0: the one of this room, when the panel for the air has several
+    const l=[].concat.apply([],L.map(function(s){return(s&&s.air&&s.air.rooms)||[];})).map(function(x){return typeof x==='string'?{entity:x}:x;}).filter(function(x){return x&&x.entity;}),r=(c.rooms||[])[self.roomIdx]||{},w=[r.id,r.name,r.overview_tile&&r.overview_tile.name].filter(Boolean).map(function(x){return String(x).toLowerCase().replace(/[\s-]+/g,'_');});
+    const a=l.find(function(x){const t=[x.name,x.entity,x.humidity,x.power].join(' ').toLowerCase().replace(/[\s-]+/g,'_');return w.some(function(k){return t.indexOf(k)>=0;});})||l[0];
+    if(a){['entity','humidity','tank','defrost','fault'].forEach(function(k){if(a[k]!==undefined)o[k]=a[k];});return o;}}
   if(type==='oven'||type==='dishwasher'){
     const re=type==='oven'?/oven|trouba|stove/i:/dish|myc|n.dob/i,l=[].concat.apply([],L.map(function(s){return(s&&s.appliances&&s.appliances.items)||[];})),a=l.find(function(x){return x&&x.state&&re.test([x.id,x.name,x.icon,x.state].join(' '));});
     if(a){const b=String(a.state).replace(/_(operation_state|machine_state|job_state|state|status)$/,''),f=function(x){return Object.keys(S).filter(function(i){return i.replace(/^[a-z_]+\./,'').indexOf(b.replace(/^[a-z_]+\./,''))===0&&x.test(i);}).sort()[0];};
@@ -7787,6 +7818,7 @@ const RS_WI={
   light:[['off','off'],['on','on']],
   film:[['on','on']],
   heat:[['on','on']], // 8.28.0: the water heaters heat, 8.29.0: the boilers too, 8.31.0: everything of RS_SEE works
+  off:[['on','on']], // 8.33.0: a TV on its way to turning itself off
   lit:[['on','on']], // 8.24.0: the lit surfaces shine, for as long as their corners or glow are being set
 };
 // the entities of a config by domain, embedded cards included
@@ -7825,7 +7857,7 @@ function rsWiHass(h,wi,cfg){
   });
   // 8.20.0: the film runs — every screen that has one is down, and has been for a while
   if(wi.film!==undefined)rsWiFilms(cfg).forEach(function(b){put(b.entity,'closed',{current_position:0});s[b.entity].last_changed=new Date(Date.now()-36e5).toISOString();});
-  return Object.assign(Object.create(Object.getPrototypeOf(h)),h,{states:s},wi.film!==undefined?{_rocFilm:true}:null,wi.lit!==undefined?{_rocLit:true}:null,wi.heat!==undefined?{_rocHeat:true}:null);
+  return Object.assign(Object.create(Object.getPrototypeOf(h)),h,{states:s},wi.film!==undefined?{_rocFilm:true}:null,wi.lit!==undefined?{_rocLit:true}:null,wi.heat!==undefined?{_rocHeat:true}:null,wi.off!==undefined?{_rocOff:rsWiHass.at=rsWiHass.at||Date.now()}:null);
 }
 RocStudio.prototype._canvasHass=function(){return this.wi?rsWiHass(this.hass,this.wi,this.work):this.hass;};
 RocStudio.prototype._wiName=function(k,v){
@@ -7844,6 +7876,7 @@ RocStudio.prototype.setWhatIf=function(p){
 };
 // 8.20.0: a value tried on the canvas while its slider moves; nothing of it is written
 RocStudio.prototype._tryOut=function(k,v){
+  if(k==='off'){const on=this.wi&&this.wi.off;rsWiHass.at=0;this.setWhatIf({off:on?undefined:'on',film:on?undefined:'on'});return;} // 8.33.0
   if(k==='heat'){this.setWhatIf({heat:this.wi&&this.wi.heat?undefined:'on'});return;} // 8.28.0
   if(k&&k.indexOf('whSpot')===0){const q=this.sel,i=q&&this._findItem(q.type,q.id),e=i&&this._card&&this._card._cardEls[q.id],p=k.split(':'),a=i&&i.item.card[p[1]];if(e&&Array.isArray(a)){const b=a.slice();b[+p[2]]=v;e.setConfig(Object.assign({},i.item.card,{[p[1]]:b}));}return;}
   if(k==='whGlow'){const q=this.sel,i=q&&this._findItem(q.type,q.id),e=i&&this._card&&this._card._cardEls[q.id];if(e&&rsSee(i.item))e.setConfig(Object.assign({},i.item.card,{glow:v}));return;}
@@ -7867,7 +7900,7 @@ RocStudio.prototype._wiDraw=function(){
   const wi=this.wi||{},on=Object.keys(wi);
   b.innerHTML='';b.appendChild(rsIcon('mdi:theme-light-dark'));
   // what is assumed is always named, also while the row is folded: the canvas is not the real state
-  b.appendChild(rsEl('span',{text:this.t('wi')+(on.length?': '+['sun','weather','blind','light','film','lit','heat'].filter(function(k){return wi[k]!==undefined;}).map(function(k){return self._wiName(k,wi[k]);}).join(', '):'')}));
+  b.appendChild(rsEl('span',{text:this.t('wi')+(on.length?': '+['sun','weather','blind','light','film','off','lit','heat'].filter(function(k){return wi[k]!==undefined;}).map(function(k){return self._wiName(k,wi[k]);}).join(', '):'')}));
   b.classList.toggle('on',on.length>0);b.setAttribute('aria-expanded',String(!!this._wiOpen));
   box.hidden=!this._wiOpen;
   const act=this._sr&&this._sr.activeElement,keep=act&&box.contains(act)?act.getAttribute('data-wi'):null;

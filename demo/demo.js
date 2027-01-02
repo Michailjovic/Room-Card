@@ -108,6 +108,11 @@ function light(id,svc,d){const o=states[id];if(!o)return;const m=o.attributes.en
     if(d.rgb_color)a.rgb_color=d.rgb_color;if(d.color_temp_kelvin)a.color_temp_kelvin=d.color_temp_kelvin;if(d.effect)a.effect=d.effect;
     if(d.rgb_color){a.color_mode='hs';a.color_temp_kelvin=null;a.effect=null;}else if(d.color_temp_kelvin){a.color_mode='color_temp';a.rgb_color=null;a.effect=null;}}else a.brightness=null;
   put(id,want,a);}
+function chargerOff(now){return[[-22,-21.25],[-17,-16.5],[-12.5,-11.75],[-8,-7.5],[-4,-3.25]].map(p=>p.map(h=>now+h*36e5));}
+function demoCharger(m){const now=Date.now(),out={},step=m.period==='5minute'?3e5:36e5,off=chargerOff(now),from=Math.ceil(Date.parse(m.start_time)/step)*step;
+  const w=t=>{const h=(t-now)/36e5;if(off.some(p=>t>=p[0]&&t<p[1]))return 0;const d=new Date(t).getHours(),n=Math.sin(t/9e5)*2;if(h>-1.6)return 41+n*.5;if(h>-24)return h>-20&&h<-10?34+n:h>-9.2&&h<-6?62+n:2.7;return d<5||d>24-2*(1+new Date(t).getDate()%3)?36+n:2.7;};
+  for(const id of m.statistic_ids){out[id]=[];for(let t=from;t<now;t+=step){let s=0,x=0;const k=step/3e5;for(let i=0;i<k;i++){const v=w(t+i*3e5);s+=v/k;x=Math.max(x,v);}out[id].push(/energy/.test(id)?{start:t,end:t+step,change:s*step/36e8}:{start:t,end:t+step,mean:s,max:x});}}
+  return out;}
 function callService(domain,service,data,target){data=data||{};const L=ids(data,target);
   switch(domain){
     case'light':L.forEach(id=>light(id,service,data));break;
@@ -180,9 +185,12 @@ async function callWS(m){
   if(m.type==='lovelace/config/save'){await host.lovelace.saveConfig(m.config);return null;}
   if(m.type==='call_service'){await callService(m.domain,m.service,m.service_data,m.target);return{response:{}};}
   if(m.type==='logbook/get_events')return demoLogbook();
+  if(m.type==='history/history_during_period'&&(m.entity_ids||[]).every(id=>/bedroom_charger$/.test(id)))return Promise.resolve({[m.entity_ids[0]]:chargerOff(Date.now()).flatMap(([a,b])=>[{s:'off',lu:a/1000},{s:'on',lu:b/1000}])});
   if(m.type==='history/history_during_period'&&(m.entity_ids||[]).every(id=>id.startsWith('sensor.main_phase_')))return demoPhases(m);
   if(m.type==='history/history_during_period'){const cl=(m.entity_ids||[]).filter(id=>id.startsWith('climate.')),o=(m.entity_ids||[]).filter(id=>!id.startsWith('climate.'));
     return Object.assign({},cl.length?demoClimate(Object.assign({},m,{entity_ids:cl})):{},HOME.history(Object.assign({},m,{entity_ids:o}),states));}
+  // 8.33: the charger by the bed — what it took, and the hours of the high tariff its plug was off
+  if(m.type==='recorder/statistics_during_period'&&(m.statistic_ids||[]).some(i=>/bedroom_charger/.test(i)))return Promise.resolve(demoCharger(m));
   if(m.type==='recorder/statistics_during_period')return HOME.statistics(m);
   throw new Error(m.type+' is not available in the demo');
 }

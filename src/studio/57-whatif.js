@@ -9,6 +9,7 @@ const RS_WI={
   light:[['off','off'],['on','on']],
   film:[['on','on']],
   heat:[['on','on']], // 8.28.0: the water heaters heat, 8.29.0: the boilers too, 8.31.0: everything of RS_SEE works
+  off:[['on','on']], // 8.33.0: a TV on its way to turning itself off
   lit:[['on','on']], // 8.24.0: the lit surfaces shine, for as long as their corners or glow are being set
 };
 // the entities of a config by domain, embedded cards included
@@ -47,7 +48,7 @@ function rsWiHass(h,wi,cfg){
   });
   // 8.20.0: the film runs — every screen that has one is down, and has been for a while
   if(wi.film!==undefined)rsWiFilms(cfg).forEach(function(b){put(b.entity,'closed',{current_position:0});s[b.entity].last_changed=new Date(Date.now()-36e5).toISOString();});
-  return Object.assign(Object.create(Object.getPrototypeOf(h)),h,{states:s},wi.film!==undefined?{_rocFilm:true}:null,wi.lit!==undefined?{_rocLit:true}:null,wi.heat!==undefined?{_rocHeat:true}:null);
+  return Object.assign(Object.create(Object.getPrototypeOf(h)),h,{states:s},wi.film!==undefined?{_rocFilm:true}:null,wi.lit!==undefined?{_rocLit:true}:null,wi.heat!==undefined?{_rocHeat:true}:null,wi.off!==undefined?{_rocOff:rsWiHass.at=rsWiHass.at||Date.now()}:null);
 }
 RocStudio.prototype._canvasHass=function(){return this.wi?rsWiHass(this.hass,this.wi,this.work):this.hass;};
 RocStudio.prototype._wiName=function(k,v){
@@ -66,6 +67,7 @@ RocStudio.prototype.setWhatIf=function(p){
 };
 // 8.20.0: a value tried on the canvas while its slider moves; nothing of it is written
 RocStudio.prototype._tryOut=function(k,v){
+  if(k==='off'){const on=this.wi&&this.wi.off;rsWiHass.at=0;this.setWhatIf({off:on?undefined:'on',film:on?undefined:'on'});return;} // 8.33.0
   if(k==='heat'){this.setWhatIf({heat:this.wi&&this.wi.heat?undefined:'on'});return;} // 8.28.0
   if(k&&k.indexOf('whSpot')===0){const q=this.sel,i=q&&this._findItem(q.type,q.id),e=i&&this._card&&this._card._cardEls[q.id],p=k.split(':'),a=i&&i.item.card[p[1]];if(e&&Array.isArray(a)){const b=a.slice();b[+p[2]]=v;e.setConfig(Object.assign({},i.item.card,{[p[1]]:b}));}return;}
   if(k==='whGlow'){const q=this.sel,i=q&&this._findItem(q.type,q.id),e=i&&this._card&&this._card._cardEls[q.id];if(e&&rsSee(i.item))e.setConfig(Object.assign({},i.item.card,{glow:v}));return;}
@@ -89,7 +91,7 @@ RocStudio.prototype._wiDraw=function(){
   const wi=this.wi||{},on=Object.keys(wi);
   b.innerHTML='';b.appendChild(rsIcon('mdi:theme-light-dark'));
   // what is assumed is always named, also while the row is folded: the canvas is not the real state
-  b.appendChild(rsEl('span',{text:this.t('wi')+(on.length?': '+['sun','weather','blind','light','film','lit','heat'].filter(function(k){return wi[k]!==undefined;}).map(function(k){return self._wiName(k,wi[k]);}).join(', '):'')}));
+  b.appendChild(rsEl('span',{text:this.t('wi')+(on.length?': '+['sun','weather','blind','light','film','off','lit','heat'].filter(function(k){return wi[k]!==undefined;}).map(function(k){return self._wiName(k,wi[k]);}).join(', '):'')}));
   b.classList.toggle('on',on.length>0);b.setAttribute('aria-expanded',String(!!this._wiOpen));
   box.hidden=!this._wiOpen;
   const act=this._sr&&this._sr.activeElement,keep=act&&box.contains(act)?act.getAttribute('data-wi'):null;

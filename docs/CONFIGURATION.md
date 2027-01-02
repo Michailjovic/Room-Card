@@ -1056,6 +1056,10 @@ elements:
   Left out, the player itself says whether the TV is on.
 - **`corners`** — top left, top right, bottom right, bottom left, each `[x, y]` in percent of the element's box. Left out: straight.
 - **`image`** — your own picture instead of the drawn film. **`light`** — the light around the TV, 0 – 100 %, 50 when it is not set.
+- **`off_timer`** *(8.33.0)* — the timer that turns the TV off. While it runs, the picture grows dark and a thin line shows what is left; a timer
+  longer than ten minutes darkens it only in its last ten. When an automation waits a little more after the timer, say how long in seconds with
+  `after`; that time counts only while nothing plays. Several may be given, the soonest one counts:
+  `off_timer: [{ entity: timer.tv_idle, after: 120 }, timer.tv_sleep]`. The card only shows the time, the turning off is up to your automation.
 
 In the studio: *+ Add → TV*, draw a box over the TV, then drag its four corners onto the corners of the screen. The element's box follows
 them. A tap on the TV belongs to the room, so a zone over it works as before.
@@ -1372,6 +1376,52 @@ elements:
 - **`vacuum`** — the vacuum. **`battery`** — a sensor, when the vacuum does not say it itself. **`status`** — a sensor of what it does in its dock
   (emptying, washing the mop): a blue light. **`error`** — a sensor of its faults: a red light.
 - **`dot`** — `[x, y, radius]` of its light in percent of the box. **`gap`** — the colour of its place while it is away, or `false` to leave the photo.
+
+### The bedroom on the photo (v8.33.0)
+
+Two more small cards, in the same file, for any room. Both take `glow` and `corners` like the ones above.
+
+```yaml
+elements:
+  - id: charger                 # the charger, with room for the flash above it and the power beside it
+    top: "69.4%"
+    left: "5.6%"
+    width: "8.2%"
+    height: "9.4%"
+    card:
+      type: custom:room-charger
+      switch: switch.bedroom_charger
+      power: sensor.bedroom_charger_power
+      ring: [24, 62, 12]
+  - id: dehumidifier            # its front
+    top: "62.1%"
+    left: "51.4%"
+    width: "3.7%"
+    height: "10%"
+    card:
+      type: custom:room-dehumidifier
+      entity: humidifier.bedroom
+      humidity: sensor.bedroom_humidity
+      tank: binary_sensor.bedroom_dehumidifier_tank
+      display: [[14, 26], [86, 26], [86, 50], [14, 50]]
+```
+
+**`custom:room-charger`**
+
+- **`power`** — what the plug takes. **`above`** — something charges above this many watts, 8 when it is not set.
+- **`switch`** — the plug: amber while it is off. **`waiting: false`** — nothing then.
+- **`ring`** — `[x, y, radius]` of the ring in percent of the box. **`tilt`** — its height to its width in percent, 25 when it is not set: 100 is seen
+  from above. **`display`** — four `[x, y]` pairs in percent of the box, where the power is written; `false` for none.
+
+A tap zone over it can open the [panel of the charger](#a-charger-charger).
+
+**`custom:room-dehumidifier`**
+
+- **`entity`** — the dehumidifier: a `humidifier`, a `switch` or a `fan`. **`humidity`** — a sensor in the room; its own one when it is not set.
+- **`tank`** — full: it turns red. **`defrost`** — while it defrosts, no air comes out. **`fault`** — red too.
+- **`display`** — four `[x, y]` pairs in percent of the box, where the humidity is written; `false` for none. **`idle: false`** — nothing while it
+  is off; otherwise the humidity stays there, dim.
+- **`air`** — `[x, y, width]` in percent of the box, where the air comes out; `false` for none.
 
 ### Companion cards (above / below the image)
 
@@ -1701,7 +1751,7 @@ A section is a pop-up panel. It has one of three forms:
 
 | Form | What it is | Keys |
 |---|---|---|
-| **A panel for one part of the home** | a wide panel made for it; the pictured guide is [PANELS.md](PANELS.md) | [`appliances`](#appliances-appliances), [`water`](#hot-water-and-the-boiler-water), [`air`](#dehumidifiers-air), [`cleaning`](#cleaning-cleaning), [`weather`](#weather-weather), [`computer`](#a-computer-computer), [`arrivals`](#arrivals-arrivals) |
+| **A panel for one part of the home** | a wide panel made for it; the pictured guide is [PANELS.md](PANELS.md) | [`appliances`](#appliances-appliances), [`water`](#hot-water-and-the-boiler-water), [`air`](#dehumidifiers-air), [`cleaning`](#cleaning-cleaning), [`weather`](#weather-weather), [`computer`](#a-computer-computer), [`arrivals`](#arrivals-arrivals), [`charger`](#a-charger-charger) |
 | **Tiles** | a side panel of status and control tiles, below | `tiles`, `source: auto`, or elements tagged with `section:` |
 | **A card** | one Lovelace card, in the side panel or across the whole width | `card`, with [`wide: true`](#any-card-in-the-wide-panel-wide) |
 
@@ -2130,6 +2180,30 @@ sections:
 - Without `power` the computer runs while the sensors of `load` or the button of `turn_off` are available.
 - `load`, `info`, `disks` and `buttons` show only while the computer runs and an agent in it (HASS.Agent, System Bridge…) reports them.
 - `disks` reads the attributes of HASS.Agent, or a sensor of free space in % or in a size. A disk is marked at 10 % and at 5 % free.
+
+### A charger (`charger:`)
+
+*(8.33.0)* A section with `charger:` opens a wide panel for a plug with a meter that things are charged from: whether something charges, since
+when and how much it took so far, the power over the last 24 hours with the hours the plug was off, and the energy of each of the last 14 days.
+
+```yaml
+sections:
+  - id: charger
+    title: Charger
+    icon: mdi:power-plug
+    charger:
+      switch: switch.bedroom_charger
+      power: sensor.bedroom_charger_power
+      energy: sensor.bedroom_charger_energy
+      until: tariff
+```
+
+- `power` — what the plug takes now; the day comes from its long-term statistics, so the sensor needs a `state_class`. `energy` — a counter in kWh.
+- `switch` — the plug, with a button that turns it on or off. `above` — something charges above this many watts, 8 when it is not set.
+- `until: tariff` — an automation of yours turns the plug on and off by the tariff. The panel then says when it does so next, from the
+  `tariff` row of the [status](OVERVIEW.md#weather-and-status), and offers to charge now in the high tariff. The card itself switches nothing by the tariff.
+- `name`, `icon`, `image`, `image_active` — how it is called and what is shown instead of the ring. `info` — more rows, like in the
+  [water panel](#hot-water-and-the-boiler-water). `more` — an [action](#action-types) for a button.
 
 ### Arrivals (`arrivals:`)
 

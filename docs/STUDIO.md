@@ -137,7 +137,7 @@ does** — the same colour marks its form in the inspector:
 | | In the room strip | hidden, the room's mini, its chips |
 | | Tile on the overview | `overview_tile`: name, chips, focus, what a tap does |
 | **Whole card** | Room strip | `nav:` — style, position, live minis, chips, cards |
-| | Section panels | each section; **+** adds one, blank or from a recipe. Under *Content*: a [panel](PANELS.md) for appliances, water, dehumidifiers, cleaning, the weather, a computer *(8.10.0 – 8.16.0)* or arrivals *(8.31.0)*, tiles, or one card |
+| | Section panels | each section; **+** adds one, blank or from a recipe. Under *Content*: a [panel](PANELS.md) for appliances, water, dehumidifiers, cleaning, the weather, a computer *(8.10.0 – 8.16.0)* arrivals *(8.31.0)* or a charger *(8.33.0)*, tiles, or one card |
 | | Heating | `heating:` — rooms, quick setting, quick mode, house panel, administration |
 | | Shared actions *(8.5.0)* | `actions:` — popups and actions used in many places; each is a row of its own under it *(8.20.0)*, so a remote is one click away |
 | | Layout | rows, columns and regions per orientation; the image frame |
@@ -260,6 +260,12 @@ A tap zone usually lies over the picture. Click once more on the same place, or 
 its whole front, the one of cooking reaches from the cooker hood down to the hob. The dashed circle is where the steam rises from, or the
 light of the robot. *Set the time on the floor* lays the time of the dishwasher in front of it. A glass door becomes a wall of glass blocks
 under **It is**.
+
+### A charger, a dehumidifier and a TV that turns itself off
+
+*(8.33.0)* **+ Add → Charger**: draw the box around the charger with room above it and beside it, drag the dashed circle onto its top, and set how flat the
+ring is. **Dehumidifier**: the box is its front, the dashed circle is where the air comes out. For a TV fill in **Turns itself off by**;
+*Show how it goes dark* plays it on the canvas.
 
 ### A washing machine, doors, the network, the switchboard and the lock
 

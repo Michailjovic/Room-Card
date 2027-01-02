@@ -96,6 +96,7 @@ const CHAPTERS=[
     ['weatherPanel','Weather (`sections[].weather`)',CFG+'#weather-weather'],
     ['arrPanel','Arrivals (`sections[].arrivals`)',CFG+'#arrivals-arrivals'],
     ['arrLog','`arrivals.log[]`',CFG+'#arrivals-arrivals'],
+    ['cgPanel','A charger (`sections[].charger`)',CFG+'#a-charger-charger'],
     ['pcPanel','A computer (`sections[].computer`)',CFG+'#a-computer-computer'],
     ['pcScreen','A screen of `computer.screens`',CFG+'#a-computer-computer'],
     ['tileOverlay','An image tile overlay',CFG+'#image-tiles'],
